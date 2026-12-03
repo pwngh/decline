@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.7.0-dev.1",
+  "dataVersion": "0.8.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -8,7 +8,7 @@
         "transactionResponse.responseCode": 5,
         "transactionResponse.errors[].errorCode": 10,
         "messages.resultCode": 2,
-        "messages.message[].code": 34,
+        "messages.message[].code": 49,
         "transactionResponse.messages[].code": 3,
         "transactionResponse.avsResultCode": 13,
         "transactionResponse.cvvResultCode": 5,
@@ -2047,6 +2047,456 @@
           "url": "https://developer.authorize.net/api/reference/responseCodes.html#search=E00051",
           "quote": "E00051",
           "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00020",
+      "processorText": "The gateway account lacks permission to create subscriptions paid by eCheck.Net.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L52",
+          "checkedAt": "2026-12-03",
+          "quote": "E00020"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00021",
+      "processorText": "The gateway account lacks permission to create subscriptions paid by card.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L53",
+          "checkedAt": "2026-12-03",
+          "quote": "E00021"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00022",
+      "processorText": "The time between scheduled subscription payments exceeds the permitted interval.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L54",
+          "checkedAt": "2026-12-03",
+          "quote": "E00022"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00024",
+      "processorText": "The subscription request specifies a trial price without a valid number of trial payments.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L55",
+          "checkedAt": "2026-12-03",
+          "quote": "E00024"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00025",
+      "processorText": "The gateway account does not have the recurring billing service enabled.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L56",
+          "checkedAt": "2026-12-03",
+          "quote": "E00025"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00026",
+      "processorText": "The subscription trial configuration is incomplete. Its price and payment count must be specified together.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L57",
+          "checkedAt": "2026-12-03",
+          "quote": "E00026"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00028",
+      "processorText": "The trial period must cover fewer payments than the total subscription schedule.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L59",
+          "checkedAt": "2026-12-03",
+          "quote": "E00028"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00030",
+      "processorText": "The subscription request omitted its billing schedule.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L61",
+          "checkedAt": "2026-12-03",
+          "quote": "E00030"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00031",
+      "processorText": "The subscription request omitted its payment amount.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L62",
+          "checkedAt": "2026-12-03",
+          "quote": "E00031"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00032",
+      "processorText": "The subscription request omitted the date the schedule begins.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L63",
+          "checkedAt": "2026-12-03",
+          "quote": "E00032"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00033",
+      "processorText": "The update attempts to change an existing subscription’s start date.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L64",
+          "checkedAt": "2026-12-03",
+          "quote": "E00033"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00034",
+      "processorText": "The update attempts to change an existing subscription’s billing interval.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L65",
+          "checkedAt": "2026-12-03",
+          "quote": "E00034"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00035",
+      "processorText": "The gateway could not locate the referenced subscription.",
+      "reason": "record_not_found",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L66",
+          "checkedAt": "2026-12-03",
+          "quote": "E00035"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00036",
+      "processorText": "The update attempts to change the payment method type of an existing subscription.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L67",
+          "checkedAt": "2026-12-03",
+          "quote": "E00036"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00038",
+      "processorText": "The subscription’s current state prevents cancellation.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py#L69",
+          "checkedAt": "2026-12-03",
+          "quote": "E00038"
+        },
+        {
+          "url": "https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42",
+          "checkedAt": "2026-12-03",
+          "quote": "resp.arb_map"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139",
+          "checkedAt": "2026-12-03",
+          "quote": "message"
         }
       ]
     },

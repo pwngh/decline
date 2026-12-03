@@ -1,0 +1,16 @@
+group	codes	reason	errorKind	audience	cardStatus	baseAction	meaning
+arb	E00020	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The gateway account lacks permission to create subscriptions paid by eCheck.Net.
+arb	E00021	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The gateway account lacks permission to create subscriptions paid by card.
+arb	E00022	invalid_request	gateway_error	developer	unknown	fix_request	The time between scheduled subscription payments exceeds the permitted interval.
+arb	E00024	invalid_request	gateway_error	developer	unknown	fix_request	The subscription request specifies a trial price without a valid number of trial payments.
+arb	E00025	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The gateway account does not have the recurring billing service enabled.
+arb	E00026	invalid_request	gateway_error	developer	unknown	fix_request	The subscription trial configuration is incomplete. Its price and payment count must be specified together.
+arb	E00028	invalid_request	gateway_error	developer	unknown	fix_request	The trial period must cover fewer payments than the total subscription schedule.
+arb	E00030	invalid_request	gateway_error	developer	unknown	fix_request	The subscription request omitted its billing schedule.
+arb	E00031	invalid_request	gateway_error	developer	unknown	fix_request	The subscription request omitted its payment amount.
+arb	E00032	invalid_request	gateway_error	developer	unknown	fix_request	The subscription request omitted the date the schedule begins.
+arb	E00033	invalid_request	gateway_error	developer	unknown	fix_request	The update attempts to change an existing subscription’s start date.
+arb	E00034	invalid_request	gateway_error	developer	unknown	fix_request	The update attempts to change an existing subscription’s billing interval.
+arb	E00035	record_not_found	gateway_state	merchant	unknown	check_status_first	The gateway could not locate the referenced subscription.
+arb	E00036	invalid_request	gateway_error	developer	unknown	fix_request	The update attempts to change the payment method type of an existing subscription.
+arb	E00038	not_permitted	gateway_state	merchant	unknown	check_status_first	The subscription’s current state prevents cancellation.

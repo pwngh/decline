@@ -132,3 +132,7 @@ The NMI Direct Post assignments are derived from CarrotCat Corp.’s Apache-2.0 
 OpenStack Foundation’s Summit LawPay integration (Copyright 2022 OpenStack Foundation) supplies the gateway identifiers under [Apache 2.0](licenses/Apache-2.0.txt). The AffiniPay SDKs demonstrate the response fields. [Summit source](https://github.com/OpenStackweb/summit-api/tree/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways) · [Ruby MIT notice](licenses/affinipay/chargeio-gem.txt) · [PHP MIT notice](licenses/affinipay/chargeio-php.txt) · [.NET ISC notice](licenses/affinipay/chargeio-net.txt)
 
 The LawPay charge model supplies the two verification enums and their response-field bindings. [Source](https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts) · [MIT notice](licenses/affinipay/lawpay-dto.txt)
+
+## Authorize.net subscription messages
+
+The simplegeo/authorize ARB implementation is MIT-licensed by adroll.com and Valentino Volonghi (2008–2009). Its subscription-specific lookup identifies the message codes. AuthnetJSON provides a JSON response fixture. The catalog supplies its own explanations. [Pinned subscription map](https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py) · [MIT notice](licenses/simplegeo-authorize/LICENSE)
