@@ -363,13 +363,17 @@
         "result_code": 5,
         "status_code": 11,
         "avs.result_code": 36,
-        "cvc.result_code": 6
+        "cvc.result_code": 6,
+        "error_code": 8,
+        "errorcode": 3
       },
       "codePatterns": {
         "result_code": "[A-Z]",
         "status_code": "[A-Z]",
         "avs.result_code": "[A-Z]{1,3}| {3}",
-        "cvc.result_code": "[A-Z]"
+        "cvc.result_code": "[A-Z]",
+        "error_code": "[0-9]+",
+        "errorcode": "0|[1-9][0-9]*"
       }
     }
   ],
@@ -51238,6 +51242,316 @@
           "url": "https://help.usaepay.info/developer/reference/cvv2/",
           "checkedAt": "2026-12-03",
           "quote": "X"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "error_code",
+      "code": "10127",
+      "reason": "card_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "First Data classified this payment as a hard decline without a more specific cause. Stop attempts on this payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET.Tests/IntegrationTests/DeclineTests.cs#L35",
+          "checkedAt": "2026-12-03",
+          "quote": "10127"
+        },
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET/Models/Classes/UsaEPayResponse.cs#L178",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/downloads/errorcodelist.pdf#page=7",
+          "checkedAt": "2026-12-03",
+          "quote": "10127"
+        },
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET.Tests/TestData/sandbox-get-declined-return-bin.json#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "\"10127\""
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "error_code",
+      "code": "10205",
+      "reason": "do_not_honor",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "First Data classified this do-not-honor response as a hard decline. Stop attempts on this payment and give the customer a neutral message.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET.Tests/IntegrationTests/DeclineTests.cs#L36",
+          "checkedAt": "2026-12-03",
+          "quote": "10205"
+        },
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET/Models/Classes/UsaEPayResponse.cs#L178",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/downloads/errorcodelist.pdf#page=8",
+          "checkedAt": "2026-12-03",
+          "quote": "10205"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "error_code",
+      "code": "10251",
+      "reason": "insufficient_funds",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "First Data returned a hard decline for insufficient funds. Stop attempts on this payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET.Tests/IntegrationTests/DeclineTests.cs#L37",
+          "checkedAt": "2026-12-03",
+          "quote": "10251"
+        },
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET/Models/Classes/UsaEPayResponse.cs#L178",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/downloads/errorcodelist.pdf#page=8",
+          "checkedAt": "2026-12-03",
+          "quote": "10251"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "error_code",
+      "code": "10257",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "First Data returned a hard decline because this transaction was not permitted. Stop attempts on this payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET.Tests/IntegrationTests/DeclineTests.cs#L38",
+          "checkedAt": "2026-12-03",
+          "quote": "10257"
+        },
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET/Models/Classes/UsaEPayResponse.cs#L178",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/downloads/errorcodelist.pdf#page=8",
+          "checkedAt": "2026-12-03",
+          "quote": "10257"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "error_code",
+      "code": "10262",
+      "reason": "account_restricted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "First Data reported a card restriction and classified the payment as a hard decline. Stop attempts on this payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET.Tests/IntegrationTests/DeclineTests.cs#L39",
+          "checkedAt": "2026-12-03",
+          "quote": "10262"
+        },
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET/Models/Classes/UsaEPayResponse.cs#L178",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/downloads/errorcodelist.pdf#page=8",
+          "checkedAt": "2026-12-03",
+          "quote": "10262"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "error_code",
+      "code": "10297",
+      "reason": "security_error",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "First Data classified the security-code failure as a hard decline. Stop attempts on this payment. The separate cvc.result_code describes the verification result when present.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET.Tests/IntegrationTests/DeclineTests.cs#L40",
+          "checkedAt": "2026-12-03",
+          "quote": "10297"
+        },
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET/Models/Classes/UsaEPayResponse.cs#L178",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/downloads/errorcodelist.pdf#page=9",
+          "checkedAt": "2026-12-03",
+          "quote": "10297"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "error_code",
+      "code": "12",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "customer",
+      "cardStatus": "unknown",
+      "baseAction": "reverify_card",
+      "processorText": "The length of the supplied card number failed gateway validation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://gitlab.com/usaepay/sdk/java/-/blob/0dc35bf20a8d00976d3192a31948b8a7977ef870/src/test/java/usaepay/batchesbatchkeytransactionsgetTest.java#L32",
+          "checkedAt": "2026-12-03",
+          "quote": "\"12\""
+        },
+        {
+          "url": "https://help.usaepay.info/developer/downloads/errorcodelist.pdf#page=1",
+          "checkedAt": "2026-12-03",
+          "quote": "12"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "error_code",
+      "code": "20019",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The gateway could not recognize the transaction command. Check the command supported by the endpoint.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/docs/ENDPOINT-VALIDATION-CHECKLIST.md#L216",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code: 20019"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/downloads/errorcodelist.pdf#page=11",
+          "checkedAt": "2026-12-03",
+          "quote": "20019"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "errorcode",
+      "code": "155",
+      "reason": "rate_limited",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The API rejected the request at a rate limit. Inspect the rate-limit header and slow requests to the affected endpoint.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#rate-limits",
+          "checkedAt": "2026-12-03",
+          "quote": "155"
+        },
+        {
+          "url": "https://gitlab.com/usaepay/sdk/php/-/blob/81a9feefa0716d0887268a369c4158b1a126f5ad/lib/API.php#L185",
+          "checkedAt": "2026-12-03",
+          "quote": "errorcode"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "errorcode",
+      "code": "156",
+      "reason": "unauthorized",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The endpoint’s IP access rules blocked this request. Check the originating address and the endpoint’s allowed addresses.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#ip-access-restrictions",
+          "checkedAt": "2026-12-03",
+          "quote": "156"
+        },
+        {
+          "url": "https://gitlab.com/usaepay/sdk/php/-/blob/81a9feefa0716d0887268a369c4158b1a126f5ad/lib/API.php#L185",
+          "checkedAt": "2026-12-03",
+          "quote": "errorcode"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "errorcode",
+      "code": "47",
+      "reason": "record_not_found",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The batch key does not identify a batch for this merchant. Check the key used to retrieve the batch transactions.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-batch-transactions",
+          "checkedAt": "2026-12-03",
+          "quote": "47"
+        },
+        {
+          "url": "https://gitlab.com/usaepay/sdk/php/-/blob/81a9feefa0716d0887268a369c4158b1a126f5ad/lib/API.php#L185",
+          "checkedAt": "2026-12-03",
+          "quote": "errorcode"
         }
       ]
     }
