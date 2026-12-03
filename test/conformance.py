@@ -208,6 +208,8 @@ class Lookup(unittest.TestCase):
                     self.assertNotIn("issuerCode", entry)
         for code, subject in (("E00105", "payment"), ("E00106", "customer"), ("E00107", "shipping")):
             self.assertIn(subject + " profile", INDEX[(*scope, code)]["processorText"].lower())
+        self.assertIn("payment details", INDEX[(*scope, "E00119")]["processorText"].lower())
+        self.assertIn("payment or shipping profile", INDEX[(*scope, "E00138")]["processorText"].lower())
 
     def test_authorizenet_feed_evidence(self):
         sys.path.insert(0, str(ROOT / "scripts"))
