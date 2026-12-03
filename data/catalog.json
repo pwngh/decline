@@ -76,12 +76,16 @@
       "fields": {
         "messages[].code": 47,
         "status": 5,
-        "failure_code": 1
+        "failure_code": 1,
+        "avs_result": 1,
+        "cvv_result": 1
       },
       "codePatterns": {
         "messages[].code": "[a-z]+(?:_[a-z]+)*",
         "status": "[A-Z]+(?:_[A-Z]+)*",
-        "failure_code": "[a-z]+(?:_[a-z]+)*"
+        "failure_code": "[a-z]+(?:_[a-z]+)*",
+        "avs_result": "[A-Z]+(?:_[A-Z]+)*",
+        "cvv_result": "[A-Z]+(?:_[A-Z]+)*"
       }
     }
   ],
@@ -8917,6 +8921,46 @@
           "url": "https://github.com/affinipay/chargeio-net/blob/46d1b526b95983426e72ee22ad3db3bebf6948b6/chargeio/models/Transaction.cs#L25-L26",
           "checkedAt": "2026-12-03",
           "quote": "JsonProperty(\"status\")"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "ADDRESS_AND_POSTAL_CODE",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Both the street address and the postal code matched in address verification.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/affinipay/chargeio-gem/blob/18d8828db1374d765ac2eb28de88fbfdb1d72ef6/spec/integration/account_spec.rb#L22",
+          "checkedAt": "2026-12-03",
+          "quote": "ADDRESS_AND_POSTAL_CODE"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "cvv_result",
+      "code": "MATCHED",
+      "reason": "cvv_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card security code matched in the verification check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/affinipay/chargeio-gem/blob/18d8828db1374d765ac2eb28de88fbfdb1d72ef6/spec/integration/account_spec.rb#L21",
+          "checkedAt": "2026-12-03",
+          "quote": "MATCHED"
         }
       ]
     }
