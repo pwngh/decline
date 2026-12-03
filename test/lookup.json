@@ -1,4 +1,8 @@
 [
+  {"name":"Hosted token request includes payment details","input":{"processor":"authorize.net","field":"messages.message[].code","code":"E00119"},"status":200,"reason":"invalid_request","action":"fix_request"},
+  {"name":"Subscription reactivation waits for transaction review","input":{"processor":"authorize.net","field":"messages.message[].code","code":"E00144"},"status":200,"reason":"held_for_review","action":"check_status_first"},
+  {"name":"Profile error in numeric transaction detail field","input":{"processor":"authorize.net","field":"transactionResponse.errors[].errorCode","code":"E00098"},"status":400},
+  {"name":"Hosted error with wrong letter case","input":{"processor":"authorize.net","field":"messages.message[].code","code":"e00138"},"status":400},
   {"name":"Dwolla ACH status pending","input":{"processor":"dwolla","field":"status","code":"pending"},"status":200,"reason":"payment_pending","action":"check_status_first"},
   {"name":"Dwolla ACH status processed","input":{"processor":"dwolla","field":"status","code":"processed"},"status":200,"reason":"processing_complete","action":"inspect_response"},
   {"name":"Dwolla ACH status cancelled","input":{"processor":"dwolla","field":"status","code":"cancelled"},"status":200,"reason":"payment_canceled","action":"inspect_response"},

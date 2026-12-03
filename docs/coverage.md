@@ -7,7 +7,7 @@ Every key combines a processor, API, field and exact code. The local [coverage e
 | Response field | Published entries |
 | --- | ---: |
 | `messages.resultCode` | 2 |
-| `messages.message[].code` | 56 |
+| `messages.message[].code` | 71 |
 | `transactionResponse.responseCode` | 5 |
 | `transactionResponse.messages[].code` | 4 |
 | `transactionResponse.errors[].errorCode` | 16 |
@@ -20,17 +20,19 @@ Codes 1–4 cover standard transaction statuses. Status 5 describes pending cons
 
 Version `0.8.0-dev.1` adds 15 subscription and seven mobile-device message codes to the API envelope. Six more codes have evidence in transaction errors and one in transaction messages. The numeric reporting field is separate from the response status and the error and message arrays returned when a transaction is created. [ARB parser](https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42) · [Mobile responses](https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/mobile.go#L40-L49) · [Get Transaction Details](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details)
 
+Version `0.21.0-dev.1` adds ten customer-profile errors, three subscription errors and two Accept Hosted token-request errors to `messages.message[].code`. For example, `E00144` directs the merchant to review the subscription’s last transaction before reactivation. `E00119` directs the developer to let the hosted form collect the payment details. [Response fields](https://developer.authorize.net/support/faqs.html) · [Subscription update](https://developer.authorize.net/api/reference/index.html#recurring-billing-update-a-subscription) · [Accept Hosted](https://developer.authorize.net/api/reference/features/accept-hosted.html)
+
 The current reporting field points to the publisher’s numeric reason list. A historical reporting parser binds the field to a 192-member enum. This release uses 182 of those assignments and ten additional reasons from the Perl AIM lookup. All 192 published reporting identifiers also appear in an independent Go wire decoder. Some meanings concern legacy integrations or specific processors. Lookup describes the recorded transaction and does not establish whether a retired integration still accepts new payments. The enum’s fallback `0` and nine assignments whose historical and current sources disagree remain unknown in reporting. [Official reporting reference](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) · [Historical reporting conversion](https://github.com/AuthorizeNet/sdk-java/blob/8ff2789a64f8e4c09f628164edacffafb6e4a116/src/main/java/net/authorize/reporting/Result.java#L195-L200) · [JSON reporting fixture](https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonReportingTest.php#L650-L655) · [Licenses and source scope](../THIRD_PARTY_NOTICES.md)
 
-The December 3, 2026 feed has 479 distinct identifiers, including one development placeholder. Of the 478 production identifiers, 251 have evidence in at least one published field and 227 await further evidence. Each column below counts distinct identifiers, once per row. The response columns cover the API envelope and transaction detail arrays. [Publisher’s code search and feed](https://developer.authorize.net/api/reference/responseCodes.html)
+The December 3, 2026 feed has 479 distinct identifiers, including one development placeholder. Of the 478 production identifiers, 266 have evidence in at least one published field and 212 await further evidence. Each column below counts distinct identifiers, once per row. The response columns cover the API envelope and transaction detail arrays. [Publisher’s code search and feed](https://developer.authorize.net/api/reference/responseCodes.html)
 
 | Feed identifiers | Response only | Reporting only | Both | Unmapped | Placeholder |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Informational I codes | 6 | 0 | 0 | 5 | 1 |
-| API E codes | 50 | 0 | 0 | 111 | 0 |
+| API E codes | 65 | 0 | 0 | 96 | 0 |
 | Numeric reasons | 3 | 175 | 17 | 111 | 0 |
 
-Run `python3 scripts/build_authorizenet.py --check` to reproduce these 221 new assignments from pinned, hash-checked sources. Use `--upstream-dir PATH` with copies named as in the script for offline verification. Run `python3 scripts/audit_authorizenet.py /path/to/responseCodes.json` to reproduce the table with a local copy of the public feed, adding `--missing` for unresolved identifiers.
+Run `python3 scripts/build_authorizenet.py --check` to reproduce 236 assignments from the reviewed sources. Use `--upstream-dir PATH` with copies named as in the script for offline verification. Run `python3 scripts/audit_authorizenet.py /path/to/responseCodes.json` to reproduce the table with a local copy of the public feed, adding `--missing` for unresolved identifiers.
 
 An empty authentication-test request returned `messages.resultCode=Error` and `messages.message[].code=E00003` in the Authorize.net sandbox on December 3, 2026. Reproduce both with `python3 scripts/check_authorizenet_sandbox.py`. This check requires no account and creates no transaction.
 

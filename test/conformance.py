@@ -192,6 +192,23 @@ class Lookup(unittest.TestCase):
             self.assertNotIn("tested", row)
             self.assertNotIn("issuerCode", row)
 
+    def test_authorizenet_profile_subscription_hosted_errors(self):
+        scope = ("authorize.net", "json", "messages.message[].code")
+        actions = {
+            "fix_request": ("E00098", "E00099", "E00100", "E00102", "E00103", "E00111", "E00119", "E00121", "E00138"),
+            "inspect_response": ("E00087", "E00105", "E00106", "E00107"),
+            "check_status_first": ("E00101", "E00144"),
+        }
+        for action, codes in actions.items():
+            for code in codes:
+                with self.subTest(code=code):
+                    entry = INDEX[(*scope, code)]
+                    self.assertEqual((entry["baseAction"], entry["cardStatus"], entry["rules"]), (action, "unknown", []))
+                    self.assertNotIn("tested", entry)
+                    self.assertNotIn("issuerCode", entry)
+        for code, subject in (("E00105", "payment"), ("E00106", "customer"), ("E00107", "shipping")):
+            self.assertIn(subject + " profile", INDEX[(*scope, code)]["processorText"].lower())
+
     def test_authorizenet_feed_evidence(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         from audit_authorizenet import audit
