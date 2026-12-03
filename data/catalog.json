@@ -59,11 +59,13 @@
       "api": "direct-post",
       "fields": {
         "response": 3,
-        "response_code": 35
+        "response_code": 35,
+        "avsresponse": 28
       },
       "codePatterns": {
         "response": "[0-9]",
-        "response_code": "[0-9]{3}"
+        "response_code": "[0-9]{3}",
+        "avsresponse": "[A-Z0-9]"
       }
     }
   ],
@@ -6509,6 +6511,706 @@
           "url": "https://docs.nmi.com/reference/response-codes",
           "checkedAt": "2026-12-03",
           "quote": "461"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "0",
+      "processorText": "No address verification result was available for this transaction.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L131",
+          "checkedAt": "2026-12-03",
+          "quote": "0"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "0"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "1",
+      "processorText": "The five-character postal code and customer name matched. The response gives no street-address match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L111",
+          "checkedAt": "2026-12-03",
+          "quote": "1"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "1"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "2",
+      "processorText": "The street address, five-character postal code and customer name matched.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L96",
+          "checkedAt": "2026-12-03",
+          "quote": "2"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "2"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "3",
+      "processorText": "The street address and customer name matched. The response gives no postal-code match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L102",
+          "checkedAt": "2026-12-03",
+          "quote": "3"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "3"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "4",
+      "processorText": "The address check found no match for the street address, postal code or customer name.",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L117",
+          "checkedAt": "2026-12-03",
+          "quote": "4"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "4"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "5",
+      "processorText": "The five-character postal code and customer name matched. The response gives no street-address match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L112",
+          "checkedAt": "2026-12-03",
+          "quote": "5"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "5"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "6",
+      "processorText": "The street address, five-character postal code and customer name matched.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L97",
+          "checkedAt": "2026-12-03",
+          "quote": "6"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "6"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "7",
+      "processorText": "The street address and customer name matched. The response gives no postal-code match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L103",
+          "checkedAt": "2026-12-03",
+          "quote": "7"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "7"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "8",
+      "processorText": "The address check found no match for the street address, postal code or customer name.",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L118",
+          "checkedAt": "2026-12-03",
+          "quote": "8"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "8"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "A",
+      "processorText": "The street address matched. The response gives no postal-code match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L99",
+          "checkedAt": "2026-12-03",
+          "quote": "a"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "A"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "B",
+      "processorText": "NMI lists B for both a street-address-only match and an unavailable address check. Inspect the original processor details before using the result.",
+      "reason": "avs_ambiguous",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L100",
+          "checkedAt": "2026-12-03",
+          "quote": "b"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "B"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "C",
+      "processorText": "Neither the street address nor the postal code matched.",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L115",
+          "checkedAt": "2026-12-03",
+          "quote": "c"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "C"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "D",
+      "processorText": "The street address and five-character numeric postal code matched.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L93",
+          "checkedAt": "2026-12-03",
+          "quote": "d"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "D"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "E",
+      "processorText": "The address check identifies the transaction as outside the mail or telephone order category.",
+      "reason": "avs_not_applicable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L127",
+          "checkedAt": "2026-12-03",
+          "quote": "e"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "E"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "G",
+      "processorText": "Address verification was unavailable because the issuing bank outside the United States does not participate.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L122",
+          "checkedAt": "2026-12-03",
+          "quote": "g"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "G"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "I",
+      "processorText": "Address verification was unavailable because the issuing bank outside the United States does not participate.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L123",
+          "checkedAt": "2026-12-03",
+          "quote": "i"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "I"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "L",
+      "processorText": "The five-character postal code matched. The response gives no street-address match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L109",
+          "checkedAt": "2026-12-03",
+          "quote": "l"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "L"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "M",
+      "processorText": "The street address and five-character numeric postal code matched.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L94",
+          "checkedAt": "2026-12-03",
+          "quote": "m"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "M"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "N",
+      "processorText": "Neither the street address nor the postal code matched.",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L114",
+          "checkedAt": "2026-12-03",
+          "quote": "n"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "N"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "O",
+      "processorText": "No address verification result was available for this transaction.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L132",
+          "checkedAt": "2026-12-03",
+          "quote": "o"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "O"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "P",
+      "processorText": "The five-character postal code matched. The response gives no street-address match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L108",
+          "checkedAt": "2026-12-03",
+          "quote": "p"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "P"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "R",
+      "processorText": "The issuer’s address-verification system was unavailable.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L125",
+          "checkedAt": "2026-12-03",
+          "quote": "r"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "R"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "S",
+      "processorText": "The address-verification service was unsupported for this request.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L129",
+          "checkedAt": "2026-12-03",
+          "quote": "s"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "S"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "U",
+      "processorText": "Address information was unavailable for verification.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L120",
+          "checkedAt": "2026-12-03",
+          "quote": "u"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "U"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "W",
+      "processorText": "The nine-character numeric postal code matched. The response gives no street-address match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L105",
+          "checkedAt": "2026-12-03",
+          "quote": "w"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "W"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "X",
+      "processorText": "The street address and nine-character numeric postal code matched.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L90",
+          "checkedAt": "2026-12-03",
+          "quote": "x"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "X"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "Y",
+      "processorText": "The street address and five-character numeric postal code matched.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L92",
+          "checkedAt": "2026-12-03",
+          "quote": "y"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "Y"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "Z",
+      "processorText": "The five-character postal code matched. The response gives no street-address match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L107",
+          "checkedAt": "2026-12-03",
+          "quote": "z"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "Z"
         }
       ]
     }

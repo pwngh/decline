@@ -19,7 +19,7 @@
         "api_information", "request_ok", "request_error", "approved", "payment_declined", "insufficient_funds", "card_declined", "do_not_honor", "expired_card", "invalid_card",
         "lost_or_stolen", "suspected_fraud", "limit_exceeded", "not_permitted", "cvv_match", "cvv_not_processed", "cvv_missing", "cvv_unavailable", "cvv_mismatch",
         "cavv_not_validated", "cavv_failed", "cavv_verified", "cavv_informational",
-        "avs_match", "avs_partial_match", "avs_unavailable", "avs_not_applicable", "avs_mismatch", "call_issuer", "account_closed", "no_account", "invalid_account",
+        "avs_match", "avs_partial_match", "avs_ambiguous", "avs_unavailable", "avs_not_applicable", "avs_mismatch", "call_issuer", "account_closed", "no_account", "invalid_account",
         "account_restricted", "account_transferred", "authorization_terms_mismatch", "institution_return", "payee_unavailable",
         "return_contested", "return_requested", "routing_error", "settlement_failure", "uncollected_funds",
         "unauthorized", "authorization_revoked", "payment_stopped", "held_for_review",

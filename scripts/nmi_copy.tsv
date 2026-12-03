@@ -37,3 +37,31 @@ response_code	440	invalid_request	processor_error	fix_request	unknown	The proces
 response_code	441	invalid_request	processor_error	fix_request	unknown	The processor identified invalid transaction information. Check the submitted fields against the gateway response.
 response_code	460	not_permitted	processor_error	inspect_response	unknown	The selected processor does not provide the requested feature. Check supported operations for that processor.
 response_code	461	not_permitted	processor_error	contact_customer	unknown	The processor does not accept this type of card. Ask the customer to use a supported payment method.
+avsresponse	0	avs_unavailable	gateway_state	inspect_response	unknown	No address verification result was available for this transaction.
+avsresponse	1	avs_partial_match	gateway_state	inspect_response	unknown	The five-character postal code and customer name matched. The response gives no street-address match.
+avsresponse	2	avs_match	gateway_state	inspect_response	unknown	The street address, five-character postal code and customer name matched.
+avsresponse	3	avs_partial_match	gateway_state	inspect_response	unknown	The street address and customer name matched. The response gives no postal-code match.
+avsresponse	4	avs_mismatch	gateway_state	inspect_response	unknown	The address check found no match for the street address, postal code or customer name.
+avsresponse	5	avs_partial_match	gateway_state	inspect_response	unknown	The five-character postal code and customer name matched. The response gives no street-address match.
+avsresponse	6	avs_match	gateway_state	inspect_response	unknown	The street address, five-character postal code and customer name matched.
+avsresponse	7	avs_partial_match	gateway_state	inspect_response	unknown	The street address and customer name matched. The response gives no postal-code match.
+avsresponse	8	avs_mismatch	gateway_state	inspect_response	unknown	The address check found no match for the street address, postal code or customer name.
+avsresponse	A	avs_partial_match	gateway_state	inspect_response	unknown	The street address matched. The response gives no postal-code match.
+avsresponse	B	avs_ambiguous	gateway_state	inspect_response	unknown	NMI lists B for both a street-address-only match and an unavailable address check. Inspect the original processor details before using the result.
+avsresponse	C	avs_mismatch	gateway_state	inspect_response	unknown	Neither the street address nor the postal code matched.
+avsresponse	D	avs_match	gateway_state	inspect_response	unknown	The street address and five-character numeric postal code matched.
+avsresponse	E	avs_not_applicable	gateway_state	inspect_response	unknown	The address check identifies the transaction as outside the mail or telephone order category.
+avsresponse	G	avs_unavailable	gateway_state	inspect_response	unknown	Address verification was unavailable because the issuing bank outside the United States does not participate.
+avsresponse	I	avs_unavailable	gateway_state	inspect_response	unknown	Address verification was unavailable because the issuing bank outside the United States does not participate.
+avsresponse	L	avs_partial_match	gateway_state	inspect_response	unknown	The five-character postal code matched. The response gives no street-address match.
+avsresponse	M	avs_match	gateway_state	inspect_response	unknown	The street address and five-character numeric postal code matched.
+avsresponse	N	avs_mismatch	gateway_state	inspect_response	unknown	Neither the street address nor the postal code matched.
+avsresponse	O	avs_unavailable	gateway_state	inspect_response	unknown	No address verification result was available for this transaction.
+avsresponse	P	avs_partial_match	gateway_state	inspect_response	unknown	The five-character postal code matched. The response gives no street-address match.
+avsresponse	R	avs_unavailable	gateway_state	inspect_response	unknown	The issuer’s address-verification system was unavailable.
+avsresponse	S	avs_unavailable	gateway_state	inspect_response	unknown	The address-verification service was unsupported for this request.
+avsresponse	U	avs_unavailable	gateway_state	inspect_response	unknown	Address information was unavailable for verification.
+avsresponse	W	avs_partial_match	gateway_state	inspect_response	unknown	The nine-character numeric postal code matched. The response gives no street-address match.
+avsresponse	X	avs_match	gateway_state	inspect_response	unknown	The street address and nine-character numeric postal code matched.
+avsresponse	Y	avs_match	gateway_state	inspect_response	unknown	The street address and five-character numeric postal code matched.
+avsresponse	Z	avs_partial_match	gateway_state	inspect_response	unknown	The five-character postal code matched. The response gives no street-address match.

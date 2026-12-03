@@ -23,6 +23,7 @@ FILES = {
 FIELDS = {
     "response": ("TransactionResponse.cs", "ParseInt", "[0-9]"),
     "response_code": ("ResultCodes.cs", "GetResponseCodeString", "[0-9]{3}"),
+    "avsresponse": ("ResultCodes.cs", "GetAvsResponseString", "[A-Z0-9]"),
 }
 NMI_CODES = "https://docs.nmi.com/reference/response-codes"
 PARTIAL = "https://docs.nmi.com/docs/partial-approvals"
