@@ -60,12 +60,14 @@
       "fields": {
         "response": 3,
         "response_code": 35,
-        "avsresponse": 28
+        "avsresponse": 28,
+        "cvvresponse": 5
       },
       "codePatterns": {
         "response": "[0-9]",
         "response_code": "[0-9]{3}",
-        "avsresponse": "[A-Z0-9]"
+        "avsresponse": "[A-Z0-9]",
+        "cvvresponse": "[A-Z]"
       }
     }
   ],
@@ -7211,6 +7213,131 @@
           "url": "https://docs.nmi.com/reference/response-codes",
           "checkedAt": "2026-12-03",
           "quote": "Z"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "cvvresponse",
+      "code": "M",
+      "processorText": "The card security code matched during verification. Check the separate payment response for the transaction outcome.",
+      "reason": "cvv_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L143",
+          "checkedAt": "2026-12-03",
+          "quote": "m"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "M"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "cvvresponse",
+      "code": "N",
+      "processorText": "The card security code did not match. Have the cardholder verify their details through the secure payment form.",
+      "reason": "cvv_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L145",
+          "checkedAt": "2026-12-03",
+          "quote": "n"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "N"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "cvvresponse",
+      "code": "P",
+      "processorText": "The card security code check was not processed. Inspect the transaction response for the payment outcome.",
+      "reason": "cvv_not_processed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L147",
+          "checkedAt": "2026-12-03",
+          "quote": "p"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "P"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "cvvresponse",
+      "code": "S",
+      "processorText": "The merchant indicated that the card had no security code. The gateway supplies no verification match for this result.",
+      "reason": "cvv_missing",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L149",
+          "checkedAt": "2026-12-03",
+          "quote": "s"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "S"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "cvvresponse",
+      "code": "U",
+      "processorText": "The issuer could not support the security-code check because of its certification or key setup.",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L151",
+          "checkedAt": "2026-12-03",
+          "quote": "u"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "U"
         }
       ]
     }

@@ -65,3 +65,8 @@ avsresponse	W	avs_partial_match	gateway_state	inspect_response	unknown	The nine-
 avsresponse	X	avs_match	gateway_state	inspect_response	unknown	The street address and nine-character numeric postal code matched.
 avsresponse	Y	avs_match	gateway_state	inspect_response	unknown	The street address and five-character numeric postal code matched.
 avsresponse	Z	avs_partial_match	gateway_state	inspect_response	unknown	The five-character postal code matched. The response gives no street-address match.
+cvvresponse	M	cvv_match	gateway_state	inspect_response	unknown	The card security code matched during verification. Check the separate payment response for the transaction outcome.
+cvvresponse	N	cvv_mismatch	gateway_state	reverify_card	reverify	The card security code did not match. Have the cardholder verify their details through the secure payment form.
+cvvresponse	P	cvv_not_processed	gateway_state	inspect_response	unknown	The card security code check was not processed. Inspect the transaction response for the payment outcome.
+cvvresponse	S	cvv_missing	gateway_state	inspect_response	unknown	The merchant indicated that the card had no security code. The gateway supplies no verification match for this result.
+cvvresponse	U	cvv_unavailable	gateway_state	inspect_response	unknown	The issuer could not support the security-code check because of its certification or key setup.
