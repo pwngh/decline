@@ -100,6 +100,9 @@ class Lookup(unittest.TestCase):
     def test_authorizenet_reporting(self):
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == ("authorize.net", "json", "transaction.responseReasonCode")}
         self.assertEqual(len(rows), 192)
+        self.assertEqual(rows["8"]["errorKind"], "gateway_error")
+        for code in ("37", "315", "316", "317", "318", "319"):
+            self.assertEqual(rows[code]["errorKind"], "payment_decline")
         self.assertEqual({code for code, row in rows.items() if row["cardStatus"] != "unknown"}, {"8", "317"})
         for code in ("3", "11", "36", "52", "104", "110", "120", "127", "152", "181", "252", "253", "295", "308", "310", "311"):
             self.assertEqual(rows[code]["baseAction"], "check_status_first")

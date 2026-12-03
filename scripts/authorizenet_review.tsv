@@ -1,7 +1,7 @@
 group	codes	reason	errorKind	audience	cardStatus	baseAction	meaning
 arb	E00020	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The gateway account lacks permission to create subscriptions paid by eCheck.Net.
 arb	E00021	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The gateway account lacks permission to create subscriptions paid by card.
-arb	E00022	invalid_request	gateway_error	developer	unknown	fix_request	The time between scheduled subscription payments exceeds the permitted interval.
+arb	E00022	invalid_request	gateway_error	developer	unknown	fix_request	The interval between subscription payments is outside the allowed range for the selected schedule unit.
 arb	E00024	invalid_request	gateway_error	developer	unknown	fix_request	The subscription request specifies a trial price without a valid number of trial payments.
 arb	E00025	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The gateway account does not have the recurring billing service enabled.
 arb	E00026	invalid_request	gateway_error	developer	unknown	fix_request	The subscription trial configuration is incomplete. Its price and payment count must be specified together.
@@ -11,7 +11,7 @@ arb	E00031	invalid_request	gateway_error	developer	unknown	fix_request	The subsc
 arb	E00032	invalid_request	gateway_error	developer	unknown	fix_request	The subscription request omitted the date the schedule begins.
 arb	E00033	invalid_request	gateway_error	developer	unknown	fix_request	The update attempts to change an existing subscription’s start date.
 arb	E00034	invalid_request	gateway_error	developer	unknown	fix_request	The update attempts to change an existing subscription’s billing interval.
-arb	E00035	record_not_found	gateway_state	merchant	unknown	check_status_first	The gateway could not locate the referenced subscription.
+arb	E00035	record_not_found	gateway_state	merchant	unknown	check_status_first	The subscription identifier is invalid for this merchant account.
 arb	E00036	invalid_request	gateway_error	developer	unknown	fix_request	The update attempts to change the payment method type of an existing subscription.
 arb	E00038	not_permitted	gateway_state	merchant	unknown	check_status_first	The subscription’s current state prevents cancellation.
 reporting	1	approved	gateway_state	merchant	unknown	no_action	The reported transaction received approval. Its current settlement state is recorded separately.
@@ -19,17 +19,22 @@ reporting	2	payment_declined	payment_decline	merchant	unknown	inspect_response	T
 reporting	3	call_issuer	payment_decline	merchant	unknown	check_status_first	The processor returned a referral. Check the original transaction status.
 reporting	4	card_retention_requested	payment_decline	merchant	unknown	check_status_first	The processor returned a card-retention instruction with the decline.
 reporting	5	invalid_request	gateway_error	developer	unknown	fix_request	The payment amount did not meet the gateway’s input requirements.
-reporting	6,37,315	invalid_card	gateway_error	merchant	unknown	reverify_card	The card number failed validation.
-reporting	7,316	invalid_request	gateway_error	developer	unknown	fix_request	The expiration date supplied for the card was invalid.
-reporting	8,317	expired_card	payment_decline	customer	retire	ask_new_card	The card on this transaction had expired.
+reporting	6	invalid_card	gateway_error	merchant	unknown	reverify_card	The card number failed validation.
+reporting	37,315	invalid_card	payment_decline	merchant	unknown	reverify_card	The card number failed validation.
+reporting	7	invalid_request	gateway_error	developer	unknown	fix_request	The expiration date supplied for the card was invalid.
+reporting	316	invalid_request	payment_decline	developer	unknown	fix_request	The expiration date supplied for the card was invalid.
+reporting	8	expired_card	gateway_error	customer	retire	ask_new_card	The card on this transaction had expired.
+reporting	317	expired_card	payment_decline	customer	retire	ask_new_card	The card on this transaction had expired.
 reporting	9	invalid_request	gateway_error	developer	unknown	fix_request	The bank routing identifier failed validation.
 reporting	10	invalid_account	gateway_error	merchant	unknown	inspect_response	The bank account identifier failed validation.
-reporting	11,318	duplicate	gateway_state	merchant	unknown	check_status_first	The request was identified as a duplicate transaction.
+reporting	11	duplicate	gateway_state	merchant	unknown	check_status_first	The request was identified as a duplicate transaction.
+reporting	318	duplicate	payment_decline	merchant	unknown	check_status_first	The request was identified as a duplicate transaction.
 reporting	12	invalid_request	gateway_error	developer	unknown	fix_request	The transaction required a prior authorization code, and none was supplied.
 reporting	13	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The merchant credentials or merchant account status prevented authentication.
 reporting	14	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The gateway rejected a URL associated with this merchant’s request.
 reporting	15	invalid_request	gateway_error	developer	unknown	fix_request	The request did not identify the referenced transaction with a valid ID.
-reporting	16,319	record_not_found	gateway_state	merchant	unknown	check_status_first	The gateway could not locate the referenced transaction.
+reporting	16	record_not_found	gateway_state	merchant	unknown	check_status_first	The gateway could not locate the referenced transaction.
+reporting	319	record_not_found	payment_decline	merchant	unknown	check_status_first	The processor could not locate the transaction referenced by this request.
 reporting	17,28	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The merchant configuration did not support the submitted card type.
 reporting	18	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The merchant account did not accept ACH payments.
 reporting	19,20,21,22,23,25,26,57,58,59,60,61,62,63	processing_error	processor_error	merchant	unknown	check_status_first	The gateway encountered a processing error. Reconcile the transaction before taking further action.
@@ -141,7 +146,7 @@ reporting	250	payment_declined	payment_decline	merchant	unknown	check_status_fir
 reporting	251	payment_declined	payment_decline	merchant	unknown	check_status_first	A transaction-screening rule caused the gateway to decline this payment.
 reporting	252	held_for_review	gateway_state	merchant	unknown	check_status_first	The gateway accepted the submission and put it on hold for a merchant decision.
 reporting	253	held_for_review	gateway_state	merchant	unknown	check_status_first	The transaction was authorized and then held for merchant review. Consult the recorded state.
-reporting	254	payment_declined	payment_decline	merchant	unknown	inspect_response	The transaction was declined after manual review.
+reporting	254	payment_declined	payment_decline	merchant	unknown	inspect_response	A manual review ended in a decline.
 reporting	261	processing_error	processor_error	merchant	unknown	check_status_first	A processing failure occurred while encrypting transaction data.
 reporting	270	invalid_request	gateway_error	developer	unknown	fix_request	A submitted line item failed validation.
 reporting	271	invalid_request	gateway_error	developer	unknown	fix_request	The submission exceeded the gateway’s line-item limit.
