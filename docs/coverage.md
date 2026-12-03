@@ -92,3 +92,20 @@ Version `0.11.0-dev.1` adds 212 entries to `paypal / orders-v2`. The order’s t
 Maestro’s exact string `"Null"` represents a missing AVS result. An absent field or JSON null supplies no lookup code. The CVV table’s “All others” row labels unlisted results. Network context matters for address results and for advice codes `02` and `03`. A lookup based on one code authorizes no retry. [Card check tables](https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/) · [AVS string definition](https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11590-L11617)
 
 Run `python3 -B scripts/build_paypal.py --check` to fetch the pinned Orders specification, verify its SHA-256 and compare the published entries. Add `--upstream /path/to/checkout_orders_v2.json` for an offline check. Sandbox observations are pending. [Source notice](../THIRD_PARTY_NOTICES.md#paypal-rest-api-specifications)
+
+## USAePay CGI Transaction API
+
+Version 0.12.0-dev.1 adds 67 entries to the `usaepay / transaction-api` profile. The versioned CGI protocol returns URL-encoded fields. [USAePay field definitions](https://help.usaepay.com/developer/transaction-api/#cgi-result-variables)
+
+| Wire field | Entries | Interpretation |
+| --- | ---: | --- |
+| `UMerrorcode` | 20 | Five-digit value, including leading zeroes. Read `UMresult` for the operation outcome. |
+| `UMresult` | 5 | Operation result. For partial authorization (`P`), `UMauthAmount` gives the actual amount. Verification (`V`) requires cardholder authentication. |
+| `UMcvv2ResultCode` | 6 | A single-letter security-code check result. |
+| `UMavsResultCode` | 36 | The 15 published AVS codes and their 21 distinct platform alternatives. |
+
+The error inventory combines 16 codes in the MIT Active Merchant decoder with four additional codes found in MIT Omnipay fixtures. A separate LGPL adapter has 119 numeric lookup keys spanning gateway, console and client-library conditions. For example, PHP can produce `10132` locally when it cannot interpret a response. This release leaves that number unknown in the CGI wire field. REST and SOAP use their own field names and representations. [Active Merchant lookup](https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L23-L40) · [Omnipay fixtures](https://github.com/ilanco/omnipay-usaepay/tree/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock) · [PHP fallback](https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L518-L539)
+
+An address or security-code match describes that individual check. The publisher lists all 36 unpadded AVS tokens. Two more byte sequences appear in public fixtures: `XX%20` and `%20%20%20` in their URL-encoded form. Each returns unknown with its original spaces preserved. The published security-code table also describes an absent value, which is outside the nonempty lookup contract. [Verification definitions](https://help.usaepay.com/developer/transaction-api/#address-verification-system) · [Padded AVS fixture](https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/AuthorizeFailure.txt#L12) · [Three-space fixture](https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/RefundSuccess.txt#L11)
+
+Run `python3 scripts/build_usaepay.py --check` to reproduce the profile. Add `--upstream PATH` to use local copies of the hash-checked sources named in the script. Source fixtures and sandbox credentials are unnecessary for lookups. [Source notices](../THIRD_PARTY_NOTICES.md)
