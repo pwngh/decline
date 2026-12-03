@@ -198,3 +198,7 @@ Clover Payments for WooCommerce 2.3.2, SVN revision 3843486, corroborates the Cr
 ## Plaid Auth and Link
 
 Plaid's Node and React Native Link SDKs identify the error field and wire spellings. Each entry uses the provider's Auth applicability table and the individual server response example for its meaning. [Node SDK](https://github.com/plaid/plaid-node/tree/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58) · [Node MIT license](licenses/plaid/node.txt) · [React Native Link SDK](https://github.com/plaid/react-native-plaid-link-sdk/tree/5679960c34822b0cf7413075b340f9487a291109) · [Link MIT license](licenses/plaid/react-native-link.txt)
+
+## Heartland US Portico
+
+Heartland’s GPLv2 SecureSubmit Ruby and Node SDKs identify the gateway field, exception codes and timeout handling. The catalog cites factual identifiers and supplies original descriptions and actions. The published Portico SOAP schema defines the field types. [Ruby SDK license](https://github.com/hps/heartland-ruby/blob/fe58db2fa3c8b955b8ba6f482ce86d859475ac20/LICENSE.md) · [Node SDK license](https://github.com/hps/heartland-nodejs/blob/3e9c216007d037e281a7e1c39a50aee1492460f7/LICENSE.md) · [SOAP schema](https://cert.api2.heartlandportico.com/Hps.Exchange.PosGateway/PosGatewayService.asmx?schema=schema1)
