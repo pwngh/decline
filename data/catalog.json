@@ -319,6 +319,16 @@
       "codePatterns": {
         "Reason Code": "[0-9]{1,3}"
       }
+    },
+    {
+      "processor": "authorize.net",
+      "api": "sim-hosted",
+      "fields": {
+        "x_response_reason_code": 2
+      },
+      "codePatterns": {
+        "x_response_reason_code": "[0-9]{1,3}"
+      }
     }
   ],
   "entries": [
@@ -48186,6 +48196,66 @@
           "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1895",
           "checkedAt": "2026-12-03",
           "quote": "\"185\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "sim-hosted",
+      "code": "312",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The security code entered on the hosted form did not match its challenge. Direct the customer to the new code shown on the form.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf#page=88",
+          "checkedAt": "2026-12-03",
+          "quote": "312"
+        },
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf#page=89",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2083",
+          "checkedAt": "2026-12-03",
+          "quote": "\"312\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "sim-hosted",
+      "code": "313",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The customer requested a replacement security code on the hosted form. They can complete the challenge with the newly displayed code.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf#page=88",
+          "checkedAt": "2026-12-03",
+          "quote": "313"
+        },
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf#page=89",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2085",
+          "checkedAt": "2026-12-03",
+          "quote": "\"313\""
         }
       ]
     }

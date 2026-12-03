@@ -1,4 +1,8 @@
 [
+  {"name":"Hosted SIM challenge entry","input":{"processor":"authorize.net","api":"sim-hosted","field":"x_response_reason_code","code":"312"},"status":200,"reason":"payer_action_required","action":"inspect_response"},
+  {"name":"Hosted SIM fresh challenge","input":{"processor":"authorize.net","api":"sim-hosted","field":"x_response_reason_code","code":"313"},"status":200,"reason":"payer_action_required","action":"inspect_response"},
+  {"name":"Hosted SIM composite relay response","input":{"processor":"authorize.net","api":"sim-hosted","field":"x_response_reason_code","code":"1|1"},"status":400},
+  {"name":"Hosted SIM code in Card-Present field","input":{"processor":"authorize.net","api":"card-present-nvp","field":"Reason Code","code":"312"},"status":404},
   {"name":"Legacy Card-Present device configuration","input":{"processor":"authorize.net","api":"card-present-nvp","field":"Reason Code","code":"84"},"status":200,"reason":"merchant_config","action":"fix_merchant_setup"},
   {"name":"Reserved Card-Present reason","input":{"processor":"authorize.net","api":"card-present-nvp","field":"Reason Code","code":"32"},"status":404},
   {"name":"Card-Present reason under the AIM PayPal field","input":{"processor":"authorize.net","api":"card-present-nvp","field":"responseReasonCode","code":"84"},"status":400},

@@ -46,7 +46,7 @@ def audit_profiles(feed, catalog, json_gaps):
     matched = {"json": production.difference(json_gaps)}
     extra_fields = {
         "aim-paypal-express": "responseReasonCode", "merchant-boarding-xml": "messages/message/code",
-        "card-present-nvp": "Reason Code",
+        "card-present-nvp": "Reason Code", "sim-hosted": "x_response_reason_code",
     }
     for api, field in extra_fields.items():
         matched[api] = {r["code"] for r in catalog["entries"] if r["processor"] == "authorize.net"

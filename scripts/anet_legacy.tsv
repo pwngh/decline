@@ -7,3 +7,5 @@ card-present-nvp	88	invalid_request	gateway_error	developer	fix_request	The gate
 card-present-nvp	89	invalid_request	gateway_error	developer	fix_request	The gateway rejected the track 2 data received from the reader. Check the reader integration's handling of track 2.
 card-present-nvp	90	product_not_supported	gateway_error	merchant	fix_merchant_setup	The Card-Present service cannot process an ACH payment. Check which integration the merchant uses for ACH.
 card-present-nvp	185	merchant_config	merchant_config	merchant	fix_merchant_setup	This merchant lacks the required VPOS configuration. Check the merchant's virtual point-of-sale setup with the provider.
+sim-hosted	312	payer_action_required	gateway_state	merchant	inspect_response	The security code entered on the hosted form did not match its challenge. Direct the customer to the new code shown on the form.
+sim-hosted	313	payer_action_required	gateway_state	merchant	inspect_response	The customer requested a replacement security code on the hosted form. They can complete the challenge with the newly displayed code.

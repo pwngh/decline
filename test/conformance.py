@@ -214,12 +214,13 @@ class Lookup(unittest.TestCase):
 
     def test_authorizenet_combined_coverage(self):
         from audit_authorizenet import audit, audit_profiles
-        feed = [{"code": c} for c in ("E00003", "E00045", "2000", "2003", "84", "I99999", "E00999")]
+        feed = [{"code": c} for c in ("E00003", "E00045", "2000", "2003", "84", "312", "I99999", "E00999")]
         _, json_gaps = audit(feed, CATALOG)
         profiles, covered, gaps = audit_profiles(feed, CATALOG, json_gaps)
         self.assertEqual(profiles, {"json": {"E00003", "2000"}, "aim-paypal-express": {"2000", "2003"},
-                                    "merchant-boarding-xml": {"E00003", "E00045"}, "card-present-nvp": {"84"}})
-        self.assertEqual(covered, {"E00003", "E00045", "2000", "2003", "84"})
+                                    "merchant-boarding-xml": {"E00003", "E00045"}, "card-present-nvp": {"84"},
+                                    "sim-hosted": {"312"}})
+        self.assertEqual(covered, {"E00003", "E00045", "2000", "2003", "84", "312"})
         self.assertEqual(gaps, ["E00999"])
         boarding = [r for r in CATALOG["entries"] if r["api"] == "merchant-boarding-xml"]
         self.assertEqual(len(boarding), 25)
