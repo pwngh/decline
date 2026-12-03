@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.15.0-dev.1",
+  "dataVersion": "0.16.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -186,6 +186,18 @@
         "avsStreetAddressResponseCode": "[A-Z]",
         "avsErrorResponseCode": "[A-Z]",
         "cvvResponseCode": "[A-Z]"
+      }
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "fields": {
+        "response_code": 4,
+        "status": 5
+      },
+      "codePatterns": {
+        "response_code": "[0-9][0-9A-Z]{4}",
+        "status": "[A-Z][a-z]+(?: [A-Z][a-z]+)*"
       }
     }
   ],
@@ -33875,6 +33887,219 @@
         {
           "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#cvv_response_code",
           "quote": "B",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "10000",
+      "processorText": "Checkout.com approved the requested operation. Check the payment’s capture status before fulfillment.",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#10xxx_Approved",
+          "quote": "10000",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/checkout/checkout-sdk-node/blob/39ba4dd960c4014a675f4746c1d3492306680fe1/test/payments/requestPayment.js#L9-L25",
+          "quote": "10000",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20005",
+      "processorText": "The payment was declined without a specific reason. The customer can ask their card issuer or choose another payment method.",
+      "reason": "do_not_honor",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20005",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/checkout/checkout-sdk-node/blob/39ba4dd960c4014a675f4746c1d3492306680fe1/test/payments/requestPayment.js#L906-L921",
+          "quote": "20005",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20051",
+      "processorText": "The available funds did not cover the payment. Ask the customer to choose another payment method in checkout.",
+      "reason": "insufficient_funds",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20051",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5203",
+          "quote": "20051",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "200N7",
+      "processorText": "The card security code failed verification. Ask the customer to check it in the secure payment form.",
+      "reason": "cvv_mismatch",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "200N7",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5251",
+          "quote": "200N7",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "status",
+      "code": "Authorized",
+      "processorText": "The payment was authorized. Confirm capture before fulfillment.",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://api-reference.checkout.com/v1/swagger.json",
+          "quote": "Authorized",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "status",
+      "code": "Pending",
+      "processorText": "The payment outcome is pending. Follow the original payment record or webhook for its final status.",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://api-reference.checkout.com/v1/swagger.json",
+          "quote": "Pending",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "status",
+      "code": "Card Verified",
+      "processorText": "Card verification succeeded. Confirm a separate completed payment before treating the order as paid.",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://api-reference.checkout.com/v1/swagger.json",
+          "quote": "Card Verified",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/31031607845778-Recommended-payment-webhooks",
+          "quote": "Card verified",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "status",
+      "code": "Declined",
+      "processorText": "Checkout.com reports a declined payment. Read its response code and payment details for the reason.",
+      "reason": "payment_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://api-reference.checkout.com/v1/swagger.json",
+          "quote": "Declined",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "status",
+      "code": "Retry Scheduled",
+      "processorText": "A retry was scheduled. Follow the original payment for its outcome before submitting another payment.",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://api-reference.checkout.com/v1/swagger.json",
+          "quote": "Retry Scheduled",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/31031607845778-Recommended-payment-webhooks",
+          "quote": "Payment retry scheduled",
           "checkedAt": "2026-12-03"
         }
       ]

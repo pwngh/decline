@@ -176,3 +176,7 @@ The Checkout v72 specification supplies the two payments response models and the
 ## Braintree Node SDK
 
 Copyright (c) 2010-2017 Braintree. The transaction profile uses the SDK’s status and gateway-rejection identifiers. Braintree’s public transaction and processor references supply the other factual assignments. Decline supplies original explanations and actions. [Pinned SDK](https://github.com/braintree/braintree_node/tree/5a28ddb21445e36e4b5dc5bae8d6115a23553d37) · [MIT license](licenses/braintree-node/LICENSE)
+
+## Checkout.com Payments API
+
+The Checkout.com Node SDK supplies the reviewed HTTP 201 fixtures for `10000` and `20005`. Copyright (c) 2021–2026 Checkout.com. The AGPL-3.0-licensed two-minute-billing adapter corroborates the identifiers `20051` and `200N7`. The catalog quotes identifiers and supplies original explanations and actions. [Checkout.com SDK fixtures](https://github.com/checkout/checkout-sdk-node/blob/39ba4dd960c4014a675f4746c1d3492306680fe1/test/payments/requestPayment.js) · [SDK MIT license](licenses/checkout-sdk-node/LICENSE) · [Adapter code table](https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5185-L5300) · [Adapter license](https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/LICENSE)

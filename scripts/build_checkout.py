@@ -1,0 +1,203 @@
+"""Build the reviewed Checkout.com POST /payments 201 response fields."""
+import argparse
+import hashlib
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import re
+import sys
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+NS = {"processor": "checkout.com", "api": "payments-201"}
+REVIEW = "2026-12-03"
+SPEC = "https://api-reference.checkout.com/v1/swagger.json"
+CODES = "https://www.checkout.com/docs/developer-resources/codes/api-response-codes"
+WEBHOOKS = "https://support.checkout.com/hc/en-us/articles/31031607845778-Recommended-payment-webhooks"
+APPROVALS = "10xxx_Approved"
+SOFT_DECLINES = "20xxx_Soft_declines"
+SDK_REV = "39ba4dd960c4014a675f4746c1d3492306680fe1"
+SDK_PATH = "test/payments/requestPayment.js"
+SDK = f"https://github.com/checkout/checkout-sdk-node/blob/{SDK_REV}/{SDK_PATH}"
+ADAPTER_REV = "c5815054e22b7aece06c54795b4956b55eec45eb"
+ADAPTER_PATH = "src/providers/decline-codes.ts"
+ADAPTER = f"https://github.com/gox-ai/two-minute-billing/blob/{ADAPTER_REV}/{ADAPTER_PATH}"
+
+SOURCES = {
+    "swagger.json": (SPEC, None),
+    "response-codes.html": (CODES, None),
+    "requestPayment.js": (f"https://raw.githubusercontent.com/checkout/checkout-sdk-node/{SDK_REV}/{SDK_PATH}",
+                          "3bce89a348f27ada0a3399f25189666b378685a228b38129db4df8e5b5a5a86a"),
+    "decline-codes.ts": (f"https://raw.githubusercontent.com/gox-ai/two-minute-billing/{ADAPTER_REV}/{ADAPTER_PATH}",
+                         "e659f06b2c1b53b07ca2fdc08aa6a5a06efbbdb93d46118a00025c35eb213c68"),
+}
+SCHEMA_DIGEST = "449d4cd6e56c104404eadb748ddfccb7b6268a65e27872e5cad70c4261464984"
+CODE_ROWS_DIGEST = "1bfa2bcdd5c1c7e1219e0d229600b84d09864a4a0a392c096eba750505a04c9f"
+SDK_SPANS = {"10000": (9, 25), "20005": (906, 921)}
+
+RESPONSE_CODES = {
+    "10000": ("approved", "gateway_state", "unknown", "inspect_response",
+              "Checkout.com approved the requested operation. Check the payment’s capture status before fulfillment."),
+    "20005": ("do_not_honor", "payment_decline", "unknown", "contact_customer",
+              "The payment was declined without a specific reason. The customer can ask their card issuer or choose another payment method."),
+    "20051": ("insufficient_funds", "payment_decline", "unknown", "contact_customer",
+              "The available funds did not cover the payment. Ask the customer to choose another payment method in checkout."),
+    "200N7": ("cvv_mismatch", "payment_decline", "reverify", "reverify_card",
+              "The card security code failed verification. Ask the customer to check it in the secure payment form."),
+}
+STATUSES = {
+    "Authorized": ("approved", "gateway_state", "unknown", "inspect_response",
+                   "The payment was authorized. Confirm capture before fulfillment."),
+    "Pending": ("payment_pending", "gateway_state", "unknown", "check_status_first",
+                "The payment outcome is pending. Follow the original payment record or webhook for its final status."),
+    "Card Verified": ("processing_complete", "gateway_state", "unknown", "inspect_response",
+                      "Card verification succeeded. Confirm a separate completed payment before treating the order as paid."),
+    "Declined": ("payment_declined", "gateway_state", "unknown", "inspect_response",
+                 "Checkout.com reports a declined payment. Read its response code and payment details for the reason."),
+    "Retry Scheduled": ("payment_pending", "gateway_state", "unknown", "check_status_first",
+                        "A retry was scheduled. Follow the original payment for its outcome before submitting another payment."),
+}
+
+
+class CodeTable(HTMLParser):
+    """Read only the selected identifiers from the server-rendered response tables."""
+
+    def __init__(self):
+        super().__init__()
+        self.rows = {}
+        self.sections = {}
+        self.section = None
+        self.row = None
+        self.cell = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "span":
+            attributes = dict(attrs)
+            if "anchor-nav-item" in (attributes.get("class") or "").split():
+                self.section = attributes.get("id")
+        elif tag == "tr":
+            self.row = []
+        elif tag == "td" and self.row is not None:
+            self.cell = []
+
+    def handle_data(self, text):
+        if self.cell is not None:
+            self.cell.append(text)
+
+    def handle_endtag(self, tag):
+        if tag == "td" and self.cell is not None:
+            self.row.append(" ".join("".join(self.cell).split()))
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            if self.row and self.row[0] in RESPONSE_CODES:
+                code = self.row[0]
+                if code in self.rows:
+                    raise ValueError(f"Checkout.com documents {code} in more than one response row")
+                self.rows[code] = self.row[1:]
+                self.sections[code] = self.section
+            self.row = None
+
+
+def read_source(name, directory):
+    url, checksum = SOURCES[name]
+    if directory:
+        raw = (directory / name).read_bytes()
+    else:
+        request = Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urlopen(request, timeout=20) as response:
+            raw = response.read()
+    if checksum and hashlib.sha256(raw).hexdigest() != checksum:
+        raise ValueError(f"The pinned Checkout.com source {name} has changed")
+    return raw.decode("utf-8")
+
+
+def digest(value):
+    encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def payment_schema(spec):
+    responses = spec["paths"]["/payments"]["post"]["responses"]
+    model = responses["201"]["content"]["application/json"]["schema"]
+    if model != {"$ref": "#/components/schemas/PaymentResponse"}:
+        raise ValueError("The POST /payments 201 response no longer uses PaymentResponse")
+    fields = spec["components"]["schemas"]["PaymentResponse"]["properties"]
+    if fields["response_code"]["type"] != "string" or set(fields["status"]["enum"]) != STATUSES.keys():
+        raise ValueError("The PaymentResponse code type or status values have changed")
+    return {field: fields[field] for field in ("approved", "status", "response_code", "retry")}
+
+
+def cite(url, quote):
+    return {"url": url, "quote": quote, "checkedAt": REVIEW}
+
+
+def entry(field, code, row, sources):
+    reason, kind, card_status, action, meaning = row
+    return {**NS, "field": field, "code": code, "processorText": meaning, "reason": reason,
+            "errorKind": kind, "audience": "merchant", "cardStatus": card_status,
+            "baseAction": action, "rules": [], "sources": sources}
+
+
+def generate(directory):
+    schema = payment_schema(json.loads(read_source("swagger.json", directory)))
+    if digest(schema) != SCHEMA_DIGEST:
+        raise ValueError("The reviewed PaymentResponse field definitions have changed")
+    table = CodeTable()
+    table.feed(read_source("response-codes.html", directory))
+    expected_sections = {"10000": APPROVALS, "20005": SOFT_DECLINES, "20051": SOFT_DECLINES, "200N7": SOFT_DECLINES}
+    if table.sections != expected_sections or digest(table.rows) != CODE_ROWS_DIGEST:
+        raise ValueError("The reviewed Checkout.com response table rows have changed")
+
+    sdk = read_source("requestPayment.js", directory).splitlines()
+    adapter = read_source("decline-codes.ts", directory).splitlines()
+    start = adapter.index("export const CHECKOUTCOM_CODE_TABLE: Record<string, string> = {") + 1
+    end = adapter.index("};", start)
+    entries = []
+    for code, row in RESPONSE_CODES.items():
+        if code in SDK_SPANS:
+            first, last = SDK_SPANS[code]
+            fixture = "\n".join(sdk[first - 1:last])
+            if (f"response_code: '{code}'" not in fixture or ".post('/payments')" not in fixture
+                    or not re.search(r"\.reply\(\s*201,", fixture)):
+                raise ValueError(f"The pinned SDK fixture no longer shows {code} in a 201 payment body")
+            source = f"{SDK}#L{first}-L{last}"
+        else:
+            lines = [index + 1 for index in range(start, end) if adapter[index].strip().startswith(f'"{code}":')]
+            if len(lines) != 1:
+                raise ValueError(f"Expected one reviewed {code} key in the Checkout.com adapter table")
+            source = f"{ADAPTER}#L{lines[0]}"
+        sources = [cite(f"{CODES}#{table.sections[code]}", code), cite(source, code)]
+        result = entry("response_code", code, row, sources)
+        if table.sections[code] == SOFT_DECLINES:
+            result["processorDeclineType"] = "soft"
+        entries.append(result)
+
+    for code in schema["status"]["enum"]:
+        sources = [cite(SPEC, code)]
+        if code in {"Card Verified", "Retry Scheduled"}:
+            sources.append(cite(WEBHOOKS, "Card verified" if code == "Card Verified" else "Payment retry scheduled"))
+        entries.append(entry("status", code, STATUSES[code], sources))
+    scope = {**NS, "fields": {"response_code": len(RESPONSE_CODES), "status": len(STATUSES)},
+             "codePatterns": {"response_code": "[0-9][0-9A-Z]{4}", "status": "[A-Z][a-z]+(?: [A-Z][a-z]+)*"}}
+    return {"processors": [scope], "entries": entries}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--upstream", type=Path, help="Directory with the reviewed files named in SOURCES")
+    parser.add_argument("--check", action="store_true", help="Check the Checkout.com profile in data/catalog.json")
+    args = parser.parse_args()
+    generated = generate(args.upstream)
+    if not args.check:
+        print(json.dumps(generated, indent=2, ensure_ascii=False))
+        return
+    catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
+    actual = {key: [row for row in catalog[key] if all(row.get(k) == v for k, v in NS.items())]
+              for key in ("processors", "entries")}
+    if actual != generated:
+        sys.exit("The Checkout.com catalog differs from the reviewed build")
+    print(f"Verified {len(generated['entries'])} Checkout.com assignments.")
+
+
+if __name__ == "__main__":
+    main()
