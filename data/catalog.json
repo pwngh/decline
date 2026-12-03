@@ -52152,12 +52152,12 @@
       "api": "access-card-payments-v7",
       "field": "riskFactors[].risk",
       "code": "notChecked",
-      "reason": "verification_not_performed",
+      "reason": "verification_result_unavailable",
       "errorKind": "gateway_state",
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "inspect_response",
-      "processorText": "No check was performed for this factor. Read the factor type to identify the check and the payment outcome to see whether the authorization succeeded.",
+      "processorText": "No verification result was reported for this factor. Read the factor type to identify the check and the payment outcome for the authorization decision.",
       "rules": [],
       "sources": [
         {
@@ -52207,7 +52207,7 @@
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "inspect_response",
-      "processorText": "The data for this check was missing. The factor type identifies the missing input. Read the payment outcome for the authorization decision.",
+      "processorText": "The data for this check was missing. Read the factor type and any AVS detail to identify the missing input. Read the payment outcome for the authorization decision.",
       "rules": [],
       "sources": [
         {
