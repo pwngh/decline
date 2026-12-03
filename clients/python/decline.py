@@ -1,17 +1,23 @@
 import json
 import re
+from copy import deepcopy
+from functools import lru_cache
 from pathlib import Path
 
 _CATALOG = Path(__file__).resolve().parents[2] / "data" / "catalog.json"
 
 
+@lru_cache(maxsize=1)
+def _decode_catalog(source: bytes) -> dict:
+    return json.loads(source.decode("utf-8"))
+
+
 def _catalog() -> dict:
-    with _CATALOG.open(encoding="utf-8") as source:
-        return json.load(source)
+    return _decode_catalog(_CATALOG.read_bytes())
 
 
 def processors() -> list:
-    return _catalog()["processors"]
+    return deepcopy(_catalog()["processors"])
 
 
 def lookup(input=None) -> dict:
@@ -46,5 +52,5 @@ def lookup(input=None) -> dict:
             entry = row
             break
     if entry is not None:
-        return {**entry, "code": code, "dataVersion": catalog["dataVersion"]}
+        return {**deepcopy(entry), "code": code, "dataVersion": catalog["dataVersion"]}
     return {"reason": "unknown", "code": code, "dataVersion": catalog["dataVersion"]}
