@@ -48,6 +48,7 @@ const actions = {
   check_status_first: "Check the status of the original request or transaction before taking further action.",
   fix_merchant_setup: "Check the merchant integration and configuration.",
   fix_request: "Correct the indicated issue in the request.",
+  ask_new_bank: "Ask the customer to choose a different bank account in the secure payment flow.",
   ask_new_card: "Ask the customer for an up-to-date payment card.",
   reverify_card: "Ask the customer to verify the card details through the secure payment form.",
   await_consent: "If the payer has yet to reach PayPal, direct them to the secure checkout URL from the original response. Then wait for their consent.",
