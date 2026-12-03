@@ -1,4 +1,9 @@
 [
+  {"name":"Stripe local dispute goes to provider","input":{"processor":"stripe","field":"error.decline_code","code":"payment_disputed"},"status":200,"reason":"payment_disputed","action":"review_dispute"},
+  {"name":"Stripe local business account","input":{"processor":"stripe","field":"error.decline_code","code":"invalid_business_account"},"status":200,"reason":"merchant_config","action":"fix_merchant_setup"},
+  {"name":"Stripe local authorization invalid or revoked","input":{"processor":"stripe","field":"error.decline_code","code":"invalid_authorization"},"status":200,"reason":"authorization_required","action":"stop"},
+  {"name":"Stripe local instrument expired","input":{"processor":"stripe","field":"error.decline_code","code":"expired_payment_information"},"status":200,"reason":"expired_payment_method","action":"contact_customer"},
+  {"name":"Stripe local outcome-only code","input":{"processor":"stripe","field":"error.decline_code","code":"partner_insufficient_funds"},"status":404},
   {"name":"Square bank referral","input":{"processor":"square","api":"v2","field":"errors[].code","code":"CARD_DECLINED_CALL_ISSUER"},"status":200,"reason":"call_issuer","action":"check_status_first"},
   {"name":"Square cardholder voice referral","input":{"processor":"square","api":"v2","field":"errors[].code","code":"VOICE_FAILURE"},"status":200,"reason":"call_issuer","action":"check_status_first"},
   {"name":"Square reused idempotency key","input":{"processor":"square","api":"v2","field":"errors[].code","code":"IDEMPOTENCY_KEY_REUSED"},"status":200,"reason":"duplicate","action":"check_status_first"},

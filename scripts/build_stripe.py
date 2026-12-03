@@ -1,4 +1,4 @@
-"""Generate Stripe card decline codes from pinned, scoped constant declarations."""
+"""Generate Stripe card and local payment decline codes from reviewed sources."""
 import argparse
 import csv
 import hashlib
@@ -12,7 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 REVIEW = "2026-12-03"
 NS = {"processor": "stripe", "api": "v1"}
 FIELD = "error.decline_code"
-DOCS = "https://docs.stripe.com/declines/codes#card-decline-codes"
+CARD_DOCS = "https://docs.stripe.com/declines/codes#card-decline-codes"
+LOCAL_DOCS = "https://docs.stripe.com/declines/codes#lpm-decline-codes"
+SHARED_CODES = {"currency_not_supported", "duplicate_transaction", "expired_card",
+                "insufficient_funds", "invalid_amount", "processing_error"}
 GO = ("stripe/stripe-go", "72538799401181ad4fee5fc98d2f198faa4acd1e", "error.go",
       "d4eb11a457cfefc69a340cdac433cbcbf83be4f65b73ee77019e9981d5d2d084")
 CS = ("soenneker/soenneker.stripe.enums.declinecodes", "ebfa89445fe250104cfb0f0553f1cfd195a9a709",
@@ -20,7 +23,7 @@ CS = ("soenneker/soenneker.stripe.enums.declinecodes", "ebfa89445fe250104cfb0f05
       "55b75f44f12fdaef0af623e1fa95b4a059e47c746ff799a11031a908272e7e48")
 FIXTURE = ("https://github.com/productdevbook/kasapay/blob/0f0005a6c615ee4990088807f8629d746c115e19"
            "/crates/kasapay-stripe/tests/saved.rs#L440-L445")
-SUPPLEMENT = {"authentication_not_handled", "incorrect_address", "mobile_device_authentication_required"}
+CARD_SUPPLEMENT = {"authentication_not_handled", "incorrect_address", "mobile_device_authentication_required"}
 
 
 def source_lines(ref, cache):
@@ -64,23 +67,26 @@ def generate(cache):
     primary = typed_constants(go, r'DeclineCode\w+\s+DeclineCode\s*=\s*"([a-z_]+)"')
     additions = typed_constants(source_lines(CS, cache),
         r'public static readonly StripeDeclineCode \w+ = new\("([a-z_]+)"\);')
-    if len(primary) != 47 or SUPPLEMENT & primary.keys() or not SUPPLEMENT <= additions.keys():
+    card_codes = primary.keys() | CARD_SUPPLEMENT
+    if len(primary) != 47 or len(card_codes) != 50 or len(additions) != 63 or not card_codes <= additions.keys():
         raise ValueError("Reviewed typed inventory changed")
+    local_codes = (additions.keys() - card_codes) | SHARED_CODES
     with (ROOT / "scripts/stripe_declines.tsv").open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file, delimiter="\t"))
-    if sorted(row["code"] for row in rows) != sorted(primary.keys() | SUPPLEMENT):
+    if sorted(row["code"] for row in rows) != sorted(card_codes | local_codes):
         raise ValueError("Merchant explanations differ from the reviewed inventory")
     entries = []
     for row in sorted(rows, key=lambda item: item["code"]):
         code = row["code"]
         ref, line = (GO, primary[code]) if code in primary else (CS, additions[code])
-        sources = [citation(f"{source_url(ref)}#L{line}", code), citation(DOCS, code)]
+        sources = [citation(f"{source_url(ref)}#L{line}", code)]
+        if code in card_codes:
+            sources.append(citation(CARD_DOCS, code))
         if code == "authentication_not_handled":
             sources.append(citation(FIXTURE, code))
             sources.append(citation("https://docs.stripe.com/payments/without-card-authentication#payment-intents-api-response", code))
-        if code in {"currency_not_supported", "duplicate_transaction", "expired_card",
-                    "insufficient_funds", "invalid_amount", "processing_error"}:
-            sources.append(citation("https://docs.stripe.com/declines/codes#lpm-decline-codes", code))
+        if code in local_codes:
+            sources.append(citation(LOCAL_DOCS, code))
         entries.append({**NS, "field": FIELD, "code": code, "processorText": row["processorText"],
                         "reason": row["reason"], "errorKind": row["errorKind"], "audience": row["audience"],
                         "cardStatus": row["cardStatus"], "baseAction": row["baseAction"],
@@ -107,8 +113,8 @@ def main():
     entries = sorted((row for row in catalog["entries"] if row["field"] == FIELD
                       and all(row.get(k) == v for k, v in NS.items())), key=lambda row: row["code"])
     if entries != generated["entries"]:
-        sys.exit("Stripe card declines differ from the pinned build.")
-    print(f"Verified {len(entries)} Stripe card decline codes.")
+        sys.exit("Stripe decline codes differ from the pinned build.")
+    print(f"Verified {len(entries)} Stripe decline codes.")
 
 
 if __name__ == "__main__":

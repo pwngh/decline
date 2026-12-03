@@ -22,7 +22,7 @@
         "avs_match", "avs_partial_match", "avs_ambiguous", "avs_unavailable", "avs_not_applicable", "avs_mismatch", "call_issuer", "account_closed", "no_account", "invalid_account",
         "account_restricted", "account_transferred", "authorization_terms_mismatch", "institution_return", "payee_unavailable",
         "return_contested", "return_requested", "routing_error", "settlement_failure", "uncollected_funds",
-        "unauthorized", "authorization_revoked", "payment_stopped", "held_for_review",
+        "unauthorized", "authorization_revoked", "payment_stopped", "held_for_review", "payment_disputed", "expired_payment_method",
         "card_retention_requested", "conditional_approval", "partial_approval",
         "pin_verification_failed", "processing_error", "reentry_requested", "security_error", "rate_limited", "cvv_invalid", "gateway_rejected",
         "duplicate", "timeout_or_unknown", "gateway_error", "merchant_config", "unknown", "payment_pending", "processing_complete", "voided", "refund_declined", "refund_pending"
@@ -39,7 +39,7 @@
       "enum": [
         "complete_authentication", "follow_reader_prompts", "await_consent", "inspect_response", "no_action", "check_status_first", "ask_new_card", "reverify_card", "ask_new_bank", "reconnect_bank",
         "contact_customer", "stop_recurring", "call_issuer", "fix_request", "fix_merchant_setup",
-        "treat_as_dispute", "stop"
+        "treat_as_dispute", "review_dispute", "stop"
       ]
     },
     "rules": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/ruleRef" } },
