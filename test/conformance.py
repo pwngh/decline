@@ -449,6 +449,23 @@ class Lookup(unittest.TestCase):
                         self.assertEqual([r["code"] for r in parsed], codes)
                         self.assertEqual(["codeRange" in r for r in parsed], [a == "general" for a in answers])
 
+    def test_braintree_merchant_advice(self):
+        scope = ("braintree", "node", "merchantAdviceCode")
+        advice = {key[3]: row for key, row in INDEX.items() if key[:3] == scope}
+        self.assertEqual(set(advice), set("01 02 03 04 21 24 25 26 27 28 29 30 40 41 43".split()))
+        self.assertIn("transaction_gateway_spec.js#L84", advice["01"]["sources"][-1]["url"])
+        self.assertIn("no specific waiting period", advice["02"]["processorText"])
+        self.assertEqual(advice["03"]["baseAction"], "stop")
+        self.assertEqual(advice["21"]["baseAction"], "stop_recurring")
+        for code, wait in zip(("24", "25", "26", "27", "28", "29", "30"),
+                              ("one-hour", "24-hour", "two-day", "four-day", "six-day", "eight-day", "ten-day")):
+            self.assertIn(wait, advice[code]["processorText"])
+            self.assertEqual(advice[code]["baseAction"], "check_status_first")
+        for row in advice.values():
+            self.assertEqual((row["errorKind"], row["cardStatus"], row["rules"]), ("network_advice", "unknown", []))
+            self.assertNotIn("processorDeclineType", row)
+            self.assertNotIn("tested", row)
+
     def test_braintree_transactions(self):
         def field(name):
             return {key[3]: row for key, row in INDEX.items() if key[:3] == ("braintree", "node", name)}

@@ -372,5 +372,13 @@
   {"name":"Braintree unsupported address check","input":{"processor":"braintree","api":"node","field":"avsErrorResponseCode","code":"S"},"status":200,"reason":"avs_unavailable","action":"inspect_response"},
   {"name":"Braintree issuer outside security-code service","input":{"processor":"braintree","api":"node","field":"cvvResponseCode","code":"S"},"status":200,"reason":"cvv_unavailable","action":"inspect_response"},
   {"name":"Braintree security value rejected","input":{"processor":"braintree","api":"node","field":"cvvResponseCode","code":"999"},"status":400},
-  {"name":"Braintree unassigned security flag","input":{"processor":"braintree","api":"node","field":"cvvResponseCode","code":"X"},"status":404}
+  {"name":"Braintree unassigned security flag","input":{"processor":"braintree","api":"node","field":"cvvResponseCode","code":"X"},"status":404},
+  {"name":"Braintree Mastercard advice 01","input":{"processor":"braintree","api":"node","field":"merchantAdviceCode","code":"01"},"status":200,"reason":"network_advice","action":"contact_customer"},
+  {"name":"Braintree Mastercard advice 02","input":{"processor":"braintree","api":"node","field":"merchantAdviceCode","code":"02"},"status":200,"reason":"network_advice","action":"check_status_first"},
+  {"name":"Braintree Mastercard advice 03","input":{"processor":"braintree","api":"node","field":"merchantAdviceCode","code":"03"},"status":200,"reason":"not_permitted","action":"stop"},
+  {"name":"Braintree Mastercard advice 21","input":{"processor":"braintree","api":"node","field":"merchantAdviceCode","code":"21"},"status":200,"reason":"payment_stopped","action":"stop_recurring"},
+  {"name":"Braintree Mastercard advice 41","input":{"processor":"braintree","api":"node","field":"merchantAdviceCode","code":"41"},"status":200,"reason":"api_information","action":"inspect_response"},
+  {"name":"Braintree Mastercard advice 22","input":{"processor":"braintree","api":"node","field":"merchantAdviceCode","code":"22"},"status":404},
+  {"name":"Braintree Mastercard advice 2","input":{"processor":"braintree","api":"node","field":"merchantAdviceCode","code":"2"},"status":400},
+  {"name":"Braintree Mastercard advice 0002","input":{"processor":"braintree","api":"node","field":"merchantAdviceCode","code":"0002"},"status":400}
 ]

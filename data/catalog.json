@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.17.0-dev.1",
+  "dataVersion": "0.18.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -176,7 +176,8 @@
         "avsPostalCodeResponseCode": 6,
         "avsStreetAddressResponseCode": 6,
         "avsErrorResponseCode": 2,
-        "cvvResponseCode": 7
+        "cvvResponseCode": 7,
+        "merchantAdviceCode": 15
       },
       "codePatterns": {
         "status": "[a-z]+(?:_[a-z]+)*",
@@ -187,7 +188,8 @@
         "avsPostalCodeResponseCode": "[A-Z]",
         "avsStreetAddressResponseCode": "[A-Z]",
         "avsErrorResponseCode": "[A-Z]",
-        "cvvResponseCode": "[A-Z]"
+        "cvvResponseCode": "[A-Z]",
+        "merchantAdviceCode": "[0-9]{2}"
       }
     },
     {
@@ -34579,6 +34581,391 @@
         {
           "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#cvv_response_code",
           "quote": "B",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "01",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "Mastercard indicates that updated account details are available. Confirm the current details through a secure payment flow.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "01",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/test/integration/braintree/transaction_gateway_spec.js#L84",
+          "quote": "01",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "02",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Mastercard could not approve this payment at this time. Braintree gives no specific waiting period for this code. Check the original payment before considering another attempt.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "02",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "03",
+      "reason": "not_permitted",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "Mastercard instructs the merchant to stop attempts on this declined payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "03",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "04",
+      "reason": "not_permitted",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Mastercard reports that the token used for this payment is unsupported. Review the token type and payment flow.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "04",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "21",
+      "reason": "payment_stopped",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop_recurring",
+      "processorText": "Stop the recurring payment covered by this Mastercard instruction. Identify the corresponding billing arrangement before changing its scheduled payments.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "21",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "24",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Braintree lists a one-hour wait for this Mastercard advice. Check the original payment and applicable rules before considering another attempt.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "24",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "25",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Braintree lists a 24-hour wait for this Mastercard advice. Check the original payment and applicable rules before considering another attempt.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "25",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "26",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Braintree lists a two-day wait for this Mastercard advice. Check the original payment and applicable rules before considering another attempt.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "26",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "27",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Braintree lists a four-day wait for this Mastercard advice. Check the original payment and applicable rules before considering another attempt.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "27",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "28",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Braintree lists a six-day wait for this Mastercard advice. Check the original payment and applicable rules before considering another attempt.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "28",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "29",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Braintree lists an eight-day wait for this Mastercard advice. Check the original payment and applicable rules before considering another attempt.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "29",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "30",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Braintree lists a ten-day wait for this Mastercard advice. Check the original payment and applicable rules before considering another attempt.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "30",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "40",
+      "reason": "api_information",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Mastercard identifies the funding source as a consumer prepaid card that cannot be reloaded. Check the payment result separately.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "40",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "41",
+      "reason": "api_information",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Mastercard identifies a consumer virtual card number intended for one use. Check the payment result separately.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "41",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/mastercard-rules.pdf#page=145",
+          "quote": "41",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "merchantAdviceCode",
+      "code": "43",
+      "reason": "api_information",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Mastercard identifies a consumer virtual card number intended for multiple uses. Check the payment result separately.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes",
+          "quote": "43",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code",
+          "quote": "merchantAdviceCode",
           "checkedAt": "2026-12-03"
         }
       ]
