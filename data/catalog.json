@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.3.0-dev.1",
+  "dataVersion": "0.4.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -32,6 +32,16 @@
       },
       "codePatterns": {
         "returnCode": "R[0-9]{2}"
+      }
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "fields": {
+        "39": 37
+      },
+      "codePatterns": {
+        "39": "[0-9A-Z]{2}"
       }
     }
   ],
@@ -3487,6 +3497,746 @@
           "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L420",
           "checkedAt": "2026-12-03",
           "quote": "R85"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "00",
+      "processorText": "The response reports approval. Check the payment record for the amount and any later settlement.",
+      "reason": "approved",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L320",
+          "checkedAt": "2026-12-03",
+          "quote": "00"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "01",
+      "processorText": "The response refers this transaction to the card issuer. Check its status with the payment provider.",
+      "reason": "call_issuer",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L321",
+          "checkedAt": "2026-12-03",
+          "quote": "01"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "02",
+      "processorText": "The response flags a special condition requiring an issuer referral. Check the transaction status with the payment provider.",
+      "reason": "call_issuer",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L322",
+          "checkedAt": "2026-12-03",
+          "quote": "02"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "03",
+      "processorText": "The response identifies the merchant as invalid. Check the merchant setup with the acquirer.",
+      "reason": "merchant_config",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L323",
+          "checkedAt": "2026-12-03",
+          "quote": "03"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "04",
+      "processorText": "The response carries a card pickup instruction. Stop this transaction and follow the acquirer’s handling procedure.",
+      "reason": "card_retention_requested",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L324",
+          "checkedAt": "2026-12-03",
+          "quote": "04"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "05",
+      "processorText": "The payment was declined without a specific cause. The cardholder can contact their issuer for details.",
+      "reason": "do_not_honor",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L325",
+          "checkedAt": "2026-12-03",
+          "quote": "05"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "06",
+      "processorText": "The response reports a processing error without a more specific cause. Reconcile the transaction status.",
+      "reason": "processing_error",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L326",
+          "checkedAt": "2026-12-03",
+          "quote": "06"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "07",
+      "processorText": "The response calls for card pickup under a special condition. Stop this transaction and consult the acquirer’s handling procedure.",
+      "reason": "card_retention_requested",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L327",
+          "checkedAt": "2026-12-03",
+          "quote": "07"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "08",
+      "processorText": "Approval depends on an identification check. Follow the terminal and acquirer instructions for this transaction.",
+      "reason": "conditional_approval",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L328",
+          "checkedAt": "2026-12-03",
+          "quote": "08"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "10",
+      "processorText": "Only part of the requested amount was approved. Confirm the approved amount. Charging the remainder to a card requires separate authorization.",
+      "reason": "partial_approval",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L329",
+          "checkedAt": "2026-12-03",
+          "quote": "10"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "11",
+      "processorText": "The response reports a VIP approval. Check the authorized amount in the payment record.",
+      "reason": "approved",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L330",
+          "checkedAt": "2026-12-03",
+          "quote": "11"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "12",
+      "processorText": "The transaction itself failed validation. Check that the request is valid for the operation being performed.",
+      "reason": "invalid_request",
+      "errorKind": "network_response",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L331",
+          "checkedAt": "2026-12-03",
+          "quote": "12"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "13",
+      "processorText": "The submitted amount failed validation. Check the amount in the original request.",
+      "reason": "invalid_request",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L332",
+          "checkedAt": "2026-12-03",
+          "quote": "13"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "14",
+      "processorText": "The response identifies the card number as invalid. Let the cardholder verify the number in the payment form.",
+      "reason": "invalid_card",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L333",
+          "checkedAt": "2026-12-03",
+          "quote": "14"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "15",
+      "processorText": "The issuing institution could not be identified. Check the payment details and routing with the acquirer.",
+      "reason": "routing_error",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L334",
+          "checkedAt": "2026-12-03",
+          "quote": "15"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "19",
+      "processorText": "The response requests re-entry of the transaction. Check the original transaction status first.",
+      "reason": "reentry_requested",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L335",
+          "checkedAt": "2026-12-03",
+          "quote": "19"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "21",
+      "processorText": "The response reports that no action was taken. Check the status of the transaction the request referred to.",
+      "reason": "api_information",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L336",
+          "checkedAt": "2026-12-03",
+          "quote": "21"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "25",
+      "processorText": "The processor could not locate the record for this request. Check the original transaction reference.",
+      "reason": "record_not_found",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L337",
+          "checkedAt": "2026-12-03",
+          "quote": "25"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "30",
+      "processorText": "The message format failed validation. Review the fields sent for this type of request.",
+      "reason": "invalid_request",
+      "errorKind": "network_response",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L338",
+          "checkedAt": "2026-12-03",
+          "quote": "30"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "41",
+      "processorText": "The card was reported lost. Stop this transaction and follow your acquirer’s instructions.",
+      "reason": "lost_or_stolen",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L339",
+          "checkedAt": "2026-12-03",
+          "quote": "41"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "43",
+      "processorText": "The card was reported stolen. Stop this transaction and follow your acquirer’s instructions.",
+      "reason": "lost_or_stolen",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L340",
+          "checkedAt": "2026-12-03",
+          "quote": "43"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "51",
+      "processorText": "The available funds were insufficient for this amount. Contact the customer using a neutral payment message.",
+      "reason": "insufficient_funds",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L341",
+          "checkedAt": "2026-12-03",
+          "quote": "51"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "54",
+      "processorText": "The card has expired. Ask the cardholder for a current payment method.",
+      "reason": "expired_card",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "ask_new_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L342",
+          "checkedAt": "2026-12-03",
+          "quote": "54"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "55",
+      "processorText": "The PIN check failed. Any PIN entry belongs on the payment terminal.",
+      "reason": "pin_verification_failed",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L343",
+          "checkedAt": "2026-12-03",
+          "quote": "55"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "57",
+      "processorText": "The requested transaction is outside the permissions on the cardholder’s account.",
+      "reason": "not_permitted",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L344",
+          "checkedAt": "2026-12-03",
+          "quote": "57"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "58",
+      "processorText": "The terminal is not permitted to perform this transaction. Check its configuration with the acquirer.",
+      "reason": "not_permitted",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L345",
+          "checkedAt": "2026-12-03",
+          "quote": "58"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "59",
+      "processorText": "The response flags suspected fraud. Review the transaction with the acquirer.",
+      "reason": "suspected_fraud",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L346",
+          "checkedAt": "2026-12-03",
+          "quote": "59"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "61",
+      "processorText": "The withdrawal amount exceeded the allowed limit. The cardholder can check the limit with their issuer.",
+      "reason": "limit_exceeded",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L347",
+          "checkedAt": "2026-12-03",
+          "quote": "61"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "62",
+      "processorText": "The card is restricted. The cardholder can ask the issuer which restriction applies.",
+      "reason": "account_restricted",
+      "errorKind": "network_response",
+      "audience": "customer",
+      "cardStatus": "unknown",
+      "baseAction": "call_issuer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L348",
+          "checkedAt": "2026-12-03",
+          "quote": "62"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "63",
+      "processorText": "The response indicates a security violation without naming the specific check. Ask the acquirer to investigate.",
+      "reason": "security_error",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L349",
+          "checkedAt": "2026-12-03",
+          "quote": "63"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "65",
+      "processorText": "The number of withdrawals exceeded the permitted frequency. The response supplies no reset time.",
+      "reason": "limit_exceeded",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L350",
+          "checkedAt": "2026-12-03",
+          "quote": "65"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "75",
+      "processorText": "The cardholder exceeded the permitted number of PIN attempts. The issuing bank can advise the cardholder on access.",
+      "reason": "limit_exceeded",
+      "errorKind": "network_response",
+      "audience": "customer",
+      "cardStatus": "unknown",
+      "baseAction": "call_issuer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L351",
+          "checkedAt": "2026-12-03",
+          "quote": "75"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "76",
+      "processorText": "The account was invalid or could not be found. Verify the account used for the transaction through the payment provider.",
+      "reason": "invalid_account",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L352",
+          "checkedAt": "2026-12-03",
+          "quote": "76"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "91",
+      "processorText": "The issuing bank or a payment switch was unavailable. Reconcile the transaction with the acquirer.",
+      "reason": "timeout_or_unknown",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L353",
+          "checkedAt": "2026-12-03",
+          "quote": "91"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "92",
+      "processorText": "The financial institution could not be found. Ask the acquirer to check how the request was routed.",
+      "reason": "routing_error",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L354",
+          "checkedAt": "2026-12-03",
+          "quote": "92"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "94",
+      "processorText": "The response identifies a repeated transmission. Locate the original before taking further action.",
+      "reason": "duplicate",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L355",
+          "checkedAt": "2026-12-03",
+          "quote": "94"
+        }
+      ]
+    },
+    {
+      "processor": "iso8583",
+      "api": "iso8583tool-spec87ascii",
+      "field": "39",
+      "code": "96",
+      "processorText": "The processing system malfunctioned. Reconcile the transaction before making another payment request.",
+      "reason": "processing_error",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L356",
+          "checkedAt": "2026-12-03",
+          "quote": "96"
         }
       ]
     }

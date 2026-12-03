@@ -8,6 +8,8 @@ The page, HTTP API, and three offline clients cover Authorize.net’s standard t
 
 The ACH lookup includes 70 US returns with exact identifiers and authorization-dispute guidance. Its source check can be reproduced from the [coverage notes](docs/coverage.md#nacha-ach).
 
+The ISO 8583 slice covers the 37 assignments in the pinned 1987 ASCII field 39 profile. Its generator and wire tests are [reproducible](docs/iso8583.md).
+
 The [shared cases](test/lookup.json) cover exact field matching, unknown codes, leading zeros, and ambiguous input.
 
 ## Release sequence

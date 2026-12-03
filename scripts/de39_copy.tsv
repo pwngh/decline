@@ -1,0 +1,38 @@
+code	reason	action	audience	card_status	meaning
+00	approved	no_action	merchant	unknown	The response reports approval. Check the payment record for the amount and any later settlement.
+01	call_issuer	check_status_first	merchant	unknown	The response refers this transaction to the card issuer. Check its status with the payment provider.
+02	call_issuer	check_status_first	merchant	unknown	The response flags a special condition requiring an issuer referral. Check the transaction status with the payment provider.
+03	merchant_config	fix_merchant_setup	merchant	unknown	The response identifies the merchant as invalid. Check the merchant setup with the acquirer.
+04	card_retention_requested	stop	merchant	unknown	The response carries a card pickup instruction. Stop this transaction and follow the acquirer’s handling procedure.
+05	do_not_honor	contact_customer	merchant	unknown	The payment was declined without a specific cause. The cardholder can contact their issuer for details.
+06	processing_error	check_status_first	merchant	unknown	The response reports a processing error without a more specific cause. Reconcile the transaction status.
+07	card_retention_requested	stop	merchant	unknown	The response calls for card pickup under a special condition. Stop this transaction and consult the acquirer’s handling procedure.
+08	conditional_approval	inspect_response	merchant	unknown	Approval depends on an identification check. Follow the terminal and acquirer instructions for this transaction.
+10	partial_approval	inspect_response	merchant	unknown	Only part of the requested amount was approved. Confirm the approved amount. Charging the remainder to a card requires separate authorization.
+11	approved	no_action	merchant	unknown	The response reports a VIP approval. Check the authorized amount in the payment record.
+12	invalid_request	fix_request	developer	unknown	The transaction itself failed validation. Check that the request is valid for the operation being performed.
+13	invalid_request	fix_request	merchant	unknown	The submitted amount failed validation. Check the amount in the original request.
+14	invalid_card	reverify_card	merchant	unknown	The response identifies the card number as invalid. Let the cardholder verify the number in the payment form.
+15	routing_error	inspect_response	merchant	unknown	The issuing institution could not be identified. Check the payment details and routing with the acquirer.
+19	reentry_requested	check_status_first	merchant	unknown	The response requests re-entry of the transaction. Check the original transaction status first.
+21	api_information	check_status_first	merchant	unknown	The response reports that no action was taken. Check the status of the transaction the request referred to.
+25	record_not_found	check_status_first	merchant	unknown	The processor could not locate the record for this request. Check the original transaction reference.
+30	invalid_request	fix_request	developer	unknown	The message format failed validation. Review the fields sent for this type of request.
+41	lost_or_stolen	stop	merchant	retire	The card was reported lost. Stop this transaction and follow your acquirer’s instructions.
+43	lost_or_stolen	stop	merchant	retire	The card was reported stolen. Stop this transaction and follow your acquirer’s instructions.
+51	insufficient_funds	contact_customer	merchant	unknown	The available funds were insufficient for this amount. Contact the customer using a neutral payment message.
+54	expired_card	ask_new_card	merchant	retire	The card has expired. Ask the cardholder for a current payment method.
+55	pin_verification_failed	contact_customer	merchant	unknown	The PIN check failed. Any PIN entry belongs on the payment terminal.
+57	not_permitted	contact_customer	merchant	unknown	The requested transaction is outside the permissions on the cardholder’s account.
+58	not_permitted	fix_merchant_setup	merchant	unknown	The terminal is not permitted to perform this transaction. Check its configuration with the acquirer.
+59	suspected_fraud	inspect_response	merchant	unknown	The response flags suspected fraud. Review the transaction with the acquirer.
+61	limit_exceeded	contact_customer	merchant	unknown	The withdrawal amount exceeded the allowed limit. The cardholder can check the limit with their issuer.
+62	account_restricted	call_issuer	customer	unknown	The card is restricted. The cardholder can ask the issuer which restriction applies.
+63	security_error	inspect_response	merchant	unknown	The response indicates a security violation without naming the specific check. Ask the acquirer to investigate.
+65	limit_exceeded	contact_customer	merchant	unknown	The number of withdrawals exceeded the permitted frequency. The response supplies no reset time.
+75	limit_exceeded	call_issuer	customer	unknown	The cardholder exceeded the permitted number of PIN attempts. The issuing bank can advise the cardholder on access.
+76	invalid_account	contact_customer	merchant	unknown	The account was invalid or could not be found. Verify the account used for the transaction through the payment provider.
+91	timeout_or_unknown	check_status_first	merchant	unknown	The issuing bank or a payment switch was unavailable. Reconcile the transaction with the acquirer.
+92	routing_error	inspect_response	merchant	unknown	The financial institution could not be found. Ask the acquirer to check how the request was routed.
+94	duplicate	check_status_first	merchant	unknown	The response identifies a repeated transmission. Locate the original before taking further action.
+96	processing_error	check_status_first	merchant	unknown	The processing system malfunctioned. Reconcile the transaction before making another payment request.
