@@ -1,6 +1,6 @@
 # <img src="web/wordmark.png" width="280" alt="decline">
 
-Look up Authorize.net and NMI gateway responses, Stripe card declines, US ACH returns, and issuer responses from the iso8583tool 1987 ASCII field 39 profile. Each match includes a next step, dataset version, and dated sources. [Coverage by field](docs/coverage.md)
+Look up payment response codes by gateway, API, and field. Each match includes a next step, dataset version, and dated sources. [Supported processors and fields](docs/coverage.md)
 
 ## Try it
 
