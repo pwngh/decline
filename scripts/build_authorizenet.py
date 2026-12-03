@@ -44,6 +44,8 @@ ARB_FIXTURE = "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f7
 REFERENCE = "https://developer.authorize.net/api/reference/"
 SCHEMA = "https://api.authorize.net/xml/v1/schema/AnetApiSchema.xsd"
 FAQ = "https://developer.authorize.net/support/faqs.html"
+RECEIPT_GUIDE = "https://touristtown.ca/pdf/2017-02-2715382AIM_guide_XML.pdf"
+RECEIPT_GUIDE_SHA256 = "b1b3291e9224b35aea473a9c044749434ceb5f452f1a4cb34f97c4349be8b06a"
 OPERATIONS = {
     "customer-profiles-create-a-customer-profile-from-a-transaction":
         ("createCustomerProfileResponse", "E00099 E00100 E00101 E00102 E00103"),
@@ -80,7 +82,7 @@ OPERATIONS = {
     "transaction-reporting-get-merchant-details":
         ("getMerchantDetailsResponse", "E00124"),
 }
-OPERATION_DIGEST = "2e465f44ef3add51f9c13623db85269731c833ddb01cc65ae7111f6e882ba846"
+OPERATION_DIGEST = "c6ec428cac4ec675899a168764e91690f6d7aa24b3c1ed2a9d9de9a91a05120b"
 
 
 def read_input(name, url, directory):
@@ -211,7 +213,7 @@ def operation_index(directory, wire, sources):
         raise ValueError("The documented envelope code format changed")
     feed = json.loads(read_input("responseCodes.json", REFERENCE + "dist/json/responseCodes.json", directory))
     codes = {code for _, assigned in OPERATIONS.values() for code in assigned.split()}
-    codes.update(("E00123", "E00135", "E00136", "E00139"))
+    codes.update(("E00060", "E00123", "E00135", "E00136", "E00139"))
     facts = sorted((row["code"], row["text"], row["description"]) for row in feed if row["code"] in codes)
     digest = hashlib.sha256(json.dumps(facts, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
     if len(facts) != len(codes) or digest != OPERATION_DIGEST:
@@ -226,6 +228,25 @@ def operation_index(directory, wire, sources):
     messages = "./x:complexType[@name='messagesType']//x:element[@name='message'][@maxOccurs='unbounded']"
     if schema.find(base, ns) is None or schema.find(messages + "//x:element[@name='code'][@type='xs:string']", ns) is None:
         raise ValueError("The API envelope message field changed")
+
+    # Page 57 names the receipt error. Page 58 shows the XML response envelope.
+    guide = read_input("AIM_guide_XML_2015.pdf", RECEIPT_GUIDE, directory)
+    if hashlib.sha256(guide).hexdigest() != RECEIPT_GUIDE_SHA256:
+        raise ValueError("The archived receipt guide differs from the reviewed February 2015 edition")
+    receipt = "./x:element[@name='sendCustomerTransactionReceiptResponse']//x:extension[@base='anet:ANetApiResponse']"
+    contracts = sources["node-contracts.js"]
+    if (schema.find(receipt, ns) is None or "'sendCustomerTransactionReceiptRequest' : this" not in contracts[7363]
+            or "SendCustomerTransactionReceiptResponse extends ANetApiResponse" not in contracts[7396]
+            or "obj.message.forEach(" not in contracts[2209]
+            or "SendCustomerTransactionReceiptController extends APIOperationBase" not in sources["node-controller.js"][885]):
+        raise ValueError("The receipt request or its JSON message list binding changed")
+    index["E00060"].extend([
+        cite(RECEIPT_GUIDE + "#page=57", "E00060 in the <code> field"),
+        cite(RECEIPT_GUIDE + "#page=58", "sendCustomerTransactionReceiptResponse"),
+        cite(SCHEMA, "sendCustomerTransactionReceiptResponse"),
+        cite(ref("node-contracts.js", 7397), "SendCustomerTransactionReceiptResponse extends ANetApiResponse"),
+        cite(ref("node-contracts.js", 2210), "obj.message.forEach"),
+    ])
 
     page = read_input("api-reference.html", REFERENCE + "index.html", directory).decode()
     parts = re.split(r'<h3 id="([^"]+)">', page)
