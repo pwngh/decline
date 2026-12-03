@@ -42079,7 +42079,7 @@
       "field": "messages.message[].code",
       "code": "E00115",
       "processorText": "The one-time token for the payment details has expired. If profile creation is still needed, obtain a fresh token through the secure payment flow.",
-      "reason": "authentication_required",
+      "reason": "invalid_request",
       "errorKind": "gateway_error",
       "audience": "merchant",
       "cardStatus": "unknown",
