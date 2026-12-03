@@ -1,4 +1,7 @@
 [
+  {"name":"JSON reporting field is unavailable on AIM","input":{"processor":"authorize.net","field":"transaction.responseReasonCode","code":"315","api":"aim-paypal-express"},"status":400},
+  {"name":"AIM field is unavailable on the JSON API","input":{"processor":"authorize.net","field":"responseReasonCode","code":"2003","api":"json"},"status":400},
+  {"name":"AIM field uniquely selects the historical profile","input":{"processor":"authorize.net","field":"responseReasonCode","code":"2003"},"status":200,"reason":"request_ok","action":"inspect_response"},
   {"name":"Plaid Auth INSTITUTION_NOT_RESPONDING","input":{"processor":"plaid","field":"error_code","code":"INSTITUTION_NOT_RESPONDING"},"status":200,"reason":"institution_unavailable","action":"check_status_first"},
   {"name":"Plaid Auth INSTITUTION_DOWN","input":{"processor":"plaid","field":"error_code","code":"INSTITUTION_DOWN"},"status":200,"reason":"institution_unavailable","action":"check_status_first"},
   {"name":"Plaid Auth INSTITUTION_NO_LONGER_SUPPORTED","input":{"processor":"plaid","field":"error_code","code":"INSTITUTION_NO_LONGER_SUPPORTED"},"status":404},

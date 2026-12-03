@@ -8,6 +8,7 @@ From this folder, run `npm start` with Node 22.12 or later. Open the [API explor
 
 ```sh
 curl -s http://127.0.0.1:3000/v1/authorize.net/transactionResponse.responseCode/4
+curl -s http://127.0.0.1:3000/v1/authorize.net/aim-paypal-express/responseReasonCode/2003
 curl -s http://127.0.0.1:3000/v1/nacha/returnCode/R11
 curl -s http://127.0.0.1:3000/v1/iso8583/39/05
 curl -s http://127.0.0.1:3000/v1/stripe/error.decline_code/insufficient_funds
