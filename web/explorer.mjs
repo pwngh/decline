@@ -45,7 +45,7 @@ const actions = {
   fix_request: "Correct the indicated issue in the request.",
   ask_new_card: "Ask the customer for an up-to-date payment card.",
   reverify_card: "Ask the customer to verify the card details through the secure payment form.",
-  await_consent: "Wait for the payer to complete the PayPal consent step.",
+  await_consent: "If the payer has yet to reach PayPal, direct them to the secure checkout URL from the original response. Then wait for their consent.",
   inspect_response: "Read the detailed response to determine the outcome and next step.",
   no_action: "No corrective action is needed for this response.",
   stop: "Stop this payment attempt."

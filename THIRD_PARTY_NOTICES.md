@@ -27,9 +27,11 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Authorize.Net samples and Accept Android SDK
 
-[Accept Android response parser](https://github.com/AuthorizeNet/accept-sdk-android/tree/bee4342a3f4291abaf96ebaa9db98b7145df7d03) · [Profile examples](https://github.com/AuthorizeNet/sample-code-csharp) · [Transaction examples](https://github.com/AuthorizeNet/sample-code-node/tree/49dc01487b6b33cbd8959e7c81a1cb8bad804469)
+[Accept Android response parser](https://github.com/AuthorizeNet/accept-sdk-android/tree/bee4342a3f4291abaf96ebaa9db98b7145df7d03) · [Profile examples](https://github.com/AuthorizeNet/sample-code-csharp/tree/5749d805e288cedf7c16034fa802fca259650797) · [Transaction examples](https://github.com/AuthorizeNet/sample-code-node/tree/49dc01487b6b33cbd8959e7c81a1cb8bad804469)
 
 The MIT License (MIT)
+
+Copyright (c) 2015 Authorize.Net
 
 Copyright (c) 2016 Authorize.Net
 
