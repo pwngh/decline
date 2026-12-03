@@ -1,0 +1,10 @@
+field	code	reason	errorKind	baseAction	processorText
+responseStatus	SUCCESS	request_ok	gateway_state	inspect_response	The payment request succeeded. Read responseCode and the payment details for partial approval, capture or any step the customer still needs to complete.
+responseStatus	DENIED	payment_declined	payment_decline	inspect_response	The payment was denied. Read responseCode and responseMessage for the reason, even when the HTTP status is 200.
+responseStatus	ERROR	request_error	gateway_error	check_status_first	The API reported an error. Check the error details and the original payment before attempting another charge.
+transactionState	AUTHORIZED	approved	gateway_state	inspect_response	The payment has an authorization awaiting capture. Check the authorized amount before capturing it.
+transactionState	VOIDED	voided	gateway_state	inspect_response	The authorization was reversed in full. For an orchestrated 3-D Secure request, authentication can no longer proceed.
+transactionState	PENDING	transaction_pending	gateway_state	inspect_response	The request was received and needs another step. Read the payment response for the action required.
+transactionState	DECLINED	payment_declined	payment_decline	inspect_response	The transaction was declined. Read responseCode and responseMessage for the cause.
+transactionState	CLOSED	payment_captured	gateway_state	inspect_response	The payment was captured for transfer to the financial institution. Check settlement separately.
+transactionState	ERROR	processing_error	gateway_error	check_status_first	Processing ended with an error. Check the original payment and its error details before submitting another charge.

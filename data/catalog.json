@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.39.0-dev.1",
+  "dataVersion": "0.40.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -450,6 +450,18 @@
         "ssl_result_message": "[A-Za-z][A-Za-z .-]{0,39}|DECLINE CVV2|DECLINED T4|DECLINED-HELP 9999|INVLD TERM ID [12]",
         "ssl_issuer_response": "[0-9A-Z]{2}",
         "errorCode": "[0-9]{1,4}"
+      }
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "fields": {
+        "responseStatus": 3,
+        "transactionState": 6
+      },
+      "codePatterns": {
+        "responseStatus": "[A-Z]+",
+        "transactionState": "[A-Z]+"
       }
     }
   ],
@@ -54168,6 +54180,231 @@
           "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
           "checkedAt": "2026-12-03",
           "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseStatus",
+      "code": "SUCCESS",
+      "reason": "request_ok",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The payment request succeeded. Read responseCode and the payment details for partial approval, capture or any step the customer still needs to complete.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/responseStatus",
+          "checkedAt": "2026-12-03",
+          "quote": "SUCCESS"
+        },
+        {
+          "url": "https://github.com/juspay/hyperswitch/blob/3b701e093eadce7241cee438b8a8ec16abe6b285/crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs#L303-L309",
+          "checkedAt": "2026-12-03",
+          "quote": "response_status"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseStatus",
+      "code": "DENIED",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The payment was denied. Read responseCode and responseMessage for the reason, even when the HTTP status is 200.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/responseStatus",
+          "checkedAt": "2026-12-03",
+          "quote": "DENIED"
+        },
+        {
+          "url": "https://github.com/juspay/hyperswitch/blob/3b701e093eadce7241cee438b8a8ec16abe6b285/crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs#L303-L309",
+          "checkedAt": "2026-12-03",
+          "quote": "response_status"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseStatus",
+      "code": "ERROR",
+      "reason": "request_error",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "The API reported an error. Check the error details and the original payment before attempting another charge.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/responseStatus",
+          "checkedAt": "2026-12-03",
+          "quote": "ERROR"
+        },
+        {
+          "url": "https://github.com/juspay/hyperswitch/blob/3b701e093eadce7241cee438b8a8ec16abe6b285/crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs#L303-L309",
+          "checkedAt": "2026-12-03",
+          "quote": "response_status"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "transactionState",
+      "code": "AUTHORIZED",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The payment has an authorization awaiting capture. Check the authorized amount before capturing it.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/transactionState",
+          "checkedAt": "2026-12-03",
+          "quote": "AUTHORIZED"
+        },
+        {
+          "url": "https://github.com/juspay/hyperswitch/blob/3b701e093eadce7241cee438b8a8ec16abe6b285/crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs#L291-L307",
+          "checkedAt": "2026-12-03",
+          "quote": "Authorized"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "transactionState",
+      "code": "VOIDED",
+      "reason": "voided",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The authorization was reversed in full. For an orchestrated 3-D Secure request, authentication can no longer proceed.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/transactionState",
+          "checkedAt": "2026-12-03",
+          "quote": "VOIDED"
+        },
+        {
+          "url": "https://github.com/juspay/hyperswitch/blob/3b701e093eadce7241cee438b8a8ec16abe6b285/crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs#L291-L307",
+          "checkedAt": "2026-12-03",
+          "quote": "Voided"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "transactionState",
+      "code": "PENDING",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The request was received and needs another step. Read the payment response for the action required.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/transactionState",
+          "checkedAt": "2026-12-03",
+          "quote": "PENDING"
+        },
+        {
+          "url": "https://github.com/juspay/hyperswitch/blob/3b701e093eadce7241cee438b8a8ec16abe6b285/crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs#L291-L307",
+          "checkedAt": "2026-12-03",
+          "quote": "Pending"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "transactionState",
+      "code": "DECLINED",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The transaction was declined. Read responseCode and responseMessage for the cause.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/transactionState",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED"
+        },
+        {
+          "url": "https://github.com/juspay/hyperswitch/blob/3b701e093eadce7241cee438b8a8ec16abe6b285/crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs#L291-L307",
+          "checkedAt": "2026-12-03",
+          "quote": "Declined"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "transactionState",
+      "code": "CLOSED",
+      "reason": "payment_captured",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The payment was captured for transfer to the financial institution. Check settlement separately.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/transactionState",
+          "checkedAt": "2026-12-03",
+          "quote": "CLOSED"
+        },
+        {
+          "url": "https://github.com/juspay/hyperswitch/blob/3b701e093eadce7241cee438b8a8ec16abe6b285/crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs#L291-L307",
+          "checkedAt": "2026-12-03",
+          "quote": "Closed"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "transactionState",
+      "code": "ERROR",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "Processing ended with an error. Check the original payment and its error details before submitting another charge.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/transactionState",
+          "checkedAt": "2026-12-03",
+          "quote": "ERROR"
+        },
+        {
+          "url": "https://github.com/juspay/hyperswitch/blob/3b701e093eadce7241cee438b8a8ec16abe6b285/crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs#L291-L307",
+          "checkedAt": "2026-12-03",
+          "quote": "Error"
         }
       ]
     }
