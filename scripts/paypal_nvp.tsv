@@ -18,7 +18,7 @@ PAYMENTSTATUS	Processed	payment_accepted	gateway_state	check_status_first	PayPal
 PAYMENTSTATUS	Voided	voided	gateway_state	inspect_response	The payment authorization was voided. Check the authorization record when reconciling the order.
 PENDINGREASON	none	api_information	gateway_state	inspect_response	PayPal supplied no pending reason. Read PAYMENTSTATUS for the payment outcome.
 PENDINGREASON	None	api_information	gateway_state	inspect_response	PayPal supplied no pending reason. This literal also appears on completed transactions and on unsuccessful inquiries. Check ACK and PAYMENTSTATUS.
-PENDINGREASON	address	payment_pending	gateway_state	inspect_response	The buyer supplied no confirmed shipping address. Review the payment under the merchant’s address acceptance preferences.
+PENDINGREASON	address	payment_pending	gateway_state	inspect_response	The buyer supplied no confirmed shipping address, and the merchant’s receiving preferences require a decision. Review the address and accept or deny the pending payment in PayPal.
 PENDINGREASON	authorization	payment_pending	gateway_state	check_status_first	PayPal authorized the payment and capture is outstanding. Check the authorization and any existing capture before collecting the funds.
 PENDINGREASON	echeck	payment_pending	gateway_state	check_status_first	The buyer’s eCheck is awaiting clearance. Check for cleared funds before fulfillment.
 PENDINGREASON	intl	payment_pending	gateway_state	inspect_response	The non-US merchant account has no withdrawal method. Review the pending payment in PayPal and decide whether to accept it.

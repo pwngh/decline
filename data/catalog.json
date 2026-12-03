@@ -49048,7 +49048,7 @@
       "reason": "payment_pending",
       "errorKind": "gateway_state",
       "baseAction": "inspect_response",
-      "processorText": "The buyer supplied no confirmed shipping address. Review the payment under the merchant’s address acceptance preferences.",
+      "processorText": "The buyer supplied no confirmed shipping address, and the merchant’s receiving preferences require a decision. Review the address and accept or deny the pending payment in PayPal.",
       "audience": "merchant",
       "cardStatus": "unknown",
       "rules": [],
