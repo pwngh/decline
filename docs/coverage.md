@@ -57,3 +57,9 @@ A successful `1` / `100` pair can represent a partial approval. Compare the auth
 NMI lists AVS `B` twice, for an address-only match and for an unavailable address check. Its lookup therefore reports `avs_ambiguous`. The separate CVV field describes security-code verification. Neither check alone establishes whether money moved. [Payment API verification tables](https://docs.nmi.com/reference/response-codes)
 
 Run `python3 -B scripts/build_nmi.py --check` to verify this profile against the two pinned Apache-licensed client source files. Supply `--source-dir /path/to/PaymentGatewayDotnet/Shared` for offline verification. Omit `--check` to emit the generated group to standard output. Capturing a payment or chargeback in a live or sandbox account is outside this source check. [Source notices](../THIRD_PARTY_NOTICES.md#paymentgatewaydotnet)
+
+## AffiniPay / LawPay
+
+Use processor `affinipay` with the `chargeio-v1` gateway profile. It covers 47 `messages[].code` values, five charge `status` values, one `failure_code`, all 18 documented `avs_result` values, and all eight `cvv_result` values. A completed charge may still be settling. For example, `settlement_failed` can appear in either error field. Address and security-code verification results describe individual checks. [8am gateway reference](https://developers.8am.com/reference/api.html#gateway-messages-and-errors)
+
+The source inventory includes general gateway and card messages. Additional ACH and recurring messages are pending. Run `python3 -B scripts/build_affinipay.py --check` to reproduce this group. The generator can use a local directory containing the four pinned Summit PHP files and the LawPay `charge.dto.ts` via `--upstream`. [Source notices](../THIRD_PARTY_NOTICES.md#affinipay-and-lawpay)

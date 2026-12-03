@@ -86,6 +86,17 @@ class Lookup(unittest.TestCase):
                     self.assertTrue(citation["url"].startswith("https://") and citation["quote"].strip())
                     self.assertRegex(citation["checkedAt"], r"^\d{4}-\d{2}-\d{2}$")
 
+    def test_affinipay_fields(self):
+        rows = {key[2:]: entry for key, entry in INDEX.items() if key[:2] == ("affinipay", "chargeio-v1")}
+        for field, count in (("avs_result", 18), ("cvv_result", 8)):
+            checks = [row for (name, _), row in rows.items() if name == field]
+            self.assertEqual(len(checks), count)
+            self.assertTrue(all(row["baseAction"] == "inspect_response" and row["cardStatus"] == "unknown"
+                                for row in checks))
+        self.assertEqual(rows["messages[].code", "card_expired"]["errorKind"], "gateway_error")
+        for suffix in ("insufficient_funds", "limit_exceeded", "refer_to_issuer", "hold", "no_account"):
+            self.assertEqual(rows["messages[].code", "card_declined_" + suffix]["errorKind"], "payment_decline")
+
     def test_ach_returns(self):
         ranges = [(1, 47), (50, 53), (61, 62), (67, 77), (80, 85)]
         expected_codes = {f"R{n:02}" for start, end in ranges for n in range(start, end + 1)}
