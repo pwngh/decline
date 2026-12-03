@@ -5,7 +5,7 @@
       "processor": "authorize.net",
       "api": "json",
       "fields": {
-        "transactionResponse.responseCode": 4,
+        "transactionResponse.responseCode": 5,
         "transactionResponse.errors[].errorCode": 10,
         "messages.resultCode": 2,
         "messages.message[].code": 16,
@@ -740,13 +740,38 @@
       "errorKind": "gateway_state",
       "audience": "merchant",
       "cardStatus": "unknown",
-      "baseAction": "stop",
+      "baseAction": "await_consent",
       "rules": [],
       "sources": [
         {
           "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimPaypalTest.php#L198-L206",
           "quote": "2000",
           "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.responseCode",
+      "code": "5",
+      "processorText": "In the Authorize.net PayPal flow, this status means the payer still needs to approve the payment.",
+      "reason": "authorization_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "await_consent",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimPaypalTest.php#L225-L235",
+          "checkedAt": "2026-12-03",
+          "quote": "STATUS_PAYPAL_NEED_CONSENT"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/src/Authnetjson/AuthnetJsonResponse.php#L90-L95",
+          "checkedAt": "2026-12-03",
+          "quote": "STATUS_PAYPAL_NEED_CONSENT = 5"
         }
       ]
     }

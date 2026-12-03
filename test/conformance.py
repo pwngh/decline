@@ -17,6 +17,8 @@ from decline import lookup
 VECTORS = json.loads((ROOT / "test/lookup.json").read_text(encoding="utf-8"))
 CATALOG = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
 VERSION = CATALOG["dataVersion"]
+
+
 def identity(row):
     return tuple(row[k] for k in ("processor", "api", "field", "code"))
 
@@ -85,7 +87,7 @@ class Lookup(unittest.TestCase):
         coverage = next(p for p in CATALOG["processors"] if p["processor"] == "authorize.net" and p["api"] == "json")
         rows = {e["code"]: e for e in CATALOG["entries"] if e["processor"] == "authorize.net"
                 and e["api"] == "json" and e["field"] == "transactionResponse.responseCode"}
-        self.assertEqual(set(rows), {"1", "2", "3", "4"})
+        self.assertEqual(set(rows), {"1", "2", "3", "4", "5"})
         self.assertEqual(len(rows), coverage["fields"]["transactionResponse.responseCode"])
         for case in VECTORS:
             if "reason" in case:

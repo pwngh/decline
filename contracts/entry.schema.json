@@ -32,7 +32,7 @@
     "baseAction": {
       "description": "Action with no context. Retry requires an applicable rule and sufficient context.",
       "enum": [
-        "inspect_response", "no_action", "check_status_first", "ask_new_card", "reverify_card", "ask_new_bank", "reconnect_bank",
+        "await_consent", "inspect_response", "no_action", "check_status_first", "ask_new_card", "reverify_card", "ask_new_bank", "reconnect_bank",
         "contact_customer", "stop_recurring", "call_issuer", "fix_request", "fix_merchant_setup",
         "treat_as_dispute", "stop"
       ]
