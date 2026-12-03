@@ -441,11 +441,13 @@
       "api": "converge-xml-v1",
       "fields": {
         "ssl_result": 2,
-        "ssl_result_message": 12
+        "ssl_result_message": 12,
+        "ssl_issuer_response": 15
       },
       "codePatterns": {
         "ssl_result": "[0-9]",
-        "ssl_result_message": "[A-Za-z][A-Za-z0-9 .-]{0,39}"
+        "ssl_result_message": "[A-Za-z][A-Za-z0-9 .-]{0,39}",
+        "ssl_issuer_response": "[0-9A-Z]{2}"
       }
     }
   ],
@@ -53159,6 +53161,386 @@
           "url": "https://docs.nmi.com/reference/sendmerchantretrievaladdedevent",
           "checkedAt": "2026-12-03",
           "quote": "merchant.retrieval.added"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "00",
+      "reason": "approved",
+      "errorKind": "network_response",
+      "baseAction": "check_status_first",
+      "processorText": "The issuer approved the authorization. Check the authorized amount and the gateway’s transaction record.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "00"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/unit/gateways/elavon_test.rb#L939",
+          "checkedAt": "2026-12-03",
+          "quote": "<ssl_issuer_response>00</ssl_issuer_response>"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "01",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "baseAction": "call_issuer",
+      "processorText": "The issuer requires a referral. Use the merchant’s established authorization channel.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "01"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "05",
+      "reason": "do_not_honor",
+      "errorKind": "issuer_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The issuer declined the request without a more specific reason. Review any accompanying issuer advice.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "05"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "10",
+      "reason": "partial_approval",
+      "errorKind": "network_response",
+      "baseAction": "check_status_first",
+      "processorText": "The issuer authorized a portion of the purchase. Check the amount already authorized and ssl_balance_due before collecting the remainder.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "10"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "14",
+      "reason": "invalid_account",
+      "errorKind": "issuer_decline",
+      "baseAction": "reverify_card",
+      "processorText": "The issuer could not identify the submitted account number. Ask the customer to verify the payment details securely.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "14"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "1A",
+      "reason": "authentication_required",
+      "errorKind": "issuer_decline",
+      "baseAction": "complete_authentication",
+      "processorText": "The issuer requires additional customer authentication. Resume the supported authentication flow for this payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "1A"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "41",
+      "reason": "lost_or_stolen",
+      "errorKind": "issuer_decline",
+      "baseAction": "stop",
+      "processorText": "The issuer reported a lost card. Stop the payment and follow the acquirer’s instructions for this channel.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "41"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "43",
+      "reason": "lost_or_stolen",
+      "errorKind": "issuer_decline",
+      "baseAction": "stop",
+      "processorText": "The issuer reported a stolen card. Stop the payment and follow the acquirer’s instructions for this channel.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "43"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "51",
+      "reason": "insufficient_funds",
+      "errorKind": "issuer_decline",
+      "baseAction": "contact_customer",
+      "processorText": "The account had insufficient funds for this authorization. Ask the customer how they wish to pay.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "51"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "54",
+      "reason": "expired_card",
+      "errorKind": "issuer_decline",
+      "baseAction": "reverify_card",
+      "processorText": "The issuer reports an expired card or a missing expiration date. Have the customer verify the date or provide a current payment method.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "54"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "57",
+      "reason": "not_permitted",
+      "errorKind": "issuer_decline",
+      "baseAction": "contact_customer",
+      "processorText": "The issuer restricts this transaction for the cardholder. Ask the customer for another payment method or to contact their issuer.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "57"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "59",
+      "reason": "suspected_fraud",
+      "errorKind": "issuer_decline",
+      "baseAction": "stop",
+      "processorText": "The issuer flagged suspected fraud. Stop the attempt and review the transaction through the merchant’s fraud process.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "59"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "61",
+      "reason": "limit_exceeded",
+      "errorKind": "issuer_decline",
+      "baseAction": "contact_customer",
+      "processorText": "The amount exceeds an issuer approval limit. Ask the customer to contact the issuer or choose another payment method.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "61"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "91",
+      "reason": "institution_unavailable",
+      "errorKind": "communication_error",
+      "baseAction": "check_status_first",
+      "processorText": "The issuer or a processing switch was unavailable. Check the original authorization record before another attempt.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "91"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_issuer_response",
+      "code": "N7",
+      "reason": "cvv_mismatch",
+      "errorKind": "issuer_decline",
+      "baseAction": "reverify_card",
+      "processorText": "The issuer rejected the authorization because the card security-code check failed. Ask the customer to verify the details securely.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "N7"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_issuer_response"
         }
       ]
     },
