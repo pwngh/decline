@@ -9,7 +9,7 @@ processor_response.response_code	0800	processing_error	processor_error	merchant	
 processor_response.response_code	0880	security_error	processor_error	merchant	unknown	check_status_first	A cryptographic check failed during payment processing.
 processor_response.response_code	0890	pin_verification_failed	processor_error	merchant	unknown	inspect_response	The processor could not accept the PIN presented through the terminal.
 processor_response.response_code	0960	processing_error	processor_error	merchant	unknown	check_status_first	A processing system malfunctioned. Check the payment status before sending another request.
-processor_response.response_code	0R00	voided	gateway_state	merchant	unknown	check_status_first	The payment was canceled. Check the order before taking further action.
+processor_response.response_code	0R00	payment_canceled	gateway_state	merchant	unknown	check_status_first	The payment was canceled. Check the order before taking further action.
 processor_response.response_code	1000	partial_approval	network_response	merchant	unknown	check_status_first	The processor authorized only part of the requested amount. Check the amount authorized before collecting any remainder.
 processor_response.response_code	10BR	payment_declined	issuer_decline	merchant	unknown	contact_customer	The issuer rejected this request.
 processor_response.response_code	1300	invalid_request	processor_error	developer	unknown	fix_request	The processor could not read the format of the submitted data.
@@ -35,7 +35,7 @@ processor_response.response_code	5120	insufficient_funds	payment_decline	merchan
 processor_response.response_code	5130	pin_verification_failed	processor_error	merchant	unknown	inspect_response	The processor rejected the PIN used for this payment.
 processor_response.response_code	5135	limit_exceeded	payment_decline	merchant	unknown	stop	The PIN attempt limit has been reached. Stop this attempt.
 processor_response.response_code	5140	account_closed	payment_decline	merchant	retire	ask_new_card	The card account has been closed.
-processor_response.response_code	5150	card_retention_requested	network_response	merchant	unknown	stop	The processor issued a card pickup instruction. Stop this attempt and follow the payment provider’s handling procedure.
+processor_response.response_code	5150	card_retention_requested	network_response	merchant	unknown	stop	The processor issued a card pickup instruction. Do not try this card again. Follow the provider’s handling procedure and ask the customer to choose another payment method.
 processor_response.response_code	5160	unauthorized	payment_decline	merchant	unknown	inspect_response	The user is unauthorized for the requested transaction.
 processor_response.response_code	5170	avs_mismatch	payment_decline	merchant	reverify	reverify_card	The address verification check failed. Review the billing address through checkout.
 processor_response.response_code	5180	invalid_card	payment_decline	merchant	unknown	ask_new_card	The card is invalid or restricted. Ask the customer for another payment method.
@@ -52,7 +52,7 @@ processor_response.response_code	5900	request_error	processor_error	merchant	unk
 processor_response.response_code	5910	processing_error	processor_error	merchant	unknown	stop	The issuer is unavailable and the processor marks this request ineligible for resubmission.
 processor_response.response_code	5920	processing_error	communication_error	merchant	unknown	check_status_first	The issuer was unavailable. Check the original transaction and any applicable timing or network instructions.
 processor_response.response_code	5930	account_restricted	payment_decline	merchant	unknown	contact_customer	The card has yet to be activated. The customer can check activation with the issuer.
-processor_response.response_code	5950	invalid_card	issuer_decline	merchant	unknown	ask_new_card	The issuer has replaced the card. Ask for current payment details through checkout.
+processor_response.response_code	5950	invalid_card	payment_decline	merchant	unknown	ask_new_card	A replacement card was issued. Ask the customer to provide current payment details through checkout.
 processor_response.response_code	6300	no_account	processor_error	merchant	unknown	inspect_response	The processor has no record of the account.
 processor_response.response_code	7600	approved	network_response	merchant	unknown	check_status_first	The processor approved an operation that did not capture funds. Check the authorization and capture records.
 processor_response.response_code	7700	security_error	processor_error	merchant	unknown	inspect_response	A 3-D Secure error interrupted card authentication.
@@ -191,8 +191,8 @@ processor_response.cvv_code	2	cvv_not_processed	gateway_state	merchant	unknown	i
 processor_response.cvv_code	3	cvv_missing	gateway_state	merchant	unknown	inspect_response	The merchant indicated that the Maestro card has no printed security code.
 processor_response.cvv_code	4	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	Maestro’s security-code service was unavailable.
 processor_response.payment_advice_code	01	network_advice	network_advice	merchant	unknown	contact_customer	Mastercard signals that new account details are needed after an expiry, account upgrade or portfolio transfer. Obtain current details before future billing.
-processor_response.payment_advice_code	02	network_advice	network_advice	merchant	unknown	check_status_first	Visa indicates the cardholder stopped this individual recurring payment. Mastercard indicates insufficient funds or an exceeded limit, for which PayPal lists a 72-hour interval. Confirm the network and payment status before acting.
-processor_response.payment_advice_code	03	network_advice	network_advice	merchant	unknown	stop	Visa indicates the cardholder stopped recurring payments to this merchant. Mastercard indicates a fraud-related account closure. Stop this attempt and confirm the network before changing future billing.
+processor_response.payment_advice_code	02	network_advice	network_advice	merchant	unknown	check_status_first	For Visa, do not resubmit this recurring payment. A later billing cycle may continue under a valid authorization. For Mastercard, the account has insufficient funds or has exceeded its limit. PayPal lists a 72-hour interval. Confirm the network and payment status before acting.
+processor_response.payment_advice_code	03	network_advice	network_advice	merchant	unknown	stop	For Visa, stop future recurring payments to this merchant. For Mastercard, the account was closed on fraud grounds. Stop using that account and ask for a different payment method through a neutral customer message.
 processor_response.payment_advice_code	04	network_advice	network_advice	merchant	unknown	inspect_response	Mastercard reports that the token requirements for its token type were unmet.
 processor_response.payment_advice_code	21	authorization_revoked	network_advice	merchant	unknown	stop_recurring	Visa or Mastercard indicates cancellation of recurring payments. Stop requests within the canceled authorization’s scope.
 processor_response.payment_advice_code	22	not_permitted	network_advice	merchant	unknown	fix_merchant_setup	Mastercard reports that the merchant does not qualify for the specified product code.

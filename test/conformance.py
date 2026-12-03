@@ -258,6 +258,9 @@ class Lookup(unittest.TestCase):
                                       ("response_code", "avs_code", "cvv_code", "payment_advice_code")]
         status = field("status")
         self.assertEqual([len(group) for group in (response, avs, cvv, advice, status)], [154, 24, 13, 15, 6])
+        self.assertEqual(response["0R00"]["reason"], "payment_canceled")
+        self.assertEqual(response["5950"]["errorKind"], "payment_decline")
+        self.assertIn("Do not try this card again", response["5150"]["processorText"])
         self.assertEqual(set(avs), set("ABCDEFGIMNPRSUWXYZ01234") | {"Null"})
         self.assertEqual(set(cvv), set("EIMNPSUX01234"))
         self.assertEqual(set(status), {"CREATED", "SAVED", "APPROVED", "VOIDED", "COMPLETED", "PAYER_ACTION_REQUIRED"})

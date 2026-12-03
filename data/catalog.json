@@ -20606,7 +20606,7 @@
       "api": "orders-v2",
       "field": "processor_response.response_code",
       "code": "0R00",
-      "reason": "voided",
+      "reason": "payment_canceled",
       "errorKind": "gateway_state",
       "audience": "merchant",
       "cardStatus": "unknown",
@@ -21261,7 +21261,7 @@
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "stop",
-      "processorText": "The processor issued a card pickup instruction. Stop this attempt and follow the payment provider’s handling procedure.",
+      "processorText": "The processor issued a card pickup instruction. Do not try this card again. Follow the provider’s handling procedure and ask the customer to choose another payment method.",
       "rules": [],
       "sources": [
         {
@@ -21682,11 +21682,11 @@
       "field": "processor_response.response_code",
       "code": "5950",
       "reason": "invalid_card",
-      "errorKind": "issuer_decline",
+      "errorKind": "payment_decline",
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "ask_new_card",
-      "processorText": "The issuer has replaced the card. Ask for current payment details through checkout.",
+      "processorText": "A replacement card was issued. Ask the customer to provide current payment details through checkout.",
       "rules": [],
       "sources": [
         {
@@ -25346,7 +25346,7 @@
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "check_status_first",
-      "processorText": "Visa indicates the cardholder stopped this individual recurring payment. Mastercard indicates insufficient funds or an exceeded limit, for which PayPal lists a 72-hour interval. Confirm the network and payment status before acting.",
+      "processorText": "For Visa, do not resubmit this recurring payment. A later billing cycle may continue under a valid authorization. For Mastercard, the account has insufficient funds or has exceeded its limit. PayPal lists a 72-hour interval. Confirm the network and payment status before acting.",
       "rules": [],
       "sources": [
         {
@@ -25371,7 +25371,7 @@
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "stop",
-      "processorText": "Visa indicates the cardholder stopped recurring payments to this merchant. Mastercard indicates a fraud-related account closure. Stop this attempt and confirm the network before changing future billing.",
+      "processorText": "For Visa, stop future recurring payments to this merchant. For Mastercard, the account was closed on fraud grounds. Stop using that account and ask for a different payment method through a neutral customer message.",
       "rules": [],
       "sources": [
         {
