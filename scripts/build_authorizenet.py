@@ -2,11 +2,13 @@
 import argparse
 import csv
 import hashlib
+from html import unescape
 import json
 from pathlib import Path
 import re
 import sys
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 DATE = "2026-12-03"
@@ -35,14 +37,42 @@ REPORTING_EXCLUSIONS = {"0", "32", "84", "85", "86", "87", "88", "89", "90", "18
 ENVELOPE = "messages.message[].code"
 ARB_FIXTURE = "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139"
 
+REFERENCE = "https://developer.authorize.net/api/reference/"
+SCHEMA = "https://api.authorize.net/xml/v1/schema/AnetApiSchema.xsd"
+FAQ = "https://developer.authorize.net/support/faqs.html"
+OPERATIONS = {
+    "customer-profiles-create-a-customer-profile-from-a-transaction":
+        ("createCustomerProfileResponse", "E00099 E00100 E00101 E00102 E00103"),
+    "customer-profiles-get-customer-shipping-address":
+        ("getCustomerShippingAddressResponse", "E00098 E00121"),
+    "customer-profiles-get-customer-payment-profile":
+        ("getCustomerPaymentProfileResponse", "E00121"),
+    "customer-profiles-delete-customer-payment-profile":
+        ("deleteCustomerPaymentProfileResponse", "E00105"),
+    "customer-profiles-delete-customer-profile":
+        ("deleteCustomerProfileResponse", "E00106"),
+    "customer-profiles-delete-customer-shipping-address":
+        ("deleteCustomerShippingAddressResponse", "E00107"),
+    "recurring-billing-get-a-list-of-subscriptions":
+        ("ARBGetSubscriptionListResponse", "E00087"),
+    "recurring-billing-update-a-subscription":
+        ("ARBUpdateSubscriptionResponse", "E00111 E00144"),
+    "accept-suite-get-an-accept-payment-page":
+        ("getHostedPaymentPageResponse", "E00119 E00138"),
+}
+OPERATION_DIGEST = "d4a5d078c56b4af80477b5ed520d682ed0ddc34b651ce437e5c5f1cba8a08960"
+
+
+def read_input(name, url, directory):
+    if directory:
+        return (directory / name).read_bytes()
+    with urlopen(Request(url, headers={"User-Agent": "Decline catalog source verification"}), timeout=30) as response:
+        return response.read()
+
 
 def read_source(name, directory):
     repo, revision, path, digest = FILES[name]
-    if directory:
-        data = (directory / name).read_bytes()
-    else:
-        with urlopen(f"https://raw.githubusercontent.com/{repo}/{revision}/{path}", timeout=30) as response:
-            data = response.read()
+    data = read_input(name, f"https://raw.githubusercontent.com/{repo}/{revision}/{path}", directory)
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError(f"Unexpected content for pinned {name}")
     return data.decode().splitlines()
@@ -94,8 +124,7 @@ def wire_index(source):
     return codes
 
 
-def reporting_indexes(sources):
-    wire = wire_index(sources["badu-errors.go"])
+def reporting_indexes(sources, wire):
     report = sources["badu-payment.go"]
     if 'json:"responseReasonCode"' not in report[506] or 'json:"transaction,omitempty"' not in report[550]:
         raise ValueError("Unexpected transaction reporting field")
@@ -134,8 +163,7 @@ def reporting_indexes(sources):
     return indexes
 
 
-def mobile_index(sources):
-    wire = wire_index(sources["badu-errors.go"])
+def mobile_index(sources, wire):
     mobile = sources["badu-mobile.go"]
     response = sources["badu-response.go"]
     if (mobile[40].strip() != "ANetApiResponse" or mobile[47].strip() != "ANetApiResponse"
@@ -147,6 +175,52 @@ def mobile_index(sources):
                    cite(ref("badu-mobile.go", "40-L49"), "ANetApiResponse"),
                    cite("https://developer.authorize.net/api/reference/features/errorandresponsecodes.html", code)]
             for code in codes}
+
+
+def operation_index(directory, wire):
+    faq = read_input("faq.html", FAQ, directory).decode()
+    if "messages.message.code - alphanumeric, in the format Ixxxxx or Exxxxx" not in faq:
+        raise ValueError("The documented envelope code format changed")
+    feed = json.loads(read_input("responseCodes.json", REFERENCE + "dist/json/responseCodes.json", directory))
+    codes = {code for _, assigned in OPERATIONS.values() for code in assigned.split()}
+    facts = sorted((row["code"], row["text"], row["description"]) for row in feed if row["code"] in codes)
+    digest = hashlib.sha256(json.dumps(facts, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+    if len(facts) != len(codes) or digest != OPERATION_DIGEST:
+        raise ValueError("The reviewed operation code assignments or meanings changed")
+    index = {code: [cite(REFERENCE + "responseCodes.html?code=" + code, code),
+                    cite(FAQ, "messages.message.code"),
+                    cite(ref("badu-errors.go", wire[code]), f'"{code}"')] for code in codes}
+
+    schema = ElementTree.fromstring(read_input("AnetApiSchema.xsd", SCHEMA, directory))
+    ns = {"x": "http://www.w3.org/2001/XMLSchema"}
+    base = "./x:complexType[@name='ANetApiResponse']//x:element[@name='messages'][@type='anet:messagesType']"
+    messages = "./x:complexType[@name='messagesType']//x:element[@name='message'][@maxOccurs='unbounded']"
+    if schema.find(base, ns) is None or schema.find(messages + "//x:element[@name='code'][@type='xs:string']", ns) is None:
+        raise ValueError("The API envelope message field changed")
+
+    page = read_input("api-reference.html", REFERENCE + "index.html", directory).decode()
+    parts = re.split(r'<h3 id="([^"]+)">', page)
+    sections = dict(zip(parts[1::2], parts[2::2]))
+    for anchor, (response_name, assigned) in OPERATIONS.items():
+        section = sections[anchor]
+        extension = f"./x:element[@name='{response_name}']//x:extension[@base='anet:ANetApiResponse']"
+        if schema.find(extension, ns) is None:
+            raise ValueError(f"Unexpected response schema for {anchor}")
+        samples = {}
+        for kind in ("sample-response", "sample-json-response"):
+            pattern = rf'<pre class="{kind}"[^>]*>\s*<code[^>]*>(.*?)</code>'
+            match = re.search(pattern, section, re.DOTALL)
+            if not match:
+                raise ValueError(f"Missing {kind} for {anchor}")
+            samples[kind] = unescape(match[1])
+        xml = ElementTree.fromstring(samples["sample-response"])
+        example = json.loads(samples["sample-json-response"])
+        if (xml.tag.rpartition("}")[2] != response_name or
+                example["messages"]["message"][0]["code"] != "I00001"):
+            raise ValueError(f"Unexpected API response example for {anchor}")
+        for code in assigned.split():
+            index[code].append(cite(REFERENCE + "index.html#" + anchor, response_name))
+    return index
 
 
 def adapter_indexes(sources):
@@ -173,8 +247,11 @@ def adapter_indexes(sources):
 
 def generate(directory):
     sources = {name: read_source(name, directory) for name in FILES}
-    fields = {"error": ERROR, "message": MESSAGE, "mobile": ENVELOPE, "arb": ENVELOPE, "reporting": REPORTING, "reporting_perl": REPORTING}
-    evidence = {**adapter_indexes(sources), "mobile": mobile_index(sources), "arb": arb_index(sources), **reporting_indexes(sources)}
+    wire = wire_index(sources["badu-errors.go"])
+    fields = {"error": ERROR, "message": MESSAGE, "mobile": ENVELOPE, "arb": ENVELOPE,
+              "operation": ENVELOPE, "reporting": REPORTING, "reporting_perl": REPORTING}
+    evidence = {**adapter_indexes(sources), **reporting_indexes(sources, wire), "mobile": mobile_index(sources, wire),
+                "arb": arb_index(sources), "operation": operation_index(directory, wire)}
     entries = {}
     with (ROOT / "scripts/authorizenet_review.tsv").open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file, delimiter="\t"):
@@ -211,13 +288,18 @@ def main():
             if (len(profiles) != 1 or profiles[0]["codePatterns"].get(REPORTING) != "[0-9]{1,4}"
                     or profiles[0]["fields"].get(REPORTING) != sum(field == REPORTING for field, code in entries)):
                 raise ValueError("The reporting field coverage or input grammar differs")
+            envelope = [r["code"] for r in catalog["entries"] if r["processor"] == "authorize.net"
+                        and r["api"] == "json" and r["field"] == ENVELOPE]
+            if (len(set(envelope)) != len(envelope) or profiles[0]["fields"].get(ENVELOPE) != len(envelope)
+                    or profiles[0]["codePatterns"].get(ENVELOPE) != "[EI][0-9]{5}"):
+                raise ValueError("The envelope field coverage or input grammar differs")
             if actual != entries:
                 raise ValueError("The bundled rows differ from the reviewed build")
             print(f"Verified {len(entries)} Authorize.net assignments.")
         else:
             json.dump(list(entries.values()), sys.stdout, indent=2, ensure_ascii=False)
             print()
-    except (KeyError, OSError, ValueError) as error:
+    except (KeyError, IndexError, OSError, ValueError, ElementTree.ParseError) as error:
         parser.exit(1, f"Unable to regenerate Authorize.net assignments: {error}\n")
 
 

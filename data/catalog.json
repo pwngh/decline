@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.20.0-dev.1",
+  "dataVersion": "0.21.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -8,7 +8,7 @@
         "transactionResponse.responseCode": 5,
         "transactionResponse.errors[].errorCode": 16,
         "messages.resultCode": 2,
-        "messages.message[].code": 56,
+        "messages.message[].code": 71,
         "transactionResponse.messages[].code": 4,
         "transactionResponse.avsResultCode": 13,
         "transactionResponse.cvvResultCode": 5,
@@ -37477,6 +37477,536 @@
           "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L396",
           "checkedAt": "2026-12-03",
           "quote": "R51"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00098",
+      "processorText": "The customer and shipping address IDs did not identify a matching address. Verify both IDs against the stored profile.",
+      "reason": "record_not_found",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00098",
+          "checkedAt": "2026-12-03",
+          "quote": "E00098"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1497",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00098\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-get-customer-shipping-address",
+          "checkedAt": "2026-12-03",
+          "quote": "getCustomerShippingAddressResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00099",
+      "processorText": "The transaction ID supplied for profile creation is invalid. Verify the ID of the original transaction.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00099",
+          "checkedAt": "2026-12-03",
+          "quote": "E00099"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1499",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00099\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-create-a-customer-profile-from-a-transaction",
+          "checkedAt": "2026-12-03",
+          "quote": "createCustomerProfileResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00100",
+      "processorText": "The original transaction type cannot be used to create a customer profile. Check the type of the transaction you selected.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00100",
+          "checkedAt": "2026-12-03",
+          "quote": "E00100"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1501",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00100\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-create-a-customer-profile-from-a-transaction",
+          "checkedAt": "2026-12-03",
+          "quote": "createCustomerProfileResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00101",
+      "processorText": "The gateway encountered an error while creating a payment profile from the original transaction. Check the profile result before submitting another creation request.",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00101",
+          "checkedAt": "2026-12-03",
+          "quote": "E00101"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1503",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00101\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-create-a-customer-profile-from-a-transaction",
+          "checkedAt": "2026-12-03",
+          "quote": "createCustomerProfileResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00102",
+      "processorText": "Customer information needed to build the profile is missing. Review the customer details on the original transaction.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00102",
+          "checkedAt": "2026-12-03",
+          "quote": "E00102"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1505",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00102\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-create-a-customer-profile-from-a-transaction",
+          "checkedAt": "2026-12-03",
+          "quote": "createCustomerProfileResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00103",
+      "processorText": "The original payment method cannot be used to create this customer profile. Choose a supported profile creation flow.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00103",
+          "checkedAt": "2026-12-03",
+          "quote": "E00103"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1507",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00103\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-create-a-customer-profile-from-a-transaction",
+          "checkedAt": "2026-12-03",
+          "quote": "createCustomerProfileResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00105",
+      "processorText": "An active or suspended subscription still uses this payment profile, preventing its deletion. Identify the linked subscription.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00105",
+          "checkedAt": "2026-12-03",
+          "quote": "E00105"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1511",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00105\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-delete-customer-payment-profile",
+          "checkedAt": "2026-12-03",
+          "quote": "deleteCustomerPaymentProfileResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00106",
+      "processorText": "An active or suspended subscription still uses the customer profile requested for deletion. Review its billing relationships.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00106",
+          "checkedAt": "2026-12-03",
+          "quote": "E00106"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1513",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00106\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-delete-customer-profile",
+          "checkedAt": "2026-12-03",
+          "quote": "deleteCustomerProfileResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00107",
+      "processorText": "An active or suspended subscription still uses the shipping profile requested for deletion. Identify the linked billing arrangement.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00107",
+          "checkedAt": "2026-12-03",
+          "quote": "E00107"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1515",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00107\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-delete-customer-shipping-address",
+          "checkedAt": "2026-12-03",
+          "quote": "deleteCustomerShippingAddressResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00121",
+      "processorText": "This customer has no default for the payment profile or shipping address being requested. Supply the intended profile ID.",
+      "reason": "record_not_found",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00121",
+          "checkedAt": "2026-12-03",
+          "quote": "E00121"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1543",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00121\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-get-customer-shipping-address",
+          "checkedAt": "2026-12-03",
+          "quote": "getCustomerShippingAddressResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-get-customer-payment-profile",
+          "checkedAt": "2026-12-03",
+          "quote": "getCustomerPaymentProfileResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00087",
+      "processorText": "The merchant's subscription list has no matches for the requested subscription type. Review the selected list filter.",
+      "reason": "record_not_found",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00087",
+          "checkedAt": "2026-12-03",
+          "quote": "E00087"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1475",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00087\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#recurring-billing-get-a-list-of-subscriptions",
+          "checkedAt": "2026-12-03",
+          "quote": "ARBGetSubscriptionListResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00111",
+      "processorText": "The customer profile sent with the request does not match the original subscription. Verify the subscription’s existing customer profile ID.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00111",
+          "checkedAt": "2026-12-03",
+          "quote": "E00111"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1523",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00111\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#recurring-billing-update-a-subscription",
+          "checkedAt": "2026-12-03",
+          "quote": "ARBUpdateSubscriptionResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00144",
+      "processorText": "The latest transaction on this subscription is held for review. Review that transaction before reactivating the subscription.",
+      "reason": "held_for_review",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00144",
+          "checkedAt": "2026-12-03",
+          "quote": "E00144"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1589",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00144\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#recurring-billing-update-a-subscription",
+          "checkedAt": "2026-12-03",
+          "quote": "ARBUpdateSubscriptionResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00119",
+      "processorText": "The form-token request included payment details. Remove them from the request so the customer can enter them on the hosted page.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00119",
+          "checkedAt": "2026-12-03",
+          "quote": "E00119"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1539",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00119\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#accept-suite-get-an-accept-payment-page",
+          "checkedAt": "2026-12-03",
+          "quote": "getHostedPaymentPageResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00138",
+      "processorText": "The hosted-page request included a payment or shipping profile ID. Remove those IDs from the token request. A customer profile ID is supported.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00138",
+          "checkedAt": "2026-12-03",
+          "quote": "E00138"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1577",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00138\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#accept-suite-get-an-accept-payment-page",
+          "checkedAt": "2026-12-03",
+          "quote": "getHostedPaymentPageResponse"
         }
       ]
     }
