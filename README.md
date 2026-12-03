@@ -10,7 +10,7 @@ From this folder, run `npm start` with Node 22.12 or later. Open the [API explor
 curl -s http://127.0.0.1:3000/v1/authorize.net/transactionResponse.responseCode/4
 ```
 
-The API returns 200 for a match, 404 with the original code for a valid miss, and 400 for invalid or ambiguous input. This slice accepts exact strings of one or two ASCII digits. Try `04` or switch to `transactionResponse.errors[].errorCode` to see an unmapped value. [Coverage as JSON](http://127.0.0.1:3000/v1/processors)
+The API returns 200 for a match, 404 with the original code for a valid miss, and 400 for invalid or ambiguous input. Input formats follow the selected field. For example, status `4` and status `04` are distinct, and an API message uses a token such as `E00007`. The coverage endpoint lists each field and its published count. [Coverage as JSON](http://127.0.0.1:3000/v1/processors)
 
 ## Use offline
 
@@ -22,4 +22,4 @@ PYTHONPATH=clients/python python3 -B -c 'from decline import lookup; print(looku
 php -r 'require "clients/php/decline.php"; echo Decline\lookup(["processor"=>"authorize.net","field"=>"transactionResponse.responseCode","code"=>"4"])["reason"], PHP_EOL;'
 ```
 
-Each prints `held_for_review`. Run `npm test` with Node, Python 3, and PHP installed to check the [shared cases](test/lookup.json) against the API and three clients. See the [entry schema](contracts/entry.schema.json) and [release plan](PLAN.md) for the data contract and remaining work.
+Each prints `held_for_review`. Run `npm test` with Node, Python 3, and PHP installed to check the [shared cases](test/lookup.json) against the API and three clients. See [coverage and gaps](docs/coverage.md), the [entry schema](contracts/entry.schema.json) and [release plan](PLAN.md) for the data contract and remaining work.

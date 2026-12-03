@@ -24,6 +24,17 @@ function suggestCodes() {
   const current = source();
   const matches = catalog.entries.filter(row => row.processor === current?.processor && row.api === current?.api && row.field === field.value);
   el("known-codes").replaceChildren(...matches.map(row => new Option(row.processorText, row.code)));
+  const first = matches.find(row => row.reason === "held_for_review") ?? matches[0];
+  const input = {processor: current?.processor, api: current?.api, field: field.value};
+  const miss = ["04", "99", "I99998", "R99", "ZZ", "Z"].find(value =>
+    lookupIn(catalog, {...input, code: value}).reason === "unknown" && !matches.some(row => row.code === value));
+  const second = miss ? {reason: "unknown", code: miss} : matches.find(row => row !== first);
+  for (const [id, row] of [["match-example", first], ["miss-example", second]]) {
+    const button = el(id);
+    button.disabled = !row;
+    button.dataset.code = row?.code ?? "";
+    button.textContent = row ? title(row.reason) + " · " + row.code : "No example";
+  }
 }
 
 const words = value => value.replaceAll("_", " ");
@@ -58,6 +69,7 @@ function render(submitted = false) {
   el("summary").textContent = state === "match" ? result.processorText
     : state === "unknown" ? `There is no entry for “${result.code}” in the selected field.`
     : !field.value ? "Choose the field that supplied the code." : "Enter a valid code for the selected response field.";
+  el("action-title").textContent = state === "match" ? "Next step · " + title(result.audience) : "Next step";
   el("action").textContent = state === "match" ? actions[result.baseAction] ?? title(result.baseAction)
     : state === "unknown" ? "Check the field and exact code in the original response." : "Complete the request to see a next step.";
 
@@ -92,13 +104,6 @@ function render(submitted = false) {
     button.textContent = button.dataset.label;
   }
   el("feedback").textContent = "";
-}
-
-function useExample(value) {
-  processor.selectedIndex = catalog.processors.findIndex(row => row.processor === example.processor && row.api === example.api);
-  selectField();
-  code.value = value;
-  render();
 }
 
 for (const button of copyButtons) {
@@ -139,17 +144,19 @@ function rejectMultiline(event, text) {
 }
 code.addEventListener("paste", event => rejectMultiline(event, event.clipboardData?.getData("text/plain")));
 code.addEventListener("beforeinput", event => rejectMultiline(event, event.data ?? event.dataTransfer?.getData("text/plain")));
-el("match-example").addEventListener("click", () => useExample("4"));
-el("miss-example").addEventListener("click", () => useExample("04"));
+for (const button of document.querySelectorAll(".example")) {
+  button.addEventListener("click", () => {
+    code.value = button.dataset.code;
+    render();
+  });
+}
 el("lookup").addEventListener("submit", event => {
   event.preventDefault();
   render(true);
   el("result").focus();
 });
-if (catalog.processors.some(row => row.processor === example.processor && row.api === example.api)) {
-  useExample("4");
-} else {
-  selectField();
-  render();
-  el("match-example").disabled = el("miss-example").disabled = true;
-}
+const initial = catalog.processors.findIndex(row => row.processor === example.processor && row.api === example.api);
+if (initial >= 0) processor.selectedIndex = initial;
+selectField();
+code.value = el("match-example").dataset.code;
+render();
