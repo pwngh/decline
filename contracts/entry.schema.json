@@ -23,11 +23,13 @@
         "account_restricted", "account_transferred", "authorization_terms_mismatch", "institution_return", "payee_unavailable",
         "return_contested", "return_requested", "routing_error", "settlement_failure", "uncollected_funds",
         "unauthorized", "authorization_revoked", "payment_stopped", "held_for_review",
+        "card_retention_requested", "conditional_approval", "partial_approval",
+        "pin_verification_failed", "processing_error", "reentry_requested", "security_error",
         "duplicate", "timeout_or_unknown", "gateway_error", "merchant_config", "unknown"
       ]
     },
     "errorKind": {
-      "enum": ["issuer_decline", "gateway_state", "gateway_error", "processor_error", "merchant_config", "ach_return"]
+      "enum": ["network_response", "issuer_decline", "gateway_state", "gateway_error", "processor_error", "merchant_config", "ach_return"]
     },
     "audience": { "enum": ["customer", "merchant", "developer"] },
     "cardStatus": { "enum": ["retire", "reverify", "unknown"] },

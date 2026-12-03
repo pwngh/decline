@@ -41,6 +41,7 @@ function suggestCodes() {
 const words = value => value.replaceAll("_", " ");
 const title = value => words(value).replace(/^./, char => char.toUpperCase());
 const actions = {
+  call_issuer: "Contact the bank that issued the card.",
   check_status_first: "Check the status of the original request or transaction before taking further action.",
   fix_merchant_setup: "Check the merchant integration and configuration.",
   fix_request: "Correct the indicated issue in the request.",

@@ -117,6 +117,26 @@ class Lookup(unittest.TestCase):
                 row = expected(case)
                 self.assertEqual((row["reason"], row["baseAction"]), (case["reason"], case["action"]))
 
+    def test_de39(self):
+        profile = ("iso8583", "iso8583tool-spec87ascii", "39")
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}
+        self.assertEqual(len(rows), 37)
+        self.assertEqual({code for code, row in rows.items() if row["cardStatus"] != "unknown"},
+                         {"41", "43", "54"})
+        for code in ("41", "43", "54"):
+            self.assertEqual(rows[code]["cardStatus"], "retire")
+        for code in ("01", "02", "06", "19", "91", "94", "96"):
+            self.assertEqual(rows[code]["baseAction"], "check_status_first")
+        self.assertEqual(rows["55"]["audience"], "merchant")
+        self.assertEqual(rows["30"]["audience"], "developer")
+        self.assertEqual(rows["75"]["audience"], "customer")
+        for row in rows.values():
+            self.assertEqual(row["errorKind"], "network_response")
+            self.assertEqual(row["rules"], [])
+            self.assertNotIn("tested", row)
+            self.assertNotIn("issuerCode", row)
+            self.assertNotEqual(row["baseAction"], "retry")
+
     def test_clients(self):
         js = """import {lookup} from 'decline'; import {readFileSync} from 'node:fs';
             console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map(lookup)));"""
