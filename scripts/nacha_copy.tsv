@@ -1,0 +1,71 @@
+code	reason	action	meaning
+R01	insufficient_funds	check_status_first	The available balance was too low to cover this debit. Qualifying debits allow at most two reinitiations within 180 days of original settlement. Check authorization, entry type, dates and prior attempts.
+R02	account_closed	stop	The receiving bank reports that the account has been closed.
+R03	no_account	contact_customer	The receiving bank could not match the supplied details to an open account.
+R04	invalid_account	fix_request	The account number failed the receiving bank’s format checks.
+R05	unauthorized	treat_as_dispute	A debit coded for a business account reached a consumer account without the consumer’s authorization.
+R06	return_requested	check_status_first	The bank that sent the entry asked for it to be returned. Confirm the reason with that bank.
+R07	authorization_revoked	stop_recurring	The account holder withdrew an earlier debit authorization. Stop debits covered by that authorization.
+R08	payment_stopped	stop	The account holder stopped this debit. Collecting it again requires separate authorization obtained after the return.
+R09	uncollected_funds	check_status_first	The account balance included funds that had not cleared, leaving too little available for this debit. Qualifying debits allow at most two reinitiations within 180 days of original settlement. Check authorization, entry type, dates and prior attempts.
+R10	unauthorized	treat_as_dispute	The account holder disputes knowing or authorizing this debit or its originator. Stop collection of this debit and review the authorization dispute.
+R11	authorization_terms_mismatch	treat_as_dispute	The account holder disputes how a debit was processed under an existing authorization. If the error can be corrected under the original authorization, the corrected entry must be sent within 60 days of this return’s settlement. Verify the defect, dates and authorization with your bank.
+R12	account_transferred	check_status_first	The receiving bank reports that the account was sold to another institution. Confirm the account transfer through your bank.
+R13	routing_error	fix_request	The routing number identifying the receiving institution or gateway is invalid for ACH.
+R14	payee_unavailable	stop	The person appointed to receive payments for the beneficiary has died or can no longer serve in that role.
+R15	payee_unavailable	stop	The bank reports the death of the beneficiary or account holder.
+R16	account_restricted	stop	The bank restricted access to the account, or returned the entry on instructions from the U.S. Office of Foreign Assets Control. Ask your bank which reason applies.
+R17	institution_return	check_status_first	The bank identified a record problem, questionable activity, or an improperly initiated reversal. The bank can flag questionable activity before or after posting. Review the return details with your bank.
+R18	invalid_request	fix_request	The effective date on the entry falls outside the dates the ACH operator can process.
+R19	invalid_request	fix_request	The amount field fails a validation rule for this type of ACH entry.
+R20	not_permitted	stop	The account does not support this type of ACH transaction.
+R21	invalid_request	fix_request	The company identifier on the entry is invalid.
+R22	invalid_request	fix_request	The individual identifier supplied for this entry is incorrect.
+R23	return_requested	check_status_first	The intended recipient refused this credit. Confirm why the recipient declined it.
+R24	duplicate	check_status_first	The bank identified an entry that appears to repeat one it already received. Reconcile both records.
+R25	invalid_request	fix_request	The supplemental ACH records are missing, malformed, or inconsistent with the entry.
+R26	invalid_request	fix_request	A required field in the ACH entry is missing or invalid.
+R27	invalid_request	fix_request	A trace number is missing, invalid, or inconsistent with the entry it is meant to identify.
+R28	routing_error	fix_request	The check digit does not match the routing number on the entry.
+R29	unauthorized	treat_as_dispute	A business account holder reports that it did not authorize this debit.
+R30	not_permitted	check_status_first	The receiving bank does not participate in the check-truncation program used for this entry.
+R31	return_requested	check_status_first	The receiving bank is returning a CCD or CTX entry under an agreement with the bank that originated it.
+R32	settlement_failure	check_status_first	The receiving bank could not settle this entry. Reconcile the payment with your bank.
+R33	institution_return	check_status_first	The receiving bank exercised its discretion to return a destroyed-check entry (XCK).
+R34	institution_return	check_status_first	A regulator has limited the receiving bank’s participation in ACH.
+R35	not_permitted	fix_request	The debit direction is incompatible with the entry class or destination account. Check how the entry was coded.
+R36	not_permitted	fix_request	The credit direction is incompatible with the entry class. Check the entry class and whether the transaction was a reversal.
+R37	duplicate	check_status_first	The paper check underlying an electronic check-conversion entry was also presented for payment.
+R38	payment_stopped	stop	A stop order was placed on the check used to create the electronic debit.
+R39	invalid_request	fix_request	The bank found a problem with the check used for this electronic debit, such as an ineligible check or one already presented for payment.
+R40	institution_return	check_status_first	A federal agency declined an automated enrollment request. Check the enrollment with the agency.
+R41	invalid_request	fix_request	The transaction code on the federal enrollment request is invalid for enrollment.
+R42	routing_error	fix_request	The bank routing details on the federal enrollment request failed validation.
+R43	invalid_account	fix_request	The bank account field on the federal enrollment request failed validation.
+R44	invalid_request	fix_request	The identifier on the federal enrollment request does not match the agency’s records.
+R45	invalid_request	fix_request	The individual or business name on the enrollment request failed the agency’s checks.
+R46	invalid_request	fix_request	The representative-payee indicator on the enrollment request is absent or inconsistent with the agency’s records.
+R47	duplicate	check_status_first	The federal agency already received this enrollment request.
+R50	not_permitted	stop	State law affects whether the receiving bank can accept this electronically re-presented check.
+R51	invalid_request	check_status_first	The check did not qualify for electronic re-presentation, or the re-presentation did not meet the applicable requirements.
+R52	payment_stopped	stop	A stop order covers the check being collected through an electronic re-presentation.
+R53	duplicate	check_status_first	Both the check and its electronic re-presentation were submitted for payment. Reconcile the two items.
+R61	routing_error	check_status_first	The return went to the wrong institution because of its routing information. Ask your bank to trace the return.
+R62	return_contested	check_status_first	The originating bank reports that an erroneous debit or its reversal caused an unintended credit or left that credit uncorrected.
+R67	duplicate	check_status_first	The bank that sent the original entry received more than one return for it.
+R68	return_contested	check_status_first	The originating bank is challenging the return because it arrived outside the applicable deadline.
+R69	invalid_request	check_status_first	The originating bank identified one or more errors in the return record. Review the field details before taking action.
+R70	return_contested	check_status_first	The originating bank says it did not request or agree to the return being presented to it.
+R71	routing_error	check_status_first	The notice dishonoring the return was routed to the wrong institution.
+R72	return_contested	check_status_first	The receiving bank is contesting a dishonored return because the dishonor arrived too late.
+R73	return_contested	check_status_first	The receiving bank maintains that its original return was on time.
+R74	return_contested	check_status_first	The receiving bank supplied corrected return data after the originating bank reported field errors.
+R75	return_contested	check_status_first	The receiving bank says its return was distinct from the earlier return it was accused of duplicating.
+R76	return_contested	check_status_first	The receiving bank disputes the field errors cited when its return was dishonored.
+R77	return_contested	check_status_first	The receiving bank contests an R62 dishonor because it returned both related entries or could not recover the funds.
+R80	invalid_request	fix_request	An international ACH entry contains an invalid code or identifier. Ask the gateway which field failed.
+R81	not_permitted	check_status_first	The gateway lacks the agreement needed to handle this outbound international entry.
+R82	routing_error	fix_request	The outbound international entry identifies the receiving foreign bank incorrectly.
+R83	settlement_failure	check_status_first	The receiving foreign bank could not settle this international payment.
+R84	institution_return	check_status_first	The gateway declined to process this outbound international payment because of risk or limitations of the foreign payment system.
+R85	invalid_request	fix_request	The outbound international payment used an entry class that omits information the gateway needs for sanctions checks.
