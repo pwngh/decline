@@ -17,6 +17,8 @@ RAW = f"https://raw.githubusercontent.com/moov-io/ach/{REV}/addenda99.go"
 BLOB = f"https://github.com/moov-io/ach/blob/{REV}/addenda99.go"
 BULLETIN = ("https://www.nacha.org/system/files/2023-03/"
             "ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf")
+ISO_CROSSWALK = ("https://www.nacha.org/system/files/2023-08/"
+                 "NACHA_ISO20022_Guide_pain.002_reject%2008-09-23.pdf")
 UNAUTHORIZED = "https://www.nacha.org/rules/differentiating-unauthorized-return-reasons"
 RISK = "https://www.nacha.org/rules/risk-management-topics-october-1-2024"
 IRS = "https://www.irs.gov/irm/part3/irm_03-017-277"
@@ -28,8 +30,8 @@ FUTURE = {"R90": "2028-03-17"}
 EVIDENCE = {
     "R01": [BULLETIN + "#page=6"],
     "R06": [RISK],
-    "R08": [BULLETIN + "#page=7"],
-    "R09": [BULLETIN + "#page=6"],
+    "R08": [BULLETIN + "#page=7", BULLETIN + "#page=6"],
+    "R09": [ISO_CROSSWALK + "#page=84", BULLETIN + "#page=6"],
     "R10": [UNAUTHORIZED],
     "R11": [UNAUTHORIZED],
     "R12": [IRS, DWOLLA],
@@ -38,7 +40,7 @@ EVIDENCE = {
     "R16": [SANCTIONS],
     "R17": [RISK, "https://www.nacha.org/rules/minor-topics-rule-changes"],
     "R35": [DWOLLA],
-    "R39": [UNAUTHORIZED],
+    "R39": [ISO_CROSSWALK + "#page=88", UNAUTHORIZED],
 }
 # Include an effective date only for a specific publicly dated change to the interpretation shown.
 EFFECTIVE = {"R06": "2024-10-01", "R10": "2020-04-01", "R11": "2020-04-01", "R17": "2026-01-01"}

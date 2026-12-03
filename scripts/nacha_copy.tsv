@@ -6,8 +6,8 @@ R04	invalid_account	fix_request	The account number failed the receiving bank’s
 R05	unauthorized	treat_as_dispute	A debit coded for a business account reached a consumer account without the consumer’s authorization.
 R06	return_requested	check_status_first	The bank that sent the entry asked for it to be returned. Confirm the reason with that bank.
 R07	authorization_revoked	stop_recurring	The account holder withdrew an earlier debit authorization. Stop debits covered by that authorization.
-R08	payment_stopped	stop	The account holder stopped this debit. Collecting it again requires separate authorization obtained after the return.
-R09	uncollected_funds	check_status_first	The account balance included funds that had not cleared, leaving too little available for this debit. Qualifying debits allow at most two reinitiations within 180 days of original settlement. Check authorization, entry type, dates and prior attempts.
+R08	payment_stopped	stop	The account holder stopped this debit. To reinitiate this debit, obtain separate authorization after the return and act within 180 days of the original settlement.
+R09	uncollected_funds	check_status_first	The ledger balance covered this debit, but the available balance was too low because some funds had not cleared. Qualifying debits allow at most two reinitiations within 180 days of original settlement. Check authorization, entry type, dates and prior attempts.
 R10	unauthorized	treat_as_dispute	The account holder disputes knowing or authorizing this debit or its originator. Stop collection of this debit and review the authorization dispute.
 R11	authorization_terms_mismatch	treat_as_dispute	The account holder disputes how a debit was processed under an existing authorization. If the error can be corrected under the original authorization, the corrected entry must be sent within 60 days of this return’s settlement. Verify the defect, dates and authorization with your bank.
 R12	account_transferred	check_status_first	The receiving bank reports that the account was sold to another institution. Confirm the account transfer through your bank.
@@ -37,7 +37,7 @@ R35	not_permitted	fix_request	The debit direction is incompatible with the entry
 R36	not_permitted	fix_request	The credit direction is incompatible with the entry class. Check the entry class and whether the transaction was a reversal.
 R37	duplicate	check_status_first	The paper check underlying an electronic check-conversion entry was also presented for payment.
 R38	payment_stopped	stop	A stop order was placed on the check used to create the electronic debit.
-R39	invalid_request	fix_request	The bank found a problem with the check used for this electronic debit, such as an ineligible check or one already presented for payment.
+R39	invalid_request	check_status_first	The bank found that the check used for this electronic debit was ineligible, or that both the check and the electronic debit posted to the account. Reconcile both items with your bank before taking further action.
 R40	institution_return	check_status_first	A federal agency declined an automated enrollment request. Check the enrollment with the agency.
 R41	invalid_request	fix_request	The transaction code on the federal enrollment request is invalid for enrollment.
 R42	routing_error	fix_request	The bank routing details on the federal enrollment request failed validation.

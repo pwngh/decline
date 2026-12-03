@@ -93,7 +93,12 @@ class Lookup(unittest.TestCase):
             self.assertNotIn("tested", row)
         for code in ("R01", "R09"):
             self.assertIn("two reinitiations within 180 days of original settlement", rows[code]["processorText"])
-        self.assertIn("after the return", rows["R08"]["processorText"])
+        self.assertIn("separate authorization after the return", rows["R08"]["processorText"])
+        self.assertIn("180 days of the original settlement", rows["R08"]["processorText"])
+        self.assertIn("ledger balance covered", rows["R09"]["processorText"])
+        self.assertIn("available balance was too low", rows["R09"]["processorText"])
+        self.assertIn("both the check and the electronic debit posted", rows["R39"]["processorText"])
+        self.assertEqual(rows["R39"]["baseAction"], "check_status_first")
         self.assertIn("60 days of this return’s settlement", rows["R11"]["processorText"])
         for code in ("R10", "R11"):
             self.assertEqual(rows[code]["effectiveFrom"], "2020-04-01")

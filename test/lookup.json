@@ -29,6 +29,7 @@
   {"name":"ACH unauthorized consumer debit","input":{"processor":"nacha","field":"returnCode","code":"R10"},"status":200,"reason":"unauthorized","action":"treat_as_dispute"},
   {"name":"ACH authorization terms dispute","input":{"processor":"nacha","field":"returnCode","code":"R11"},"status":200,"reason":"authorization_terms_mismatch","action":"treat_as_dispute"},
   {"name":"ACH corporate authorization dispute","input":{"processor":"nacha","field":"returnCode","code":"R29"},"status":200,"reason":"unauthorized","action":"treat_as_dispute"},
+  {"name":"ACH paper and electronic entries may both have posted","input":{"processor":"nacha","field":"returnCode","code":"R39"},"status":200,"reason":"invalid_request","action":"check_status_first"},
   {"name":"ACH receiving bank dishonor","input":{"processor":"nacha","field":"returnCode","code":"R77"},"status":200,"reason":"return_contested","action":"check_status_first"},
   {"name":"ACH international coding","input":{"processor":"nacha","field":"returnCode","code":"R85"},"status":200,"reason":"invalid_request","action":"fix_request"},
   {"name":"retired ACH field error","input":{"processor":"nacha","field":"returnCode","code":"R63"},"status":404},

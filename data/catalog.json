@@ -2152,7 +2152,7 @@
       "api": "ach",
       "field": "returnCode",
       "code": "R08",
-      "processorText": "The account holder stopped this debit. Collecting it again requires separate authorization obtained after the return.",
+      "processorText": "The account holder stopped this debit. To reinitiate this debit, obtain separate authorization after the return and act within 180 days of the original settlement.",
       "reason": "payment_stopped",
       "errorKind": "ach_return",
       "audience": "merchant",
@@ -2162,6 +2162,11 @@
       "sources": [
         {
           "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=7",
+          "checkedAt": "2026-12-03",
+          "quote": "R08"
+        },
+        {
+          "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6",
           "checkedAt": "2026-12-03",
           "quote": "R08"
         },
@@ -2177,7 +2182,7 @@
       "api": "ach",
       "field": "returnCode",
       "code": "R09",
-      "processorText": "The account balance included funds that had not cleared, leaving too little available for this debit. Qualifying debits allow at most two reinitiations within 180 days of original settlement. Check authorization, entry type, dates and prior attempts.",
+      "processorText": "The ledger balance covered this debit, but the available balance was too low because some funds had not cleared. Qualifying debits allow at most two reinitiations within 180 days of original settlement. Check authorization, entry type, dates and prior attempts.",
       "reason": "uncollected_funds",
       "errorKind": "ach_return",
       "audience": "merchant",
@@ -2185,6 +2190,11 @@
       "baseAction": "check_status_first",
       "rules": [],
       "sources": [
+        {
+          "url": "https://www.nacha.org/system/files/2023-08/NACHA_ISO20022_Guide_pain.002_reject%2008-09-23.pdf#page=84",
+          "checkedAt": "2026-12-03",
+          "quote": "R09"
+        },
         {
           "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6",
           "checkedAt": "2026-12-03",
@@ -2835,14 +2845,19 @@
       "api": "ach",
       "field": "returnCode",
       "code": "R39",
-      "processorText": "The bank found a problem with the check used for this electronic debit, such as an ineligible check or one already presented for payment.",
+      "processorText": "The bank found that the check used for this electronic debit was ineligible, or that both the check and the electronic debit posted to the account. Reconcile both items with your bank before taking further action.",
       "reason": "invalid_request",
       "errorKind": "ach_return",
       "audience": "merchant",
       "cardStatus": "unknown",
-      "baseAction": "fix_request",
+      "baseAction": "check_status_first",
       "rules": [],
       "sources": [
+        {
+          "url": "https://www.nacha.org/system/files/2023-08/NACHA_ISO20022_Guide_pain.002_reject%2008-09-23.pdf#page=88",
+          "checkedAt": "2026-12-03",
+          "quote": "R39"
+        },
         {
           "url": "https://www.nacha.org/rules/differentiating-unauthorized-return-reasons",
           "checkedAt": "2026-12-03",
