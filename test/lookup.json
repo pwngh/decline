@@ -481,5 +481,17 @@
   {"name":"AIM PayPal reason 2109","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"2109"},"status":200,"reason":"invalid_request","action":"fix_request"},
   {"name":"AIM PayPal reason 1","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"1"},"status":404},
   {"name":"AIM PayPal reason 2200","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"2200"},"status":404},
-  {"name":"AIM PayPal reason 02000","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"02000"},"status":400}
+  {"name":"AIM PayPal reason 02000","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"02000"},"status":400},
+  {"name":"Portico credentials","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"-2"},"status":200,"reason":"merchant_config","action":"fix_merchant_setup"},
+  {"name":"Portico header successful","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"0"},"status":200,"reason":"request_ok","action":"inspect_response"},
+  {"name":"Portico timeout","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"30"},"status":200,"reason":"timeout_or_unknown","action":"check_status_first"},
+  {"name":"Portico unmapped numeric header","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"85"},"status":404},
+  {"name":"Portico unmapped minimum","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"-2147483648"},"status":404},
+  {"name":"Portico unmapped maximum","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"2147483647"},"status":404},
+  {"name":"Portico positive overflow","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"2147483648"},"status":400},
+  {"name":"Portico negative overflow","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"-2147483649"},"status":400},
+  {"name":"Portico padded spelling","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"00"},"status":400},
+  {"name":"Portico explicit plus","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"+3"},"status":400},
+  {"name":"Portico negative zero","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"-0"},"status":400},
+  {"name":"Portico card-length input","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"1000000000000"},"status":400}
 ]
