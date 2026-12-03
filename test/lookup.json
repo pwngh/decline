@@ -689,5 +689,15 @@
   {"name":"NMI rail return code in Query gateway field","input":{"processor":"nmi","api":"classic-query","field":"transaction.action.response_code","code":"R01"},"status":400},
   {"name":"NMI separate processor response field","input":{"processor":"nmi","api":"classic-query","field":"transaction.action.processor_response_code","code":"00"},"status":400},
   {"name":"NMI Query condition case","input":{"processor":"nmi","api":"classic-query","field":"transaction.condition","code":"Failed"},"status":400},
-  {"name":"NMI Query field in Direct Post","input":{"processor":"nmi","api":"direct-post","field":"transaction.condition","code":"failed"},"status":400}
+  {"name":"NMI Query field in Direct Post","input":{"processor":"nmi","api":"direct-post","field":"transaction.condition","code":"failed"},"status":400},
+  {"name":"NMI unfunded check returned","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_type","code":"transaction.check.status.return"},"status":200,"reason":"payment_returned","action":"inspect_response"},
+  {"name":"NMI funded check returned","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_type","code":"transaction.check.status.latereturn"},"status":200,"reason":"payment_returned","action":"inspect_response"},
+  {"name":"NMI check settlement notification","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_type","code":"transaction.check.status.settle"},"status":200,"reason":"processing_complete","action":"no_action"},
+  {"name":"NMI published ACH late return action","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_body.action.action_type","code":"check_late_return"},"status":200,"reason":"payment_returned","action":"inspect_response"},
+  {"name":"NMI check return action","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_body.action.action_type","code":"check_return"},"status":200,"reason":"payment_returned","action":"inspect_response"},
+  {"name":"NMI chargeback batch notification","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_type","code":"chargeback.batch.complete"},"status":200,"reason":"api_information","action":"review_dispute"},
+  {"name":"NMI check event with wrong spelling","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_type","code":"transaction.check.status.late_return"},"status":404},
+  {"name":"NMI unknown webhook action","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_body.action.action_type","code":"return"},"status":404},
+  {"name":"NMI webhook action excluded from Query XML","input":{"processor":"nmi","api":"classic-query","field":"transaction.action.action_type","code":"check_return"},"status":404},
+  {"name":"NMI unsupported chargeback reason field","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_body.chargebacks[].reason","code":"101"},"status":400}
 ]

@@ -128,6 +128,12 @@ The Query request filter `action_type=return` selects check returns and card cha
 
 Run `python3 -B scripts/build_nmi_reporting.py --check` for live source verification. Add `--source-dir DIRECTORY` for offline verification using the filenames and URLs in the script’s `INPUTS` mapping. These checks use published docs and synthetic fixtures. [Generator](../scripts/build_nmi_reporting.py) · [Source notices](../THIRD_PARTY_NOTICES.md#nmi-reporting)
 
+## NMI gateway return and chargeback webhooks
+
+The `gateway-webhooks` profile covers four `event_type` values and three `event_body.action.action_type` values. NMI’s check-status JSON examples show `transaction.check.status.return` with `check_return` and `transaction.check.status.latereturn` with `check_late_return`. An ordinary return precedes merchant funding. A late return withdraws funds already deposited. In both examples the transaction condition is `failed`, even though the action reports `success="1"` and `response_code="100"`. The processor response code in each sample is empty. [Check-status event payloads](https://docs.nmi.com/reference/check-status) · [NMI funding and return terminology](https://support.nmi.com/hc/en-gb/articles/16172046403345-Electronic-Check-Processing-Virtual-Terminal-Guide)
+
+The `chargeback.batch.complete` notification describes a batch. Read `event_body.chargebacks[]` for the individual cases. In the example each `reason` contains display text with a numeric prefix. The example supplies no network-specific reason dictionary or case disposition. [Chargeback event payload](https://docs.nmi.com/reference/chargeback-events)
+
 ## AffiniPay / LawPay
 
 Use processor `affinipay` with the `chargeio-v1` gateway profile. Data version `0.17.0-dev.1` covers 66 `messages[].code` values, seven `messages[].sub_code` values, seven `failure_code` values, five charge `status` values, all 18 documented `avs_result` values and all eight `cvv_result` values. A completed charge may still be settling. Address and security-code results describe individual verification checks. [8am gateway reference](https://developers.8am.com/reference/api.html#gateway-messages-and-errors)

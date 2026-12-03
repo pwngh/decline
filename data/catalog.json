@@ -413,6 +413,18 @@
         "transaction.action.success": "[0-9]",
         "transaction.action.response_code": "[0-9]{3}"
       }
+    },
+    {
+      "processor": "nmi",
+      "api": "gateway-webhooks",
+      "fields": {
+        "event_type": 4,
+        "event_body.action.action_type": 3
+      },
+      "codePatterns": {
+        "event_type": "[a-z][a-z0-9_-]*(?:\\.[a-z][a-z0-9_-]*)+",
+        "event_body.action.action_type": "[a-z][a-z0-9_]*"
+      }
     }
   ],
   "entries": [
@@ -52910,6 +52922,146 @@
           "url": "https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors",
           "checkedAt": "2026-12-03",
           "quote": "461"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "gateway-webhooks",
+      "field": "event_type",
+      "code": "transaction.check.status.settle",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "baseAction": "no_action",
+      "processorText": "NMI reports settlement of the electronic check. Reconcile the amount with the funding report and account for any later return.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/check-status",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction.check.status.settle"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "gateway-webhooks",
+      "field": "event_type",
+      "code": "transaction.check.status.return",
+      "reason": "payment_returned",
+      "errorKind": "ach_return",
+      "baseAction": "inspect_response",
+      "processorText": "The check returned before the merchant received funding. Review the processor’s return details before arranging another payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/check-status",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction.check.status.return"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "gateway-webhooks",
+      "field": "event_type",
+      "code": "transaction.check.status.latereturn",
+      "reason": "payment_returned",
+      "errorKind": "ach_return",
+      "baseAction": "inspect_response",
+      "processorText": "The check returned after funding. Match the withdrawal to the original deposit and review the processor’s return reason.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/check-status",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction.check.status.latereturn"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "gateway-webhooks",
+      "field": "event_body.action.action_type",
+      "code": "settle",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "This action records settlement activity. For a check-status notification, match the event type and transaction condition to the funding report.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/check-status",
+          "checkedAt": "2026-12-03",
+          "quote": "settle"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "gateway-webhooks",
+      "field": "event_body.action.action_type",
+      "code": "check_return",
+      "reason": "payment_returned",
+      "errorKind": "ach_return",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway recorded a returned check. Match the transaction to the unpaid item and obtain the return reason from the processor.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/check-status",
+          "checkedAt": "2026-12-03",
+          "quote": "check_return"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "gateway-webhooks",
+      "field": "event_body.action.action_type",
+      "code": "check_late_return",
+      "reason": "payment_returned",
+      "errorKind": "ach_return",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway recorded a return on a previously funded check. Reconcile the reversal against the deposit and inspect the return details.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/check-status",
+          "checkedAt": "2026-12-03",
+          "quote": "check_late_return"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "gateway-webhooks",
+      "field": "event_type",
+      "code": "chargeback.batch.complete",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "review_dispute",
+      "processorText": "The gateway finished reporting a batch of chargebacks. Review each listed case and its reason with the processor.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/chargeback-events",
+          "checkedAt": "2026-12-03",
+          "quote": "chargeback.batch.complete"
         }
       ]
     }

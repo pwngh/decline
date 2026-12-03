@@ -13,6 +13,10 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = "https://docs.nmi.com/reference/"
 QUERY = "classic-query"
+GATEWAY_HOOKS = "gateway-webhooks"
+EVENT = "event_type"
+EVENT_PATTERN = r"[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)+"
+CHECK_ACTION = "event_body.action.action_type"
 CONDITION = "transaction.condition"
 ACTION = "transaction.action."
 CODES = DOCS + "response-codes"
@@ -26,6 +30,8 @@ FIXTURE_PATH = "tests/nmi-client-resilience.test.ts"
 DECODER = f"https://github.com/{CARROT}/blob/{CARROT_REV}/{CONDITION_PATH}"
 FIXTURE = f"https://github.com/{MEDUSA}/blob/{MEDUSA_REV}/{FIXTURE_PATH}"
 INPUTS = {
+    "check-status.md": DOCS + "check-status.md",
+    "chargeback-events.md": DOCS + "chargeback-events.md",
     "query.md": DOCS + "query.md",
     "response-codes.md": CODES + ".md",
     "processor-errors.json": "https://support.nmi.com/api/v2/help_center/en-gb/articles/360033371552.json",
@@ -33,7 +39,8 @@ INPUTS = {
     "nmi-client-resilience.test.ts": f"https://raw.githubusercontent.com/{MEDUSA}/{MEDUSA_REV}/{FIXTURE_PATH}",
 }
 PATTERNS = {QUERY: {CONDITION: "[a-z]+(?:_[a-z]+)*", ACTION + "action_type": "[a-z][a-z0-9_]*",
-                    ACTION + "success": "[0-9]", ACTION + "response_code": "[0-9]{3}"}}
+                    ACTION + "success": "[0-9]", ACTION + "response_code": "[0-9]{3}"},
+            GATEWAY_HOOKS: {EVENT: EVENT_PATTERN, CHECK_ACTION: "[a-z][a-z0-9_]*"}}
 
 
 def read(name, directory):
@@ -101,9 +108,35 @@ def query_sources(docs):
     return sources
 
 
+def gateway_webhook_sources(docs):
+    sources = {}
+    for name in ("check-status", "chargeback-events"):
+        page = DOCS + name
+        markdown = docs[name + ".md"]
+        listed = set(re.findall(r"^\|\s*([a-z_]+(?:\.[a-z_]+)+)\s*\|", markdown, re.M))
+        examples = re.findall(r"^```json [^\n]*\n(.*?)\n```", markdown, re.M | re.S)
+        events = [json.loads(block) for block in examples]
+        require(listed and listed == {e["event_type"] for e in events}, f"{name}: event table and samples differ")
+        for event in events:
+            code, body = event["event_type"], event["event_body"]
+            sources[GATEWAY_HOOKS, EVENT, code] = [page]
+            if name == "check-status":
+                action = body["action"]
+                require(body["transaction_type"] == "ck" and action["success"] == "1" and action["response_code"] == "100",
+                        "Review changed check action result")
+                require(body["condition"] == ("complete" if code.endswith(".settle") else "failed"),
+                        "Review changed check condition")
+                sources[GATEWAY_HOOKS, CHECK_ACTION, action["action_type"]] = [page]
+            else:
+                require(body["chargebacks"] and all(item["reason"] for item in body["chargebacks"]),
+                        "Review changed chargeback batch structure")
+    return sources
+
+
 def generate(directory):
     docs = {name: read(name, directory) for name in INPUTS}
     sources = query_sources(docs)
+    sources.update(gateway_webhook_sources(docs))
     entries = []
     with (ROOT / "scripts/nmi_reporting.tsv").open(encoding="utf-8", newline="") as stream:
         for row in csv.DictReader(stream, delimiter="\t"):
