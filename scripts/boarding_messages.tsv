@@ -1,0 +1,4 @@
+field	code	reason	errorKind	audience	baseAction	meaning
+messages/resultCode	Ok	request_ok	gateway_state	merchant	inspect_response	The gateway accepted the reseller request. Read the result for the boarding operation you submitted.
+messages/resultCode	Error	request_error	gateway_state	merchant	inspect_response	The boarding operation returned an error. Read each message code in the XML response for the cause.
+messages/message/code	I00001	request_ok	gateway_state	merchant	inspect_response	The requested boarding operation succeeded. Check the returned merchant record or activation details for the next step.
