@@ -361,11 +361,15 @@
       "api": "rest-v2",
       "fields": {
         "result_code": 5,
-        "status_code": 11
+        "status_code": 11,
+        "avs.result_code": 36,
+        "cvc.result_code": 6
       },
       "codePatterns": {
         "result_code": "[A-Z]",
-        "status_code": "[A-Z]"
+        "status_code": "[A-Z]",
+        "avs.result_code": "[A-Z]{1,3}| {3}",
+        "cvc.result_code": "[A-Z]"
       }
     }
   ],
@@ -50174,6 +50178,1066 @@
           "url": "https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes",
           "checkedAt": "2026-12-03",
           "quote": "V"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "A",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address matched. The five-digit ZIP code did not.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "A"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "B",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international billing street address matched. The postal code could not be compared.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "B"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "C",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international issuer did not participate in this address verification service.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "C"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "D",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international billing street address and postal code both matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "D"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "E",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address verification system was unavailable and supplied no address comparison.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "E"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "G",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international issuer did not participate in this address verification service.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "G"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "GGG",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international billing street address and postal code both matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "GGG"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "I",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international issuer did not participate in this address verification service.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "I"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "M",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international billing street address matched. The postal code could not be compared.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "M"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "N",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Neither the billing street address nor the five-digit ZIP code matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "N"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "NN",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Neither the billing street address nor the five-digit ZIP code matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "NN"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "NNN",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Neither the billing street address nor the five-digit ZIP code matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "NNN"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "NYW",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The nine-digit ZIP code matched. The billing street address did not.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "NYW"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "NYZ",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The five-digit ZIP code matched. The billing street address did not.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "NYZ"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "P",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international postal code matched. The street address could not be compared.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "P"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "R",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address verification system was unavailable and supplied no address comparison.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "R"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "S",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Address verification was unsupported for this transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "S"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "U",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address verification system was unavailable and supplied no address comparison.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "U"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "W",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The nine-digit ZIP code matched. The billing street address did not.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "W"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "X",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address and the nine-digit ZIP code both matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "X"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "XXE",
+      "reason": "avs_not_applicable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address check was not permitted for this card type.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "XXE"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "XXG",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international issuer did not participate in this address verification service.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "XXG"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "XXR",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address verification system was unavailable and supplied no address comparison.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "XXR"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "XXS",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Address verification was unsupported for this transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "XXS"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "XXU",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address service could not verify the address for this domestic transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "XXU"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "XXW",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address service had no record for the submitted card number.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "XXW"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "Y",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address and the five-digit ZIP code both matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "Y"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "YGG",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international postal code matched. The street address could not be compared.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "YGG"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "YNA",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address matched. The five-digit ZIP code did not.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "YNA"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "YNY",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address matched. The five-digit ZIP code did not.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "YNY"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "YYA",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address and the five-digit ZIP code both matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "YYA"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "YYD",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address and the five-digit ZIP code both matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "YYD"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "YYG",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international billing street address matched. The postal code could not be compared.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "YYG"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "YYX",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address and the nine-digit ZIP code both matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "YYX"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "YYY",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address and the five-digit ZIP code both matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "YYY"
+        },
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET.Tests/TestData/sandbox-get-declined-return-bin.json#L24",
+          "checkedAt": "2026-12-03",
+          "quote": "\"YYY\""
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "avs.result_code",
+      "code": "Z",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The five-digit ZIP code matched. The billing street address did not.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/avs/",
+          "checkedAt": "2026-12-03",
+          "quote": "Z"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "cvc.result_code",
+      "code": "M",
+      "reason": "cvv_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card security code matched in this verification check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#cvc",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/cvv2/",
+          "checkedAt": "2026-12-03",
+          "quote": "M"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "cvc.result_code",
+      "code": "N",
+      "reason": "cvv_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The submitted card security code did not match.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#cvc",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/cvv2/",
+          "checkedAt": "2026-12-03",
+          "quote": "N"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "cvc.result_code",
+      "code": "P",
+      "reason": "cvv_not_processed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card security code check was not processed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#cvc",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/cvv2/",
+          "checkedAt": "2026-12-03",
+          "quote": "P"
+        },
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET.Tests/TestData/sandbox-get-declined-return-bin.json#L28",
+          "checkedAt": "2026-12-03",
+          "quote": "\"P\""
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "cvc.result_code",
+      "code": "S",
+      "reason": "cvv_missing",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card was expected to carry a security code, but the submission did not indicate it was present.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#cvc",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/cvv2/",
+          "checkedAt": "2026-12-03",
+          "quote": "S"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "cvc.result_code",
+      "code": "U",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The issuer was not certified to provide a card security code result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#cvc",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/cvv2/",
+          "checkedAt": "2026-12-03",
+          "quote": "U"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "cvc.result_code",
+      "code": "X",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card association supplied no security-code result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/more/commonobjects/#cvc",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/cvv2/",
+          "checkedAt": "2026-12-03",
+          "quote": "X"
         }
       ]
     }
