@@ -127,6 +127,24 @@ class Lookup(unittest.TestCase):
         self.assertEqual(rows["ssl_result_message", "DECLINE CVV2"]["errorKind"], "payment_decline")
         self.assertEqual(rows["errorCode", "5021"]["errorKind"], "gateway_error")
 
+    def test_jpmorgan_online_payments(self):
+        rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == ("jpmorgan", "online-payments-v2")}
+        self.assertEqual(Counter(field for field, _ in rows), {"responseStatus": 3, "transactionState": 6,
+                                                              "responseCode": 19})
+        self.assertEqual({v for field, v in rows if field == "responseStatus"}, {"SUCCESS", "DENIED", "ERROR"})
+        self.assertEqual({v for field, v in rows if field == "transactionState"},
+                         {"AUTHORIZED", "VOIDED", "PENDING", "DECLINED", "CLOSED", "ERROR"})
+        for code in ("CARD_EXPIRED", "DECLINED_AVS_CVV", "DECLINED_CVV", "DECLINED_INVALID_CVV",
+                     "INVALID_ACCOUNT", "NEW_CARD_ISSUED"):
+            self.assertIn("secure", rows["responseCode", code]["processorText"])
+        for (field, code), row in rows.items():
+            self.assertEqual(row["cardStatus"], "unknown")
+            self.assertFalse(row["rules"])
+            self.assertNotIn("tested", row)
+            if field == "responseCode":
+                self.assertTrue(any(s["url"].endswith("/testing#payment-response-1") and s["quote"] == code
+                                    for s in row["sources"]))
+
     def test_usaepay_transaction_fields(self):
         source = ("usaepay", "transaction-api")
         entries = {(key[2], key[3]): row for key, row in INDEX.items() if key[:2] == source}
