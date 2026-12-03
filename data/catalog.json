@@ -196,7 +196,7 @@
       "processor": "checkout.com",
       "api": "payments-201",
       "fields": {
-        "response_code": 51,
+        "response_code": 50,
         "status": 5
       },
       "codePatterns": {
@@ -35280,32 +35280,6 @@
       "processor": "checkout.com",
       "api": "payments-201",
       "field": "response_code",
-      "code": "30020",
-      "processorText": "The payment amount was rejected as invalid. Check the amount and currency in the original request.",
-      "reason": "invalid_request",
-      "errorKind": "payment_decline",
-      "audience": "merchant",
-      "cardStatus": "unknown",
-      "baseAction": "fix_request",
-      "rules": [],
-      "sources": [
-        {
-          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
-          "quote": "30020",
-          "checkedAt": "2026-12-03"
-        },
-        {
-          "url": "https://checkoutdocs.readme.io/docs/response-codes",
-          "quote": "30020",
-          "checkedAt": "2026-12-03"
-        }
-      ],
-      "processorDeclineType": "hard"
-    },
-    {
-      "processor": "checkout.com",
-      "api": "payments-201",
-      "field": "response_code",
       "code": "30021",
       "processorText": "The account reached its total payment amount limit. Offer another payment method or direct the customer to their issuer.",
       "reason": "limit_exceeded",
@@ -35708,6 +35682,11 @@
           "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
           "quote": "20012",
           "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/29172429613970-What-is-the-Visa-Stop-Payment-Service-VSPS",
+          "quote": "20012",
+          "checkedAt": "2026-12-03"
         }
       ],
       "processorDeclineType": "soft"
@@ -35731,7 +35710,7 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://checkoutdocs.readme.io/docs/response-codes",
+          "url": "https://assets-global.website-files.com/64db80a5e88c6b1723ff7649/64db80a5e88c6b1723ff805d_Strong_Customer_Autehntication_Guide.pdf#page=14",
           "quote": "20013",
           "checkedAt": "2026-12-03"
         }

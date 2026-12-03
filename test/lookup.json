@@ -19,7 +19,7 @@
   {"name":"Checkout.com captured details status outside the POST response model","input":{"processor":"checkout.com","field":"status","code":"Captured"},"status":404},
   {"name":"Checkout.com status case is exact","input":{"processor":"checkout.com","field":"status","code":"retry scheduled"},"status":400},
   {"name":"Checkout.com hard card retention","input":{"processor":"checkout.com","field":"response_code","code":"30004"},"status":200,"reason":"card_retention_requested","action":"stop"},
-  {"name":"Checkout.com hard amount correction","input":{"processor":"checkout.com","field":"response_code","code":"30020"},"status":200,"reason":"invalid_request","action":"fix_request"},
+  {"name":"Checkout.com hard amount code lacks an initial authorization binding","input":{"processor":"checkout.com","field":"response_code","code":"30020"},"status":404},
   {"name":"Checkout.com hard account limit","input":{"processor":"checkout.com","field":"response_code","code":"30021"},"status":200,"reason":"limit_exceeded","action":"contact_customer"},
   {"name":"Checkout.com hard lost card gives neutral advice","input":{"processor":"checkout.com","field":"response_code","code":"30041"},"status":200,"reason":"lost_or_stolen","action":"stop"},
   {"name":"Checkout.com hard closed account","input":{"processor":"checkout.com","field":"response_code","code":"30046"},"status":200,"reason":"account_closed","action":"ask_new_card"},

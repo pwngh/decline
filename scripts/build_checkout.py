@@ -15,12 +15,13 @@ REVIEW = "2026-12-03"
 SPEC = "https://api-reference.checkout.com/v1/swagger.json"
 CODES = "https://www.checkout.com/docs/developer-resources/codes/api-response-codes"
 TEST_CARDS = "https://www.checkout.com/docs/developer-resources/testing/test-cards"
+VISA_STOP_PAYMENT = "https://support.checkout.com/hc/en-us/articles/29172429613970-What-is-the-Visa-Stop-Payment-Service-VSPS"
 WEBHOOKS = "https://support.checkout.com/hc/en-us/articles/31031607845778-Recommended-payment-webhooks"
 APPROVALS = "10xxx_Approved"
 SOFT_DECLINES = "20xxx_Soft_declines"
 HARD_DECLINES = "30xxx_Hard_declines"
 DECLINE_TYPES = {SOFT_DECLINES: "soft", HARD_DECLINES: "hard"}
-HARD_EXCLUSIONS = {"30016", "30017", "30018", "30019", "30045", "30401", "30402", "30403", "30404", "30405"}
+HARD_EXCLUSIONS = {"30016", "30017", "30018", "30019", "30020", "30045", "30401", "30402", "30403", "30404", "30405"}
 SDK_REV = "39ba4dd960c4014a675f4746c1d3492306680fe1"
 SDK_PATH = "test/payments/requestPayment.js"
 SDK = f"https://github.com/checkout/checkout-sdk-node/blob/{SDK_REV}/{SDK_PATH}"
@@ -192,9 +193,17 @@ def check_card_tests(html, declines):
     parser.feed(html)
     expected = {code: row["evidence_url"].removeprefix(TEST_CARDS + "#") for code, row in declines.items()
                 if row["evidence_url"].startswith(TEST_CARDS + "#")}
+    outcome_columns = {"Response_code_tests": 0, "Default_cards_and_responses": 2}
     for code, section in expected.items():
-        texts = [" ".join(row) for row in parser.tables.get(section, [])] + parser.prose.get(section, [])
-        if not re.search(rf"\b{code}\b", " ".join(texts)):
+        column = outcome_columns.get(section)
+        if column is not None:
+            matches = any(len(row) > column and row[column] == code for row in parser.tables.get(section, []))
+        elif code == "20150" and section == "Non-3D_Secure_enabled_cards":
+            prose = " ".join(" ".join(parser.prose.get(section, [])).split())
+            matches = re.search(r"\bresponse_code field returns the code 20150\b", prose) is not None
+        else:
+            matches = False
+        if not matches:
             raise ValueError(f"The reviewed Checkout.com card test for {code} has changed")
 
 
@@ -254,6 +263,8 @@ def generate(directory):
             sources.append(cite(adapter[code], code))
         if row["evidence_url"]:
             sources.append(cite(row["evidence_url"], code))
+        if code == "20012":
+            sources.append(cite(VISA_STOP_PAYMENT, code))
         if len(sources) < 2:
             raise ValueError(f"Checkout.com decline {code} needs payment evidence")
         meaning = tuple(row[key] for key in ("reason", "error_kind", "card_status", "action", "processor_text"))

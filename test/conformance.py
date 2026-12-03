@@ -218,7 +218,7 @@ class Lookup(unittest.TestCase):
     def test_checkout_payments(self):
         profile = ("checkout.com", "payments-201")
         rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == profile}
-        hard = {"30004", "30007", "30015", "30020", "30021", "30022", "30033", "30034", "30035",
+        hard = {"30004", "30007", "30015", "30021", "30022", "30033", "30034", "30035",
                 "30036", "30037", "30038", "30041", "30043", "30044", "30046"}
         soft = {"20001", "20003", "20005", "20012", "20013", "20014", "20020", "20030", "20038", "20051",
                 "20054", "20057", "20059", "2005C", "20061", "20062", "20063", "20065", "20068",
@@ -234,6 +234,36 @@ class Lookup(unittest.TestCase):
         self.assertIn("scope", rows["response_code", "200R3"]["processorText"])
         self.assertTrue(all(row["audience"] == "merchant" and row["rules"] == [] and "tested" not in row
                             and "issuerCode" not in row for row in rows.values()))
+
+    def test_checkout_card_test_outcomes(self):
+        from build_checkout import TEST_CARDS, check_card_tests
+
+        declines = {code: {"evidence_url": f"{TEST_CARDS}#{section}"} for code, section in (
+            ("20012", "Response_code_tests"),
+            ("20020", "Default_cards_and_responses"),
+            ("20150", "Non-3D_Secure_enabled_cards"),
+        )}
+        html = '''
+            <span id="Response_code_tests" data-content></span>
+            <table><tr><td>20012</td><td>See also 20012</td></tr></table>
+            <span id="Default_cards_and_responses" data-content></span>
+            <p>See the guide for 20020.</p>
+            <table>
+                <tr><td>20020</td><td>Card A</td><td>20020</td></tr>
+                <tr><td>Card B</td><td>Trigger</td><td>20020</td></tr>
+            </table>
+            <span id="Non-3D_Secure_enabled_cards" data-content></span>
+            <p>The <code>response_code</code> field returns the code <code>20150</code>.</p>
+        '''
+        check_card_tests(html, declines)
+        for code, original, replacement in (
+            ("20012", "<td>20012</td>", "<td>20005</td>"),
+            ("20020", "<td>20020</td></tr>", "<td>20021</td></tr>"),
+            ("20150", "field returns the code", "field is documented alongside"),
+        ):
+            with self.subTest(code=code):
+                with self.assertRaisesRegex(ValueError, f"card test for {code} has changed"):
+                    check_card_tests(html.replace(original, replacement), declines)
 
     def test_ach_returns(self):
         ranges = [(1, 47), (50, 53), (61, 62), (67, 77), (80, 85)]
