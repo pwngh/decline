@@ -120,7 +120,7 @@ Run `python3 -B scripts/build_stax.py --check` to compare the catalog with the r
 
 ## Adyen Checkout v72 payments
 
-Use `adyen / checkout-v72-payments` for `/payments` and `/payments/details`. The profile covers all 14 declared `resultCode` values and all 42 published online authorization `refusalReasonCode` values. For code `0`, read the result first. Adyen directs merchants to ignore it on an authorised payment. Reconcile the payment record or webhook before fulfillment. Check the actual amount for a partial authorization, and capture separately when using manual capture. [Payments response](https://docs.adyen.com/api-explorer/Checkout/72/post/payments) · [Refusal reasons](https://docs.adyen.com/development-resources/refusal-reasons/#refusal-responses)
+Use `adyen / checkout-v72-payments` for `/payments` and `/payments/details`. Data version `0.14.0-dev.1` covers all 14 declared `resultCode` values and all 42 published online authorization `refusalReasonCode` values. For code `0`, read the result first. Adyen directs merchants to ignore it on an authorised payment. Reconcile the payment record or webhook before fulfillment. Check the actual amount for a partial authorization, and capture separately when using manual capture. [Payments response](https://docs.adyen.com/api-explorer/Checkout/72/post/payments) · [Refusal reasons](https://docs.adyen.com/development-resources/refusal-reasons/#refusal-responses)
 
 The gateway’s mapped reason can represent several underlying network responses. Test trigger numbers such as `1` and `13` are inputs to the simulator. The lookup accepts the code returned in the named field. [Test inputs and responses](https://docs.adyen.com/development-resources/testing/result-codes/)
 
