@@ -14,3 +14,7 @@ status	transaction canceled	payment_canceled	gateway_state	check_status_first	Th
 status	transaction failed	transaction_unsuccessful	gateway_error	check_status_first	The terminal reports a failed transaction. Inspect the original request for the processor result and error details.
 status	timeout	timeout_or_unknown	communication_error	check_status_first	The payment request timed out. Reconcile the original request before attempting another payment.
 status	error	gateway_error	gateway_error	check_status_first	The terminal flow reported an error. Inspect the original request and any transaction details for the cause.
+complete	false	transaction_pending	gateway_state	check_status_first	The request still has a terminal step outstanding. A processed transaction may already be present while the customer signs. Check the original request.
+complete	true	processing_complete	gateway_state	inspect_response	The request has finished. Read the transaction result to determine the payment outcome.
+transaction.complete	true	processing_complete	gateway_state	inspect_response	The approved sale example carries this boolean in its transaction object. Read transaction.result_code for the payment outcome.
+transaction.error_code	00000	api_information	gateway_state	inspect_response	The approved sale example returns this five-character string alongside transaction.result_code A. Read the result code to determine the outcome of a sale.

@@ -380,10 +380,16 @@
       "processor": "usaepay",
       "api": "payment-engine-payrequests",
       "fields": {
-        "status": 15
+        "status": 15,
+        "complete": 2,
+        "transaction.complete": 1,
+        "transaction.error_code": 1
       },
       "codePatterns": {
-        "status": "[a-z]+(?: [a-z]+)*"
+        "status": "[a-z]+(?: [a-z]+)*",
+        "complete": "true|false",
+        "transaction.complete": "true|false",
+        "transaction.error_code": "[0-9]+"
       }
     }
   ],
@@ -51942,6 +51948,121 @@
           "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L378",
           "checkedAt": "2026-12-03",
           "quote": "error"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "complete",
+      "code": "false",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The request still has a terminal step outstanding. A processed transaction may already be present while the customer signs. Check the original request.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-specific-request",
+          "checkedAt": "2026-12-03",
+          "quote": "complete"
+        },
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-specific-request",
+          "checkedAt": "2026-12-03",
+          "quote": "string"
+        },
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "false"
+        },
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "signature_required"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "complete",
+      "code": "true",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The request has finished. Read the transaction result to determine the payment outcome.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-specific-request",
+          "checkedAt": "2026-12-03",
+          "quote": "complete"
+        },
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-specific-request",
+          "checkedAt": "2026-12-03",
+          "quote": "string"
+        },
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "true"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "transaction.complete",
+      "code": "true",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The approved sale example carries this boolean in its transaction object. Read transaction.result_code for the payment outcome.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "\"complete\": true"
+        },
+        {
+          "url": "https://docs.paymentengine.io/cloud/payments/get-payrequests-key/#payment-approved-with-tokenization",
+          "checkedAt": "2026-12-03",
+          "quote": "\"result_code\": \"A\""
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "transaction.error_code",
+      "code": "00000",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The approved sale example returns this five-character string alongside transaction.result_code A. Read the result code to determine the outcome of a sale.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "\"error_code\": \"00000\""
+        },
+        {
+          "url": "https://docs.paymentengine.io/cloud/payments/get-payrequests-key/#payment-approved-with-tokenization",
+          "checkedAt": "2026-12-03",
+          "quote": "\"result_code\": \"A\""
         }
       ]
     }

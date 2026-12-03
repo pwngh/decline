@@ -22,7 +22,8 @@ FILES = {
     "usaepay.js": (f"https://raw.githubusercontent.com/{SDK}/{REV}/usaepay.js",
                    "f132969edb07ebe25ff21034dca96f5f2335e3399f6d298f694e3a3da2340801"),
 }
-PATTERNS = {"status": "[a-z]+(?: [a-z]+)*"}
+PATTERNS = {"status": "[a-z]+(?: [a-z]+)*", "complete": "true|false",
+            "transaction.complete": "true|false", "transaction.error_code": "[0-9]+"}
 
 
 def example(html):
@@ -56,11 +57,38 @@ def documented_statuses(engine, rest, files):
     return evidence
 
 
+def completion_fields(engine, rest, files):
+    rest_row, = [row for row in table_rows(rest) if row[0] == "complete"]
+    engine_row, = [row for row in table_rows(engine) if row[0] == "complete"]
+    if rest_row[1] != "string" or any("true or false" not in description or
+                                       "complete:false" not in description or
+                                       "signature_required" not in description
+                                       for description in (rest_row[-1], engine_row[-1])):
+        raise ValueError("Missing documented type, values or signature qualification for complete")
+    evidence = {("complete", code): [cite(REST_GET, "complete"), cite(REST_GET, "string"), cite(ENGINE_GET, code)]
+                for code in ("true", "false")}
+    evidence["complete", "false"].append(cite(ENGINE_GET, "signature_required"))
+
+    approved = example(engine)
+    published = example(section(files["examples.html"], "payment-approved-with-tokenization"))
+    txn = approved["transaction"]
+    if (approved != published or approved["status"] != "transaction complete" or "complete" in approved
+            or txn["result_code"] != "A" or txn["result"] != "Approved" or txn["error_code"] != "00000"
+            or txn["complete"] is not True):
+        raise ValueError("Unexpected field path, scalar type or result in approved payrequest example")
+    sample_url = EXAMPLES + "#payment-approved-with-tokenization"
+    evidence["transaction.complete", "true"] = [cite(ENGINE_GET, '"complete": true'),
+                                                cite(sample_url, '"result_code": "A"')]
+    evidence["transaction.error_code", "00000"] = [cite(ENGINE_GET, '"error_code": "00000"'),
+                                                   cite(sample_url, '"result_code": "A"')]
+    return evidence
+
+
 def build(directory=None):
     files = sources(directory, FILES)
     engine = section(files["engine.html"], "get-payrequests-key")
     rest = section(files["rest.html"], "retrieve-specific-request")
-    evidence = documented_statuses(engine, rest, files)
+    evidence = {**documented_statuses(engine, rest, files), **completion_fields(engine, rest, files)}
     rows = []
     with (ROOT / "scripts/usaepay_payrequests.tsv").open(encoding="utf-8", newline="") as source:
         for row in csv.DictReader(source, delimiter="\t"):
