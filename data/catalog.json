@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.31.0-dev.1",
+  "dataVersion": "0.32.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -296,6 +296,18 @@
       "codePatterns": {
         "messages/resultCode": "Ok|Error",
         "messages/message/code": "[EI][0-9]{5}"
+      }
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "fields": {
+        "transactionResult": 7,
+        "transactionState": 12
+      },
+      "codePatterns": {
+        "transactionResult": "[A-Z]+(?:_[A-Z]+)*",
+        "transactionState": "[A-Z]+(?:_[A-Z]+)*"
       }
     }
   ],
@@ -47379,6 +47391,511 @@
           "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L2210",
           "checkedAt": "2026-12-03",
           "quote": "obj.message.forEach"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionResult",
+      "code": "CREATED",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "Fiserv created a transaction record. Follow any continuation supplied in the response, then check the original ipgTransactionId for the financial outcome.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/moto-restapi#transaction-result-values",
+          "checkedAt": "2026-12-03",
+          "quote": "CREATED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/submitprimarytransaction.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionResult"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionResult",
+      "code": "APPROVED",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The requested operation succeeded. For a sale, check the amount approved and the capture state before marking the order paid.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/moto-restapi#transaction-result-values",
+          "checkedAt": "2026-12-03",
+          "quote": "APPROVED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "APPROVED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/submitprimarytransaction.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionResult"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionResult",
+      "code": "DECLINED",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The payment was declined. Review the processor details returned with this attempt to identify the reason.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/moto-restapi#transaction-result-values",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/submitprimarytransaction.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionResult"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionResult",
+      "code": "FAILED",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway rejected the operation. Use its error details and trace identifier to investigate.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/moto-restapi#transaction-result-values",
+          "checkedAt": "2026-12-03",
+          "quote": "FAILED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "FAILED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/submitprimarytransaction.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionResult"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionResult",
+      "code": "WAITING",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The operation is still open. Complete any required next step in the response, then inquire using the original ipgTransactionId.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/moto-restapi#transaction-result-values",
+          "checkedAt": "2026-12-03",
+          "quote": "WAITING"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "WAITING"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/submitprimarytransaction.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionResult"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionResult",
+      "code": "PARTIAL",
+      "reason": "partial_approval",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "Only part of the amount was approved. Compare the approved total and currency with the request. Continue only if partial approval was enabled and you can collect the remainder. Keep the order open until the full amount is covered.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/moto-restapi#transaction-result-values",
+          "checkedAt": "2026-12-03",
+          "quote": "PARTIAL"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "PARTIAL"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/submitprimarytransaction.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionResult"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionResult",
+      "code": "FRAUD",
+      "reason": "suspected_fraud",
+      "errorKind": "gateway_rejection",
+      "baseAction": "stop",
+      "processorText": "Fiserv blocked this attempt under a fraud rule. Stop the payment and follow the merchant's fraud review procedure.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/moto-restapi#transaction-result-values",
+          "checkedAt": "2026-12-03",
+          "quote": "FRAUD"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "FRAUD"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/submitprimarytransaction.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionResult"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionState",
+      "code": "AUTHORIZED",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The payment has an authorization. Capture and settlement are outstanding. Check the capture status before marking the order paid.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "AUTHORIZED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/transactioninquiry.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionState"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionState",
+      "code": "CAPTURED",
+      "reason": "payment_captured",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway recorded capture. Use the settlement record to reconcile funding.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "CAPTURED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/transactioninquiry.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionState"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionState",
+      "code": "DECLINED",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The payment is in a declined state. Check the gateway and processor details for the source of the refusal.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/transactioninquiry.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionState"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionState",
+      "code": "CHECKED",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "no_action",
+      "processorText": "Fiserv instructs merchants to ignore this marker. Read the operation result before updating the order.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "CHECKED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/transactioninquiry.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionState"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionState",
+      "code": "COMPLETED_GET",
+      "reason": "request_ok",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway retrieved the transaction details. Read the returned payment result before updating the order.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "COMPLETED_GET"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/transactioninquiry.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionState"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionState",
+      "code": "INITIALIZED",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "no_action",
+      "processorText": "Fiserv instructs merchants to ignore this marker. Read the operation result before updating the order.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "INITIALIZED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/transactioninquiry.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionState"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionState",
+      "code": "PENDING",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "no_action",
+      "processorText": "Fiserv instructs merchants to ignore this state. Use the operation result to decide whether the payment is still pending.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "PENDING"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/transactioninquiry.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionState"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionState",
+      "code": "READY",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "no_action",
+      "processorText": "Fiserv instructs merchants to ignore this marker. Read the operation result before updating the order.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "READY"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/transactioninquiry.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionState"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionState",
+      "code": "TEMPLATE",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "Fiserv created a payment URL. Check for a completed payment before fulfilling the order.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "TEMPLATE"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/transactioninquiry.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionState"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionState",
+      "code": "SETTLED",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The transaction reached settlement. Match it to the order in the merchant's reconciliation records.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "SETTLED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/transactioninquiry.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionState"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionState",
+      "code": "VOIDED",
+      "reason": "voided",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway reversed the transaction. Reconcile the reversal against the original payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "VOIDED"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/transactioninquiry.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionState"
+        }
+      ]
+    },
+    {
+      "processor": "fiserv",
+      "api": "ipg-rest-v2",
+      "field": "transactionState",
+      "code": "WAITING",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The transaction awaits a result. Complete any next step Fiserv requests, then check the original ipgTransactionId before acting on the payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result",
+          "checkedAt": "2026-12-03",
+          "quote": "WAITING"
+        },
+        {
+          "url": "https://docs.fiserv.dev/public/reference/transactioninquiry.md",
+          "checkedAt": "2026-12-03",
+          "quote": "transactionState"
         }
       ]
     }

@@ -275,6 +275,15 @@ class Lookup(unittest.TestCase):
         for trigger in ("1", "13", "43", "44", "45"):
             self.assertNotIn(("refusalReasonCode", trigger), rows)
 
+    def test_fiserv_primary_and_inquiry(self):
+        rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == ("fiserv", "ipg-rest-v2")}
+        self.assertEqual(Counter(field for field, _ in rows), {"transactionResult": 7, "transactionState": 12})
+        for code in ("CHECKED", "INITIALIZED", "PENDING", "READY"):
+            row = rows["transactionState", code]
+            self.assertEqual((row["reason"], row["baseAction"]), ("api_information", "no_action"))
+        self.assertTrue(all(row["rules"] == [] and row["cardStatus"] == "unknown" and "tested" not in row
+                            and "issuerCode" not in row for row in rows.values()))
+
     def test_clover_create_charge(self):
         rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == ("clover", "ecommerce-v1")}
         codes = {"amount_too_large", "card_declined", "card_on_file_missing", "email_invalid",

@@ -208,3 +208,7 @@ Plaid's Node and React Native Link SDKs identify the error field and wire spelli
 ## Heartland US Portico
 
 Heartland’s GPLv2 SecureSubmit Ruby and Node SDKs identify the gateway field, exception codes and timeout handling. The catalog cites factual identifiers and supplies original descriptions and actions. The published Portico SOAP schema defines the field types. [Ruby SDK license](https://github.com/hps/heartland-ruby/blob/fe58db2fa3c8b955b8ba6f482ce86d859475ac20/LICENSE.md) · [Node SDK license](https://github.com/hps/heartland-nodejs/blob/3e9c216007d037e281a7e1c39a50aee1492460f7/LICENSE.md) · [SOAP schema](https://cert.api2.heartlandportico.com/Hps.Exchange.PosGateway/PosGatewayService.asmx?schema=schema1)
+
+## Fiserv EMEA Internet Payment Gateway
+
+Fiserv's Payments API Reference 23.2.0 identifies Apache 2.0 as the license for its OpenAPI definition. The catalog uses the wire identifiers from the primary transaction and inquiry schemas. Decline supplies the descriptions and actions based on Fiserv's response-handling and mail-order/telephone-order guides. [Primary transaction OpenAPI](https://docs.fiserv.dev/public/reference/submitprimarytransaction.md) · [Inquiry OpenAPI](https://docs.fiserv.dev/public/reference/transactioninquiry.md) · [Response handling](https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result) · [Transaction result guide](https://docs.fiserv.dev/public/docs/moto-restapi#transaction-result-values) · [Apache 2.0 license](licenses/Apache-2.0.txt)
