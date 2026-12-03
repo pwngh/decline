@@ -34,7 +34,7 @@ def guide_codes(directory):
             if code in codes:
                 raise ValueError(f"Duplicate reason in the guide: {code}")
             codes[code] = number
-    return {code: page for code, page in codes.items() if code.startswith("20")}
+    return codes
 
 
 def generate(directory):

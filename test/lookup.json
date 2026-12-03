@@ -446,5 +446,15 @@
   {"name":"Braintree Mastercard advice 41","input":{"processor":"braintree","api":"node","field":"merchantAdviceCode","code":"41"},"status":200,"reason":"api_information","action":"inspect_response"},
   {"name":"Braintree Mastercard advice 22","input":{"processor":"braintree","api":"node","field":"merchantAdviceCode","code":"22"},"status":404},
   {"name":"Braintree Mastercard advice 2","input":{"processor":"braintree","api":"node","field":"merchantAdviceCode","code":"2"},"status":400},
-  {"name":"Braintree Mastercard advice 0002","input":{"processor":"braintree","api":"node","field":"merchantAdviceCode","code":"0002"},"status":400}
+  {"name":"Braintree Mastercard advice 0002","input":{"processor":"braintree","api":"node","field":"merchantAdviceCode","code":"0002"},"status":400},
+  {"name":"AIM PayPal reason 2000","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"2000"},"status":200,"reason":"authorization_required","action":"await_consent"},
+  {"name":"AIM PayPal reason 2003","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"2003"},"status":200,"reason":"request_ok","action":"inspect_response"},
+  {"name":"AIM PayPal reason 2008","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"2008"},"status":200,"reason":"not_permitted","action":"check_status_first"},
+  {"name":"AIM PayPal reason 2102","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"2102"},"status":200,"reason":"payer_action_required","action":"await_consent"},
+  {"name":"AIM PayPal reason 2103","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"2103"},"status":200,"reason":"duplicate","action":"check_status_first"},
+  {"name":"AIM PayPal reason 2106","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"2106"},"status":200,"reason":"already_captured","action":"check_status_first"},
+  {"name":"AIM PayPal reason 2109","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"2109"},"status":200,"reason":"invalid_request","action":"fix_request"},
+  {"name":"AIM PayPal reason 1","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"1"},"status":404},
+  {"name":"AIM PayPal reason 2200","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"2200"},"status":404},
+  {"name":"AIM PayPal reason 02000","input":{"processor":"authorize.net","api":"aim-paypal-express","field":"responseReasonCode","code":"02000"},"status":400}
 ]

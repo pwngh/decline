@@ -242,7 +242,7 @@
       "processor": "authorize.net",
       "api": "aim-paypal-express",
       "fields": {
-        "responseReasonCode": 10
+        "responseReasonCode": 20
       },
       "codePatterns": {
         "responseReasonCode": "[0-9]{1,4}"
@@ -38797,9 +38797,9 @@
       "api": "aim-paypal-express",
       "field": "responseReasonCode",
       "code": "2000",
-      "reason": "payer_action_required",
+      "reason": "authorization_required",
       "errorKind": "gateway_state",
-      "audience": "customer",
+      "audience": "merchant",
       "baseAction": "await_consent",
       "processorText": "The customer must approve the payment at PayPal. Direct them to the secure acceptance URL returned for this checkout.",
       "cardStatus": "unknown",
@@ -39041,7 +39041,7 @@
       "errorKind": "gateway_state",
       "audience": "merchant",
       "baseAction": "check_status_first",
-      "processorText": "An authorization-only continuation was requested after authorization and capture had succeeded. Check the original payment's status.",
+      "processorText": "This authorization-only continuation is incompatible with the earlier successful Authorization and Capture request. Check the original payment status.",
       "cardStatus": "unknown",
       "rules": [],
       "sources": [
@@ -39071,7 +39071,7 @@
       "errorKind": "gateway_state",
       "audience": "merchant",
       "baseAction": "check_status_first",
-      "processorText": "An authorization-and-capture continuation was requested after authorization only had succeeded. Check the existing authorization before choosing a follow-on operation.",
+      "processorText": "This authorization-and-capture continuation is incompatible with the earlier successful Authorization Only request. Check the original payment status.",
       "cardStatus": "unknown",
       "rules": [],
       "sources": [
@@ -39089,6 +39089,306 @@
           "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2181",
           "checkedAt": "2026-12-03",
           "quote": "\"2009\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "aim-paypal-express",
+      "field": "responseReasonCode",
+      "code": "2100",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The supplied success URL is invalid. Correct the return URL used when the customer chooses PayPal.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=41",
+          "checkedAt": "2026-12-03",
+          "quote": "2100"
+        },
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36",
+          "checkedAt": "2026-12-03",
+          "quote": "Response Reason Code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2183",
+          "checkedAt": "2026-12-03",
+          "quote": "\"2100\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "aim-paypal-express",
+      "field": "responseReasonCode",
+      "code": "2101",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The supplied cancel URL is invalid. Correct the return URL used when the customer cancels at PayPal.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=41",
+          "checkedAt": "2026-12-03",
+          "quote": "2101"
+        },
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36",
+          "checkedAt": "2026-12-03",
+          "quote": "Response Reason Code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2185",
+          "checkedAt": "2026-12-03",
+          "quote": "\"2101\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "aim-paypal-express",
+      "field": "responseReasonCode",
+      "code": "2102",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "await_consent",
+      "processorText": "The customer has not yet approved this payment at PayPal. Wait for their approval before continuing the payment.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=41",
+          "checkedAt": "2026-12-03",
+          "quote": "2102"
+        },
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36",
+          "checkedAt": "2026-12-03",
+          "quote": "Response Reason Code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2187",
+          "checkedAt": "2026-12-03",
+          "quote": "\"2102\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "aim-paypal-express",
+      "field": "responseReasonCode",
+      "code": "2103",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The authorization-only continuation already succeeded for this checkout. Check the existing authorization before taking further action.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=41",
+          "checkedAt": "2026-12-03",
+          "quote": "2103"
+        },
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36",
+          "checkedAt": "2026-12-03",
+          "quote": "Response Reason Code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2189",
+          "checkedAt": "2026-12-03",
+          "quote": "\"2103\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "aim-paypal-express",
+      "field": "responseReasonCode",
+      "code": "2104",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The sum of the cart line amounts differs from the order total. Reconcile the line amounts with the submitted total.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=41",
+          "checkedAt": "2026-12-03",
+          "quote": "2104"
+        },
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36",
+          "checkedAt": "2026-12-03",
+          "quote": "Response Reason Code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2191",
+          "checkedAt": "2026-12-03",
+          "quote": "\"2104\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "aim-paypal-express",
+      "field": "responseReasonCode",
+      "code": "2105",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "PayPal rejected the payer ID supplied in x_payer_id. Verify it against the ID returned for this checkout.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=41",
+          "checkedAt": "2026-12-03",
+          "quote": "2105"
+        },
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36",
+          "checkedAt": "2026-12-03",
+          "quote": "Response Reason Code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2193",
+          "checkedAt": "2026-12-03",
+          "quote": "\"2105\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "aim-paypal-express",
+      "field": "responseReasonCode",
+      "code": "2106",
+      "reason": "already_captured",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal reports that this payment was already captured. Reconcile the existing capture before taking further action.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=41",
+          "checkedAt": "2026-12-03",
+          "quote": "2106"
+        },
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36",
+          "checkedAt": "2026-12-03",
+          "quote": "Response Reason Code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2195",
+          "checkedAt": "2026-12-03",
+          "quote": "\"2106\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "aim-paypal-express",
+      "field": "responseReasonCode",
+      "code": "2107",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The payer ID belongs to a different customer. Verify the payer and original checkout before using that ID.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=41",
+          "checkedAt": "2026-12-03",
+          "quote": "2107"
+        },
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36",
+          "checkedAt": "2026-12-03",
+          "quote": "Response Reason Code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2197",
+          "checkedAt": "2026-12-03",
+          "quote": "\"2107\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "aim-paypal-express",
+      "field": "responseReasonCode",
+      "code": "2108",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The header-image value in x_paypal_hdrimg is too long. Shorten the value sent with the checkout request.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=41",
+          "checkedAt": "2026-12-03",
+          "quote": "2108"
+        },
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36",
+          "checkedAt": "2026-12-03",
+          "quote": "Response Reason Code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2199",
+          "checkedAt": "2026-12-03",
+          "quote": "\"2108\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "aim-paypal-express",
+      "field": "responseReasonCode",
+      "code": "2109",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The checkout color in x_paypal_payflowcolor is invalid. Supply exactly six hexadecimal characters.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=41",
+          "checkedAt": "2026-12-03",
+          "quote": "2109"
+        },
+        {
+          "url": "https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36",
+          "checkedAt": "2026-12-03",
+          "quote": "Response Reason Code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2201",
+          "checkedAt": "2026-12-03",
+          "quote": "\"2109\""
         }
       ]
     }
