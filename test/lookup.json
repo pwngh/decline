@@ -1,4 +1,9 @@
 [
+  {"name":"Stripe v1 error type invalid_request_error","input":{"processor":"stripe","api":"v1","field":"error.type","code":"invalid_request_error"},"status":200,"reason":"invalid_request","action":"inspect_response"},
+  {"name":"Stripe v1 error type api_error","input":{"processor":"stripe","api":"v1","field":"error.type","code":"api_error"},"status":200,"reason":"processing_error","action":"check_status_first"},
+  {"name":"Stripe v1 error type idempotency_error","input":{"processor":"stripe","api":"v1","field":"error.type","code":"idempotency_error"},"status":200,"reason":"invalid_request","action":"fix_request"},
+  {"name":"Stripe v1 error type card_error","input":{"processor":"stripe","api":"v1","field":"error.type","code":"card_error"},"status":200,"reason":"request_error","action":"inspect_response"},
+  {"name":"Stripe v1 error type rate_limit_error","input":{"processor":"stripe","api":"v1","field":"error.type","code":"rate_limit_error"},"status":404},
   {"name":"Authorize.net Unsupported subscription authentication type","input":{"processor":"authorize.net","api":"json","field":"messages.message[].code","code":"E00059"},"status":200,"reason":"authentication_required","action":"fix_merchant_setup"},
   {"name":"Authorize.net Invalid merchant OAuth access token","input":{"processor":"authorize.net","api":"json","field":"messages.message[].code","code":"E00124"},"status":200,"reason":"authentication_required","action":"fix_merchant_setup"},
   {"name":"Authorize.net Stored profile billing conflict","input":{"processor":"authorize.net","api":"json","field":"messages.message[].code","code":"E00093"},"status":200,"reason":"invalid_request","action":"fix_request"},

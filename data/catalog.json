@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.29.0-dev.1",
+  "dataVersion": "0.30.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -50,10 +50,12 @@
       "processor": "stripe",
       "api": "v1",
       "fields": {
-        "error.decline_code": 71
+        "error.decline_code": 71,
+        "error.type": 4
       },
       "codePatterns": {
-        "error.decline_code": "[a-z]+(?:_[a-z]+)*"
+        "error.decline_code": "[a-z]+(?:_[a-z]+)*",
+        "error.type": "[a-z]+(?:_[a-z]+)*"
       }
     },
     {
@@ -42535,6 +42537,126 @@
           "url": "https://developer.authorize.net/api/reference/features/oauth.html",
           "checkedAt": "2026-12-03",
           "quote": "accessToken"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.type",
+      "code": "api_error",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Stripe encountered a service error. Check the original request and the affected object before repeating an operation that can move money.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/openapi/blob/19469236f0bc32ec1db6eb28f95728211ede00f4/openapi/spec3.json#L2390-L2395",
+          "quote": "api_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L71",
+          "quote": "api_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/api/errors",
+          "quote": "api_error",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.type",
+      "code": "card_error",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Stripe reported a card problem. Read the specific error code and any decline code to determine what happened.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/openapi/blob/19469236f0bc32ec1db6eb28f95728211ede00f4/openapi/spec3.json#L2390-L2395",
+          "quote": "card_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L72",
+          "quote": "card_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/api/errors",
+          "quote": "card_error",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.type",
+      "code": "idempotency_error",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "An existing idempotency key was sent with a different endpoint or different parameters. Compare the two requests and check the original result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/openapi/blob/19469236f0bc32ec1db6eb28f95728211ede00f4/openapi/spec3.json#L2390-L2395",
+          "quote": "idempotency_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L73",
+          "quote": "idempotency_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/api/errors",
+          "quote": "idempotency_error",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.type",
+      "code": "invalid_request_error",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Stripe rejected the request as submitted. Use the specific error code and any named parameter to locate the problem.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/openapi/blob/19469236f0bc32ec1db6eb28f95728211ede00f4/openapi/spec3.json#L2390-L2395",
+          "quote": "invalid_request_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L74",
+          "quote": "invalid_request_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/api/errors",
+          "quote": "invalid_request_error",
+          "checkedAt": "2026-12-03"
         }
       ]
     }
