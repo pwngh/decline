@@ -25,9 +25,9 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## Authorize.Net sample code
+## Authorize.Net sample code and Accept Android SDK
 
-[Transaction examples](https://github.com/AuthorizeNet/sample-code-node/tree/49dc01487b6b33cbd8959e7c81a1cb8bad804469)
+[Accept Android response parser](https://github.com/AuthorizeNet/accept-sdk-android/tree/bee4342a3f4291abaf96ebaa9db98b7145df7d03) · [Transaction examples](https://github.com/AuthorizeNet/sample-code-node/tree/49dc01487b6b33cbd8959e7c81a1cb8bad804469)
 
 The MIT License (MIT)
 
@@ -50,3 +50,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## AuthnetJSON
+
+John Conde’s AuthnetJSON fixtures demonstrate fields and observed code meanings. The catalog uses its own explanations. [Source](https://github.com/stymiee/authnetjson/tree/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e) · [Apache License 2.0](licenses/Apache-2.0.txt)

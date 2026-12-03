@@ -7,10 +7,12 @@
       "fields": {
         "transactionResponse.responseCode": 4,
         "transactionResponse.errors[].errorCode": 0,
-        "messages.resultCode": 2
+        "messages.resultCode": 2,
+        "messages.message[].code": 3
       },
       "codePatterns": {
-        "messages.resultCode": "Ok|Error"
+        "messages.resultCode": "Ok|Error",
+        "messages.message[].code": "[EI][0-9]{5}"
       }
     }
   ],
@@ -152,6 +154,66 @@
           "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/src/Message/CIMAbstractResponse.php#L60-L69",
           "checkedAt": "2026-12-03",
           "quote": "case 'Error':"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "I00001",
+      "processorText": "The gateway handled the API request successfully. Read the transaction status for a payment outcome.",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/AuthorizeNet/accept-sdk-android/blob/bee4342a3f4291abaf96ebaa9db98b7145df7d03/src/main/java/net/authorize/acceptsdk/parser/AcceptSDKParser.java#L155-L171",
+          "quote": "I00001",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "I00002",
+      "processorText": "The subscription was already canceled when the gateway reported its status.",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L350-L378",
+          "quote": "I00002",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "I00004",
+      "processorText": "The query completed and returned no matching records.",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonReportingTest.php#L400-L427",
+          "quote": "I00004",
+          "checkedAt": "2026-12-03"
         }
       ]
     }
