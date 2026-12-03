@@ -10,6 +10,8 @@ from xml.etree import ElementTree as XML
 ROOT = Path(__file__).resolve().parents[1]
 SCOPE = {"processor": "heartland", "api": "portico-soap-v1"}
 HEADER = "Header.GatewayRspCode"
+STATUS = "CheckQuery.TransactionStatus"
+SCHEMA_DOC = "https://cert.api2.heartlandportico.com/gateway/porticosoapschema/build/default/PosGateway_xsd~"
 XSD = "https://cert.api2.heartlandportico.com/Hps.Exchange.PosGateway/PosGatewayService.asmx?schema=schema1"
 RUBY = "hps/heartland-ruby/blob/fe58db2fa3c8b955b8ba6f482ce86d859475ac20/lib/hps/infrastructure/"
 NODE = "hps/heartland-nodejs/blob/3e9c216007d037e281a7e1c39a50aee1492460f7/lib/"
@@ -44,6 +46,22 @@ HEADER_ROWS = {
            "The card number failed gateway validation. Ask the customer to check their payment details in the secure checkout."),
     "30": (288, "timeout_or_unknown", "communication_error", "merchant", "check_status_first",
            "Portico timed out. Reconcile the original transaction and any reversal the integration already issued."),
+}
+CHECK_ROWS = {
+    "RequestReceived": ("transaction_pending", "check_status_first",
+                        "The check processor received the request. Check the transaction again for its processing outcome."),
+    "Processed": ("processing_complete", "check_status_first",
+                  "The check processor reports that it processed the transaction. Reconcile settlement separately."),
+    "Returned": ("payment_returned", "inspect_response",
+                 "The check processor reports a return. Review the transaction’s return details for the reason."),
+    "Voided": ("voided", "inspect_response",
+               "The check processor reports that the transaction was voided. Match the void to the original payment."),
+    "Refunded": ("refunded", "inspect_response",
+                 "The check processor reports a refund. Reconcile it against the original payment."),
+    "Reinitiated": ("payment_reinitiated", "check_status_first",
+                    "The check processor already shows another initiation. Check that attempt’s status before taking further action."),
+    "Rejected": ("transaction_unsuccessful", "inspect_response",
+                 "The check processor rejected the transaction. Review any accompanying response information for the cause."),
 }
 
 
@@ -101,15 +119,38 @@ def header_entries(sources, version):
     return rows
 
 
+def check_entries(schema, version):
+    operation = version.find("x:complexType/x:sequence/x:element[@name='Transaction']/"
+                             "x:complexType/x:sequence/x:choice/x:element[@name='CheckQuery']", NS)
+    status = schema.find("x:complexType[@name='PosCheckQueryRspType']/x:sequence/x:element[@name='TransactionStatus']", NS)
+    if (operation is None or operation.get("type") != "tns:PosCheckQueryRspType" or status is None
+            or status.get("type") != "tns:CheckTransactionStatus" or status.get("minOccurs") != "0"):
+        raise ValueError("Unexpected CheckQuery response status binding")
+    enum = schema.findall("x:simpleType[@name='CheckTransactionStatus']/x:restriction[@base='xs:string']/x:enumeration", NS)
+    values = [value.attrib["value"] for value in enum]
+    if values != list(CHECK_ROWS):
+        raise ValueError("CheckQuery status values differ from the review")
+    field = cite(SCHEMA_DOC + "c-PosCheckQueryRspType.html", "TransactionStatus")
+    rows = []
+    for code in values:
+        reason, action, meaning = CHECK_ROWS[code]
+        enum_page = SCHEMA_DOC + "s-CheckTransactionStatus.html#:~:text=" + code
+        rows.append(entry(STATUS, code, reason, "gateway_state", "merchant", action, meaning,
+                          [cite(enum_page, code), field]))
+    return rows
+
+
 def generate(directory):
     sources = {name: read(name, directory) for name in SOURCES}
     schema = XML.fromstring(sources["portico.xsd"])
     version = schema.find("x:element[@name='PosResponse']/x:complexType/x:sequence/x:element[@name='Ver1.0']", NS)
     if version is None or schema.get("targetNamespace") != "http://Hps.Exchange.PosGateway":
         raise ValueError("Missing Portico Ver1.0 SOAP response")
-    entries = header_entries(sources, version)
-    profile = {**SCOPE, "fields": {HEADER: len(entries)}, "codePatterns": {HEADER: INT32}}
-    return {"processors": [profile], "entries": entries}
+    headers = header_entries(sources, version)
+    statuses = check_entries(schema, version)
+    profile = {**SCOPE, "fields": {HEADER: len(headers), STATUS: len(statuses)},
+               "codePatterns": {HEADER: INT32, STATUS: "[A-Za-z]+"}}
+    return {"processors": [profile], "entries": headers + statuses}
 
 
 if __name__ == "__main__":

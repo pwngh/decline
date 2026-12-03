@@ -493,5 +493,16 @@
   {"name":"Portico padded spelling","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"00"},"status":400},
   {"name":"Portico explicit plus","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"+3"},"status":400},
   {"name":"Portico negative zero","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"-0"},"status":400},
-  {"name":"Portico card-length input","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"1000000000000"},"status":400}
+  {"name":"Portico card-length input","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"1000000000000"},"status":400},
+  {"name":"Portico check received","input":{"processor":"heartland","api":"portico-soap-v1","field":"CheckQuery.TransactionStatus","code":"RequestReceived"},"status":200,"reason":"transaction_pending","action":"check_status_first"},
+  {"name":"Portico check processed","input":{"processor":"heartland","api":"portico-soap-v1","field":"CheckQuery.TransactionStatus","code":"Processed"},"status":200,"reason":"processing_complete","action":"check_status_first"},
+  {"name":"Portico check returned","input":{"processor":"heartland","api":"portico-soap-v1","field":"CheckQuery.TransactionStatus","code":"Returned"},"status":200,"reason":"payment_returned","action":"inspect_response"},
+  {"name":"Portico check voided","input":{"processor":"heartland","api":"portico-soap-v1","field":"CheckQuery.TransactionStatus","code":"Voided"},"status":200,"reason":"voided","action":"inspect_response"},
+  {"name":"Portico check refunded","input":{"processor":"heartland","api":"portico-soap-v1","field":"CheckQuery.TransactionStatus","code":"Refunded"},"status":200,"reason":"refunded","action":"inspect_response"},
+  {"name":"Portico check reinitiated","input":{"processor":"heartland","api":"portico-soap-v1","field":"CheckQuery.TransactionStatus","code":"Reinitiated"},"status":200,"reason":"payment_reinitiated","action":"check_status_first"},
+  {"name":"Portico check rejected","input":{"processor":"heartland","api":"portico-soap-v1","field":"CheckQuery.TransactionStatus","code":"Rejected"},"status":200,"reason":"transaction_unsuccessful","action":"inspect_response"},
+  {"name":"Portico lowercase status","input":{"processor":"heartland","api":"portico-soap-v1","field":"CheckQuery.TransactionStatus","code":"processed"},"status":404},
+  {"name":"Portico numeric header in check status","input":{"processor":"heartland","api":"portico-soap-v1","field":"CheckQuery.TransactionStatus","code":"0"},"status":400},
+  {"name":"Portico check status in numeric header","input":{"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"Processed"},"status":400},
+  {"name":"Portico unscoped check status","input":{"processor":"heartland","api":"portico-soap-v1","field":"TransactionStatus","code":"Processed"},"status":400}
 ]
