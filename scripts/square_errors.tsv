@@ -1,0 +1,32 @@
+group	code	reason	errorKind	audience	cardStatus	baseAction	processorText
+ErrorCategory	API_ERROR	gateway_error	gateway_error	merchant	unknown	check_status_first	Square reports a problem with its API. Check the specific error code and the original operation.
+ErrorCategory	AUTHENTICATION_ERROR	security_error	gateway_error	developer	unknown	inspect_response	The API could not authenticate the request. Check the error code and authorization header.
+ErrorCategory	EXTERNAL_VENDOR_ERROR	processing_error	processor_error	merchant	unknown	check_status_first	An external service returned an error. Check the original operation and the specific vendor error.
+ErrorCategory	INVALID_REQUEST_ERROR	invalid_request	gateway_error	developer	unknown	inspect_response	Square rejected the request. Inspect the specific error code and any field details.
+ErrorCategory	MERCHANT_SUBSCRIPTION_ERROR	request_error	gateway_error	merchant	unknown	inspect_response	Square encountered a problem checking the seller’s subscription. Inspect the specific error code.
+ErrorCategory	PAYMENT_METHOD_ERROR	request_error	gateway_state	merchant	unknown	inspect_response	Square encountered a problem processing the payment method. Use the specific error code to identify the issue.
+ErrorCategory	RATE_LIMIT_ERROR	limit_exceeded	gateway_error	developer	unknown	check_status_first	The application reached a Square API request limit. Check the original request and allow the limit to clear.
+ErrorCategory	REFUND_ERROR	request_error	gateway_state	merchant	unknown	check_status_first	Square encountered a problem with a refund. Check the refund record and its specific error code.
+API_ERROR	BAD_GATEWAY	gateway_error	gateway_error	merchant	unknown	check_status_first	An upstream gateway failed to provide a usable response. Check the original operation’s status.
+API_ERROR	GATEWAY_TIMEOUT	timeout_or_unknown	gateway_error	merchant	unknown	check_status_first	The gateway timed out while waiting for an upstream service. Check whether the original request completed.
+API_ERROR	INTERNAL_SERVER_ERROR	gateway_error	gateway_error	merchant	unknown	check_status_first	Square encountered an internal error while handling the request.
+API_ERROR	NOT_IMPLEMENTED	not_permitted	gateway_error	developer	unknown	inspect_response	Square has not implemented the requested operation.
+API_ERROR	SERVICE_UNAVAILABLE	gateway_error	gateway_error	merchant	unknown	check_status_first	The service was unavailable when Square handled the request.
+AUTHENTICATION_ERROR	ACCESS_TOKEN_EXPIRED	security_error	merchant_config	developer	unknown	fix_merchant_setup	The access token has expired.
+AUTHENTICATION_ERROR	ACCESS_TOKEN_REVOKED	security_error	merchant_config	developer	unknown	fix_merchant_setup	Access for this token has been revoked.
+AUTHENTICATION_ERROR	CLIENT_DISABLED	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The API client is disabled.
+AUTHENTICATION_ERROR	FORBIDDEN	security_error	merchant_config	developer	unknown	fix_merchant_setup	The caller was denied access to the resource or operation.
+AUTHENTICATION_ERROR	INSUFFICIENT_SCOPES	security_error	merchant_config	developer	unknown	fix_merchant_setup	The access token lacks a permission required by this operation.
+AUTHENTICATION_ERROR	UNAUTHORIZED	security_error	merchant_config	developer	unknown	fix_merchant_setup	Square could not authorize the API request. Check the credentials for this operation.
+EXTERNAL_VENDOR_ERROR	PLAID_ERROR	processing_error	processor_error	merchant	unknown	check_status_first	Square reports a bank-linking error from Plaid without a more specific cause.
+EXTERNAL_VENDOR_ERROR	PLAID_ERROR_INSUFFICIENT_CREDENTIALS	authentication_required	processor_error	merchant	unknown	reconnect_bank	The customer did not finish the bank authorization flow for this connection.
+EXTERNAL_VENDOR_ERROR	PLAID_ERROR_INVALID_ACCESS_TOKEN	security_error	processor_error	developer	unknown	inspect_response	Plaid rejected the access token. It may be invalid, expired, or revoked.
+EXTERNAL_VENDOR_ERROR	PLAID_ERROR_INVALID_ACCOUNT_ID	invalid_account	processor_error	merchant	unknown	inspect_response	Plaid could not use the specified account identifier. Verify the linked account and its access.
+EXTERNAL_VENDOR_ERROR	PLAID_ERROR_ITEM_LOGIN_REQUIRED	authentication_required	processor_error	merchant	unknown	reconnect_bank	The bank connection needs further input from the customer. Direct them to the secure bank-linking flow.
+EXTERNAL_VENDOR_ERROR	PLAID_ERROR_ITEM_NOT_FOUND	record_not_found	processor_error	merchant	unknown	inspect_response	The requested Plaid connection could not be found.
+EXTERNAL_VENDOR_ERROR	PLAID_ERROR_ITEM_NOT_SUPPORTED	not_permitted	processor_error	merchant	unknown	inspect_response	Plaid cannot support this connection because of a restriction at the financial institution.
+EXTERNAL_VENDOR_ERROR	PLAID_ERROR_NO_ACCOUNTS	record_not_found	processor_error	merchant	unknown	inspect_response	Plaid found no open accounts linked to this connection.
+EXTERNAL_VENDOR_ERROR	PLAID_ERROR_PRODUCT_NOT_READY	processing_error	processor_error	merchant	unknown	check_status_first	Plaid is still preparing the requested bank-linking product.
+EXTERNAL_VENDOR_ERROR	PLAID_ERROR_RATE_LIMIT	limit_exceeded	processor_error	developer	unknown	check_status_first	Plaid’s request limit was reached.
+MERCHANT_SUBSCRIPTION_ERROR	MERCHANT_SUBSCRIPTION_NOT_FOUND	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The seller lacks a subscription needed for this operation.
+RATE_LIMIT_ERROR	RATE_LIMITED	limit_exceeded	gateway_error	developer	unknown	check_status_first	Square is limiting requests. Check the original result and the applicable rate-limit information.
