@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import re
 import sys
 from urllib.request import Request, urlopen
 
@@ -14,7 +15,9 @@ SPEC = "CheckoutService-v72.json"
 SPEC_URL = f"https://raw.githubusercontent.com/Adyen/adyen-openapi/{REV}/json/{SPEC}"
 BLOB = f"https://github.com/Adyen/adyen-openapi/blob/{REV}/json/{SPEC}"
 SPEC_SHA = "0f08c64bf3f30e47bc017d21a944ec478efc4f4c8641bc8be3f70faf631310d6"
-PATTERNS = {"resultCode": "[A-Za-z]+"}
+REFUSALS = "https://docs.adyen.com/development-resources/refusal-reasons"
+REFUSALS_SHA = "851b72daa9229310d35e95eec7d8799579044567e90382b95eef8ff5504bec1b"
+PATTERNS = {"resultCode": "[A-Za-z]+", "refusalReasonCode": "[0-9]{1,2}"}
 
 
 def read_source(directory, name, url):
@@ -27,6 +30,16 @@ def read_source(directory, name, url):
 
 def cite(url, quote):
     return {"url": url, "quote": quote, "checkedAt": "2026-12-03"}
+
+
+def refusal_codes(directory):
+    markdown = read_source(directory, "refusals.md", REFUSALS + ".md").decode()
+    section = markdown.split("## Refusal responses", 1)[1].split("\n## ", 1)[0]
+    rows = [line.strip() for line in section.splitlines() if re.match(r"^\|\s*\d+\s*\|", line)]
+    reviewed = "\n".join(" ".join(row.split()) for row in rows)
+    if hashlib.sha256(reviewed.encode()).hexdigest() != REFUSALS_SHA:
+        raise ValueError("Adyen's refusal table changed. Review the assignments and explanations.")
+    return [row.split("|")[1].strip() for row in rows]
 
 
 def assignments(directory):
@@ -51,7 +64,12 @@ def assignments(directory):
     codes = primary["resultCode"]["enum"]
     if len(codes) != 14 or any(json.dumps(code) not in lines[enum_line] for code in codes):
         raise ValueError("Unexpected resultCode declaration")
-    return {("resultCode", code): [cite(f"{BLOB}#L{enum_line+1}", code)] for code in codes}
+    evidence = {("resultCode", code): [cite(f"{BLOB}#L{enum_line + 1}", code)] for code in codes}
+    field_line = lines.index('          "refusalReasonCode" : {', start) + 1
+    field = cite(f"{BLOB}#L{field_line}", "refusalReasonCode")
+    for code in refusal_codes(directory):
+        evidence["refusalReasonCode", code] = [cite(REFUSALS + "/#refusal-responses", code), field]
+    return evidence
 
 
 def build(directory):
