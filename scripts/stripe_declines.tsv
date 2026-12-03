@@ -4,20 +4,20 @@ approve_with_id	card_declined	issuer_decline	merchant	unknown	check_status_first
 call_issuer	call_issuer	issuer_decline	merchant	unknown	check_status_first	The issuer gave no specific cause for the decline. The cardholder can ask the issuer for details.
 card_not_supported	not_permitted	issuer_decline	merchant	unknown	contact_customer	This card cannot be used for the type of purchase requested.
 card_velocity_exceeded	limit_exceeded	issuer_decline	merchant	unknown	contact_customer	The payment exceeds a balance, credit or transaction limit on the card. The response does not identify which limit.
-currency_not_supported	not_permitted	issuer_decline	merchant	unknown	contact_customer	The payment currency is unavailable for this card.
+currency_not_supported	not_permitted	payment_decline	merchant	unknown	contact_customer	The selected payment method does not support the requested currency.
 do_not_honor	do_not_honor	issuer_decline	merchant	unknown	contact_customer	The issuer declined authorization without identifying a specific cause.
 do_not_try_again	card_declined	issuer_decline	merchant	unknown	stop	Stripe’s older decline code gives no specific cause. Stop this payment attempt.
-duplicate_transaction	duplicate	gateway_state	merchant	unknown	check_status_first	A recent payment used the same card and amount. Look up the earlier payment before taking further action.
-expired_card	expired_card	issuer_decline	merchant	retire	ask_new_card	The card used for the payment has passed its expiration date.
+duplicate_transaction	duplicate	payment_decline	merchant	unknown	check_status_first	A recent transaction had matching details. Check whether the earlier payment already exists.
+expired_card	expired_card	payment_decline	merchant	retire	ask_new_card	The card used for this payment has expired. For a local payment provider, check the card registered with that provider.
 fraudulent	suspected_fraud	gateway_state	merchant	unknown	stop	Stripe blocked the payment on suspicion of fraud. Give the customer a neutral payment-failure message.
-generic_decline	card_declined	gateway_state	merchant	unknown	contact_customer	The reason is unspecified. This code can also be returned when Stripe blocks a payment.
+generic_decline	card_declined	payment_decline	merchant	unknown	contact_customer	The payment was declined without a specific cause. An issuer decline and a payment blocked by Stripe can both produce this code.
 incorrect_number	invalid_card	issuer_decline	merchant	reverify	reverify_card	The submitted card number failed validation.
 incorrect_cvc	cvv_mismatch	issuer_decline	merchant	reverify	reverify_card	The supplied card security code failed the check.
 incorrect_pin	pin_verification_failed	issuer_decline	merchant	unknown	follow_reader_prompts	The issuer rejected the PIN entered at the card reader. Handle PIN entry on the reader.
 incorrect_zip	avs_mismatch	issuer_decline	merchant	reverify	reverify_card	The billing postal code supplied for the card did not pass verification.
-insufficient_funds	insufficient_funds	issuer_decline	merchant	unknown	contact_customer	The available funds are too low for this payment. Ask the customer for another payment method.
+insufficient_funds	insufficient_funds	payment_decline	merchant	unknown	contact_customer	The available funds were insufficient for this payment. The customer can choose another payment method.
 invalid_account	invalid_account	issuer_decline	merchant	unknown	contact_customer	The card or its linked account is invalid. The cardholder can check the account with the issuer.
-invalid_amount	invalid_request	issuer_decline	merchant	unknown	fix_request	The amount is invalid or above an allowed limit. Verify the amount originally authorized by the customer.
+invalid_amount	invalid_request	payment_decline	merchant	unknown	fix_request	The amount is invalid or above an allowed limit. Verify the amount originally authorized by the customer.
 invalid_cvc	cvv_mismatch	issuer_decline	merchant	reverify	reverify_card	The security code supplied for this payment was rejected.
 invalid_expiry_month	invalid_card	issuer_decline	merchant	reverify	reverify_card	The month supplied for the card’s expiration date is invalid.
 invalid_expiry_year	invalid_card	issuer_decline	merchant	reverify	reverify_card	The year supplied for the card’s expiration date is invalid.
@@ -33,7 +33,7 @@ offline_pin_required	authentication_required	issuer_decline	merchant	unknown	fol
 online_or_offline_pin_required	authentication_required	issuer_decline	merchant	unknown	follow_reader_prompts	The payment requires a PIN. A compatible reader can prompt for an online PIN on the existing transaction.
 pickup_card	not_permitted	issuer_decline	merchant	unknown	stop	This card cannot be used for the payment. The cardholder can talk to their issuer.
 pin_try_exceeded	limit_exceeded	issuer_decline	merchant	unknown	ask_new_card	The number of PIN entries reached the allowed limit. Ask for a different payment method.
-processing_error	processing_error	processor_error	merchant	unknown	check_status_first	Card processing failed before the payment could be completed. Check the payment’s status.
+processing_error	processing_error	processor_error	merchant	unknown	check_status_first	Processing failed. Check the status of the original payment before taking further action.
 reenter_transaction	card_declined	issuer_decline	merchant	unknown	check_status_first	The issuer could not process this request and gave no further explanation.
 restricted_card	not_permitted	issuer_decline	merchant	unknown	contact_customer	The card is restricted for this purchase. The cardholder can ask the issuer for details.
 revocation_of_all_authorizations	card_declined	issuer_decline	merchant	unknown	stop	Stripe reports an unspecified decline under this code. Stop the attempt and ask the cardholder to contact the issuer.
@@ -46,6 +46,6 @@ testmode_decline	merchant_config	merchant_config	developer	unknown	fix_merchant_
 transaction_not_allowed	card_declined	issuer_decline	merchant	unknown	contact_customer	The issuer declined this payment without giving a more specific reason.
 try_again_later	card_declined	issuer_decline	merchant	unknown	check_status_first	Stripe’s older decline code gives no specific cause or time for another attempt.
 withdrawal_count_limit_exceeded	limit_exceeded	issuer_decline	merchant	unknown	contact_customer	Stripe reports that the available balance or credit limit was exceeded. Ask for a different payment method.
-authentication_not_handled	authentication_required	issuer_decline	merchant	unknown	complete_authentication	The required cardholder authentication was skipped, and the issuer declined the payment. Bring the customer through Stripe’s authentication flow.
+authentication_not_handled	authentication_required	payment_decline	merchant	unknown	complete_authentication	Authentication was required, and the payment stopped before it was completed. Check the PaymentIntent and handle the required action with the customer present.
 incorrect_address	avs_mismatch	issuer_decline	merchant	reverify	reverify_card	The billing address supplied for this payment failed verification.
-mobile_device_authentication_required	authentication_required	issuer_decline	merchant	unknown	follow_reader_prompts	The mobile payment requires authentication. Follow the prompts on the mobile device and payment reader.
+mobile_device_authentication_required	authentication_required	issuer_decline	merchant	unknown	follow_reader_prompts	Ask the customer to authenticate on the mobile device, then tap that device again when the reader prompts for this payment.

@@ -77,6 +77,10 @@ def generate(cache):
         sources = [citation(f"{source_url(ref)}#L{line}", code), citation(DOCS, code)]
         if code == "authentication_not_handled":
             sources.append(citation(FIXTURE, code))
+            sources.append(citation("https://docs.stripe.com/payments/without-card-authentication#payment-intents-api-response", code))
+        if code in {"currency_not_supported", "duplicate_transaction", "expired_card",
+                    "insufficient_funds", "invalid_amount", "processing_error"}:
+            sources.append(citation("https://docs.stripe.com/declines/codes#local-payment-method-decline-codes", code))
         entries.append({**NS, "field": FIELD, "code": code, "processorText": row["processorText"],
                         "reason": row["reason"], "errorKind": row["errorKind"], "audience": row["audience"],
                         "cardStatus": row["cardStatus"], "baseAction": row["baseAction"],

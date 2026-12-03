@@ -29,7 +29,7 @@
       ]
     },
     "errorKind": {
-      "enum": ["network_response", "issuer_decline", "gateway_state", "gateway_error", "processor_error", "merchant_config", "ach_return"]
+      "enum": ["network_response", "payment_decline", "issuer_decline", "gateway_state", "gateway_error", "processor_error", "merchant_config", "ach_return"]
     },
     "audience": { "enum": ["customer", "merchant", "developer"] },
     "cardStatus": { "enum": ["retire", "reverify", "unknown"] },

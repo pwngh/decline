@@ -4280,9 +4280,9 @@
       "api": "v1",
       "field": "error.decline_code",
       "code": "authentication_not_handled",
-      "processorText": "The required cardholder authentication was skipped, and the issuer declined the payment. Bring the customer through Stripe’s authentication flow.",
+      "processorText": "Authentication was required, and the payment stopped before it was completed. Check the PaymentIntent and handle the required action with the customer present.",
       "reason": "authentication_required",
-      "errorKind": "issuer_decline",
+      "errorKind": "payment_decline",
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "complete_authentication",
@@ -4300,6 +4300,11 @@
         },
         {
           "url": "https://github.com/productdevbook/kasapay/blob/0f0005a6c615ee4990088807f8629d746c115e19/crates/kasapay-stripe/tests/saved.rs#L440-L445",
+          "quote": "authentication_not_handled",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/payments/without-card-authentication#payment-intents-api-response",
           "quote": "authentication_not_handled",
           "checkedAt": "2026-12-03"
         }
@@ -4410,9 +4415,9 @@
       "api": "v1",
       "field": "error.decline_code",
       "code": "currency_not_supported",
-      "processorText": "The payment currency is unavailable for this card.",
+      "processorText": "The selected payment method does not support the requested currency.",
       "reason": "not_permitted",
-      "errorKind": "issuer_decline",
+      "errorKind": "payment_decline",
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "contact_customer",
@@ -4425,6 +4430,11 @@
         },
         {
           "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "currency_not_supported",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#local-payment-method-decline-codes",
           "quote": "currency_not_supported",
           "checkedAt": "2026-12-03"
         }
@@ -4485,9 +4495,9 @@
       "api": "v1",
       "field": "error.decline_code",
       "code": "duplicate_transaction",
-      "processorText": "A recent payment used the same card and amount. Look up the earlier payment before taking further action.",
+      "processorText": "A recent transaction had matching details. Check whether the earlier payment already exists.",
       "reason": "duplicate",
-      "errorKind": "gateway_state",
+      "errorKind": "payment_decline",
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "check_status_first",
@@ -4502,6 +4512,11 @@
           "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
           "quote": "duplicate_transaction",
           "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#local-payment-method-decline-codes",
+          "quote": "duplicate_transaction",
+          "checkedAt": "2026-12-03"
         }
       ]
     },
@@ -4510,9 +4525,9 @@
       "api": "v1",
       "field": "error.decline_code",
       "code": "expired_card",
-      "processorText": "The card used for the payment has passed its expiration date.",
+      "processorText": "The card used for this payment has expired. For a local payment provider, check the card registered with that provider.",
       "reason": "expired_card",
-      "errorKind": "issuer_decline",
+      "errorKind": "payment_decline",
       "audience": "merchant",
       "cardStatus": "retire",
       "baseAction": "ask_new_card",
@@ -4525,6 +4540,11 @@
         },
         {
           "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "expired_card",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#local-payment-method-decline-codes",
           "quote": "expired_card",
           "checkedAt": "2026-12-03"
         }
@@ -4560,9 +4580,9 @@
       "api": "v1",
       "field": "error.decline_code",
       "code": "generic_decline",
-      "processorText": "The reason is unspecified. This code can also be returned when Stripe blocks a payment.",
+      "processorText": "The payment was declined without a specific cause. An issuer decline and a payment blocked by Stripe can both produce this code.",
       "reason": "card_declined",
-      "errorKind": "gateway_state",
+      "errorKind": "payment_decline",
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "contact_customer",
@@ -4710,9 +4730,9 @@
       "api": "v1",
       "field": "error.decline_code",
       "code": "insufficient_funds",
-      "processorText": "The available funds are too low for this payment. Ask the customer for another payment method.",
+      "processorText": "The available funds were insufficient for this payment. The customer can choose another payment method.",
       "reason": "insufficient_funds",
-      "errorKind": "issuer_decline",
+      "errorKind": "payment_decline",
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "contact_customer",
@@ -4725,6 +4745,11 @@
         },
         {
           "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "insufficient_funds",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#local-payment-method-decline-codes",
           "quote": "insufficient_funds",
           "checkedAt": "2026-12-03"
         }
@@ -4762,7 +4787,7 @@
       "code": "invalid_amount",
       "processorText": "The amount is invalid or above an allowed limit. Verify the amount originally authorized by the customer.",
       "reason": "invalid_request",
-      "errorKind": "issuer_decline",
+      "errorKind": "payment_decline",
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "fix_request",
@@ -4775,6 +4800,11 @@
         },
         {
           "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "invalid_amount",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#local-payment-method-decline-codes",
           "quote": "invalid_amount",
           "checkedAt": "2026-12-03"
         }
@@ -4985,7 +5015,7 @@
       "api": "v1",
       "field": "error.decline_code",
       "code": "mobile_device_authentication_required",
-      "processorText": "The mobile payment requires authentication. Follow the prompts on the mobile device and payment reader.",
+      "processorText": "Ask the customer to authenticate on the mobile device, then tap that device again when the reader prompts for this payment.",
       "reason": "authentication_required",
       "errorKind": "issuer_decline",
       "audience": "merchant",
@@ -5185,7 +5215,7 @@
       "api": "v1",
       "field": "error.decline_code",
       "code": "processing_error",
-      "processorText": "Card processing failed before the payment could be completed. Check the payment’s status.",
+      "processorText": "Processing failed. Check the status of the original payment before taking further action.",
       "reason": "processing_error",
       "errorKind": "processor_error",
       "audience": "merchant",
@@ -5200,6 +5230,11 @@
         },
         {
           "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "processing_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#local-payment-method-decline-codes",
           "quote": "processing_error",
           "checkedAt": "2026-12-03"
         }
