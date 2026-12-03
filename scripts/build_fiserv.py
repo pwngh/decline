@@ -55,7 +55,15 @@ def get_schema(cache, name, slug, method, path, operation_id, digest):
             or info["license"]["name"] != "License under Apache 2.0"
             or op["operationId"] != operation_id or response != {"$ref": "#/components/schemas/TransactionResponse"}):
         raise ValueError(f"Unexpected Fiserv 23.2.0 operation or response binding at {slug}")
-    schema = spec["components"]["schemas"]["TransactionResponse"]
+    components = spec["components"]
+    error_schema = {"$ref": "#/components/schemas/TransactionErrorResponse"}
+    for status, name in (("409", "TransactionGatewayDeclined"), ("422", "TransactionEndpointDeclined")):
+        if (op["responses"][status] != {"$ref": f"#/components/responses/{name}"}
+                or components["responses"][name]["content"]["application/json"]["schema"] != error_schema):
+            raise ValueError(f"Unexpected Fiserv {status} response binding at {slug}")
+    if response not in components["schemas"]["TransactionErrorResponse"]["allOf"]:
+        raise ValueError(f"Fiserv error response no longer includes transaction fields at {slug}")
+    schema = components["schemas"]["TransactionResponse"]
     properties, = [part["properties"] for part in schema["allOf"] if "properties" in part]
     if (any(properties[key]["type"] != "string" for key in (RESULT, STATE))
             or "Deprecated" not in properties["transactionStatus"]["description"]
