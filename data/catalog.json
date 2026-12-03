@@ -41758,7 +41758,7 @@
       "api": "json",
       "field": "messages.message[].code",
       "code": "E00093",
-      "processorText": "The payment profile and the billing details supplied separately conflict. Check which billing information belongs to the intended payment source.",
+      "processorText": "The request includes both a payment profile and separate billing details. Omit the profile or omit the separate billing details, even when the addresses match.",
       "reason": "invalid_request",
       "errorKind": "gateway_error",
       "audience": "developer",
@@ -41829,7 +41829,7 @@
       "field": "messages.message[].code",
       "code": "E00059",
       "processorText": "This API method does not accept the authentication method used. Check the integration’s credentials and authentication mode for this operation.",
-      "reason": "authorization_required",
+      "reason": "authentication_required",
       "errorKind": "merchant_config",
       "audience": "developer",
       "cardStatus": "unknown",
@@ -41856,7 +41856,12 @@
           "checkedAt": "2026-12-03",
           "quote": "ARBGetSubscriptionStatusResponse"
         }
-      ]
+      ],
+      "tested": {
+        "sandbox": "Authorize.net sandbox",
+        "endpoint": "https://apitest.authorize.net/xml/v1/request.api",
+        "date": "2026-12-03"
+      }
     },
     {
       "processor": "authorize.net",
@@ -42230,6 +42235,11 @@
           "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-create-customer-payment-profile",
           "checkedAt": "2026-12-03",
           "quote": "createCustomerPaymentProfileResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/customer-profiles.html",
+          "checkedAt": "2026-12-03",
+          "quote": "liveMode"
         }
       ]
     },
@@ -42342,11 +42352,6 @@
           "quote": "\"E00123\""
         },
         {
-          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-merchant-details",
-          "checkedAt": "2026-12-03",
-          "quote": "getMerchantDetailsResponse"
-        },
-        {
           "url": "https://developer.authorize.net/api/reference/features/oauth.html",
           "checkedAt": "2026-12-03",
           "quote": "accessToken"
@@ -42391,7 +42396,12 @@
           "checkedAt": "2026-12-03",
           "quote": "E00124"
         }
-      ]
+      ],
+      "tested": {
+        "sandbox": "Authorize.net sandbox",
+        "endpoint": "https://apitest.authorize.net/xml/v1/request.api",
+        "date": "2026-12-03"
+      }
     },
     {
       "processor": "authorize.net",
@@ -42520,11 +42530,6 @@
           "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1579",
           "checkedAt": "2026-12-03",
           "quote": "\"E00139\""
-        },
-        {
-          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-merchant-details",
-          "checkedAt": "2026-12-03",
-          "quote": "getMerchantDetailsResponse"
         },
         {
           "url": "https://developer.authorize.net/api/reference/features/oauth.html",

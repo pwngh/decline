@@ -1,4 +1,6 @@
 [
+  {"name":"Authorize.net Unsupported subscription authentication type","input":{"processor":"authorize.net","api":"json","field":"messages.message[].code","code":"E00059"},"status":200,"reason":"authentication_required","action":"fix_merchant_setup"},
+  {"name":"Authorize.net Invalid merchant OAuth access token","input":{"processor":"authorize.net","api":"json","field":"messages.message[].code","code":"E00124"},"status":200,"reason":"authentication_required","action":"fix_merchant_setup"},
   {"name":"Authorize.net Stored profile billing conflict","input":{"processor":"authorize.net","api":"json","field":"messages.message[].code","code":"E00093"},"status":200,"reason":"invalid_request","action":"fix_request"},
   {"name":"Authorize.net Subscription payment profile ID required","input":{"processor":"authorize.net","api":"json","field":"messages.message[].code","code":"E00110"},"status":200,"reason":"invalid_request","action":"fix_request"},
   {"name":"Authorize.net Report month in the future","input":{"processor":"authorize.net","api":"json","field":"messages.message[].code","code":"E00112"},"status":200,"reason":"invalid_request","action":"fix_request"},

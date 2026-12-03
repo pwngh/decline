@@ -78,7 +78,7 @@ OPERATIONS = {
     "transaction-reporting-get-batch-statistics":
         ("getBatchStatisticsResponse", "E00118"),
     "transaction-reporting-get-merchant-details":
-        ("getMerchantDetailsResponse", "E00123 E00124 E00139"),
+        ("getMerchantDetailsResponse", "E00124"),
 }
 OPERATION_DIGEST = "2e465f44ef3add51f9c13623db85269731c833ddb01cc65ae7111f6e882ba846"
 
@@ -211,7 +211,7 @@ def operation_index(directory, wire, sources):
         raise ValueError("The documented envelope code format changed")
     feed = json.loads(read_input("responseCodes.json", REFERENCE + "dist/json/responseCodes.json", directory))
     codes = {code for _, assigned in OPERATIONS.values() for code in assigned.split()}
-    codes.update(("E00135", "E00136"))
+    codes.update(("E00123", "E00135", "E00136", "E00139"))
     facts = sorted((row["code"], row["text"], row["description"]) for row in feed if row["code"] in codes)
     digest = hashlib.sha256(json.dumps(facts, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
     if len(facts) != len(codes) or digest != OPERATION_DIGEST:
@@ -265,7 +265,8 @@ def operation_index(directory, wire, sources):
     index["E00116"].append(cite(observed, "E00116"))
     profiles = REFERENCE + "features/customer-profiles.html"
     checked_page(directory, "customer-profiles.html", profiles,
-                 ("E00142", "recurringBilling", "processingOptions.isSubsequentAuth", "processingOptions.isStoredCredentials"))
+                 ("liveMode", "E00142", "recurringBilling", "processingOptions.isSubsequentAuth", "processingOptions.isStoredCredentials"))
+    index["E00141"].append(cite(profiles, "liveMode"))
     index["E00142"].append(cite(profiles, "E00142"))
     changes = "https://developer.authorize.net/api/changes.html"
     checked_page(directory, "changes.html", changes, ("whitelisting to customer profiles, recurring billing and reporting API requests", "E00118"))
@@ -335,6 +336,10 @@ def generate(directory):
                     "audience": row["audience"], "cardStatus": row["cardStatus"], "baseAction": row["baseAction"],
                     "rules": [], "sources": evidence[group][code],
                 }
+    for code in ("E00059", "E00124"):
+        entries[ENVELOPE, code]["tested"] = {"sandbox": "Authorize.net sandbox",
+                                             "endpoint": "https://apitest.authorize.net/xml/v1/request.api",
+                                             "date": "2026-12-03"}
     required = {(fields[group], code) for group, mapping in evidence.items() for code in mapping}
     if set(entries) != required:
         raise ValueError("The editorial rows differ from the reviewed source inventories")
