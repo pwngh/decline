@@ -30,3 +30,18 @@ UMcvv2ResultCode	P	cvv_not_processed	gateway_state	merchant	unknown	inspect_resp
 UMcvv2ResultCode	S	cvv_missing	gateway_state	merchant	unknown	inspect_response	The card was expected to carry a security code, but the submission did not indicate it was present.
 UMcvv2ResultCode	U	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	The issuer was not certified to provide a card security code result.
 UMcvv2ResultCode	X	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	The card association supplied no security-code result.
+UMavsResultCode	YYY,Y,YYA,YYD	avs_match	gateway_state	merchant	unknown	inspect_response	The billing street address and the five-digit ZIP code both matched.
+UMavsResultCode	NYZ,Z	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The five-digit ZIP code matched. The billing street address did not.
+UMavsResultCode	YNA,A,YNY	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The billing street address matched. The five-digit ZIP code did not.
+UMavsResultCode	NNN,N,NN	avs_mismatch	gateway_state	merchant	unknown	inspect_response	Neither the billing street address nor the five-digit ZIP code matched.
+UMavsResultCode	YYX,X	avs_match	gateway_state	merchant	unknown	inspect_response	The billing street address and the nine-digit ZIP code both matched.
+UMavsResultCode	NYW,W	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The nine-digit ZIP code matched. The billing street address did not.
+UMavsResultCode	XXW	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The address service had no record for the submitted card number.
+UMavsResultCode	XXU	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The address service could not verify the address for this domestic transaction.
+UMavsResultCode	XXR,R,U,E	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The address verification system was unavailable and supplied no address comparison.
+UMavsResultCode	XXS,S	avs_unavailable	gateway_state	merchant	unknown	inspect_response	Address verification was unsupported for this transaction.
+UMavsResultCode	XXE	avs_not_applicable	gateway_state	merchant	unknown	inspect_response	The address check was not permitted for this card type.
+UMavsResultCode	XXG,G,C,I	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The international issuer did not participate in this address verification service.
+UMavsResultCode	YYG,B,M	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The international billing street address matched. The postal code could not be compared.
+UMavsResultCode	GGG,D	avs_match	gateway_state	merchant	unknown	inspect_response	The international billing street address and postal code both matched.
+UMavsResultCode	YGG,P	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The international postal code matched. The street address could not be compared.

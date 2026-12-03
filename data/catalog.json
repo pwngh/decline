@@ -126,12 +126,14 @@
       "fields": {
         "UMerrorcode": 20,
         "UMresult": 5,
-        "UMcvv2ResultCode": 6
+        "UMcvv2ResultCode": 6,
+        "UMavsResultCode": 36
       },
       "codePatterns": {
         "UMerrorcode": "[0-9]{5}",
         "UMresult": "[A-Z]",
-        "UMcvv2ResultCode": "[A-Z]"
+        "UMcvv2ResultCode": "[A-Z]",
+        "UMavsResultCode": "[A-Z]{1,3}|XX | {3}"
       }
     }
   ],
@@ -25853,6 +25855,1086 @@
     {
       "processor": "usaepay",
       "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address matched. The five-digit ZIP code did not.",
+      "code": "A",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L916",
+          "checkedAt": "2026-12-03",
+          "quote": "\"A\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "A"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international billing street address matched. The postal code could not be compared.",
+      "code": "B",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L969",
+          "checkedAt": "2026-12-03",
+          "quote": "\"B\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "B"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international issuer did not participate in this address verification service.",
+      "code": "C",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L963",
+          "checkedAt": "2026-12-03",
+          "quote": "\"C\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "C"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international billing street address and postal code both matched.",
+      "code": "D",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L975",
+          "checkedAt": "2026-12-03",
+          "quote": "\"D\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "D"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address verification system was unavailable and supplied no address comparison.",
+      "code": "E",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L948",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "E"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international issuer did not participate in this address verification service.",
+      "code": "G",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L962",
+          "checkedAt": "2026-12-03",
+          "quote": "\"G\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "G"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international billing street address and postal code both matched.",
+      "code": "GGG",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L974",
+          "checkedAt": "2026-12-03",
+          "quote": "\"GGG\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "GGG"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international issuer did not participate in this address verification service.",
+      "code": "I",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L964",
+          "checkedAt": "2026-12-03",
+          "quote": "\"I\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "I"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international billing street address matched. The postal code could not be compared.",
+      "code": "M",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L970",
+          "checkedAt": "2026-12-03",
+          "quote": "\"M\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "M"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Neither the billing street address nor the five-digit ZIP code matched.",
+      "code": "N",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L922",
+          "checkedAt": "2026-12-03",
+          "quote": "\"N\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "N"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Neither the billing street address nor the five-digit ZIP code matched.",
+      "code": "NN",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L923",
+          "checkedAt": "2026-12-03",
+          "quote": "\"NN\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "NN"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Neither the billing street address nor the five-digit ZIP code matched.",
+      "code": "NNN",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L921",
+          "checkedAt": "2026-12-03",
+          "quote": "\"NNN\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "NNN"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The nine-digit ZIP code matched. The billing street address did not.",
+      "code": "NYW",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L932",
+          "checkedAt": "2026-12-03",
+          "quote": "\"NYW\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "NYW"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The five-digit ZIP code matched. The billing street address did not.",
+      "code": "NYZ",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L910",
+          "checkedAt": "2026-12-03",
+          "quote": "\"NYZ\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "NYZ"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international postal code matched. The street address could not be compared.",
+      "code": "P",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L980",
+          "checkedAt": "2026-12-03",
+          "quote": "\"P\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "P"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address verification system was unavailable and supplied no address comparison.",
+      "code": "R",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L946",
+          "checkedAt": "2026-12-03",
+          "quote": "\"R\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "R"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Address verification was unsupported for this transaction.",
+      "code": "S",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L953",
+          "checkedAt": "2026-12-03",
+          "quote": "\"S\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "S"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address verification system was unavailable and supplied no address comparison.",
+      "code": "U",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L947",
+          "checkedAt": "2026-12-03",
+          "quote": "\"U\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "U"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The nine-digit ZIP code matched. The billing street address did not.",
+      "code": "W",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L933",
+          "checkedAt": "2026-12-03",
+          "quote": "\"W\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "W"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address and the nine-digit ZIP code both matched.",
+      "code": "X",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L928",
+          "checkedAt": "2026-12-03",
+          "quote": "\"X\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "X"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_not_applicable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address check was not permitted for this card type.",
+      "code": "XXE",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L957",
+          "checkedAt": "2026-12-03",
+          "quote": "\"XXE\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "XXE"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international issuer did not participate in this address verification service.",
+      "code": "XXG",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L961",
+          "checkedAt": "2026-12-03",
+          "quote": "\"XXG\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "XXG"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address verification system was unavailable and supplied no address comparison.",
+      "code": "XXR",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L945",
+          "checkedAt": "2026-12-03",
+          "quote": "\"XXR\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "XXR"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Address verification was unsupported for this transaction.",
+      "code": "XXS",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L952",
+          "checkedAt": "2026-12-03",
+          "quote": "\"XXS\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "XXS"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address service could not verify the address for this domestic transaction.",
+      "code": "XXU",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L941",
+          "checkedAt": "2026-12-03",
+          "quote": "\"XXU\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "XXU"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address service had no record for the submitted card number.",
+      "code": "XXW",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L937",
+          "checkedAt": "2026-12-03",
+          "quote": "\"XXW\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "XXW"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address and the five-digit ZIP code both matched.",
+      "code": "Y",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L904",
+          "checkedAt": "2026-12-03",
+          "quote": "\"Y\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "Y"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international postal code matched. The street address could not be compared.",
+      "code": "YGG",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L979",
+          "checkedAt": "2026-12-03",
+          "quote": "\"YGG\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "YGG"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address matched. The five-digit ZIP code did not.",
+      "code": "YNA",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L915",
+          "checkedAt": "2026-12-03",
+          "quote": "\"YNA\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "YNA"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address matched. The five-digit ZIP code did not.",
+      "code": "YNY",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L917",
+          "checkedAt": "2026-12-03",
+          "quote": "\"YNY\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "YNY"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address and the five-digit ZIP code both matched.",
+      "code": "YYA",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L905",
+          "checkedAt": "2026-12-03",
+          "quote": "\"YYA\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "YYA"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address and the five-digit ZIP code both matched.",
+      "code": "YYD",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L906",
+          "checkedAt": "2026-12-03",
+          "quote": "\"YYD\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "YYD"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international billing street address matched. The postal code could not be compared.",
+      "code": "YYG",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L968",
+          "checkedAt": "2026-12-03",
+          "quote": "\"YYG\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "YYG"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address and the nine-digit ZIP code both matched.",
+      "code": "YYX",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L927",
+          "checkedAt": "2026-12-03",
+          "quote": "\"YYX\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "YYX"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing street address and the five-digit ZIP code both matched.",
+      "code": "YYY",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L903",
+          "checkedAt": "2026-12-03",
+          "quote": "\"YYY\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "YYY"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMavsResultCode",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The five-digit ZIP code matched. The billing street address did not.",
+      "code": "Z",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L911",
+          "checkedAt": "2026-12-03",
+          "quote": "\"Z\".equals(avsResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L808",
+          "checkedAt": "2026-12-03",
+          "quote": "UMavsResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#address-verification-system",
+          "checkedAt": "2026-12-03",
+          "quote": "Z"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
       "field": "UMcvv2ResultCode",
       "reason": "cvv_match",
       "errorKind": "gateway_state",
@@ -26045,6 +27127,11 @@
       "sources": [
         {
           "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/VoidSuccess.txt#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "UMerrorcode=00000"
+        },
+        {
+          "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/RefundSuccess.txt#L11",
           "checkedAt": "2026-12-03",
           "quote": "UMerrorcode=00000"
         }
@@ -26630,6 +27717,11 @@
       "sources": [
         {
           "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/VoidSuccess.txt#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "UMresult=A"
+        },
+        {
+          "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/RefundSuccess.txt#L11",
           "checkedAt": "2026-12-03",
           "quote": "UMresult=A"
         },

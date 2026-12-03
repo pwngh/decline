@@ -13,7 +13,8 @@ SCOPE = {"processor": "usaepay", "api": "transaction-api"}
 ERROR = "UMerrorcode"
 RESULT = "UMresult"
 CVV = "UMcvv2ResultCode"
-FORMATS = {ERROR: "[0-9]{5}", RESULT: "[A-Z]", CVV: "[A-Z]"}
+AVS = "UMavsResultCode"
+FORMATS = {ERROR: "[0-9]{5}", RESULT: "[A-Z]", CVV: "[A-Z]", AVS: "[A-Z]{1,3}|XX | {3}"}
 ACTIVE = "activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/"
 MOCK = "ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/"
 DOC = "https://help.usaepay.com/developer/transaction-api/"
@@ -27,6 +28,7 @@ FILES = {
     "VoidSuccess.txt": (MOCK, "ab5aab04b14e9ebfdb547a50ee04303aa15afb0fd8bee452028f098ecf28034e"),
     "VoidFailure.txt": (MOCK, "76f14ba33ad41b7b990027022d8972743a728458b2336106845459af1d52403f"),
     "CaptureFailure.txt": (MOCK, "b70a0a360347e856a4437a89b7d651923b81be53f85b68a6457cc0f2b75f3ad1"),
+    "RefundSuccess.txt": (MOCK, "4c01062645f7cd46452e09deff44b0a240ebcfbe2bd5a8dfd39e4094766dec1c"),
     "RefundFailure.txt": (MOCK, "62f7b0a2f097d7698b2298a84e51de6364136c4f0e559f590d38f471186d28b5"),
 }
 
@@ -108,10 +110,14 @@ def build(cache=None):
     files = sources(cache)
     errors = error_index(files)
     results = {}
+    padded_avs = set()
     for name, line, body in fixtures(files):
+        padded_avs.update(code for code in body.get(AVS, []) if code and code.endswith(" "))
         for field, index in ((ERROR, errors), (RESULT, results)):
             code, = body[field]
             index.setdefault(code, []).append(line_ref(name, line, f"{field}={code}"))
+    if padded_avs != {"XX ", "   "}:
+        raise ValueError("Unexpected space-padded AVS fixture values")
     if len(errors) != 20 or results.keys() != {"A", "D", "E"}:
         raise ValueError("Unexpected inventory in URL-encoded response fixtures")
     for code, refs in errors.items():
@@ -127,7 +133,9 @@ def build(cache=None):
         refs.append(citation(DOC + "#cgi-result-variables", "A, P, D, E, or V"))
     results["P"].append(citation(DOC + "#base-fields", "UMauthAmount"))
     results["V"].append(citation(DOC + "#cgi-result-variables", "UMacsurl"))
-    fields = {ERROR: errors, RESULT: results, CVV: check_index(files, CVV, "cvv2ResultCode", 6, "#card-id-result-codes")}
+    fields = {ERROR: errors, RESULT: results,
+              CVV: check_index(files, CVV, "cvv2ResultCode", 6, "#card-id-result-codes"),
+              AVS: check_index(files, AVS, "avsResultCode", 36, "#address-verification-system")}
     evidence = {(field, code): refs for field, members in fields.items() for code, refs in members.items()}
     entries = {}
     with (ROOT / "scripts/usaepay.tsv").open(encoding="utf-8", newline="") as file:
