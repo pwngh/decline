@@ -33,7 +33,7 @@ RATE_LIMIT_ERROR	RATE_LIMITED	limit_exceeded	gateway_error	developer	unknown	che
 PAYMENT_METHOD_ERROR	ACCOUNT_UNUSABLE	not_permitted	gateway_state	merchant	unknown	inspect_response	The specified account cannot be used for transactions.
 PAYMENT_METHOD_ERROR	ADDRESS_VERIFICATION_FAILURE	avs_mismatch	issuer_decline	merchant	reverify	reverify_card	The issuer declined the payment because the billing postal code failed verification.
 PAYMENT_METHOD_ERROR	ALLOWABLE_PIN_TRIES_EXCEEDED	limit_exceeded	issuer_decline	merchant	unknown	check_status_first	The issuer’s limit on PIN attempts was reached. Check the original payment. The cardholder can contact the issuer.
-PAYMENT_METHOD_ERROR	APPLE_TTP_PIN_TOKEN	authentication_required	issuer_decline	merchant	unknown	follow_reader_prompts	On Tap to Pay on iPhone, this companion to CARD_DECLINED_VERIFICATION_REQUIRED requests a PIN. Use the on-device PIN flow.
+PAYMENT_METHOD_ERROR	APPLE_TTP_PIN_TOKEN	authentication_required	issuer_decline	merchant	unknown	follow_reader_prompts	With CARD_DECLINED_VERIFICATION_REQUIRED, the issuer supplies a token in this error’s detail field. Use it to start secure PIN entry in Tap to Pay on iPhone.
 PAYMENT_METHOD_ERROR	BAD_EXPIRATION	invalid_card	gateway_error	merchant	reverify	reverify_card	The expiration date is missing or malformed.
 PAYMENT_METHOD_ERROR	BUYER_REFUSED_PAYMENT	payment_declined	payment_decline	merchant	unknown	check_status_first	The bank account payment was rejected or lacked authorization. Check the payment and authorization records.
 PAYMENT_METHOD_ERROR	CARDHOLDER_INSUFFICIENT_PERMISSIONS	not_permitted	issuer_decline	merchant	unknown	contact_customer	Restrictions set by the issuer prevent the cardholder from making this payment.
@@ -48,7 +48,7 @@ PAYMENT_METHOD_ERROR	CURRENCY_MISMATCH	invalid_request	gateway_error	developer	u
 PAYMENT_METHOD_ERROR	CVV_FAILURE	cvv_mismatch	issuer_decline	merchant	reverify	reverify_card	The issuer declined the payment after the security-code check failed.
 PAYMENT_METHOD_ERROR	EXPIRATION_FAILURE	invalid_card	gateway_error	merchant	reverify	reverify_card	The submitted expiration date is invalid or indicates an expired card. Verify the date.
 PAYMENT_METHOD_ERROR	GENERIC_DECLINE	payment_declined	payment_decline	merchant	unknown	contact_customer	Square received a decline without a specific cause.
-PAYMENT_METHOD_ERROR	GIFT_CARD_AVAILABLE_AMOUNT	insufficient_funds	gateway_state	merchant	unknown	check_status_first	This companion to INSUFFICIENT_FUNDS reports the gift card’s available balance in the currency’s smallest unit. Check the original payment before collecting any balance.
+PAYMENT_METHOD_ERROR	GIFT_CARD_AVAILABLE_AMOUNT	insufficient_funds	gateway_state	merchant	unknown	check_status_first	The gift-card payment failed with INSUFFICIENT_FUNDS. The detail field gives the available balance in the currency’s smallest unit. Confirm the failed payment before collecting another payment.
 PAYMENT_METHOD_ERROR	INSUFFICIENT_FUNDS	insufficient_funds	payment_decline	merchant	unknown	contact_customer	This funding source does not have enough funds to cover the payment.
 PAYMENT_METHOD_ERROR	INSUFFICIENT_PERMISSIONS	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The seller’s Square account lacks permission to accept this payment.
 PAYMENT_METHOD_ERROR	INVALID_ACCOUNT	no_account	payment_decline	merchant	unknown	inspect_response	The issuer could not locate the referenced account.

@@ -218,7 +218,10 @@ class Lookup(unittest.TestCase):
         self.assertEqual(codes["BUYER_REFUSED_PAYMENT"]["cardStatus"], "unknown")
         self.assertEqual(codes["INVALID_EXPIRATION"]["cardStatus"], "reverify")
         self.assertEqual(codes["ALLOWABLE_PIN_TRIES_EXCEEDED"]["baseAction"], "check_status_first")
-        self.assertIn("INSUFFICIENT_FUNDS", codes["GIFT_CARD_AVAILABLE_AMOUNT"]["processorText"])
+        gift_card = codes["GIFT_CARD_AVAILABLE_AMOUNT"]["processorText"]
+        for fact in ("failed", "INSUFFICIENT_FUNDS", "detail", "available balance"):
+            self.assertIn(fact, gift_card)
+        self.assertIn("token in this error’s detail", codes["APPLE_TTP_PIN_TOKEN"]["processorText"])
 
     def test_stripe_card_declines(self):
         profile = ("stripe", "v1", "error.decline_code")
