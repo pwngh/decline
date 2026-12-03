@@ -3,6 +3,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -12,6 +13,8 @@ PORTAL = "https://developer.payments.jpmorgan.com/"
 OAS = PORTAL + "api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json"
 CODES_PATH = "api/commerce/online-payments/online-payments/error-codes"
 TEST_PATH = "docs/commerce/online-payments/testing"
+GUIDE_DIR = "docs/commerce/online-payments/capabilities/online-payments/how-to/"
+PARTIAL = PORTAL + GUIDE_DIR + "auth-and-capture-payment#partial-authorization-support"
 TESTING = PORTAL + TEST_PATH + "#payment-response-1"
 CODES = PORTAL + CODES_PATH + "#successful-responses-200299"
 MARKDOWN = PORTAL + "api/llm-content?path=en%2F"
@@ -22,12 +25,14 @@ FILES = {
     "openapi.json": (OAS, "12efa2e84f55a856cb927e4f2de3e153c223d4504d78a387a3bcf39387395b8b"),
     "testing.md": (MARKDOWN + TEST_PATH.replace("/", "%2F") + ".md",
                    "932a45780ccb2364e2839ac54dbb1a0b93b61f347bd00d8ce5657f3fd6f8355a"),
+    "authorize-and-capture.md": (MARKDOWN + GUIDE_DIR.replace("/", "%2F") + "authorize-and-capture-a-payment.md",
+                                 "ee91a67ef8babaf35eda8e1fedd82c4fe337cda19b3d29485c17b035d737aea3"),
     "error-codes.md": (MARKDOWN + CODES_PATH.replace("/", "%2F") + ".md",
                        "86e9d7ece504ff84d832c00ecd447894da196be35c009f3ec4481a1d4239a640"),
     "transformers.rs": (f"https://raw.githubusercontent.com/juspay/hyperswitch/{REV}/{TRANSFORMERS}",
                         "0dfc121c32bd3dc0cbd95430244e3096b14cf7e3a47908027ef2b676af8f798b"),
 }
-PATTERNS = {"responseStatus": "[A-Z]+", "transactionState": "[A-Z]+", "responseCode": "[ -~]{2,50}"}
+PATTERNS = {"responseStatus": "[A-Z]+", "transactionState": "[A-Z]+", "responseCode": "[A-Za-z_]{2,50}|[0-9]{2}"}
 
 
 def source_files(directory):
@@ -88,7 +93,16 @@ def enum_evidence(files):
             citations.append(cite(DECODER + "#L291-L307", variant))
         else:
             citations.append(cite(DECODER + "#L303-L309", "response_status"))
-    # SUCCESS also covers partial approvals and payments awaiting the customer.
+    # This POST /payments example captured less than the customer requested.
+    partial = files["authorize-and-capture.md"].split("## Partial authorization support\n", 1)[1].split("\n## ", 1)[0]
+    request, response = (json.loads(block) for block in re.findall(r"```json\n(.*?)\n```", partial, re.S))
+    if (response["responseStatus"] != "SUCCESS" or response["transactionState"] != "CLOSED"
+            or response["responseCode"] != "PARTIAL_APPROVAL" or response["partialAuthorization"] is not True
+            or not 0 < response["amount"] < request["amount"]
+            or response["amount"] != response["paymentRequest"]["captures"][0]["amount"]):
+        raise ValueError("Unexpected partial authorization example")
+    evidence["responseStatus", "SUCCESS"].append(cite(PARTIAL, "PARTIAL_APPROVAL"))
+    evidence["transactionState", "CLOSED"].append(cite(PARTIAL, "partialAuthorization"))
     evidence["responseStatus", "SUCCESS"].append(cite(CODES, "CUSTOMER_PENDING"))
     evidence["responseStatus", "DENIED"].append(cite(CODES, "DENIED"))
     return evidence

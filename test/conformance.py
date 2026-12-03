@@ -134,6 +134,9 @@ class Lookup(unittest.TestCase):
         self.assertEqual({v for field, v in rows if field == "responseStatus"}, {"SUCCESS", "DENIED", "ERROR"})
         self.assertEqual({v for field, v in rows if field == "transactionState"},
                          {"AUTHORIZED", "VOIDED", "PENDING", "DECLINED", "CLOSED", "ERROR"})
+        for code in ("CARD_EXPIRED", "DECLINED_AVS_CVV", "DECLINED_CVV", "DECLINED_INVALID_CVV",
+                     "INVALID_ACCOUNT", "NEW_CARD_ISSUED"):
+            self.assertIn("secure", rows["responseCode", code]["processorText"])
         for (field, code), row in rows.items():
             self.assertEqual(row["cardStatus"], "unknown")
             self.assertFalse(row["rules"])

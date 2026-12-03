@@ -1,4 +1,13 @@
 [
+  {"name":"J.P. Morgan reject a card-number-shaped string","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"0000000000000000"},"status":400},
+  {"name":"J.P. Morgan reject customer email","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"customer@example.test"},"status":400},
+  {"name":"J.P. Morgan reject freeform decline text","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"Address was invalid"},"status":400},
+  {"name":"J.P. Morgan reject a three-digit security-code-shaped string","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"000"},"status":400},
+  {"name":"J.P. Morgan reject punctuation","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"INVALID-ACCOUNT"},"status":400},
+  {"name":"J.P. Morgan secure checkout guidance for NEW_CARD_ISSUED","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"NEW_CARD_ISSUED"},"status":200,"reason":"invalid_card","action":"ask_new_card"},
+  {"name":"J.P. Morgan secure checkout guidance for CARD_EXPIRED","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"CARD_EXPIRED"},"status":200,"reason":"expired_payment_method","action":"ask_new_card"},
+  {"name":"J.P. Morgan secure checkout guidance for DECLINED_AVS_CVV","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"DECLINED_AVS_CVV"},"status":200,"reason":"payment_declined","action":"reverify_card"},
+  {"name":"J.P. Morgan secure checkout guidance for INVALID_ACCOUNT","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"INVALID_ACCOUNT"},"status":200,"reason":"invalid_account","action":"inspect_response"},
   {"name":"J.P. Morgan successful request may still require action","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseStatus","code":"SUCCESS"},"status":200,"reason":"request_ok","action":"inspect_response"},
   {"name":"J.P. Morgan HTTP 200 with a denied payment","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseStatus","code":"DENIED"},"status":200,"reason":"payment_declined","action":"inspect_response"},
   {"name":"J.P. Morgan error envelope","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseStatus","code":"ERROR"},"status":200,"reason":"request_error","action":"check_status_first"},

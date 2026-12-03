@@ -1,29 +1,29 @@
 field	code	reason	errorKind	baseAction	processorText
-responseStatus	SUCCESS	request_ok	gateway_state	inspect_response	The payment request succeeded. Read responseCode and the payment details for partial approval, capture or any step the customer still needs to complete.
+responseStatus	SUCCESS	request_ok	gateway_state	inspect_response	The payment request succeeded. Check responseCode for partial approval or further customer action. With partialAuthorization set to true, amount gives the approved portion.
 responseStatus	DENIED	payment_declined	payment_decline	inspect_response	The payment was denied. Read responseCode and responseMessage for the reason, even when the HTTP status is 200.
 responseStatus	ERROR	request_error	gateway_error	check_status_first	The API reported an error. Check the error details and the original payment before attempting another charge.
 transactionState	AUTHORIZED	approved	gateway_state	inspect_response	The payment has an authorization awaiting capture. Check the authorized amount before capturing it.
 transactionState	VOIDED	voided	gateway_state	inspect_response	The authorization was reversed in full. For an orchestrated 3-D Secure request, authentication can no longer proceed.
 transactionState	PENDING	transaction_pending	gateway_state	inspect_response	The request was received and needs another step. Read the payment response for the action required.
 transactionState	DECLINED	payment_declined	payment_decline	inspect_response	The transaction was declined. Read responseCode and responseMessage for the cause.
-transactionState	CLOSED	payment_captured	gateway_state	inspect_response	The payment was captured for transfer to the financial institution. Check settlement separately.
+transactionState	CLOSED	payment_captured	gateway_state	inspect_response	The payment was captured for transfer to the financial institution. For a partial approval, check the captured amount against the requested amount. Confirm settlement separately.
 transactionState	ERROR	processing_error	gateway_error	check_status_first	Processing ended with an error. Check the original payment and its error details before submitting another charge.
-responseCode	ACCOUNT_CLOSED	account_closed	payment_decline	contact_customer	The account used for this payment is closed. Ask the customer for another payment method.
+responseCode	ACCOUNT_CLOSED	account_closed	payment_decline	contact_customer	The account used for this payment is closed. Ask the customer to choose another payment method at checkout.
 responseCode	CALL_ISSUER_ID_REQUIRED	call_issuer	issuer_referral	call_issuer	The issuer requires an identification check. Follow the issuer referral instructions before proceeding.
-responseCode	CARD_EXPIRED	expired_payment_method	payment_decline	contact_customer	The card or payment token has expired. Ask the customer for current payment details.
+responseCode	CARD_EXPIRED	expired_payment_method	payment_decline	ask_new_card	The card or payment token has expired. Have the customer enter current payment details at secure checkout.
 responseCode	CARD_NOT_ACTIVE	not_permitted	payment_decline	contact_customer	The issuer reports that the card is inactive. Ask the customer to confirm activation or choose another payment method.
 responseCode	DECLINED	payment_declined	payment_decline	inspect_response	The payment was declined. Read responseMessage for the specific reason and any instructions for this transaction.
 responseCode	DECLINED_AVS	avs_mismatch	payment_decline	contact_customer	The address check caused this payment to be declined. Ask the customer to check the billing address.
-responseCode	DECLINED_AVS_CVV	payment_declined	payment_decline	contact_customer	The payment was declined after the billing address and card security code checks. Ask the customer to verify both details.
-responseCode	DECLINED_CVV	cvv_invalid	payment_decline	reverify_card	The card security code check caused the decline. Ask the customer to verify the security code.
+responseCode	DECLINED_AVS_CVV	payment_declined	payment_decline	reverify_card	The payment was declined after the billing address and security code checks. Have the customer verify both in the secure payment form.
+responseCode	DECLINED_CVV	cvv_invalid	payment_decline	reverify_card	The card security code check caused the decline. Have the customer verify the code in the secure payment form.
 responseCode	DECLINED_DO_NOT_CONTACT_ISSUER	payment_declined	payment_decline	stop	The issuer declined the payment and instructed the merchant to avoid contacting it about this decision.
-responseCode	DECLINED_INVALID_CVV	cvv_invalid	issuer_decline	reverify_card	The issuer rejected the security code submitted with this payment. Ask the customer to verify it.
+responseCode	DECLINED_INVALID_CVV	cvv_invalid	issuer_decline	reverify_card	The issuer rejected the submitted security code. Have the customer check it in the secure payment form.
 responseCode	DECLINED_NOT_SUPPORTED	product_not_supported	payment_decline	inspect_response	The requested payment was declined as unsupported. Check responseMessage for the payment method, currency or other restriction.
 responseCode	DECLINED_REFER_TO_ISSUER	call_issuer	issuer_referral	call_issuer	The payment was referred to the issuer. Follow up with the issuer about the decline.
 responseCode	DO_NOT_HONOR	do_not_honor	issuer_decline	stop	The issuer refused this payment without a more specific reason.
-responseCode	INSUFFICIENT_FUNDS	insufficient_funds	issuer_decline	contact_customer	The available funds were insufficient for the requested payment. Ask the customer for another payment method.
-responseCode	INVALID_ACCOUNT	invalid_account	payment_decline	inspect_response	The account supplied for this payment could not be used. Check the detailed response before requesting updated payment details.
+responseCode	INSUFFICIENT_FUNDS	insufficient_funds	issuer_decline	contact_customer	The available funds were insufficient for the requested payment. Ask the customer to choose another payment method at checkout.
+responseCode	INVALID_ACCOUNT	invalid_account	payment_decline	inspect_response	The account supplied for this payment could not be used. Check responseMessage for the cause. If updated details are needed, direct the customer to secure checkout.
 responseCode	LOST_STOLEN_CARD	lost_or_stolen	issuer_decline	stop	The issuer identifies the card as lost or stolen. Stop processing this payment.
-responseCode	NEW_CARD_ISSUED	invalid_card	issuer_decline	contact_customer	The issuer has replaced the card. Ask the customer for the current card details.
+responseCode	NEW_CARD_ISSUED	invalid_card	issuer_decline	ask_new_card	The issuer has replaced the card. Have the customer enter the replacement card details at secure checkout.
 responseCode	PICK_UP_CARD	card_retention_requested	issuer_decline	stop	The issuer returned a card-retention instruction. Stop this online payment.
 responseCode	USE_IS_RESTRICTED	account_restricted	payment_decline	inspect_response	A usage restriction prevented this payment. Check responseMessage for the applicable restriction, such as a domestic-use limit.
