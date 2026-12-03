@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.33.0-dev.1",
+  "dataVersion": "0.34.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -338,6 +338,16 @@
       },
       "codePatterns": {
         "Response Reason Code": "[0-9]{3}"
+      }
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "fields": {
+        "ACK": 4
+      },
+      "codePatterns": {
+        "ACK": "[A-Za-z]+"
       }
     }
   ],
@@ -48516,6 +48526,121 @@
           "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2149",
           "checkedAt": "2026-12-03",
           "quote": "\"362\""
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "ACK",
+      "code": "Success",
+      "reason": "request_ok",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "PayPal retrieved the transaction details. Read PAYMENTSTATUS to determine what happened to the payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/NVPAPIOverview#common-response-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Success"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#gettransactiondetails-request-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "GetTransactionDetails"
+        },
+        {
+          "url": "https://gist.github.com/xcommerce-gists/3814391/082cafdc66c257671c9af3e194709d10f0e282e7#file-gettransactiondetails",
+          "checkedAt": "2026-12-03",
+          "quote": "Success"
+        },
+        {
+          "url": "https://stackoverflow.com/a/27436975",
+          "checkedAt": "2026-12-03",
+          "quote": "Success"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "ACK",
+      "code": "SuccessWithWarning",
+      "reason": "request_ok",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The inquiry succeeded with a warning. Read the warning and check the returned payment details.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/NVPAPIOverview#common-response-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "SuccessWithWarning"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#gettransactiondetails-request-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "GetTransactionDetails"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "ACK",
+      "code": "Failure",
+      "reason": "request_error",
+      "errorKind": "gateway_error",
+      "baseAction": "inspect_response",
+      "processorText": "PayPal could not retrieve the requested details. Check the inquiry errors. The payment outcome is still unconfirmed by this lookup.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/NVPAPIOverview#common-response-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Failure"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#gettransactiondetails-request-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "GetTransactionDetails"
+        },
+        {
+          "url": "https://stackoverflow.com/q/49298062",
+          "checkedAt": "2026-12-03",
+          "quote": "Failure"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "ACK",
+      "code": "FailureWithWarning",
+      "reason": "request_error",
+      "errorKind": "gateway_error",
+      "baseAction": "inspect_response",
+      "processorText": "The inquiry failed and PayPal also reported warnings. Inspect the error and warning details before drawing a conclusion about the payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/NVPAPIOverview#common-response-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "FailureWithWarning"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#gettransactiondetails-request-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "GetTransactionDetails"
         }
       ]
     }
