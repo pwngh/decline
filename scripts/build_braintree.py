@@ -1,0 +1,192 @@
+"""Rebuild the Braintree Node transaction profile from its SDK and public reference."""
+import argparse
+import csv
+import hashlib
+import html
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import re
+from urllib.request import Request, urlopen
+
+from catalog_ranges import field_count
+
+ROOT = Path(__file__).resolve().parents[1]
+NS = {"processor": "braintree", "api": "node"}
+REV = "5a28ddb21445e36e4b5dc5bae8d6115a23553d37"
+SDK = f"https://raw.githubusercontent.com/braintree/braintree_node/{REV}/lib/braintree/transaction.js"
+BLOB = f"https://github.com/braintree/braintree_node/blob/{REV}/lib/braintree/transaction.js"
+DOCS = "https://developer.paypal.com/braintree/docs/reference"
+TX = DOCS + "/response/transaction/node"
+CODES = DOCS + "/general/processor-responses/"
+URLS = {"transaction.js": SDK, "tx.html": TX, "auth.html": CODES + "authorization-responses",
+        "settlement.html": CODES + "settlement-responses", "statuses.html": DOCS + "/general/statuses"}
+PATTERNS = {"status": "[a-z]+(?:_[a-z]+)*", "gatewayRejectionReason": "[a-z]+(?:_[a-z]+)*",
+            "processorResponseType": "[a-z]+(?:_[a-z]+)*", "processorResponseCode": "[0-9]{4}",
+            "processorSettlementResponseCode": "[0-9]{4}", "avsPostalCodeResponseCode": "[A-Z]",
+            "avsStreetAddressResponseCode": "[A-Z]", "avsErrorResponseCode": "[A-Z]", "cvvResponseCode": "[A-Z]"}
+NUMERIC = {"processorResponseCode": "auth.html", "processorSettlementResponseCode": "settlement.html"}
+SDK_ENUMS = {"status": "Status", "gatewayRejectionReason": "GatewayRejectionReason"}
+DIGESTS = {"transaction.js": "a46b84421e63ef01f87420de52cc222ce369183eb16510b370226a0bde222f46",
+           "auth.html": "cfe9a902136c2314ae14ed12d5cce44a2a72a2e7d0b414b63c26dd2e12b4b26b", "settlement.html": "b775648066212de422de7aa19a66f3a92978a2059e9e2ae812e1ae3a906a06d6"}
+
+
+def read(name, cache):
+    if cache:
+        return (cache / name).read_bytes()
+    request = Request(URLS[name], headers={"User-Agent": "Decline-Catalog-Source-Check/1.0"})
+    with urlopen(request, timeout=30) as source:
+        return source.read()
+
+
+def check_digest(data, name):
+    if hashlib.sha256(data).hexdigest() != DIGESTS[name]:
+        raise ValueError(f"The reviewed source changed: {name}")
+
+
+class Tables(HTMLParser):
+    """Read text and semantic cell boundaries while ignoring presentation markup."""
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+        self.row = None
+        self.cell = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self.row = []
+        elif self.row is not None and tag in {"th", "td"}:
+            self.cell = []
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag in {"td", "th"} and self.cell is not None:
+            self.row.append(" ".join("".join(self.cell).split()))
+            self.cell = None
+        elif tag == "tr" and self.row:
+            self.rows.append(self.row)
+            self.row = None
+
+
+def numeric_table(page, name):
+    parser = Tables()
+    parser.feed(page)
+    # Pin the published meanings and the range label too, without bundling the table text.
+    rows = [r for r in parser.rows if re.fullmatch(r"[0-9]{4}(?:-[0-9]{4})?", r[0])]
+    check_digest(json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode(), name)
+    return rows
+
+
+def cite(url, quote):
+    return {"url": url, "quote": quote, "checkedAt": "2026-12-03"}
+
+
+def anchor(field):
+    return re.sub(r"(?<!^)([A-Z])", r"_\1", field).lower()
+
+
+def transaction_list(page, field):
+    section = page.split(f'id="{anchor(field)}"', 1)[1].split('api-table-row grand-master-parent', 1)[0]
+    return [html.unescape(value).strip('"') for value in re.findall(r'<li><code>([^<]+)</code>', section)]
+
+
+def sdk_enum(lines, name):
+    start = lines.index(f"    this.{name} = {{")
+    values = {}
+    for i, text in enumerate(lines[start + 1:], start=start + 2):
+        if text.startswith("    };"):
+            break
+        match = re.fullmatch(r'      \w+: "([a-z_]+)",', text)
+        if match:
+            values[match[1]] = cite(f"{BLOB}#L{i}", match[1])
+    return values
+
+
+def build(cache):
+    sdk = read("transaction.js", cache)
+    check_digest(sdk, "transaction.js")
+    lines = sdk.decode().splitlines()
+    page = read("tx.html", cache).decode()
+    statuses = read("statuses.html", cache).decode()
+    headings = dict(re.findall(r'<h3\b[^>]*\bid="([^"]+)"[^>]*>\s*<span>([^<]+)</span>', statuses))
+    refs = {}
+    ranges = {}
+    decline_types = {}
+    for field in PATTERNS:
+        if f'id="{anchor(field)}"' not in page:
+            raise ValueError(f"Missing Node transaction field binding for {field}")
+        field_url = TX + "#" + anchor(field)
+        if field in NUMERIC:
+            name = NUMERIC[field]
+            for cells in numeric_table(read(name, cache).decode(), name):
+                label = cells[0]
+                code, separator, last = label.partition("-")
+                if field == "processorResponseCode" and len(cells) == 4:
+                    classification = cells[3].lower()
+                    if classification not in {"hard", "soft"}:
+                        raise ValueError(f"Unknown Braintree decline type for {label}: {classification}")
+                    decline_types[code] = classification
+                if separator:
+                    ranges[field, code] = {"first": code, "last": last}
+                refs[field, code] = [cite(URLS[name], label), cite(field_url, field)]
+        elif field in SDK_ENUMS:
+            values = sdk_enum(lines, SDK_ENUMS[field])
+            if field == "gatewayRejectionReason" and values.keys() != set(transaction_list(page, field)):
+                raise ValueError("Braintree's gateway-rejection constants and public Node reference disagree")
+            for code, source in values.items():
+                if field == "status":
+                    refs[field, code] = [source]
+                    if code != "authorizing":
+                        section = code.replace("_", "-")
+                        refs[field, code].append(cite(URLS["statuses.html"] + "#" + section, headings[section]))
+                else:
+                    refs[field, code] = [source, cite(field_url, field)]
+        else:
+            for code in transaction_list(page, field):
+                refs[field, code] = [cite(field_url, code)]
+    with (ROOT / "scripts/braintree.tsv").open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file, delimiter="\t"))
+    if len(refs) != len(rows) or refs.keys() != {(r["field"], r["code"]) for r in rows}:
+        raise ValueError("The reviewed Braintree assignments differ from the published source")
+    entries = [{**NS, **r, "rules": [], "sources": refs[r["field"], r["code"]]} for r in rows]
+    for row in entries:
+        if row["field"] == "processorResponseCode" and row["code"] in decline_types:
+            row["processorDeclineType"] = decline_types[row["code"]]
+        bounds = ranges.get(identity(row))
+        if bounds:
+            row["codeRange"] = bounds
+    counts = {field: field_count((row for row in entries if row["field"] == field), pattern)
+              for field, pattern in PATTERNS.items()}
+    return {"processors": [{**NS, "fields": counts, "codePatterns": PATTERNS}], "entries": entries}
+
+
+def identity(row):
+    return row["field"], row["code"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--upstream", type=Path, help="Directory with transaction.js, tx.html, auth.html, settlement.html and statuses.html")
+    parser.add_argument("--check", action="store_true", help="Verify these fields in the combined catalog")
+    args = parser.parse_args()
+    generated = build(args.upstream)
+    if not args.check:
+        print(json.dumps(generated, ensure_ascii=False, indent=2))
+        return
+    catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
+    profiles = [p for p in catalog["processors"] if all(p[k] == v for k,v in NS.items())]
+    scope = generated["processors"][0]
+    if len(profiles) != 1 or any(profiles[0].get(k, {}).get(f) != scope[k][f]
+                                 for k in ("fields", "codePatterns") for f in PATTERNS):
+        raise SystemExit("Braintree field metadata differs from the reviewed build")
+    published = [r for r in catalog["entries"] if all(r[k] == v for k,v in NS.items()) and r["field"] in PATTERNS]
+    if sorted(published, key=identity) != sorted(generated["entries"], key=identity):
+        raise SystemExit("Braintree transaction entries differ from the reviewed build")
+    print(f"Verified {sum(scope['fields'].values())} Braintree transaction codes in {len(published)} records.")
+
+
+if __name__ == "__main__":
+    main()

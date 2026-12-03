@@ -12,7 +12,18 @@
     "api": { "$ref": "#/$defs/text" },
     "field": { "$ref": "#/$defs/text" },
     "code": { "$ref": "#/$defs/text", "description": "Exact value, including leading zeros." },
+    "codeRange": {
+      "description": "Inclusive bounds for equal-width ASCII decimal codes. The stored code is the first value. A lookup returns the requested value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["first", "last"],
+      "properties": {
+        "first": { "$ref": "#/$defs/decimalCode" },
+        "last": { "$ref": "#/$defs/decimalCode" }
+      }
+    },
     "processorText": { "$ref": "#/$defs/text", "description": "A paraphrase of the published meaning." },
+    "processorDeclineType": { "enum": ["hard", "soft"], "description": "The processor’s published classification for this code." },
     "reason": {
       "enum": [
         "already_captured", "already_voided", "authentication_required", "authorization_required", "expires_before_start", "transaction_unsuccessful", "transaction_pending", "outcome_unconfirmed", "invalid_request", "record_not_found",
@@ -58,6 +69,7 @@
     "effectiveTo": { "$ref": "#/$defs/date" }
   },
   "$defs": {
+    "decimalCode": { "type": "string", "not": { "pattern": "[^0-9]" }, "minLength": 1, "maxLength": 128 },
     "text": { "type": "string", "pattern": "\\S" },
     "date": { "type": "string", "format": "date" },
     "ruleRef": {

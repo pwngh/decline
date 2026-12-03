@@ -34,7 +34,17 @@ def lookup(input=None) -> dict:
     if not re.fullmatch(pattern, code, re.ASCII):
         return {"error": "invalid_input"}
 
+    entry = None
     for row in catalog["entries"]:
-        if (row["processor"], row["api"], row["field"], row["code"]) == (processor, source["api"], field, code):
-            return {**row, "dataVersion": catalog["dataVersion"]}
+        if (row["processor"], row["api"], row["field"]) != (processor, source["api"], field):
+            continue
+        if "codeRange" in row:
+            first, last = row["codeRange"]["first"], row["codeRange"]["last"]
+            if code.isascii() and code.isdigit() and len(code) == len(first) and first <= code <= last:
+                entry = row
+        elif row["code"] == code:
+            entry = row
+            break
+    if entry is not None:
+        return {**entry, "code": code, "dataVersion": catalog["dataVersion"]}
     return {"reason": "unknown", "code": code, "dataVersion": catalog["dataVersion"]}

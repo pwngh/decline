@@ -172,3 +172,7 @@ Stax’s Apache-2.0 iOS SDK defines the transaction’s `success` and `message` 
 ## Adyen OpenAPI
 
 The Checkout v72 specification supplies the two payments response models and their result values. Copyright (c) 2017 Adyen bv. [Reviewed revision](https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json) · [MIT license](licenses/adyen/LICENSE)
+
+## Braintree Node SDK
+
+Copyright (c) 2010-2017 Braintree. The transaction profile uses the SDK’s status and gateway-rejection identifiers. Braintree’s public transaction and processor references supply the other factual assignments. Decline supplies original explanations and actions. [Pinned SDK](https://github.com/braintree/braintree_node/tree/5a28ddb21445e36e4b5dc5bae8d6115a23553d37) · [MIT license](licenses/braintree-node/LICENSE)

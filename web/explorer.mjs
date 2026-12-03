@@ -7,6 +7,8 @@ const copyButtons = [...document.querySelectorAll("[data-copy]")];
 const example = {processor: "authorize.net", api: "json", field: "transactionResponse.responseCode"};
 const copyText = {endpoint: "", curl: "", raw: ""};
 let codeIsAutomatic = true;
+let rangeOptions = [];
+let exactCodes = new Set();
 
 function source() {
   return catalog.processors[processor.selectedIndex];
@@ -24,10 +26,18 @@ function selectField() {
 function suggestCodes() {
   const current = source();
   const matches = catalog.entries.filter(row => row.processor === current?.processor && row.api === current?.api && row.field === field.value);
-  el("known-codes").replaceChildren(...matches.map(row => new Option(row.processorText, row.code)));
+  rangeOptions = [];
+  exactCodes = new Set(matches.filter(row => !row.codeRange).map(row => row.code));
+  el("known-codes").replaceChildren(...matches.map(row => {
+    if (!row.codeRange) return new Option(row.processorText, row.code);
+    const { first, last } = row.codeRange;
+    const option = new Option(`${first}–${last} · ${row.processorText}`, first);
+    rangeOptions.push({ first, last, option });
+    return option;
+  }));
   const first = matches.find(row => row.reason === "held_for_review" || row.code.toLowerCase() === "insufficient_funds") ?? matches[0];
   const input = {processor: current?.processor, api: current?.api, field: field.value};
-  const miss = ["04", "99", "I99998", "R99", "ZZ", "Z", "future_decline"].find(value =>
+  const miss = ["04", "99", "I99998", "R99", "ZZ", "Z", "future_decline", "9999"].find(value =>
     lookupIn(catalog, {...input, code: value}).reason === "unknown" && !matches.some(row => row.code === value));
   const second = miss ? {reason: "unknown", code: miss} : matches.find(row => row !== first);
   for (const [id, row] of [["match-example", first], ["miss-example", second]]) {
@@ -62,6 +72,14 @@ const actions = {
 };
 
 function render(submitted = false) {
+  for (const { first, last, option } of rangeOptions) {
+    const prefix = code.value;
+    const padded = prefix.padEnd(first.length, "0");
+    const candidate = padded < first ? first : padded;
+    option.value = /^[0-9]*$/.test(prefix) && candidate.length === first.length &&
+      candidate.startsWith(prefix) && candidate <= last ? candidate : first;
+    option.disabled = exactCodes.has(option.value);
+  }
   const current = source();
   const input = {processor: current?.processor, api: current?.api, field: field.value, code: code.value};
   const result = lookupIn(catalog, input);
@@ -74,7 +92,8 @@ function render(submitted = false) {
   field.setAttribute("aria-invalid", String(!field.value && !empty));
   code.setAttribute("aria-invalid", String(state === "invalid" && !!field.value));
 
-  el("result-title").textContent = state === "match" ? reasonTitle(result.reason)
+  const declineType = result.processorDeclineType ? ` · ${title(result.processorDeclineType)} decline` : "";
+  el("result-title").textContent = state === "match" ? reasonTitle(result.reason) + declineType
     : state === "unknown" ? "Code not in catalog" : state === "invalid" ? "Check the request" : "Awaiting input";
   el("summary").textContent = state === "match" ? result.processorText
     : state === "unknown" ? `There is no entry for “${result.code}” in the selected field.`

@@ -22,9 +22,17 @@ export function lookupIn(catalog, input) {
     return { error: "invalid_input" };
   }
 
-  const entry = catalog.entries.find(row =>
-    row.processor === processor && row.api === source.api && row.field === field && row.code === code
-  );
+  let entry;
+  for (const row of catalog.entries) {
+    if (row.processor !== processor || row.api !== source.api || row.field !== field) continue;
+    if (row.codeRange) {
+      const { first, last } = row.codeRange;
+      if (/^[0-9]+$/.test(code) && code.length === first.length && code >= first && code <= last) entry = row;
+    } else if (row.code === code) {
+      entry = row;
+      break;
+    }
+  }
   const dataVersion = catalog.dataVersion;
-  return entry ? { ...structuredClone(entry), dataVersion } : { reason: "unknown", code, dataVersion };
+  return entry ? { ...structuredClone(entry), code, dataVersion } : { reason: "unknown", code, dataVersion };
 }
