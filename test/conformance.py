@@ -172,6 +172,16 @@ class Lookup(unittest.TestCase):
         for trigger in ("1", "13", "43", "44", "45"):
             self.assertNotIn(("refusalReasonCode", trigger), rows)
 
+    def test_checkout_payments(self):
+        profile = ("checkout.com", "payments-201")
+        rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == profile}
+        self.assertEqual({code for field, code in rows if field == "response_code"}, {"10000", "20005", "20051", "200N7"})
+        self.assertEqual({code for field, code in rows if field == "status"},
+                         {"Authorized", "Pending", "Card Verified", "Declined", "Retry Scheduled"})
+        self.assertIn("capture", rows["response_code", "10000"]["processorText"])
+        self.assertTrue(all(row["audience"] == "merchant" and row["rules"] == [] and "tested" not in row
+                            and "issuerCode" not in row for row in rows.values()))
+
     def test_ach_returns(self):
         ranges = [(1, 47), (50, 53), (61, 62), (67, 77), (80, 85)]
         expected_codes = {f"R{n:02}" for start, end in ranges for n in range(start, end + 1)}
