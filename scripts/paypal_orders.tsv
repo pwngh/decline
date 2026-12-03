@@ -153,3 +153,40 @@ processor_response.response_code	PPUR	processing_error	processor_error	merchant	
 processor_response.response_code	PPVC	invalid_request	processor_error	developer	unknown	fix_request	The response calls for currency validation. Check the currency on the request and associated transaction.
 processor_response.response_code	PPVE	invalid_request	processor_error	developer	unknown	fix_request	The request failed validation. Inspect the response details for the affected input.
 processor_response.response_code	PPVT	not_permitted	processor_error	merchant	unknown	inspect_response	The processor does not support virtual terminal transactions for this request.
+processor_response.avs_code	A	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The street address checked out. For Visa, Mastercard and Discover the postal code differed. For American Express this code confirms the address.
+processor_response.avs_code	B	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The street address matched on the international address check. The postal code is unconfirmed.
+processor_response.avs_code	C	avs_mismatch	gateway_state	merchant	unknown	inspect_response	Neither part of the international billing address matched.
+processor_response.avs_code	D	avs_match	gateway_state	merchant	unknown	inspect_response	Both street address and postal code matched on the international check.
+processor_response.avs_code	E	avs_ambiguous	gateway_state	merchant	unknown	inspect_response	Visa, Mastercard and Discover do not allow this check for mail or telephone orders. American Express reports an incorrect name with a matching address and postal code.
+processor_response.avs_code	F	avs_ambiguous	gateway_state	merchant	unknown	inspect_response	For Visa, Mastercard and Discover this UK result confirms address and postal code. American Express reports a name mismatch with a matching address.
+processor_response.avs_code	G	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The global address check was unavailable. There is no confirmed address match.
+processor_response.avs_code	I	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The international address check was unavailable.
+processor_response.avs_code	M	avs_match	gateway_state	merchant	unknown	inspect_response	The street and postal code matched. American Express also reports a matching cardholder name.
+processor_response.avs_code	N	avs_mismatch	gateway_state	merchant	unknown	inspect_response	The billing address and postal code both failed verification.
+processor_response.avs_code	P	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The international postal code matched. The street address is unconfirmed.
+processor_response.avs_code	R	avs_unavailable	gateway_state	merchant	unknown	inspect_response	Visa, Mastercard and Discover report that verification could be attempted again. American Express reports an unavailable system. Check the payment separately.
+processor_response.avs_code	S	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The service does not support the requested address check.
+processor_response.avs_code	U	avs_unavailable	gateway_state	merchant	unknown	inspect_response	Address verification supplied no usable result. For Maestro the address may have gone unchecked or the acquirer may have given no response.
+processor_response.avs_code	W	avs_ambiguous	gateway_state	merchant	unknown	inspect_response	Visa, Mastercard and Discover report a nine-digit ZIP match only. American Express reports that the name, address and postal code all differed.
+processor_response.avs_code	X	avs_ambiguous	gateway_state	merchant	unknown	inspect_response	Visa, Mastercard and Discover report an exact address and extended ZIP match. American Express reports that the name, address and postal code all differed.
+processor_response.avs_code	Y	avs_match	gateway_state	merchant	unknown	inspect_response	The billing address and postal code matched. For Visa, Mastercard and Discover this is the five-digit ZIP check.
+processor_response.avs_code	Z	avs_partial_match	gateway_state	merchant	unknown	inspect_response	Only the postal code matched. For Visa, Mastercard and Discover this is the five-digit ZIP check.
+processor_response.avs_code	Null	avs_unavailable	gateway_state	merchant	unknown	inspect_response	Maestro’s literal string “Null” indicates that the address check returned no result.
+processor_response.avs_code	0	avs_match	gateway_state	merchant	unknown	inspect_response	Maestro reports that all address details matched.
+processor_response.avs_code	1	avs_mismatch	gateway_state	merchant	unknown	inspect_response	Maestro reports that none of the address details matched.
+processor_response.avs_code	2	avs_partial_match	gateway_state	merchant	unknown	inspect_response	Maestro reports a match for only part of the address.
+processor_response.avs_code	3	avs_not_applicable	gateway_state	merchant	unknown	inspect_response	Maestro reports that no address information was supplied for verification.
+processor_response.avs_code	4	avs_unavailable	gateway_state	merchant	unknown	inspect_response	Maestro could not supply an address result. The address may have gone unchecked or the acquirer may have given no response.
+processor_response.cvv_code	E	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	The card security check returned an unrecognized result.
+processor_response.cvv_code	I	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	The card security check produced an invalid or empty result.
+processor_response.cvv_code	M	cvv_match	gateway_state	merchant	unknown	inspect_response	The submitted card security code matched.
+processor_response.cvv_code	N	cvv_mismatch	gateway_state	merchant	unknown	inspect_response	The submitted card security code did not match.
+processor_response.cvv_code	P	cvv_not_processed	gateway_state	merchant	unknown	inspect_response	The card security check was not performed.
+processor_response.cvv_code	S	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	The service does not support the card security check.
+processor_response.cvv_code	U	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	The issuer is not certified for this check, so the result is unknown.
+processor_response.cvv_code	X	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	No security-code result was available. Maestro uses this value when the service is unavailable.
+processor_response.cvv_code	0	cvv_match	gateway_state	merchant	unknown	inspect_response	Maestro reports a successful security-code match.
+processor_response.cvv_code	1	cvv_mismatch	gateway_state	merchant	unknown	inspect_response	Maestro reports a security-code mismatch.
+processor_response.cvv_code	2	cvv_not_processed	gateway_state	merchant	unknown	inspect_response	Maestro reports that the merchant has not implemented security-code handling.
+processor_response.cvv_code	3	cvv_missing	gateway_state	merchant	unknown	inspect_response	The merchant indicated that the Maestro card has no printed security code.
+processor_response.cvv_code	4	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	Maestro’s security-code service was unavailable.

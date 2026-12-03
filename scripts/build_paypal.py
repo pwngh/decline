@@ -20,6 +20,8 @@ NS = {"processor": "paypal", "api": "orders-v2"}
 PREFIX = "processor_response."
 PATTERNS = {
     PREFIX + "response_code": "[A-Z0-9]{4}",
+    PREFIX + "avs_code": "[A-Z0-9]|Null",
+    PREFIX + "cvv_code": "[A-Z0-9]",
 }
 
 

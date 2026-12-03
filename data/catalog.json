@@ -106,10 +106,14 @@
       "processor": "paypal",
       "api": "orders-v2",
       "fields": {
-        "processor_response.response_code": 154
+        "processor_response.response_code": 154,
+        "processor_response.avs_code": 24,
+        "processor_response.cvv_code": 13
       },
       "codePatterns": {
-        "processor_response.response_code": "[A-Z0-9]{4}"
+        "processor_response.response_code": "[A-Z0-9]{4}",
+        "processor_response.avs_code": "[A-Z0-9]|Null",
+        "processor_response.cvv_code": "[A-Z0-9]"
       }
     }
   ],
@@ -24189,6 +24193,1116 @@
         {
           "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
           "quote": "PPVT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "A",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The street address checked out. For Visa, Mastercard and Discover the postal code differed. For American Express this code confirms the address.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11594",
+          "quote": "A",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "A",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "A",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "B",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The street address matched on the international address check. The postal code is unconfirmed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11595",
+          "quote": "B",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "B",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "B",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "C",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Neither part of the international billing address matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11596",
+          "quote": "C",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "C",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "C",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "D",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Both street address and postal code matched on the international check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11597",
+          "quote": "D",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "D",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "D",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "E",
+      "reason": "avs_ambiguous",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Visa, Mastercard and Discover do not allow this check for mail or telephone orders. American Express reports an incorrect name with a matching address and postal code.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11598",
+          "quote": "E",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "E",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "E",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "F",
+      "reason": "avs_ambiguous",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "For Visa, Mastercard and Discover this UK result confirms address and postal code. American Express reports a name mismatch with a matching address.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11599",
+          "quote": "F",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "F",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "F",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "G",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The global address check was unavailable. There is no confirmed address match.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11600",
+          "quote": "G",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "G",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "G",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "I",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international address check was unavailable.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11601",
+          "quote": "I",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "I",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "I",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "M",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The street and postal code matched. American Express also reports a matching cardholder name.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11602",
+          "quote": "M",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "M",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "M",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "N",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing address and postal code both failed verification.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11603",
+          "quote": "N",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "N",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "N",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "P",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international postal code matched. The street address is unconfirmed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11604",
+          "quote": "P",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "P",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "P",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "R",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Visa, Mastercard and Discover report that verification could be attempted again. American Express reports an unavailable system. Check the payment separately.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11605",
+          "quote": "R",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "R",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "R",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "S",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The service does not support the requested address check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11606",
+          "quote": "S",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "S",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "S",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "U",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Address verification supplied no usable result. For Maestro the address may have gone unchecked or the acquirer may have given no response.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11607",
+          "quote": "U",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "U",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "U",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "W",
+      "reason": "avs_ambiguous",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Visa, Mastercard and Discover report a nine-digit ZIP match only. American Express reports that the name, address and postal code all differed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11608",
+          "quote": "W",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "W",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "W",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "X",
+      "reason": "avs_ambiguous",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Visa, Mastercard and Discover report an exact address and extended ZIP match. American Express reports that the name, address and postal code all differed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11609",
+          "quote": "X",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "X",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "X",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "Y",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The billing address and postal code matched. For Visa, Mastercard and Discover this is the five-digit ZIP check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11610",
+          "quote": "Y",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "Y",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "Y",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "Z",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Only the postal code matched. For Visa, Mastercard and Discover this is the five-digit ZIP check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11611",
+          "quote": "Z",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "Z",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "Z",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "Null",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Maestro’s literal string “Null” indicates that the address check returned no result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11612",
+          "quote": "Null",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "Null",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "Null",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "0",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Maestro reports that all address details matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11613",
+          "quote": "0",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "0",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "0",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "1",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Maestro reports that none of the address details matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11614",
+          "quote": "1",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "1",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "2",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Maestro reports a match for only part of the address.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11615",
+          "quote": "2",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "2",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "2",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "3",
+      "reason": "avs_not_applicable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Maestro reports that no address information was supplied for verification.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11616",
+          "quote": "3",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "3",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "3",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.avs_code",
+      "code": "4",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Maestro could not supply an address result. The address may have gone unchecked or the acquirer may have given no response.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11617",
+          "quote": "4",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "4",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "4",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.cvv_code",
+      "code": "E",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card security check returned an unrecognized result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11625",
+          "quote": "E",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "E",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "E",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.cvv_code",
+      "code": "I",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card security check produced an invalid or empty result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11626",
+          "quote": "I",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "I",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "I",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.cvv_code",
+      "code": "M",
+      "reason": "cvv_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The submitted card security code matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11627",
+          "quote": "M",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "M",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "M",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.cvv_code",
+      "code": "N",
+      "reason": "cvv_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The submitted card security code did not match.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11628",
+          "quote": "N",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "N",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "N",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.cvv_code",
+      "code": "P",
+      "reason": "cvv_not_processed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card security check was not performed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11629",
+          "quote": "P",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "P",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "P",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.cvv_code",
+      "code": "S",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The service does not support the card security check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11630",
+          "quote": "S",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "S",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "S",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.cvv_code",
+      "code": "U",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The issuer is not certified for this check, so the result is unknown.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11631",
+          "quote": "U",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "U",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "U",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.cvv_code",
+      "code": "X",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "No security-code result was available. Maestro uses this value when the service is unavailable.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11632",
+          "quote": "X",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "X",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "X",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.cvv_code",
+      "code": "0",
+      "reason": "cvv_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Maestro reports a successful security-code match.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11634",
+          "quote": "0",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "0",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "0",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.cvv_code",
+      "code": "1",
+      "reason": "cvv_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Maestro reports a security-code mismatch.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11635",
+          "quote": "1",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "1",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.cvv_code",
+      "code": "2",
+      "reason": "cvv_not_processed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Maestro reports that the merchant has not implemented security-code handling.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11636",
+          "quote": "2",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "2",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "2",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.cvv_code",
+      "code": "3",
+      "reason": "cvv_missing",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The merchant indicated that the Maestro card has no printed security code.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11637",
+          "quote": "3",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "3",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "3",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.cvv_code",
+      "code": "4",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Maestro’s security-code service was unavailable.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11638",
+          "quote": "4",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "4",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
+          "quote": "4",
           "checkedAt": "2026-12-03"
         }
       ]
