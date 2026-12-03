@@ -25,7 +25,11 @@
           <form class="panel-content" id="lookup" method="dialog" autocomplete="off" novalidate>
             <label class="field"><span>Processor and API</span><select id="processor"></select></label>
             <label class="field"><span>Response field</span><select id="field"></select></label>
-            <label class="field"><span>Response code</span><input id="code" list="known-codes" spellcheck="false" aria-describedby="code-hint"></label>
+            <div class="field">
+              <label for="code">Response code</label>
+              <input id="code" list="known-codes" spellcheck="false" aria-describedby="code-guidance code-hint">
+              <small id="code-guidance">Use the gateway’s returned code. Keep card numbers, PINs, and security codes out of this field.</small>
+            </div>
             <datalist id="known-codes"></datalist>
             <div class="examples"><span id="code-hint">Try an example</span><button type="button" class="example" id="match-example">Held for review · 4</button><button type="button" class="example" id="miss-example">Unknown · 04</button></div>
             <div class="form-actions"><button type="submit" class="jump">View response →</button></div>

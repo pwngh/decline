@@ -245,6 +245,9 @@ class Lookup(unittest.TestCase):
                                     ("button", "match-example", "Issuer referral · 01")]:
             self.assertRegex(html, rf'<{tag}\b[^>]* id="{element}"[^>]*>{re.escape(label)}</{tag}>')
 
+        self.assertRegex(html, r'<input [^>]*id="code"[^>]*aria-describedby="code-guidance code-hint"')
+        self.assertRegex(html, r'<small id="code-guidance">[^<]*card numbers, PINs, and security codes[^<]*</small>')
+
     def test_clients(self):
         js = """import {lookup} from 'decline'; import {readFileSync} from 'node:fs';
             console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map(lookup)));"""
