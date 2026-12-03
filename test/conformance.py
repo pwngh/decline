@@ -314,6 +314,14 @@ class Lookup(unittest.TestCase):
         self.assertIn("decline", status["COMPLETED"]["processorText"])
         self.assertIn("capture", status["APPROVED"]["processorText"])
 
+    def test_stax(self):
+        profile = ("stax", "stax-pay", "status")
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}
+        self.assertEqual(set(rows), {"SUCCESS", "FAILED", "PENDING"})
+        for row in rows.values():
+            self.assertEqual((row["errorKind"], row["cardStatus"], row["rules"]), ("gateway_state", "unknown", []))
+            self.assertNotIn("issuerCode", row)
+
     def test_de39(self):
         profile = ("iso8583", "iso8583tool-spec87ascii", "39")
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}

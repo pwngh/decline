@@ -1,4 +1,10 @@
 [
+  {"name":"Stax transaction completed","input":{"processor":"stax","field":"status","code":"SUCCESS"},"status":200,"reason":"processing_complete","action":"inspect_response"},
+  {"name":"Stax transaction failed without an issuer cause","input":{"processor":"stax","field":"status","code":"FAILED"},"status":200,"reason":"transaction_unsuccessful","action":"inspect_response"},
+  {"name":"Stax unresolved transaction","input":{"processor":"stax","field":"status","code":"PENDING"},"status":200,"reason":"transaction_pending","action":"check_status_first"},
+  {"name":"Stax unmapped status","input":{"processor":"stax","field":"status","code":"DECLINED"},"status":404},
+  {"name":"Stax case-sensitive status","input":{"processor":"stax","field":"status","code":"pending"},"status":400},
+  {"name":"Stax HTTP status outside transaction status","input":{"processor":"stax","field":"status","code":"422"},"status":400},
   {"name":"PayPal leading-zero approval","input":{"processor":"paypal","api":"orders-v2","field":"processor_response.response_code","code":"0000"},"status":200,"reason":"approved","action":"check_status_first"},
   {"name":"PayPal partial authorization","input":{"processor":"paypal","api":"orders-v2","field":"processor_response.response_code","code":"1000"},"status":200,"reason":"partial_approval","action":"check_status_first"},
   {"name":"PayPal processor referral","input":{"processor":"paypal","api":"orders-v2","field":"processor_response.response_code","code":"0100"},"status":200,"reason":"call_issuer","action":"check_status_first"},
