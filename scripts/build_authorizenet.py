@@ -67,8 +67,12 @@ OPERATIONS = {
         ("getUnsettledTransactionListResponse", "E00094"),
     "transaction-reporting-get-account-updater-job-details":
         ("getAUJobDetailsResponse", "E00112"),
+    "customer-profiles-create-customer-payment-profile":
+        ("createCustomerPaymentProfileResponse", "E00113 E00115 E00116 E00117 E00141"),
+    "mobile-in-app-transactions-create-a-google-pay-transaction":
+        ("createTransactionResponse", "E00142"),
 }
-OPERATION_DIGEST = "59d9377d34ff0ff0471572fb346fd78604538f73a72896c45419c88ecb2c4ff8"
+OPERATION_DIGEST = "3b39e35b3270cda9c3a03ef7efe0fb144c115f1d00b53f0bd6ac41acb13fa3a9"
 
 
 def read_input(name, url, directory):
@@ -185,6 +189,14 @@ def mobile_index(sources, wire):
             for code in codes}
 
 
+def checked_page(directory, name, url, tokens):
+    html = read_input(name, url, directory).decode()
+    text = " ".join(unescape(re.sub(r"<[^>]+>", " ", html)).split())
+    if any(token not in text for token in tokens):
+        raise ValueError(f"Reviewed evidence changed in {name}")
+    return html
+
+
 def operation_index(directory, wire):
     faq = read_input("faq.html", FAQ, directory).decode()
     if "messages.message.code - alphanumeric, in the format Ixxxxx or Exxxxx" not in faq:
@@ -234,6 +246,18 @@ def operation_index(directory, wire):
             raise ValueError(f"Unexpected API response example for {anchor}")
         for code in assigned.split():
             index[code].append(cite(REFERENCE + "index.html#" + anchor, response_name))
+
+    accept = REFERENCE + "features/acceptjs.html"
+    checked_page(directory, "acceptjs.html", accept, ("one-time-use token", "The nonce is valid for 15 minutes.", "dataDescriptor"))
+    for code in ("E00113", "E00115", "E00116", "E00117"):
+        index[code].append(cite(accept, "dataDescriptor"))
+    observed = ("https://community.developer.cybersource.com/t5/Integration-and-Testing/"
+                "Authorize-net-Error-when-adding-new-Customer-with-payment/m-p/71374/highlight/true")
+    index["E00116"].append(cite(observed, "E00116"))
+    profiles = REFERENCE + "features/customer-profiles.html"
+    checked_page(directory, "customer-profiles.html", profiles,
+                 ("E00142", "recurringBilling", "processingOptions.isSubsequentAuth", "processingOptions.isStoredCredentials"))
+    index["E00142"].append(cite(profiles, "E00142"))
     return index
 
 

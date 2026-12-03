@@ -8,7 +8,7 @@
         "transactionResponse.responseCode": 5,
         "transactionResponse.errors[].errorCode": 16,
         "messages.resultCode": 2,
-        "messages.message[].code": 82,
+        "messages.message[].code": 88,
         "transactionResponse.messages[].code": 4,
         "transactionResponse.avsResultCode": 13,
         "transactionResponse.cvvResultCode": 5,
@@ -42030,6 +42030,246 @@
           "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-account-updater-job-details",
           "checkedAt": "2026-12-03",
           "quote": "getAUJobDetailsResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00113",
+      "processorText": "The gateway could not use the contents of this one-time payment token. Check the opaque data passed from the secure payment flow.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00113",
+          "checkedAt": "2026-12-03",
+          "quote": "E00113"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1527",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00113\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-create-customer-payment-profile",
+          "checkedAt": "2026-12-03",
+          "quote": "createCustomerPaymentProfileResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/acceptjs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "dataDescriptor"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00115",
+      "processorText": "The one-time token for the payment details has expired. If profile creation is still needed, obtain a fresh token through the secure payment flow.",
+      "reason": "authentication_required",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00115",
+          "checkedAt": "2026-12-03",
+          "quote": "E00115"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1531",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00115\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-create-customer-payment-profile",
+          "checkedAt": "2026-12-03",
+          "quote": "createCustomerPaymentProfileResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/acceptjs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "dataDescriptor"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00116",
+      "processorText": "The authenticated merchant cannot use this one-time token. Check which merchant account and environment generated it.",
+      "reason": "not_permitted",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00116",
+          "checkedAt": "2026-12-03",
+          "quote": "E00116"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1533",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00116\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-create-customer-payment-profile",
+          "checkedAt": "2026-12-03",
+          "quote": "createCustomerPaymentProfileResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/acceptjs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "dataDescriptor"
+        },
+        {
+          "url": "https://community.developer.cybersource.com/t5/Integration-and-Testing/Authorize-net-Error-when-adding-new-Customer-with-payment/m-p/71374/highlight/true",
+          "checkedAt": "2026-12-03",
+          "quote": "E00116"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00117",
+      "processorText": "The one-time token service rejected the request during validation or configuration checks. Review the returned details and the token integration.",
+      "reason": "request_error",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00117",
+          "checkedAt": "2026-12-03",
+          "quote": "E00117"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1535",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00117\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-create-customer-payment-profile",
+          "checkedAt": "2026-12-03",
+          "quote": "createCustomerPaymentProfileResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/acceptjs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "dataDescriptor"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00141",
+      "processorText": "This token descriptor requires live validation when creating a payment profile. Review validationMode for the profile request. Live validation can place an authorization on the card.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00141",
+          "checkedAt": "2026-12-03",
+          "quote": "E00141"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1583",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00141\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#customer-profiles-create-customer-payment-profile",
+          "checkedAt": "2026-12-03",
+          "quote": "createCustomerPaymentProfileResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00142",
+      "processorText": "The tokenized charge lacks the stored-credential setting for this use. Set recurringBilling for a merchant-initiated recurring charge. On FDC Nashville and NAB EPX, check processingOptions.isSubsequentAuth for unscheduled or industry-practice merchant charges and processingOptions.isStoredCredentials for customer-initiated charges.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00142",
+          "checkedAt": "2026-12-03",
+          "quote": "E00142"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1585",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00142\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#mobile-in-app-transactions-create-a-google-pay-transaction",
+          "checkedAt": "2026-12-03",
+          "quote": "createTransactionResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/customer-profiles.html",
+          "checkedAt": "2026-12-03",
+          "quote": "E00142"
         }
       ]
     }
