@@ -213,3 +213,5 @@ operation	E00121	record_not_found	gateway_state	developer	unknown	fix_request	Th
 operation	E00087	record_not_found	gateway_state	merchant	unknown	inspect_response	The merchant's subscription list has no matches for the requested subscription type. Review the selected list filter.
 operation	E00111	invalid_request	gateway_error	developer	unknown	fix_request	The customer profile sent with the request does not match the original subscription. Verify the subscription’s existing customer profile ID.
 operation	E00144	held_for_review	gateway_state	merchant	unknown	check_status_first	The latest transaction on this subscription is held for review. Review that transaction before reactivating the subscription.
+operation	E00119	invalid_request	gateway_error	developer	unknown	fix_request	The form-token request included payment details. Remove them from the request so the customer can enter them on the hosted page.
+operation	E00138	invalid_request	gateway_error	developer	unknown	fix_request	The hosted-page request included a payment or shipping profile ID. Remove those IDs from the token request. A customer profile ID is supported.
