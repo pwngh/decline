@@ -24,3 +24,119 @@ gatewayRejectionReason	token_issuance	gateway_rejected	gateway_rejection	merchan
 processorResponseType	approved	approved	gateway_state	merchant	unknown	check_status_first	The processor classified the authorization response as approved. Read the specific code and settlement status.
 processorResponseType	hard_declined	payment_declined	gateway_state	merchant	unknown	stop	The processor classified this as a hard decline. Stop this attempt and inspect its specific authorization response.
 processorResponseType	soft_declined	payment_declined	gateway_state	merchant	unknown	check_status_first	The processor classified this as a soft decline. Check the original transaction and specific response before considering any further action.
+processorResponseCode	1000	approved	gateway_state	merchant	unknown	check_status_first	The processor approved the request. Check the transaction’s capture and settlement status.
+processorResponseCode	1001	conditional_approval	gateway_state	merchant	unknown	inspect_response	The processor approved the request subject to a customer identity check. Follow the merchant’s identification procedure.
+processorResponseCode	1002	payment_pending	gateway_state	merchant	unknown	check_status_first	The processor sent this operation directly to settlement. This can occur with certain refunds, credits or voice-authorized transactions.
+processorResponseCode	1003	conditional_approval	gateway_state	merchant	unknown	inspect_response	The bank account passed authorization with a risk flag. Review the transaction and the account verification details.
+processorResponseCode	1004	partial_approval	gateway_state	merchant	unknown	check_status_first	Only part of the requested amount was authorized. Confirm the approved amount before collecting the remainder.
+processorResponseCode	1005	payment_pending	gateway_state	merchant	unknown	check_status_first	The refund authorization was declined and the refund was submitted for settlement. Check its settlement outcome before initiating another refund.
+processorResponseCode	2000	do_not_honor	issuer_decline	merchant	unknown	contact_customer	The bank declined without identifying a specific cause. The customer can ask their bank about the transaction.
+processorResponseCode	2001	insufficient_funds	payment_decline	merchant	unknown	contact_customer	The account did not have enough money available for this amount.
+processorResponseCode	2002	limit_exceeded	payment_decline	merchant	unknown	contact_customer	The requested amount exceeds the account’s withdrawal limit.
+processorResponseCode	2003	limit_exceeded	issuer_decline	merchant	unknown	contact_customer	The account reached its activity limit.
+processorResponseCode	2004	expired_card	payment_decline	merchant	retire	ask_new_card	The card used for the attempt has expired. Ask the customer for current payment details.
+processorResponseCode	2005	invalid_card	processor_error	merchant	reverify	reverify_card	The submitted card number is invalid. Have the customer verify their details in secure checkout.
+processorResponseCode	2006	invalid_card	processor_error	merchant	reverify	reverify_card	The supplied expiration date is invalid. Have the customer check it in the secure payment form.
+processorResponseCode	2007	no_account	issuer_decline	merchant	unknown	contact_customer	The issuing bank could not find an account for the supplied card number.
+processorResponseCode	2008	invalid_card	processor_error	merchant	reverify	reverify_card	The card number contains an incorrect number of digits.
+processorResponseCode	2009	routing_error	processor_error	merchant	unknown	check_status_first	The issuing bank could not be identified or reached. Check the original request and payment details.
+processorResponseCode	2010	cvv_mismatch	issuer_decline	merchant	reverify	reverify_card	The issuer declined the card security-code check. Have the customer confirm their details in secure checkout.
+processorResponseCode	2011	call_issuer	issuer_referral	merchant	unknown	check_status_first	The bank requests voice authorization from the merchant. Check the original transaction, then follow the provider’s voice authorization procedure.
+processorResponseCode	2012	lost_or_stolen	payment_decline	merchant	unknown	stop	The processor suspects the card may have been reported lost. Stop this attempt and have the customer contact their bank.
+processorResponseCode	2013	lost_or_stolen	payment_decline	merchant	unknown	stop	The processor suspects the card may have been reported stolen. Stop this attempt and have the customer contact their bank.
+processorResponseCode	2014	suspected_fraud	issuer_decline	merchant	unknown	stop	The customer’s bank flagged possible fraud. Stop this attempt and use a neutral payment-failure message.
+processorResponseCode	2015	not_permitted	issuer_decline	merchant	unknown	contact_customer	The bank did not permit this transaction. It supplied no specific reason.
+processorResponseCode	2016	duplicate	gateway_state	merchant	unknown	check_status_first	The processor flagged a possible duplicate charge. Reconcile the original payment before taking further action.
+processorResponseCode	2017	payment_stopped	payment_decline	merchant	unknown	stop	The cardholder requested cancellation of this individual payment. Stop this attempt.
+processorResponseCode	2018	authorization_revoked	payment_decline	merchant	unknown	stop_recurring	The cardholder canceled recurring billing. Stop subsequent charges under that authorization.
+processorResponseCode	2019	invalid_request	issuer_decline	merchant	unknown	inspect_response	The bank considers the requested transaction invalid. The card may be ineligible for this purchase.
+processorResponseCode	2020	not_permitted	processor_error	merchant	unknown	contact_customer	The processor reports a violation without specifying what caused it. The customer can contact their bank.
+processorResponseCode	2021	security_error	issuer_decline	merchant	unknown	stop	The bank rejected the transaction for a security reason. A fraud concern is possible.
+processorResponseCode	2022	invalid_card	payment_decline	merchant	unknown	ask_new_card	A replacement card has been issued. Collect the customer’s current payment details securely.
+processorResponseCode	2023	not_permitted	processor_error	developer	unknown	fix_merchant_setup	The account cannot process the requested feature. Check the merchant configuration for this operation.
+processorResponseCode	2024	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The merchant account is not enabled for this card type.
+processorResponseCode	2025	merchant_config	merchant_config	merchant	unknown	check_status_first	Braintree reports a merchant setup or connectivity problem. Check the original payment and integration with Braintree.
+processorResponseCode	2026	payment_declined	processor_error	merchant	unknown	inspect_response	The processor flagged the merchant identifier. The card may also be ineligible for this transaction. Check the merchant setup if this recurs across cards.
+processorResponseCode	2027	invalid_request	processor_error	merchant	unknown	inspect_response	The processor could not handle the submitted amount. Check the transaction details.
+processorResponseCode	2028	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The processor flagged a setup problem with the merchant account hierarchy.
+processorResponseCode	2029	invalid_card	processor_error	merchant	unknown	contact_customer	The processor flagged a problem with the submitted card. Have the customer check their payment method.
+processorResponseCode	2030	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The processor flagged the terminal setup for this transaction.
+processorResponseCode	2031	security_error	processor_error	merchant	unknown	check_status_first	An encryption problem interrupted processing. Check the transaction and merchant configuration.
+processorResponseCode	2032	not_permitted	processor_error	developer	unknown	fix_request	The processor does not permit the surcharge on this request.
+processorResponseCode	2033	processing_error	processor_error	merchant	unknown	check_status_first	The processor reported inconsistent data during a communication error. Reconcile the original transaction.
+processorResponseCode	2034	transaction_unsuccessful	gateway_state	merchant	unknown	check_status_first	An error prevented the intended transaction from completing. Check the original transaction before acting.
+processorResponseCode	2035	partial_approval	processor_error	merchant	unknown	check_status_first	The processor returned a partial approval involving Group III processing. Verify the authorized amount on the original transaction.
+processorResponseCode	2036	record_not_found	processor_error	merchant	unknown	check_status_first	The processor could not locate the original authorization.
+processorResponseCode	2037	voided	gateway_state	merchant	unknown	check_status_first	The processor reports that the transaction was already reversed. Reconcile the original operation.
+processorResponseCode	2038	payment_declined	payment_decline	merchant	unknown	inspect_response	The processor declined without a more specific reason. Check the payment method and accompanying response details.
+processorResponseCode	2039	invalid_request	processor_error	merchant	unknown	inspect_response	The processor could not locate the authorization code, or the request omitted it. Check the original authorization.
+processorResponseCode	2040	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The processor considers the store identifier invalid. Review the merchant account setup.
+processorResponseCode	2041	call_issuer	issuer_referral	merchant	unknown	check_status_first	The issuer requires customer approval through their bank. Check the original payment before asking the customer to contact the bank.
+processorResponseCode	2042	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The processor considers the client identifier invalid. Check the merchant configuration.
+processorResponseCode	2043	call_issuer	issuer_referral	merchant	unknown	check_status_first	The issuer prohibits another attempt on this transaction. Check the original result and direct the cardholder to their bank.
+processorResponseCode	2044	call_issuer	issuer_referral	merchant	unknown	check_status_first	The issuer declined the payment and requests contact. Check the original transaction, then have the customer contact their bank.
+processorResponseCode	2045	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The processor rejected the merchant number. Review the account setup with Braintree.
+processorResponseCode	2046	payment_declined	payment_decline	merchant	unknown	contact_customer	The payment was declined without a specific cause. For a card, the customer can contact the issuer. For PayPal, they can contact PayPal.
+processorResponseCode	2047	card_retention_requested	issuer_referral	merchant	retire	check_status_first	The card was reported lost or stolen and the issuer requests contact. Check the payment and follow your provider’s card-handling procedure.
+processorResponseCode	2048	invalid_request	processor_error	developer	unknown	fix_request	The transaction amount is invalid. Verify the amount for this operation.
+processorResponseCode	2049	invalid_request	processor_error	developer	unknown	fix_request	The processor flagged the submitted stock-keeping unit identifier.
+processorResponseCode	2050	invalid_request	processor_error	merchant	unknown	inspect_response	The processor rejected the credit plan supplied for the transaction.
+processorResponseCode	2051	invalid_card	processor_error	merchant	reverify	reverify_card	The supplied card number is inconsistent with the stated payment method.
+processorResponseCode	2052	invalid_request	processor_error	merchant	unknown	inspect_response	The processor rejected the Level III purchase data. Review the line-item and transaction details.
+processorResponseCode	2053	lost_or_stolen	payment_decline	merchant	retire	stop	The card has been reported lost or stolen. Stop using it and give the customer a neutral payment-failure message.
+processorResponseCode	2054	invalid_request	processor_error	merchant	unknown	check_status_first	The reversal amount conflicts with the original authorization or the issuer’s partial-refund rules. Reconcile the original payment.
+processorResponseCode	2055	invalid_request	processor_error	merchant	unknown	inspect_response	The processor rejected the transaction division number.
+processorResponseCode	2056	limit_exceeded	processor_error	merchant	unknown	inspect_response	The transaction amount exceeds the limit for its division.
+processorResponseCode	2057	account_restricted	issuer_decline	merchant	unknown	contact_customer	The issuer or cardholder placed a restriction on the card. The customer can ask the issuer about it.
+processorResponseCode	2058	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The merchant lacks the required Mastercard SecureCode setup for this payment.
+processorResponseCode	2059	avs_unavailable	processor_error	merchant	unknown	inspect_response	PayPal could not use the supplied address to verify Seller Protection eligibility. Check how the address was formatted.
+processorResponseCode	2060	security_error	processor_error	merchant	unknown	inspect_response	Both address and card security-code checks failed. Inspect the individual verification results.
+processorResponseCode	2061	invalid_request	processor_error	merchant	unknown	inspect_response	The processor flagged the transaction data. A card or temporary issuer issue is also possible.
+processorResponseCode	2062	invalid_request	processor_error	merchant	unknown	inspect_response	The processor flagged the tax amount. Check the request and accompanying processor details.
+processorResponseCode	2063	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The PayPal business account’s payment preferences prevent this transaction.
+processorResponseCode	2064	invalid_request	processor_error	developer	unknown	fix_request	The currency code is invalid for this transaction. Check the currency and account configuration.
+processorResponseCode	2065	not_permitted	processor_error	merchant	unknown	check_status_first	The PayPal refund window has elapsed. Review the original sale and refund eligibility.
+processorResponseCode	2066	account_restricted	processor_error	developer	unknown	fix_merchant_setup	A restriction on the merchant’s PayPal business account prevents this request.
+processorResponseCode	2067	transaction_unsuccessful	processor_error	merchant	unknown	check_status_first	The original PayPal authorization has expired. Check its current state.
+processorResponseCode	2068	account_restricted	processor_error	developer	unknown	fix_merchant_setup	The merchant’s PayPal business account is locked or closed.
+processorResponseCode	2069	duplicate	gateway_state	merchant	unknown	check_status_first	PayPal blocked a reused order identifier. Locate the original order and payment before acting.
+processorResponseCode	2070	authorization_revoked	processor_error	merchant	unknown	stop_recurring	The buyer withdrew their preapproved PayPal payment authorization. Stop requests covered by it.
+processorResponseCode	2071	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The payee’s PayPal account is invalid or its email address has yet to be confirmed.
+processorResponseCode	2072	invalid_request	processor_error	developer	unknown	fix_request	The payee email address has an invalid format.
+processorResponseCode	2073	invalid_request	processor_error	merchant	unknown	inspect_response	PayPal rejected the supplied information during validation. Inspect the original response.
+processorResponseCode	2074	payment_declined	payment_decline	merchant	unknown	contact_customer	The selected PayPal funding source was declined or cannot be used for this purchase.
+processorResponseCode	2075	account_restricted	processor_error	merchant	unknown	contact_customer	The payer’s PayPal account is locked or closed. The customer can check their account with PayPal.
+processorResponseCode	2076	not_permitted	processor_error	merchant	unknown	contact_customer	The buyer cannot make this payment with their PayPal account.
+processorResponseCode	2077	payment_declined	payment_decline	merchant	unknown	stop	PayPal’s risk controls blocked this transaction. Review it with PayPal and use a neutral customer message.
+processorResponseCode	2078	security_error	processor_error	merchant	unknown	check_status_first	The processor could not decrypt the secure PIN data. Check the transaction with your payment provider.
+processorResponseCode	2079	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The merchant’s PayPal configuration prevents this transaction.
+processorResponseCode	2080	security_error	processor_error	developer	unknown	fix_merchant_setup	The credentials supplied for the operation were rejected. Verify the integration setup.
+processorResponseCode	2081	request_error	gateway_state	merchant	unknown	check_status_first	PayPal returned a pending verification result that Braintree cannot process. Check both systems before acting.
+processorResponseCode	2082	not_permitted	processor_error	merchant	unknown	contact_customer	PayPal requires the payer and merchant to be in the same country for this transaction.
+processorResponseCode	2083	invalid_request	processor_error	merchant	unknown	contact_customer	PayPal requires the payer to provide a valid telephone number.
+processorResponseCode	2084	invalid_request	processor_error	merchant	unknown	contact_customer	PayPal requires the payer to complete account and tax information in their PayPal account.
+processorResponseCode	2085	payment_declined	payment_decline	merchant	unknown	inspect_response	The merchant’s PayPal payment-blocking settings prevented this customer’s payment.
+processorResponseCode	2086	limit_exceeded	processor_error	merchant	unknown	contact_customer	The payment amount exceeds the limit on the customer’s PayPal account.
+processorResponseCode	2087	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The merchant lacks PayPal permission for reference transactions.
+processorResponseCode	2088	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The seller’s PayPal account is not enabled for the requested currency.
+processorResponseCode	2089	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The PayPal accounts involved lack the API permission required for this payee.
+processorResponseCode	2090	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	This PayPal or Venmo account cannot issue a refund above the settled amount.
+processorResponseCode	2091	not_permitted	processor_error	developer	unknown	fix_request	The requested currency is incompatible with the currency supported by the merchant’s PayPal account.
+processorResponseCode	2092	api_information	processor_error	merchant	unknown	inspect_response	The processor could not verify the bank account conclusively. Review the supported US bank account verification methods.
+processorResponseCode	2093	not_permitted	processor_error	merchant	unknown	contact_customer	The selected PayPal payment method has expired or been canceled.
+processorResponseCode	2094	processing_complete	gateway_state	merchant	unknown	check_status_first	The PayPal payment already completed. Check the original payment and integration call sequence.
+processorResponseCode	2095	not_permitted	processor_error	merchant	unknown	check_status_first	A prior partial refund prevents a full-refund request. Reconcile the remaining refundable amount.
+processorResponseCode	2096	invalid_request	processor_error	developer	unknown	fix_request	The same PayPal account was supplied as both buyer and seller.
+processorResponseCode	2097	limit_exceeded	processor_error	merchant	unknown	check_status_first	The authorization amount exceeds the PayPal order’s allowed amount. Check existing authorizations.
+processorResponseCode	2098	limit_exceeded	processor_error	merchant	unknown	check_status_first	The PayPal order has reached its permitted number of authorizations. Check existing authorizations.
+processorResponseCode	2099	authentication_required	issuer_decline	merchant	unknown	complete_authentication	The bank declined because the customer did not complete the required 3D Secure step. Use the secure authentication flow.
+processorResponseCode	2100	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The merchant lacks PayPal permission for channel-initiated billing.
+processorResponseCode	2101	authentication_required	processor_error	merchant	unknown	follow_reader_prompts	Additional customer credentials are required. Have the customer use the terminal’s chip insertion flow.
+processorResponseCode	2102	pin_verification_failed	processor_error	merchant	unknown	inspect_response	The submitted PIN failed verification. Keep PIN entry within the payment terminal.
+processorResponseCode	2103	limit_exceeded	processor_error	merchant	unknown	stop	The allowed number of PIN attempts has been exhausted. Stop this attempt.
+processorResponseCode	2104	payment_declined	issuer_decline	merchant	unknown	contact_customer	The issuer declined the transaction offline. The cardholder can contact the issuer.
+processorResponseCode	2105	invalid_card	processor_error	merchant	reverify	reverify_card	The processor rejected the transaction because the card data is invalid for its current lifecycle.
+processorResponseCode	2106	not_permitted	processor_error	merchant	unknown	inspect_response	The processor declined under a policy restriction. Check the original response for the applicable restriction.
+processorResponseCode	2107	account_restricted	payment_decline	merchant	unknown	contact_customer	The new card has not been activated for use. The customer can check its status with the issuer.
+processorResponseCode	2108	account_closed	payment_decline	merchant	retire	stop	The card account is closed. Stop using this card number or token for the payment.
+processorResponseCode	3000	processing_error	communication_error	merchant	unknown	check_status_first	The processor’s network was unavailable. Check whether the original transaction completed.

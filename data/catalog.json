@@ -168,12 +168,14 @@
       "fields": {
         "status": 13,
         "gatewayRejectionReason": 9,
-        "processorResponseType": 3
+        "processorResponseType": 3,
+        "processorResponseCode": 116
       },
       "codePatterns": {
         "status": "[a-z]+(?:_[a-z]+)*",
         "gatewayRejectionReason": "[a-z]+(?:_[a-z]+)*",
-        "processorResponseType": "[a-z]+(?:_[a-z]+)*"
+        "processorResponseType": "[a-z]+(?:_[a-z]+)*",
+        "processorResponseCode": "[0-9]{4}"
       }
     }
   ],
@@ -30008,6 +30010,2906 @@
         {
           "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_type",
           "quote": "soft_declined",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "1000",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor approved the request. Check the transaction’s capture and settlement status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "1000",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "1001",
+      "reason": "conditional_approval",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor approved the request subject to a customer identity check. Follow the merchant’s identification procedure.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "1001",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "1002",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor sent this operation directly to settlement. This can occur with certain refunds, credits or voice-authorized transactions.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "1002",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "1003",
+      "reason": "conditional_approval",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The bank account passed authorization with a risk flag. Review the transaction and the account verification details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "1003",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "1004",
+      "reason": "partial_approval",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Only part of the requested amount was authorized. Confirm the approved amount before collecting the remainder.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "1004",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "1005",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The refund authorization was declined and the refund was submitted for settlement. Check its settlement outcome before initiating another refund.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "1005",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2000",
+      "reason": "do_not_honor",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The bank declined without identifying a specific cause. The customer can ask their bank about the transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2000",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2001",
+      "reason": "insufficient_funds",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The account did not have enough money available for this amount.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2001",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2002",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The requested amount exceeds the account’s withdrawal limit.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2002",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2003",
+      "reason": "limit_exceeded",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The account reached its activity limit.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2003",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2004",
+      "reason": "expired_card",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "ask_new_card",
+      "processorText": "The card used for the attempt has expired. Ask the customer for current payment details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2004",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2005",
+      "reason": "invalid_card",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The submitted card number is invalid. Have the customer verify their details in secure checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2005",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2006",
+      "reason": "invalid_card",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The supplied expiration date is invalid. Have the customer check it in the secure payment form.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2006",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2007",
+      "reason": "no_account",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The issuing bank could not find an account for the supplied card number.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2007",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2008",
+      "reason": "invalid_card",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The card number contains an incorrect number of digits.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2008",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2009",
+      "reason": "routing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The issuing bank could not be identified or reached. Check the original request and payment details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2009",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2010",
+      "reason": "cvv_mismatch",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The issuer declined the card security-code check. Have the customer confirm their details in secure checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2010",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2011",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The bank requests voice authorization from the merchant. Check the original transaction, then follow the provider’s voice authorization procedure.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2011",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2012",
+      "reason": "lost_or_stolen",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The processor suspects the card may have been reported lost. Stop this attempt and have the customer contact their bank.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2012",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2013",
+      "reason": "lost_or_stolen",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The processor suspects the card may have been reported stolen. Stop this attempt and have the customer contact their bank.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2013",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2014",
+      "reason": "suspected_fraud",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The customer’s bank flagged possible fraud. Stop this attempt and use a neutral payment-failure message.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2014",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2015",
+      "reason": "not_permitted",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The bank did not permit this transaction. It supplied no specific reason.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2015",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2016",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor flagged a possible duplicate charge. Reconcile the original payment before taking further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2016",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2017",
+      "reason": "payment_stopped",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The cardholder requested cancellation of this individual payment. Stop this attempt.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2017",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2018",
+      "reason": "authorization_revoked",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop_recurring",
+      "processorText": "The cardholder canceled recurring billing. Stop subsequent charges under that authorization.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2018",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2019",
+      "reason": "invalid_request",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The bank considers the requested transaction invalid. The card may be ineligible for this purchase.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2019",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2020",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The processor reports a violation without specifying what caused it. The customer can contact their bank.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2020",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2021",
+      "reason": "security_error",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The bank rejected the transaction for a security reason. A fraud concern is possible.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2021",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2022",
+      "reason": "invalid_card",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "ask_new_card",
+      "processorText": "A replacement card has been issued. Collect the customer’s current payment details securely.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2022",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2023",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The account cannot process the requested feature. Check the merchant configuration for this operation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2023",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2024",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant account is not enabled for this card type.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2024",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2025",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Braintree reports a merchant setup or connectivity problem. Check the original payment and integration with Braintree.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2025",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2026",
+      "reason": "payment_declined",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor flagged the merchant identifier. The card may also be ineligible for this transaction. Check the merchant setup if this recurs across cards.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2026",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2027",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor could not handle the submitted amount. Check the transaction details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2027",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2028",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The processor flagged a setup problem with the merchant account hierarchy.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2028",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2029",
+      "reason": "invalid_card",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The processor flagged a problem with the submitted card. Have the customer check their payment method.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2029",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2030",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The processor flagged the terminal setup for this transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2030",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2031",
+      "reason": "security_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "An encryption problem interrupted processing. Check the transaction and merchant configuration.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2031",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2032",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The processor does not permit the surcharge on this request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2032",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2033",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor reported inconsistent data during a communication error. Reconcile the original transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2033",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2034",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "An error prevented the intended transaction from completing. Check the original transaction before acting.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2034",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2035",
+      "reason": "partial_approval",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor returned a partial approval involving Group III processing. Verify the authorized amount on the original transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2035",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2036",
+      "reason": "record_not_found",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor could not locate the original authorization.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2036",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2037",
+      "reason": "voided",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor reports that the transaction was already reversed. Reconcile the original operation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2037",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2038",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor declined without a more specific reason. Check the payment method and accompanying response details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2038",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2039",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor could not locate the authorization code, or the request omitted it. Check the original authorization.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2039",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2040",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The processor considers the store identifier invalid. Review the merchant account setup.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2040",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2041",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The issuer requires customer approval through their bank. Check the original payment before asking the customer to contact the bank.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2041",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2042",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The processor considers the client identifier invalid. Check the merchant configuration.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2042",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2043",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The issuer prohibits another attempt on this transaction. Check the original result and direct the cardholder to their bank.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2043",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2044",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The issuer declined the payment and requests contact. Check the original transaction, then have the customer contact their bank.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2044",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2045",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The processor rejected the merchant number. Review the account setup with Braintree.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2045",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2046",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The payment was declined without a specific cause. For a card, the customer can contact the issuer. For PayPal, they can contact PayPal.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2046",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2047",
+      "reason": "card_retention_requested",
+      "errorKind": "issuer_referral",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "check_status_first",
+      "processorText": "The card was reported lost or stolen and the issuer requests contact. Check the payment and follow your provider’s card-handling procedure.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2047",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2048",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The transaction amount is invalid. Verify the amount for this operation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2048",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2049",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The processor flagged the submitted stock-keeping unit identifier.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2049",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2050",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor rejected the credit plan supplied for the transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2050",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2051",
+      "reason": "invalid_card",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The supplied card number is inconsistent with the stated payment method.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2051",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2052",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor rejected the Level III purchase data. Review the line-item and transaction details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2052",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2053",
+      "reason": "lost_or_stolen",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "stop",
+      "processorText": "The card has been reported lost or stolen. Stop using it and give the customer a neutral payment-failure message.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2053",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2054",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The reversal amount conflicts with the original authorization or the issuer’s partial-refund rules. Reconcile the original payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2054",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2055",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor rejected the transaction division number.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2055",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2056",
+      "reason": "limit_exceeded",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The transaction amount exceeds the limit for its division.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2056",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2057",
+      "reason": "account_restricted",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The issuer or cardholder placed a restriction on the card. The customer can ask the issuer about it.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2057",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2058",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant lacks the required Mastercard SecureCode setup for this payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2058",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2059",
+      "reason": "avs_unavailable",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "PayPal could not use the supplied address to verify Seller Protection eligibility. Check how the address was formatted.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2059",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2060",
+      "reason": "security_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Both address and card security-code checks failed. Inspect the individual verification results.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2060",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2061",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor flagged the transaction data. A card or temporary issuer issue is also possible.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2061",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2062",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor flagged the tax amount. Check the request and accompanying processor details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2062",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2063",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The PayPal business account’s payment preferences prevent this transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2063",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2064",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The currency code is invalid for this transaction. Check the currency and account configuration.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2064",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2065",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The PayPal refund window has elapsed. Review the original sale and refund eligibility.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2065",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2066",
+      "reason": "account_restricted",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "A restriction on the merchant’s PayPal business account prevents this request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2066",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2067",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The original PayPal authorization has expired. Check its current state.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2067",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2068",
+      "reason": "account_restricted",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant’s PayPal business account is locked or closed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2068",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2069",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal blocked a reused order identifier. Locate the original order and payment before acting.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2069",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2070",
+      "reason": "authorization_revoked",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop_recurring",
+      "processorText": "The buyer withdrew their preapproved PayPal payment authorization. Stop requests covered by it.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2070",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2071",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The payee’s PayPal account is invalid or its email address has yet to be confirmed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2071",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2072",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The payee email address has an invalid format.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2072",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2073",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "PayPal rejected the supplied information during validation. Inspect the original response.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2073",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2074",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The selected PayPal funding source was declined or cannot be used for this purchase.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2074",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2075",
+      "reason": "account_restricted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The payer’s PayPal account is locked or closed. The customer can check their account with PayPal.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2075",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2076",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The buyer cannot make this payment with their PayPal account.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2076",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2077",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "PayPal’s risk controls blocked this transaction. Review it with PayPal and use a neutral customer message.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2077",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2078",
+      "reason": "security_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor could not decrypt the secure PIN data. Check the transaction with your payment provider.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2078",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2079",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant’s PayPal configuration prevents this transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2079",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2080",
+      "reason": "security_error",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The credentials supplied for the operation were rejected. Verify the integration setup.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2080",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2081",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal returned a pending verification result that Braintree cannot process. Check both systems before acting.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2081",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2082",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "PayPal requires the payer and merchant to be in the same country for this transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2082",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2083",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "PayPal requires the payer to provide a valid telephone number.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2083",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2084",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "PayPal requires the payer to complete account and tax information in their PayPal account.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2084",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2085",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The merchant’s PayPal payment-blocking settings prevented this customer’s payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2085",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2086",
+      "reason": "limit_exceeded",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The payment amount exceeds the limit on the customer’s PayPal account.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2086",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2087",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant lacks PayPal permission for reference transactions.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2087",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2088",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The seller’s PayPal account is not enabled for the requested currency.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2088",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2089",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The PayPal accounts involved lack the API permission required for this payee.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2089",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2090",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "This PayPal or Venmo account cannot issue a refund above the settled amount.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2090",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2091",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The requested currency is incompatible with the currency supported by the merchant’s PayPal account.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2091",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2092",
+      "reason": "api_information",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor could not verify the bank account conclusively. Review the supported US bank account verification methods.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2092",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2093",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The selected PayPal payment method has expired or been canceled.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2093",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2094",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The PayPal payment already completed. Check the original payment and integration call sequence.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2094",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2095",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "A prior partial refund prevents a full-refund request. Reconcile the remaining refundable amount.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2095",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2096",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The same PayPal account was supplied as both buyer and seller.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2096",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2097",
+      "reason": "limit_exceeded",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The authorization amount exceeds the PayPal order’s allowed amount. Check existing authorizations.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2097",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2098",
+      "reason": "limit_exceeded",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The PayPal order has reached its permitted number of authorizations. Check existing authorizations.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2098",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2099",
+      "reason": "authentication_required",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "complete_authentication",
+      "processorText": "The bank declined because the customer did not complete the required 3D Secure step. Use the secure authentication flow.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2099",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2100",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant lacks PayPal permission for channel-initiated billing.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2100",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2101",
+      "reason": "authentication_required",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "processorText": "Additional customer credentials are required. Have the customer use the terminal’s chip insertion flow.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2101",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2102",
+      "reason": "pin_verification_failed",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The submitted PIN failed verification. Keep PIN entry within the payment terminal.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2102",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2103",
+      "reason": "limit_exceeded",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The allowed number of PIN attempts has been exhausted. Stop this attempt.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2103",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2104",
+      "reason": "payment_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The issuer declined the transaction offline. The cardholder can contact the issuer.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2104",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2105",
+      "reason": "invalid_card",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The processor rejected the transaction because the card data is invalid for its current lifecycle.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2105",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2106",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor declined under a policy restriction. Check the original response for the applicable restriction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2106",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2107",
+      "reason": "account_restricted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The new card has not been activated for use. The customer can check its status with the issuer.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2107",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2108",
+      "reason": "account_closed",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "stop",
+      "processorText": "The card account is closed. Stop using this card number or token for the payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2108",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "3000",
+      "reason": "processing_error",
+      "errorKind": "communication_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor’s network was unavailable. Check whether the original transaction completed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "3000",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
       ]
