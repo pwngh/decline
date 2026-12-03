@@ -49,19 +49,16 @@ function lookup($input = null): array
     }
 
     $catalog = catalog(true);
-    $api = null;
     $source = null;
     foreach ($catalog->processors as $row) {
-        if ($row->processor !== $processor || (isset($input['api']) && $row->api !== $input['api'])) {
+        if ($row->processor !== $processor || !property_exists($row->fields, $field)
+            || (isset($input['api']) && $row->api !== $input['api'])) {
             continue;
         }
-        if ($api !== null && $api !== $row->api) {
+        if ($source !== null) {
             return ['error' => 'invalid_input'];
         }
-        $api = $row->api;
-        if (property_exists($row->fields, $field)) {
-            $source = $row;
-        }
+        $source = $row;
     }
     if ($source === null) {
         return ['error' => 'invalid_input'];
@@ -74,7 +71,7 @@ function lookup($input = null): array
 
     $entry = null;
     foreach ($catalog->entries as $row) {
-        if ($row->processor !== $processor || $row->api !== $api || $row->field !== $field) {
+        if ($row->processor !== $processor || $row->api !== $source->api || $row->field !== $field) {
             continue;
         }
         if (isset($row->codeRange)) {

@@ -129,7 +129,7 @@ function render(submitted = false) {
   }
 
   const segment = part => encodeURIComponent(part).replaceAll("'", "%27");
-  copyText.endpoint = hasURL ? location.origin + "/v1/" + [input.processor, input.field, input.code].map(segment).join("/") : "";
+  copyText.endpoint = hasURL ? location.origin + "/v1/" + [input.processor, input.api, input.field, input.code].map(segment).join("/") : "";
   copyText.curl = hasURL ? `curl -sS '${copyText.endpoint}'` : "";
   copyText.raw = empty ? "" : JSON.stringify(result, null, 2);
   el("endpoint").textContent = copyText.endpoint || "Enter a valid lookup.";

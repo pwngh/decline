@@ -31,11 +31,11 @@ def lookup(input=None) -> dict:
         return {"error": "invalid_input"}
 
     catalog = _catalog()
-    candidates = [row for row in catalog["processors"] if row["processor"] == processor
+    candidates = [row for row in catalog["processors"] if row["processor"] == processor and field in row["fields"]
                   and ("api" not in input or row["api"] == input["api"])]
-    source = next((row for row in candidates if field in row["fields"]), None)
-    if source is None or any(row["api"] != source["api"] for row in candidates):
+    if len(candidates) != 1:
         return {"error": "invalid_input"}
+    source = candidates[0]
     pattern = source.get("codePatterns", {}).get(field, "[0-9]{1,2}")
     if not re.fullmatch(pattern, code, re.ASCII):
         return {"error": "invalid_input"}

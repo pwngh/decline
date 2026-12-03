@@ -8,6 +8,7 @@ From this folder, run `npm start` with Node 22.12 or later. Open the [API explor
 
 ```sh
 curl -s http://127.0.0.1:3000/v1/authorize.net/transactionResponse.responseCode/4
+curl -s http://127.0.0.1:3000/v1/authorize.net/aim-paypal-express/responseReasonCode/2003
 curl -s http://127.0.0.1:3000/v1/nacha/returnCode/R11
 curl -s http://127.0.0.1:3000/v1/iso8583/39/05
 curl -s http://127.0.0.1:3000/v1/stripe/error.decline_code/insufficient_funds
@@ -16,6 +17,8 @@ curl -s http://127.0.0.1:3000/v1/checkout.com/response_code/200N7
 curl -s http://127.0.0.1:3000/v1/nmi/response_code/261
 curl -s http://127.0.0.1:3000/v1/square/errors%5B%5D.code/INSUFFICIENT_FUNDS
 ```
+
+Use `/v1/{processor}/{api}/{field}/{code}` to select the API profile explicitly. The explorer copies this form. The shorter `/v1/{processor}/{field}/{code}` works when exactly one profile for the processor declares the field. Offline clients use the same rule when you omit `api`.
 
 The API returns 200 for a match, 404 with the original code for a valid miss, and 400 for invalid or ambiguous input. Input formats follow the selected field. For example, status `4` and status `04` are distinct, and an API message uses a token such as `E00007`. The coverage endpoint counts the distinct codes each field can resolve. A match from a published numeric range includes its bounds and the exact code requested. [Coverage as JSON](http://127.0.0.1:3000/v1/processors)
 
