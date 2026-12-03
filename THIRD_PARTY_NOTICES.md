@@ -154,3 +154,7 @@ Square’s Apache-2.0 OpenAPI specification supplies the v2 error identifiers, c
 ## Stripe local payment methods
 
 The catalog cites eight protocol identifiers recognized by the AGPL-3.0-licensed two-minute-billing adapter. Its mapping also handles other API fields. Stripe’s local payment method table establishes which column each identifier belongs to. The explanations and actions here are written for Decline. Stripe’s MIT-licensed iOS SDK changelog also confirms BLIK’s `code_invalid` decline value. [Adapter source](https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L345-L387) · [Adapter license](https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/LICENSE) · [iOS changelog](https://github.com/stripe/stripe-ios/blob/21ef7b5a65ef6838feefe6972cd96fc3ef3cb345/CHANGELOG.md#L35) · [iOS license](https://github.com/stripe/stripe-ios/blob/21ef7b5a65ef6838feefe6972cd96fc3ef3cb345/LICENSE)
+
+## PayPal REST API specifications
+
+Copyright 2023 PayPal. The Apache-2.0 Orders specification supplies the field bindings and identifier inventory. Decline supplies original descriptions and actions and omits the CVV catch-all label. [Reviewed specification](https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json) · [PayPal license](licenses/paypal-openapi/LICENSE)

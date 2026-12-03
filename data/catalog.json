@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.10.0-dev.1",
+  "dataVersion": "0.11.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -100,6 +100,16 @@
       "codePatterns": {
         "errors[].code": "[A-Z]+(?:_[A-Z]+)*|V1_ACCESS_TOKEN|V1_APPLICATION|EXPECTED_BASE64_ENCODED_BYTE_ARRAY",
         "errors[].category": "[A-Z]+(?:_[A-Z]+)*"
+      }
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "fields": {
+        "processor_response.response_code": 154
+      },
+      "codePatterns": {
+        "processor_response.response_code": "[A-Z0-9]{4}"
       }
     }
   ],
@@ -20329,6 +20339,3856 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25406-L25407",
           "quote": "REFUND_ERROR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "0000",
+      "reason": "approved",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor approved the request. Check the authorization or capture status before fulfilling the order.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11646",
+          "quote": "0000",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "0000",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "00N7",
+      "reason": "cvv_mismatch",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The card security check failed. Have the customer confirm their details in secure checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11647",
+          "quote": "00N7",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "00N7",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "0100",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor returned a referral. Check the payment and follow the referral instructions from your payment provider.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11648",
+          "quote": "0100",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "0100",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "0390",
+      "reason": "no_account",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor could not find the payment account.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11649",
+          "quote": "0390",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "0390",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "0500",
+      "reason": "do_not_honor",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The processor returned a general refusal. The response gives the merchant no specific cause.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11650",
+          "quote": "0500",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "0500",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "0580",
+      "reason": "unauthorized",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor reports that the transaction was unauthorized.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11651",
+          "quote": "0580",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "0580",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "0800",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor received an invalid response and calls for a reversal. Reconcile the original payment with PayPal before acting.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11652",
+          "quote": "0800",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "0800",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "0880",
+      "reason": "security_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "A cryptographic check failed during payment processing.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11653",
+          "quote": "0880",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "0880",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "0890",
+      "reason": "pin_verification_failed",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor could not accept the PIN presented through the terminal.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11654",
+          "quote": "0890",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "0890",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "0960",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "A processing system malfunctioned. Check the payment status before sending another request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11655",
+          "quote": "0960",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "0960",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "0R00",
+      "reason": "voided",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The payment was canceled. Check the order before taking further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11656",
+          "quote": "0R00",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "0R00",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1000",
+      "reason": "partial_approval",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor authorized only part of the requested amount. Check the amount authorized before collecting any remainder.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11657",
+          "quote": "1000",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1000",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "10BR",
+      "reason": "payment_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The issuer rejected this request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11658",
+          "quote": "10BR",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "10BR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1300",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The processor could not read the format of the submitted data.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11659",
+          "quote": "1300",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1300",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1310",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The payment amount is invalid.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11660",
+          "quote": "1310",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1310",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1312",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor reports an invalid transaction involving the card issuer or acquirer. Review the original request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11661",
+          "quote": "1312",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1312",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1317",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The capture date is invalid. Check the date and original authorization.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11662",
+          "quote": "1317",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1317",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1320",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The request contains an invalid currency code.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11663",
+          "quote": "1320",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1320",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1330",
+      "reason": "invalid_account",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The processor considers the payment account invalid.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11664",
+          "quote": "1330",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1330",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1335",
+      "reason": "invalid_account",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The account is invalid for this recurring payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11665",
+          "quote": "1335",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1335",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1340",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The processor did not recognize the terminal as valid.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11666",
+          "quote": "1340",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1340",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1350",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The processor considers the merchant account invalid. Check the merchant setup.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11667",
+          "quote": "1350",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1350",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1352",
+      "reason": "account_restricted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The payment account is restricted or inactive.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11668",
+          "quote": "1352",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1352",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1360",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The request used an invalid processing code.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11669",
+          "quote": "1360",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1360",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1370",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant category code is invalid. Check the category registered with the processor.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11670",
+          "quote": "1370",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1370",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1380",
+      "reason": "invalid_card",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The expiration details supplied for the card are invalid.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11671",
+          "quote": "1380",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1380",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1382",
+      "reason": "cvv_invalid",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The supplied card security value is invalid. Use the secure checkout flow to verify the details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11672",
+          "quote": "1382",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1382",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1384",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The requested operation does not fit the current stage of the transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11673",
+          "quote": "1384",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1384",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1390",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The processor considers the order invalid.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11674",
+          "quote": "1390",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1390",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "1393",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor could not complete the transaction. Check the payment record for more detail.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11675",
+          "quote": "1393",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "1393",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5100",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The processor declined the payment without giving a more specific cause.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11676",
+          "quote": "5100",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5100",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5110",
+      "reason": "cvv_mismatch",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The card security check failed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11677",
+          "quote": "5110",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5110",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5120",
+      "reason": "insufficient_funds",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The available funds are insufficient for the requested amount.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11678",
+          "quote": "5120",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5120",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5130",
+      "reason": "pin_verification_failed",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor rejected the PIN used for this payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11679",
+          "quote": "5130",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5130",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5135",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The PIN attempt limit has been reached. Stop this attempt.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11680",
+          "quote": "5135",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5135",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5140",
+      "reason": "account_closed",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "ask_new_card",
+      "processorText": "The card account has been closed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11681",
+          "quote": "5140",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5140",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5150",
+      "reason": "card_retention_requested",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The processor issued a card pickup instruction. Stop this attempt and follow the payment provider’s handling procedure.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11682",
+          "quote": "5150",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5150",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5160",
+      "reason": "unauthorized",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The user is unauthorized for the requested transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11683",
+          "quote": "5160",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5160",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5170",
+      "reason": "avs_mismatch",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The address verification check failed. Review the billing address through checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11684",
+          "quote": "5170",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5170",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5180",
+      "reason": "invalid_card",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "ask_new_card",
+      "processorText": "The card is invalid or restricted. Ask the customer for another payment method.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11685",
+          "quote": "5180",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5180",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5190",
+      "reason": "avs_ambiguous",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor reported a qualified address verification result. Inspect the separate AVS result and payment status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11686",
+          "quote": "5190",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5190",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5200",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor identified a duplicate. Find the original payment before submitting another.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11687",
+          "quote": "5200",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5200",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5210",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The processor considers the requested transaction invalid.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11688",
+          "quote": "5210",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5210",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5400",
+      "reason": "expired_card",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "ask_new_card",
+      "processorText": "The card has expired. Ask the customer for a current payment method.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11689",
+          "quote": "5400",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5400",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5500",
+      "reason": "pin_verification_failed",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "processorText": "The processor reports an incorrect PIN and requests re-entry. Use the terminal’s secure prompts.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11690",
+          "quote": "5500",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5500",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5650",
+      "reason": "authentication_required",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "complete_authentication",
+      "processorText": "The payment requires strong customer authentication. Return the customer to the authentication flow.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11691",
+          "quote": "5650",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5650",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5700",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "This transaction falls outside the merchant’s permitted business activity.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11692",
+          "quote": "5700",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5700",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5710",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The payment exceeded the allowed number of attempts. Stop this attempt and review the payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11693",
+          "quote": "5710",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5710",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5800",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The requested reversal was rejected. Verify the original transaction’s status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11694",
+          "quote": "5800",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5800",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5900",
+      "reason": "request_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor reports an invalid issue detail. Inspect the full processor response.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11695",
+          "quote": "5900",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5900",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5910",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The issuer is unavailable and the processor marks this request ineligible for resubmission.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11696",
+          "quote": "5910",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5910",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5920",
+      "reason": "processing_error",
+      "errorKind": "communication_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The issuer was unavailable. Check the original transaction and any applicable timing or network instructions.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11697",
+          "quote": "5920",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5920",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5930",
+      "reason": "account_restricted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The card has yet to be activated. The customer can check activation with the issuer.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11698",
+          "quote": "5930",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5930",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "5950",
+      "reason": "invalid_card",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "ask_new_card",
+      "processorText": "The issuer has replaced the card. Ask for current payment details through checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11699",
+          "quote": "5950",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "5950",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "6300",
+      "reason": "no_account",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor has no record of the account.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11700",
+          "quote": "6300",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "6300",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "7600",
+      "reason": "approved",
+      "errorKind": "network_response",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor approved an operation that did not capture funds. Check the authorization and capture records.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11701",
+          "quote": "7600",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "7600",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "7700",
+      "reason": "security_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "A 3-D Secure error interrupted card authentication.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11702",
+          "quote": "7700",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "7700",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "7710",
+      "reason": "security_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Payment authentication failed. Check the authentication result in the payment flow.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11703",
+          "quote": "7710",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "7710",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "7800",
+      "reason": "request_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor flagged an issue with the bank identification number associated with the card.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11704",
+          "quote": "7800",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "7800",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "7900",
+      "reason": "pin_verification_failed",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor reported a PIN-related error without a more specific cause.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11705",
+          "quote": "7900",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "7900",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "8000",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor encountered an internal system error. Reconcile the payment status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11706",
+          "quote": "8000",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "8000",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "8010",
+      "reason": "security_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor reported a host key error. Consult your payment provider.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11707",
+          "quote": "8010",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "8010",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "8020",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The processor reported a configuration problem. Check the merchant integration.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11708",
+          "quote": "8020",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "8020",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "8030",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor does not support the requested operation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11709",
+          "quote": "8030",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "8030",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "8100",
+      "reason": "processing_error",
+      "errorKind": "communication_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "A communication failure ended processing. Confirm the payment status with PayPal.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11710",
+          "quote": "8100",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "8100",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "8110",
+      "reason": "processing_error",
+      "errorKind": "communication_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "A communication failure interrupted processing. Check whether the original request completed before considering another.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11711",
+          "quote": "8110",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "8110",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "8220",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processing system is unavailable. Check the original payment status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11712",
+          "quote": "8220",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "8220",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "9100",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor declined the request and indicates a later attempt may be possible. Check the payment, applicable rules and any separate advice first.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11713",
+          "quote": "9100",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "9100",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "9500",
+      "reason": "suspected_fraud",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The processor flagged possible fraud. Stop attempts on this card and use a neutral message with the customer.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11714",
+          "quote": "9500",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "9500",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "9510",
+      "reason": "security_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The processor reported a security violation. Stop and review the payment with your provider.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11715",
+          "quote": "9510",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "9510",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "9520",
+      "reason": "lost_or_stolen",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "stop",
+      "processorText": "The card was reported lost or stolen. Stop using it and give the customer a neutral payment-failure message.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11716",
+          "quote": "9520",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "9520",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "9530",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "For this point-of-sale referral, check the original payment first. The merchant should contact the issuer using the number on the back of the card.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11717",
+          "quote": "9530",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "9530",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "9540",
+      "reason": "card_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The processor refused the card for this transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11718",
+          "quote": "9540",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "9540",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "9600",
+      "reason": "timeout_or_unknown",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal could not identify the underlying processor response. Check the transaction record before acting.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11719",
+          "quote": "9600",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "9600",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PCNR",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The conditions required to complete the payment are still outstanding. Review the order for the required action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11720",
+          "quote": "PCNR",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PCNR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PCVV",
+      "reason": "cvv_mismatch",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The processor reports a failed card security check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11721",
+          "quote": "PCVV",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PCVV",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PP06",
+      "reason": "account_closed",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The payment account was closed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11722",
+          "quote": "PP06",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PP06",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPRN",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The processor prohibits another attempt on this transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11723",
+          "quote": "PPRN",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPRN",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPAD",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The response refers to the billing address. Inspect the address-related details in the original response.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11724",
+          "quote": "PPAD",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPAD",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPAB",
+      "reason": "account_restricted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The issuer has blocked the account.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11725",
+          "quote": "PPAB",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPAB",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPAE",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "American Express processing is disabled for this request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11726",
+          "quote": "PPAE",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPAE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPAG",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor does not support adult gaming transactions.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11727",
+          "quote": "PPAG",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPAG",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPAI",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The supplied amount is incompatible with the requested operation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11728",
+          "quote": "PPAI",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPAI",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPAR",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The code identifies an authorization result. Read the actual authorization status and other response details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11729",
+          "quote": "PPAR",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPAR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPAU",
+      "reason": "request_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor refers to the merchant category code. Inspect the registered category and the accompanying response.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11730",
+          "quote": "PPAU",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPAU",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPAV",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor cites an address verification response. Read the separate address result for its meaning.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11731",
+          "quote": "PPAV",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPAV",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPAX",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The amount exceeds a limit for this transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11732",
+          "quote": "PPAX",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPAX",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPBG",
+      "reason": "request_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor flagged a gaming transaction. Inspect the response for the specific issue.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11733",
+          "quote": "PPBG",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPBG",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPC2",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor cites a card security check response. Read the separate verification result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11734",
+          "quote": "PPC2",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPC2",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPCE",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The processor reports an incomplete registration. Check the related account information with PayPal.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11735",
+          "quote": "PPCE",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPCE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPCO",
+      "reason": "request_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor flagged the country associated with this request. Review the transaction and merchant settings.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11736",
+          "quote": "PPCO",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPCO",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPCR",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor reported an error handling the credit. Reconcile it with the original transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11737",
+          "quote": "PPCR",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPCR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPCT",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The processor does not support this card type.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11738",
+          "quote": "PPCT",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPCT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPCU",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The currency used for this transaction is invalid.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11739",
+          "quote": "PPCU",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPCU",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPD3",
+      "reason": "security_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "A 3-D Secure error occurred. Check the authentication result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11740",
+          "quote": "PPD3",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPD3",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPDC",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor does not support dynamic currency conversion for this request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11741",
+          "quote": "PPDC",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPDC",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPDI",
+      "reason": "card_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The processor rejected the Diners card transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11742",
+          "quote": "PPDI",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPDI",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPDV",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor points to an authorization message. Read the accompanying details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11743",
+          "quote": "PPDV",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPDV",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPDT",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The decline threshold has been reached. Stop further attempts and review the payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11744",
+          "quote": "PPDT",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPDT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPEF",
+      "reason": "expired_payment_method",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The selected funding instrument has expired. Ask the customer to choose a current payment method.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11745",
+          "quote": "PPEF",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPEF",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPEL",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The frequency limit for this transaction has been exceeded.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11746",
+          "quote": "PPEL",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPEL",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPER",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal reported an internal system error. Check the payment status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11747",
+          "quote": "PPER",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPER",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPEX",
+      "reason": "invalid_card",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The processor flagged the expiration date. Have the customer verify it in secure checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11748",
+          "quote": "PPEX",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPEX",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPFE",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "This funding source is already on file. Locate the existing source.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11749",
+          "quote": "PPFE",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPFE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPFI",
+      "reason": "invalid_account",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The selected funding instrument is invalid.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11750",
+          "quote": "PPFI",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPFI",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPFR",
+      "reason": "account_restricted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The selected funding instrument is restricted.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11751",
+          "quote": "PPFR",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPFR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPFV",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "One or more fields failed validation. Inspect the response for the affected field.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11752",
+          "quote": "PPFV",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPFV",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPGR",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor reported an error with a gaming refund. Check the original payment and refund status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11753",
+          "quote": "PPGR",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPGR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPH1",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor identifies an H1 error without a more specific cause. Consult PayPal with the transaction reference.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11754",
+          "quote": "PPH1",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPH1",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPIF",
+      "reason": "request_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor reports an idempotency failure. Reconcile the original request before submitting another.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11755",
+          "quote": "PPIF",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPIF",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPII",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The processor rejected the input. Review the submitted fields.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11756",
+          "quote": "PPII",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPII",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPIM",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The identifiers supplied for this operation do not agree.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11757",
+          "quote": "PPIM",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPIM",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPIT",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The trace identifier is invalid. Check the reference for the original transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11758",
+          "quote": "PPIT",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPIT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPLR",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The reversal reached the processor too late. Check the original payment and reversal status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11759",
+          "quote": "PPLR",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPLR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPLS",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "PayPal identifies this as a large status code. Inspect the full response for the transaction outcome.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11760",
+          "quote": "PPLS",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPLS",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPMB",
+      "reason": "request_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "A business rule or required data is missing. Review the merchant setup and request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11761",
+          "quote": "PPMB",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPMB",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPMC",
+      "reason": "request_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor reports a Mastercard block. Review the response for the scope of the block.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11762",
+          "quote": "PPMC",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPMC",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPMD",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "This processor value is deprecated. Use the current transaction details to determine the outcome.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11763",
+          "quote": "PPMD",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPMD",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPNC",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor does not support the requested NRC operation. Check the provider’s requirements.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11764",
+          "quote": "PPNC",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPNC",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPNL",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The card network’s frequency limit has been exceeded. Stop further attempts and review the applicable instructions.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11765",
+          "quote": "PPNL",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPNL",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPNM",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The processor could not find a merchant identifier. Check the merchant account configuration.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11766",
+          "quote": "PPNM",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPNM",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPNT",
+      "reason": "processing_error",
+      "errorKind": "communication_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "A network error interrupted processing. Reconcile the original transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11767",
+          "quote": "PPNT",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPNT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPPH",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "Dynamic currency conversion requires a phone number that was missing from this transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11768",
+          "quote": "PPPH",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPPH",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPPI",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The product specified for this payment is invalid.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11769",
+          "quote": "PPPI",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPPI",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPPM",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The selected payment method is invalid for the request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11770",
+          "quote": "PPPM",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPPM",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPQC",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor does not support quasi-cash transactions.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11771",
+          "quote": "PPQC",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPQC",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPRE",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor does not support this refund while the underlying transaction is pending. Check its status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11772",
+          "quote": "PPRE",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPRE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPRF",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The status of the parent transaction prevents this operation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11773",
+          "quote": "PPRF",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPRF",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPRR",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant is not registered with the processor.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11774",
+          "quote": "PPRR",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPRR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPS0",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor’s bank authorization record does not match the request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11775",
+          "quote": "PPS0",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPS0",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPS1",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor’s bank authorization record has already settled. Reconcile it before taking further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11776",
+          "quote": "PPS1",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPS1",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPS2",
+      "reason": "voided",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor’s bank authorization record was voided. Check the original transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11777",
+          "quote": "PPS2",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPS2",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPS3",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The bank authorization expired. Check its status before initiating another payment flow.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11778",
+          "quote": "PPS3",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPS3",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPS4",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The currency does not match the related transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11779",
+          "quote": "PPS4",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPS4",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPS5",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The card does not match the related transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11780",
+          "quote": "PPS5",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPS5",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPS6",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The amount does not match the related transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11781",
+          "quote": "PPS6",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPS6",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPSC",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor refers to a score in its response. Review the other response details before deciding what to do.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11782",
+          "quote": "PPSC",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPSC",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPSD",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor points to the status description. Read the accompanying transaction details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11783",
+          "quote": "PPSD",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPSD",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPSE",
+      "reason": "card_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The American Express transaction was denied.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11784",
+          "quote": "PPSE",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPSE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPTE",
+      "reason": "request_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The verification token expired. Use the provider’s flow to obtain current verification.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11785",
+          "quote": "PPTE",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPTE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPTF",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The trace reference is invalid. Check it against the original transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11786",
+          "quote": "PPTF",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPTF",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPTI",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The transaction identifier is invalid.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11787",
+          "quote": "PPTI",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPTI",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPTR",
+      "reason": "security_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The verification token has been revoked. Stop using that token.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11788",
+          "quote": "PPTR",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPTR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPTT",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor does not support the requested transaction type.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11789",
+          "quote": "PPTT",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPTT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPTV",
+      "reason": "request_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The verification token is invalid.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11790",
+          "quote": "PPTV",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPTV",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPUA",
+      "reason": "unauthorized",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The user lacks authorization for this operation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11791",
+          "quote": "PPUA",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPUA",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPUC",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor does not support the requested currency code.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11792",
+          "quote": "PPUC",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPUC",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPUE",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor does not support the requested entity.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11793",
+          "quote": "PPUE",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPUE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPUI",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor does not support installments for this request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11794",
+          "quote": "PPUI",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPUI",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPUP",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The point-of-sale flag is unsupported.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11795",
+          "quote": "PPUP",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPUP",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPUR",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor does not support the requested reversal. Confirm the payment status with your provider.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11796",
+          "quote": "PPUR",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPUR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPVC",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The response calls for currency validation. Check the currency on the request and associated transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11797",
+          "quote": "PPVC",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPVC",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPVE",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The request failed validation. Inspect the response details for the affected input.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11798",
+          "quote": "PPVE",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPVE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.response_code",
+      "code": "PPVT",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor does not support virtual terminal transactions for this request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11799",
+          "quote": "PPVT",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "PPVT",
           "checkedAt": "2026-12-03"
         }
       ]
