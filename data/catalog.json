@@ -74,10 +74,14 @@
       "processor": "affinipay",
       "api": "chargeio-v1",
       "fields": {
-        "messages[].code": 47
+        "messages[].code": 47,
+        "status": 5,
+        "failure_code": 1
       },
       "codePatterns": {
-        "messages[].code": "[a-z]+(?:_[a-z]+)*"
+        "messages[].code": "[a-z]+(?:_[a-z]+)*",
+        "status": "[A-Z]+(?:_[A-Z]+)*",
+        "failure_code": "[a-z]+(?:_[a-z]+)*"
       }
     }
   ],
@@ -8758,6 +8762,161 @@
           "url": "https://developers.8am.com/reference/api.html#settlement_failed",
           "checkedAt": "2026-12-03",
           "quote": "settlement_failed"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "failure_code",
+      "code": "settlement_failed",
+      "reason": "settlement_failure",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The transaction failed during settlement. Review the settlement record before taking any further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L45",
+          "checkedAt": "2026-12-03",
+          "quote": "settlement_failed"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-net/blob/46d1b526b95983426e72ee22ad3db3bebf6948b6/chargeio/models/Transaction.cs#L28-L29",
+          "checkedAt": "2026-12-03",
+          "quote": "JsonProperty(\"failure_code\")"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#settlement_failed",
+          "checkedAt": "2026-12-03",
+          "quote": "settlement_failed"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "status",
+      "code": "PENDING",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway is waiting for the processor to confirm creation of the transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/ILawPayApiChargeStatus.php#L24",
+          "checkedAt": "2026-12-03",
+          "quote": "PENDING"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-net/blob/46d1b526b95983426e72ee22ad3db3bebf6948b6/chargeio/models/Transaction.cs#L25-L26",
+          "checkedAt": "2026-12-03",
+          "quote": "JsonProperty(\"status\")"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "status",
+      "code": "AUTHORIZED",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The payment has an authorization. Check the transaction’s capture and settlement records for its later status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/ILawPayApiChargeStatus.php#L28",
+          "checkedAt": "2026-12-03",
+          "quote": "AUTHORIZED"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-net/blob/46d1b526b95983426e72ee22ad3db3bebf6948b6/chargeio/models/Transaction.cs#L25-L26",
+          "checkedAt": "2026-12-03",
+          "quote": "JsonProperty(\"status\")"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "status",
+      "code": "COMPLETED",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "processorText": "Gateway processing is complete. Settlement may still be underway, depending on the account and payment type.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/ILawPayApiChargeStatus.php#L33",
+          "checkedAt": "2026-12-03",
+          "quote": "COMPLETED"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-net/blob/46d1b526b95983426e72ee22ad3db3bebf6948b6/chargeio/models/Transaction.cs#L25-L26",
+          "checkedAt": "2026-12-03",
+          "quote": "JsonProperty(\"status\")"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "status",
+      "code": "VOIDED",
+      "reason": "voided",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "processorText": "The transaction was voided.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/ILawPayApiChargeStatus.php#L37",
+          "checkedAt": "2026-12-03",
+          "quote": "VOIDED"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-net/blob/46d1b526b95983426e72ee22ad3db3bebf6948b6/chargeio/models/Transaction.cs#L25-L26",
+          "checkedAt": "2026-12-03",
+          "quote": "JsonProperty(\"status\")"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "status",
+      "code": "FAILED",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The transaction failed. Read its failure code and message for the cause.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/ILawPayApiChargeStatus.php#L41",
+          "checkedAt": "2026-12-03",
+          "quote": "FAILED"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-net/blob/46d1b526b95983426e72ee22ad3db3bebf6948b6/chargeio/models/Transaction.cs#L25-L26",
+          "checkedAt": "2026-12-03",
+          "quote": "JsonProperty(\"status\")"
         }
       ]
     }
