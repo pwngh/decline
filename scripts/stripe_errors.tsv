@@ -125,3 +125,16 @@ platform_api_key_expired	merchant_config	merchant_config	developer	unknown	fix_m
 progressive_onboarding_limit_exceeded	limit_exceeded	gateway_state	merchant	unknown	stop	The platform reached its progressive onboarding limit. Review its Connect onboarding limits with Stripe before continuing that flow.
 secret_key_required	unauthorized	gateway_rejection	developer	unknown	fix_merchant_setup	The operation received a publishable key and requires secret-key access. Run it on the server using the appropriate secret key.
 state_unsupported	product_not_supported	gateway_rejection	developer	unknown	fix_request	The provided state is unsupported for the legal entity of this U.S. Custom account. Confirm the entity’s actual location and check onboarding availability there.
+email_invalid	invalid_request	gateway_rejection	developer	unknown	fix_request	Check the email field for a malformed address or characters Stripe cannot accept.
+invalid_characters	invalid_request	gateway_rejection	developer	unknown	fix_request	A field contains a character outside its accepted set. Check the format for the parameter named in the error.
+parameter_invalid_empty	invalid_request	gateway_rejection	developer	unknown	fix_request	A required parameter has no value. Check the serialized request and supply a value of the expected type.
+parameter_invalid_integer	invalid_request	gateway_rejection	developer	unknown	fix_request	The endpoint expects an integer for this parameter. Check the type and units before setting its value.
+parameter_invalid_string_blank	invalid_request	gateway_rejection	developer	unknown	fix_request	The submitted text consists entirely of whitespace. Supply the intended text for that field.
+parameter_invalid_string_empty	invalid_request	gateway_rejection	developer	unknown	fix_request	A required text field was sent as a zero-length string. Populate it with the intended value.
+parameter_missing	invalid_request	gateway_rejection	developer	unknown	fix_request	The endpoint needs a field that the request omitted. Check the required parameters for this operation.
+parameter_unknown	invalid_request	gateway_rejection	developer	unknown	fix_request	The endpoint does not recognize a submitted field. Check its name and where it belongs in the request.
+parameters_exclusive	invalid_request	gateway_rejection	developer	unknown	fix_request	The request combines fields that Stripe accepts only as alternatives. Keep the field that describes the intended operation.
+postal_code_invalid	invalid_request	gateway_rejection	developer	unknown	fix_request	Check the supplied postal code against the intended address and the format for its country.
+resource_already_exists	duplicate	gateway_state	developer	unknown	check_status_first	An object already uses the ID supplied for creation. Retrieve it to see whether the intended object already exists before choosing another ID.
+resource_missing	record_not_found	gateway_rejection	developer	unknown	fix_request	Stripe could not find the expected object under this ID. Verify both the ID and the kind of object the endpoint requires.
+url_invalid	invalid_request	gateway_rejection	developer	unknown	fix_request	Stripe rejected a URL field. Inspect the submitted address and correct its format.
