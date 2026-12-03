@@ -191,6 +191,10 @@ Dwolla’s MIT OpenAPI specification supplies the field definitions for a transf
 
 Worldpay’s v7 API reference supplies the authorization response fields, outcome identifiers and published refusal advice. The Apache-2.0 PayPal Orders specification independently corroborates the advice identifiers. Decline supplies original explanations and actions. [Card Payments v7 API](https://docs.worldpay.com/access/products/card-payments/openapi) · [Refusal advice reference](https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes) · [PayPal enum](https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11803-L11823) · [PayPal license](licenses/paypal-openapi/LICENSE)
 
+## Clover Ecommerce
+
+Clover Payments for WooCommerce 2.3.2, SVN revision 3843486, corroborates the Create Charge error field and the documented identifiers. Copyright (c) 2022–2026 Clover Network, LLC, or its affiliates. The entries use original explanations and actions with scope from Clover's official Ecommerce tables and operation schema. [Pinned charge response parser](https://plugins.svn.wordpress.org/!svn/rvr/3843486/clover-payments-for-woocommerce/tags/2.3.2/includes/class-woo-clv-blocks-support.php) · [Pinned error mapper](https://plugins.svn.wordpress.org/!svn/rvr/3843486/clover-payments-for-woocommerce/tags/2.3.2/includes/class-woo-clv-errormapper.php) · [BSD-3-Clause-Clear license](licenses/clover-woocommerce/LICENSE.txt)
+
 ## Plaid Auth and Link
 
 Plaid's Node and React Native Link SDKs identify the error field and wire spellings. Each entry uses the provider's Auth applicability table and the individual server response example for its meaning. [Node SDK](https://github.com/plaid/plaid-node/tree/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58) · [Node MIT license](licenses/plaid/node.txt) · [React Native Link SDK](https://github.com/plaid/react-native-plaid-link-sdk/tree/5679960c34822b0cf7413075b340f9487a291109) · [Link MIT license](licenses/plaid/react-native-link.txt)

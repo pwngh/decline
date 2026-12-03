@@ -262,6 +262,18 @@ class Lookup(unittest.TestCase):
         for trigger in ("1", "13", "43", "44", "45"):
             self.assertNotIn(("refusalReasonCode", trigger), rows)
 
+    def test_clover_create_charge(self):
+        rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == ("clover", "ecommerce-v1")}
+        codes = {"amount_too_large", "card_declined", "card_on_file_missing", "email_invalid",
+                 "invalid_charge_amount", "invalid_tax_amount", "invalid_tip_amount", "processing_error",
+                 "rate_limit", "resource_missing", "token_already_used"}
+        self.assertEqual(set(rows), {("error.code", code) for code in codes})
+        self.assertTrue(all(row["rules"] == [] and row["cardStatus"] == "unknown" and "tested" not in row
+                            and "issuerCode" not in row for row in rows.values()))
+        for code in ("processing_error", "token_already_used"):
+            self.assertEqual(rows["error.code", code]["baseAction"], "check_status_first")
+        self.assertEqual(rows["error.code", "card_declined"]["errorKind"], "payment_decline")
+
     def test_quickbooks_payments_errors(self):
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == ("quickbooks", "payments-v4", "errors[].code")}
         warnings = ("PMT-1000", "PMT-1001", "PMT-1002", "PMT-1003")
