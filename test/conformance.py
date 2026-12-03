@@ -158,6 +158,19 @@ class Lookup(unittest.TestCase):
             if field in ("avs.result_code", "cvc.result_code"):
                 self.assertEqual((row["audience"], row["baseAction"]), ("merchant", "inspect_response"))
 
+    def test_usaepay_payrequests(self):
+        rows = {key[2:]: row for key, row in INDEX.items()
+                if key[:2] == ("usaepay", "payment-engine-payrequests")}
+        self.assertEqual(Counter(field for field, _ in rows),
+                         {"status": 15, "complete": 2, "transaction.complete": 1, "transaction.error_code": 1})
+        self.assertEqual({key for key in rows if key[0] != "status"},
+                         {("complete", "true"), ("complete", "false"), ("transaction.complete", "true"),
+                          ("transaction.error_code", "00000")})
+        self.assertTrue(all(row["cardStatus"] == "unknown" and row["rules"] == [] and "tested" not in row
+                            and row["reason"] not in ("approved", "payment_captured") for row in rows.values()))
+        self.assertIn("processed transaction", rows["complete", "false"]["processorText"])
+        self.assertIn("transaction.result_code", rows["status", "transaction complete"]["processorText"])
+
     def test_affinipay_fields(self):
         rows = {key[2:]: entry for key, entry in INDEX.items() if key[:2] == ("affinipay", "chargeio-v1")}
         self.assertEqual(Counter(field for field, _ in rows),
