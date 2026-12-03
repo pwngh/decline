@@ -124,10 +124,14 @@
       "processor": "usaepay",
       "api": "transaction-api",
       "fields": {
-        "UMerrorcode": 20
+        "UMerrorcode": 20,
+        "UMresult": 5,
+        "UMcvv2ResultCode": 6
       },
       "codePatterns": {
-        "UMerrorcode": "[0-9]{5}"
+        "UMerrorcode": "[0-9]{5}",
+        "UMresult": "[A-Z]",
+        "UMcvv2ResultCode": "[A-Z]"
       }
     }
   ],
@@ -25849,6 +25853,186 @@
     {
       "processor": "usaepay",
       "api": "transaction-api",
+      "field": "UMcvv2ResultCode",
+      "reason": "cvv_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card security code matched in this verification check.",
+      "code": "M",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L884",
+          "checkedAt": "2026-12-03",
+          "quote": "\"M\".equals(cvv2ResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L809",
+          "checkedAt": "2026-12-03",
+          "quote": "UMcvv2ResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#card-id-result-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "M"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMcvv2ResultCode",
+      "reason": "cvv_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The submitted card security code did not match.",
+      "code": "N",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L885",
+          "checkedAt": "2026-12-03",
+          "quote": "\"N\".equals(cvv2ResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L809",
+          "checkedAt": "2026-12-03",
+          "quote": "UMcvv2ResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#card-id-result-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "N"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMcvv2ResultCode",
+      "reason": "cvv_not_processed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card security code check was not processed.",
+      "code": "P",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L886",
+          "checkedAt": "2026-12-03",
+          "quote": "\"P\".equals(cvv2ResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L809",
+          "checkedAt": "2026-12-03",
+          "quote": "UMcvv2ResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#card-id-result-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "P"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMcvv2ResultCode",
+      "reason": "cvv_missing",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card was expected to carry a security code, but the submission did not indicate it was present.",
+      "code": "S",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L887",
+          "checkedAt": "2026-12-03",
+          "quote": "\"S\".equals(cvv2ResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L809",
+          "checkedAt": "2026-12-03",
+          "quote": "UMcvv2ResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#card-id-result-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "S"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMcvv2ResultCode",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The issuer was not certified to provide a card security code result.",
+      "code": "U",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L888",
+          "checkedAt": "2026-12-03",
+          "quote": "\"U\".equals(cvv2ResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L809",
+          "checkedAt": "2026-12-03",
+          "quote": "UMcvv2ResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#card-id-result-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "U"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMcvv2ResultCode",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card association supplied no security-code result.",
+      "code": "X",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L889",
+          "checkedAt": "2026-12-03",
+          "quote": "\"X\".equals(cvv2ResultCode)"
+        },
+        {
+          "url": "https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L809",
+          "checkedAt": "2026-12-03",
+          "quote": "UMcvv2ResultCode"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#card-id-result-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "X"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
       "field": "UMerrorcode",
       "reason": "api_information",
       "errorKind": "gateway_state",
@@ -25888,6 +26072,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=1",
+          "checkedAt": "2026-12-03",
+          "quote": "11"
         }
       ]
     },
@@ -25913,6 +26102,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=1",
+          "checkedAt": "2026-12-03",
+          "quote": "12"
         }
       ]
     },
@@ -25938,6 +26132,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=1",
+          "checkedAt": "2026-12-03",
+          "quote": "13"
         }
       ]
     },
@@ -25963,6 +26162,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=1",
+          "checkedAt": "2026-12-03",
+          "quote": "14"
         }
       ]
     },
@@ -25988,6 +26192,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=1",
+          "checkedAt": "2026-12-03",
+          "quote": "15"
         }
       ]
     },
@@ -26013,6 +26222,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=1",
+          "checkedAt": "2026-12-03",
+          "quote": "16"
         }
       ]
     },
@@ -26038,6 +26252,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=1",
+          "checkedAt": "2026-12-03",
+          "quote": "17"
         }
       ]
     },
@@ -26058,6 +26277,11 @@
           "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/VoidFailure.txt#L11",
           "checkedAt": "2026-12-03",
           "quote": "UMerrorcode=00035"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=2",
+          "checkedAt": "2026-12-03",
+          "quote": "35"
         }
       ]
     },
@@ -26083,6 +26307,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=2",
+          "checkedAt": "2026-12-03",
+          "quote": "43"
         }
       ]
     },
@@ -26103,6 +26332,11 @@
           "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/CaptureFailure.txt#L11",
           "checkedAt": "2026-12-03",
           "quote": "UMerrorcode=10105"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=7",
+          "checkedAt": "2026-12-03",
+          "quote": "10105"
         }
       ]
     },
@@ -26128,6 +26362,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=7",
+          "checkedAt": "2026-12-03",
+          "quote": "10107"
         }
       ]
     },
@@ -26153,6 +26392,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=7",
+          "checkedAt": "2026-12-03",
+          "quote": "10109"
         }
       ]
     },
@@ -26178,6 +26422,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=7",
+          "checkedAt": "2026-12-03",
+          "quote": "10110"
         }
       ]
     },
@@ -26203,6 +26452,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=7",
+          "checkedAt": "2026-12-03",
+          "quote": "10111"
         }
       ]
     },
@@ -26228,6 +26482,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=7",
+          "checkedAt": "2026-12-03",
+          "quote": "10116"
         }
       ]
     },
@@ -26258,6 +26517,11 @@
           "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/AuthorizeFailure.txt#L12",
           "checkedAt": "2026-12-03",
           "quote": "UMerrorcode=10127"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=7",
+          "checkedAt": "2026-12-03",
+          "quote": "10127"
         }
       ]
     },
@@ -26278,6 +26542,11 @@
           "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/RefundFailure.txt#L11",
           "checkedAt": "2026-12-03",
           "quote": "UMerrorcode=10133"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=8",
+          "checkedAt": "2026-12-03",
+          "quote": "10133"
         }
       ]
     },
@@ -26303,6 +26572,11 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L320",
           "checkedAt": "2026-12-03",
           "quote": "fields['UMerrorcode']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=8",
+          "checkedAt": "2026-12-03",
+          "quote": "10204"
         }
       ]
     },
@@ -26333,6 +26607,176 @@
           "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/CreateSubscriptionFailure.txt#L11",
           "checkedAt": "2026-12-03",
           "quote": "UMerrorcode=10205"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/downloads/errorcodelist.pdf#page=8",
+          "checkedAt": "2026-12-03",
+          "quote": "10205"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMresult",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "processorText": "The gateway approved the requested operation. The operation and any settlement records identify what happened to the funds.",
+      "code": "A",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/VoidSuccess.txt#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "UMresult=A"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L318",
+          "checkedAt": "2026-12-03",
+          "quote": "fields['UMresult']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#cgi-result-variables",
+          "checkedAt": "2026-12-03",
+          "quote": "A, P, D, E, or V"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMresult",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway declined the requested transaction. Read UMerrorcode for its stated reason.",
+      "code": "D",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/AuthorizeFailure.txt#L12",
+          "checkedAt": "2026-12-03",
+          "quote": "UMresult=D"
+        },
+        {
+          "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/CreateSubscriptionFailure.txt#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "UMresult=D"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L318",
+          "checkedAt": "2026-12-03",
+          "quote": "fields['UMresult']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#cgi-result-variables",
+          "checkedAt": "2026-12-03",
+          "quote": "A, P, D, E, or V"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMresult",
+      "reason": "gateway_error",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway reported an error. Check UMerrorcode and the original transaction’s recorded state.",
+      "code": "E",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/VoidFailure.txt#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "UMresult=E"
+        },
+        {
+          "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/CaptureFailure.txt#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "UMresult=E"
+        },
+        {
+          "url": "https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/RefundFailure.txt#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "UMresult=E"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L318",
+          "checkedAt": "2026-12-03",
+          "quote": "fields['UMresult']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#cgi-result-variables",
+          "checkedAt": "2026-12-03",
+          "quote": "A, P, D, E, or V"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMresult",
+      "reason": "partial_approval",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway authorized only part of the requested amount. Check UMauthAmount and the original transaction before collecting any remainder.",
+      "code": "P",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L318",
+          "checkedAt": "2026-12-03",
+          "quote": "fields['UMresult']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#cgi-result-variables",
+          "checkedAt": "2026-12-03",
+          "quote": "A, P, D, E, or V"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#base-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "UMauthAmount"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "transaction-api",
+      "field": "UMresult",
+      "reason": "authentication_required",
+      "errorKind": "gateway_state",
+      "audience": "customer",
+      "cardStatus": "unknown",
+      "baseAction": "complete_authentication",
+      "processorText": "The gateway requires cardholder verification. Complete the authentication flow associated with the original transaction.",
+      "code": "V",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L318",
+          "checkedAt": "2026-12-03",
+          "quote": "fields['UMresult']"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#cgi-result-variables",
+          "checkedAt": "2026-12-03",
+          "quote": "A, P, D, E, or V"
+        },
+        {
+          "url": "https://help.usaepay.com/developer/transaction-api/#cgi-result-variables",
+          "checkedAt": "2026-12-03",
+          "quote": "UMacsurl"
         }
       ]
     }

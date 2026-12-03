@@ -11,12 +11,16 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 SCOPE = {"processor": "usaepay", "api": "transaction-api"}
 ERROR = "UMerrorcode"
-FORMATS = {ERROR: "[0-9]{5}"}
+RESULT = "UMresult"
+CVV = "UMcvv2ResultCode"
+FORMATS = {ERROR: "[0-9]{5}", RESULT: "[A-Z]", CVV: "[A-Z]"}
 ACTIVE = "activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/"
 MOCK = "ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/"
 DOC = "https://help.usaepay.com/developer/transaction-api/"
 ERRORS = "https://help.usaepay.com/developer/downloads/errorcodelist.pdf"
+AO = "ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/"
 FILES = {
+    "USAePay.java": (AO, "44b4d0728200003c6b56852a6316d5f8a494d52862bdccedd4dad6c85de366d6"),
     "usa_epay_transaction.rb": (ACTIVE, "b1f968ea57deea73485a346bbb016cb4fd96fec474ef8704ef8c67f82b018ff1"),
     "AuthorizeFailure.txt": (MOCK, "b2656b991b013c87f084c3e873b0f5440c2b6c046bf86044dfe47e5d3a438585"),
     "CreateSubscriptionFailure.txt": (MOCK, "1696a10c35341319f21e4b5ba36a71a598be6ba8bbbcf5e486f299a509d0f23d"),
@@ -79,15 +83,52 @@ def fixtures(files):
         yield name, index, parse_qs(body, keep_blank_values=True)
 
 
+def check_index(files, field, variable, count, section):
+    name = "USAePay.java"
+    lines = files[name]
+    binding = f'{variable} = results.get("{field}")'
+    matches = [i for i, line in enumerate(lines, 1) if binding in line]
+    if len(matches) != 1:
+        raise ValueError(f"Unexpected source binding for {field}")
+    keys = {}
+    for i, line in enumerate(lines, 1):
+        match = re.search(r'"([A-Z]+)"\.equals\(' + variable + r'\)', line)
+        if match:
+            code = match[1]
+            if code in keys:
+                raise ValueError(f"Duplicate {field} assignment {code}")
+            keys[code] = [line_ref(name, i, f'"{code}".equals({variable})'),
+                          line_ref(name, matches[0], field), citation(DOC + section, code)]
+    if len(keys) != count:
+        raise ValueError(f"Unexpected {field} token count")
+    return keys
+
+
 def build(cache=None):
     files = sources(cache)
     errors = error_index(files)
+    results = {}
     for name, line, body in fixtures(files):
-        code, = body[ERROR]
-        errors.setdefault(code, []).append(line_ref(name, line, f"{ERROR}={code}"))
-    evidence = {(ERROR, code): refs for code, refs in errors.items()}
-    if len(errors) != 20:
-        raise ValueError("Unexpected count of distinct error codes")
+        for field, index in ((ERROR, errors), (RESULT, results)):
+            code, = body[field]
+            index.setdefault(code, []).append(line_ref(name, line, f"{field}={code}"))
+    if len(errors) != 20 or results.keys() != {"A", "D", "E"}:
+        raise ValueError("Unexpected inventory in URL-encoded response fixtures")
+    for code, refs in errors.items():
+        number = int(code)
+        if number:
+            page = 1 if number <= 17 else 2 if number <= 43 else 7 if number <= 10127 else 8
+            refs.append(citation(f"{ERRORS}#page={page}", str(number)))
+    if "fields['UMresult']" not in files["usa_epay_transaction.rb"][317]:
+        raise ValueError("Unexpected result field binding")
+    for code in ("A", "D", "E", "P", "V"):
+        refs = results.setdefault(code, [])
+        refs.append(line_ref("usa_epay_transaction.rb", 318, "fields['UMresult']"))
+        refs.append(citation(DOC + "#cgi-result-variables", "A, P, D, E, or V"))
+    results["P"].append(citation(DOC + "#base-fields", "UMauthAmount"))
+    results["V"].append(citation(DOC + "#cgi-result-variables", "UMacsurl"))
+    fields = {ERROR: errors, RESULT: results, CVV: check_index(files, CVV, "cvv2ResultCode", 6, "#card-id-result-codes")}
+    evidence = {(field, code): refs for field, members in fields.items() for code, refs in members.items()}
     entries = {}
     with (ROOT / "scripts/usaepay.tsv").open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file, delimiter="\t"):
