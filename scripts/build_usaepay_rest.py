@@ -135,7 +135,7 @@ def error_fields(files):
     if not all(item in files["batch.java"] for item in ('Transaction.put("result_code","A")', 'Transaction.put("error_code","12")')):
         raise ValueError("Missing transaction error spelling from the Java mock")
     evidence["error_code", "12"] = [cite(GITLAB + f"java/-/blob/{JAVA_REV}/{JAVA}#L32", '"12"'),
-                                    cite(REST + "#retrieve-transaction-detail", '"12"'), cite(ERRORS + "#page=1", "12")]
+                                    cite(ERRORS + "#page=1", "12")]
     if "error_code: 20019 (int not string)" not in files["validation.md"]:
         raise ValueError("Missing integer command error")
     evidence["error_code", "20019"] = [github(PROBES, 216, "error_code: 20019"), cite(ERRORS + "#page=11", "20019")]
