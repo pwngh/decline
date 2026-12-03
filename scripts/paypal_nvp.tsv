@@ -1,0 +1,48 @@
+field	code	reason	errorKind	baseAction	processorText
+ACK	Success	request_ok	gateway_state	inspect_response	PayPal retrieved the transaction details. Read PAYMENTSTATUS to determine what happened to the payment.
+ACK	SuccessWithWarning	request_ok	gateway_state	inspect_response	The inquiry succeeded with a warning. Read the warning and check the returned payment details.
+ACK	Failure	request_error	gateway_error	inspect_response	PayPal could not retrieve the requested details. Check the inquiry errors. The payment outcome is still unconfirmed by this lookup.
+ACK	FailureWithWarning	request_error	gateway_error	inspect_response	The inquiry failed and PayPal also reported warnings. Inspect the error and warning details before drawing a conclusion about the payment.
+PAYMENTSTATUS	None	outcome_unconfirmed	gateway_state	inspect_response	PayPal supplied no payment status for this transaction. Check the transaction record before fulfilling the order.
+PAYMENTSTATUS	Canceled-Reversal	reversal_canceled	gateway_state	check_status_first	The reversal was canceled and its funds were restored to the merchant. Reconcile the reversal and the credit against the original transaction.
+PAYMENTSTATUS	Completed	processing_complete	gateway_state	no_action	PayPal completed the payment and credited the merchant’s PayPal balance.
+PAYMENTSTATUS	Denied	payment_declined	gateway_state	inspect_response	The payment was denied. Review any earlier pending state and the reason code. PayPal also uses this status for regulatory denials.
+PAYMENTSTATUS	Expired	authorization_expired	gateway_state	inspect_response	The authorization period ended. Check the original authorization before acting on the order.
+PAYMENTSTATUS	Failed	transaction_unsuccessful	gateway_state	inspect_response	The payment from the buyer’s bank account failed. Check the payment record for the available details.
+PAYMENTSTATUS	In-Progress	transaction_pending	gateway_state	check_status_first	The transaction is still underway. Check it again for a final status before fulfillment.
+PAYMENTSTATUS	Partially-Refunded	partially_refunded	gateway_state	check_status_first	Only part of the payment has been refunded. Reconcile the refunded amount and the remaining balance before issuing another refund.
+PAYMENTSTATUS	Pending	payment_pending	gateway_state	check_status_first	The payment is pending. Read PENDINGREASON if present and confirm the updated payment status before fulfillment.
+PAYMENTSTATUS	Refunded	refunded	gateway_state	inspect_response	The merchant refunded the payment. Reconcile the refund with the original transaction.
+PAYMENTSTATUS	Reversed	payment_returned	gateway_state	inspect_response	The payment was reversed and funds returned to the buyer. Check REASONCODE to identify the cause.
+PAYMENTSTATUS	Processed	payment_accepted	gateway_state	check_status_first	PayPal reports that the payment was accepted. Check for a completed payment and a corresponding credit before treating it as paid.
+PAYMENTSTATUS	Voided	voided	gateway_state	inspect_response	The payment authorization was voided. Check the authorization record when reconciling the order.
+PENDINGREASON	none	api_information	gateway_state	inspect_response	PayPal supplied no pending reason. Read PAYMENTSTATUS for the payment outcome.
+PENDINGREASON	None	api_information	gateway_state	inspect_response	PayPal supplied no pending reason. This literal also appears on completed transactions and on unsuccessful inquiries. Check ACK and PAYMENTSTATUS.
+PENDINGREASON	address	payment_pending	gateway_state	inspect_response	The buyer supplied no confirmed shipping address. Review the payment under the merchant’s address acceptance preferences.
+PENDINGREASON	authorization	payment_pending	gateway_state	check_status_first	PayPal authorized the payment and capture is outstanding. Check the authorization and any existing capture before collecting the funds.
+PENDINGREASON	echeck	payment_pending	gateway_state	check_status_first	The buyer’s eCheck is awaiting clearance. Check for cleared funds before fulfillment.
+PENDINGREASON	intl	payment_pending	gateway_state	inspect_response	The non-US merchant account has no withdrawal method. Review the pending payment in PayPal and decide whether to accept it.
+PENDINGREASON	multi-currency	payment_pending	gateway_state	inspect_response	The merchant has no balance in the payment currency and its settings require manual acceptance. Review the payment in PayPal to accept or deny it.
+PENDINGREASON	multicurrency	payment_pending	gateway_state	inspect_response	The merchant has no balance in the payment currency and its settings require manual acceptance. Review the payment in PayPal to accept or deny it.
+PENDINGREASON	order	payment_pending	gateway_state	check_status_first	The payment belongs to an authorized order awaiting settlement. Check the order and its captures.
+PENDINGREASON	paymentreview	held_for_review	gateway_state	check_status_first	PayPal is reviewing the payment for risk. Check the review outcome before releasing the goods or service.
+PENDINGREASON	regulatoryreview	held_for_review	gateway_state	check_status_first	PayPal is checking the payment for regulatory compliance. Wait for the decision and confirm the transaction status.
+PENDINGREASON	unilateral	payment_pending	gateway_state	inspect_response	The recipient email address is unregistered or unconfirmed. Check the recipient’s PayPal account details.
+PENDINGREASON	verify	verification_pending	gateway_state	fix_merchant_setup	The merchant must verify the PayPal account before accepting the payment. Complete verification and check the transaction again.
+PENDINGREASON	other	payment_pending	gateway_state	inspect_response	PayPal recorded a pending reason outside its named categories. Consult the transaction details or ask PayPal for clarification.
+REASONCODE	None	api_information	gateway_state	inspect_response	PayPal supplied no reversal reason. Read ACK and PAYMENTSTATUS for the inquiry and payment outcomes.
+REASONCODE	adjustment_reversal	api_information	gateway_state	inspect_response	An adjustment was reversed. Reconcile the adjustment with the related account entry to determine the balance impact.
+REASONCODE	admin_fraud_reversal	payment_returned	gateway_state	inspect_response	PayPal administrators reversed the transaction after detecting fraud. Review the reversal in the merchant account.
+REASONCODE	admin_reversal	payment_returned	gateway_state	inspect_response	PayPal administrators reversed the transaction. Reconcile the reversal and inspect the account record for details.
+REASONCODE	buyercomplaint	payment_disputed	gateway_state	review_dispute	The buyer complained about this transaction and it was reversed. Review the associated PayPal case and its response requirements.
+REASONCODE	chargeback	payment_disputed	gateway_state	review_dispute	The buyer initiated a chargeback and the transaction was reversed. Review the chargeback case and its response requirements.
+REASONCODE	chargeback_reimbursement	api_information	gateway_state	inspect_response	PayPal recorded a reimbursement for a chargeback. Match the reimbursement to the existing case and its balance entries.
+REASONCODE	chargeback_settlement	api_information	gateway_state	inspect_response	This entry records settlement of a chargeback. Reconcile the settlement against the existing chargeback case.
+REASONCODE	guarantee	payment_returned	gateway_state	inspect_response	The buyer invoked a money-back guarantee and the transaction was reversed. Check the guarantee claim and reconcile the funds.
+REASONCODE	refund	refunded	gateway_state	inspect_response	The merchant’s refund caused this reversal. Match it to the refund record for the original payment.
+REASONCODE	regulatory_block	payment_declined	gateway_state	stop	PayPal blocked the transaction on regulatory grounds and reports PAYMENTSTATUS as Denied. Stop this payment attempt.
+REASONCODE	regulatory_reject	payment_declined	gateway_state	stop	PayPal denied the transaction for regulatory reasons and returned the funds to the buyer. Stop this payment attempt.
+REASONCODE	regulatory_review_exceeding_sla	payment_returned	gateway_state	inspect_response	The regulatory review exceeded its 72-hour limit. PayPal reversed the transaction, returned the buyer’s funds and reports PAYMENTSTATUS as Denied.
+REASONCODE	unauthorized_claim	unauthorized	gateway_state	review_dispute	The transaction was reversed because the buyer did not authorize it. Review the claim and its case record.
+REASONCODE	unauthorized_spoof	suspected_fraud	gateway_state	review_dispute	The dispute involved suspected impersonation and the transaction was reversed. Review the associated PayPal case.
+REASONCODE	other	payment_returned	gateway_state	inspect_response	PayPal reversed the transaction for a cause outside its named categories. Check the reversal record for more information.
