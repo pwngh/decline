@@ -42208,7 +42208,7 @@
       "api": "json",
       "field": "messages.message[].code",
       "code": "E00141",
-      "processorText": "This token descriptor requires live validation when creating a payment profile. Review validationMode for the profile request. Live validation can place an authorization on the card.",
+      "processorText": "This token descriptor requires live validation when creating a payment profile. The profile request needs validationMode=liveMode, which can place an authorization on the card.",
       "reason": "invalid_request",
       "errorKind": "gateway_error",
       "audience": "developer",
