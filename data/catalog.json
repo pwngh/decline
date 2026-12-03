@@ -1,12 +1,12 @@
 {
-  "dataVersion": "0.42.0-dev.1",
+  "dataVersion": "0.43.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
       "api": "json",
       "fields": {
         "transactionResponse.responseCode": 5,
-        "transactionResponse.errors[].errorCode": 16,
+        "transactionResponse.errors[].errorCode": 17,
         "messages.resultCode": 2,
         "messages.message[].code": 95,
         "transactionResponse.messages[].code": 4,
@@ -55209,6 +55209,36 @@
           "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/features/card-flows-operations/non-3d-secure/#example-post-payments-non-3ds-request",
           "checkedAt": "2026-12-03",
           "quote": "\"transactionType\": \"Sale\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "153",
+      "processorText": "The gateway could not process the Apple Pay payment data. Read the transaction error text for the specific cause.",
+      "reason": "request_error",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://stackoverflow.com/revisions/59221441/1",
+          "checkedAt": "2026-12-03",
+          "quote": "\"errorCode\":\"153\""
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395",
+          "checkedAt": "2026-12-03",
+          "quote": "153"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1863",
+          "checkedAt": "2026-12-03",
+          "quote": "\"153\""
         }
       ]
     }

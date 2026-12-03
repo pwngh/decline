@@ -82,6 +82,9 @@ OPERATIONS = {
     "transaction-reporting-get-merchant-details":
         ("getMerchantDetailsResponse", "E00124"),
 }
+APPLE_PAY_GUIDE = "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395"
+APPLE_PAY_REPORT = "https://stackoverflow.com/revisions/59221441/1"
+APPLE_PAY_REVISION = "5ADF4397-DBBF-40C9-92FC-69829D484326"
 OPERATION_DIGEST = "c6ec428cac4ec675899a168764e91690f6d7aa24b3c1ed2a9d9de9a91a05120b"
 
 
@@ -205,6 +208,26 @@ def checked_page(directory, name, url, tokens):
     if any(token not in text for token in tokens):
         raise ValueError(f"Reviewed evidence changed in {name}")
     return text
+
+
+def apple_pay_error(directory, wire):
+    checked_page(directory, "apple-pay-reasons.html", APPLE_PAY_GUIDE,
+                 ("Apple Pay Specific Reason Response Codes", "153 There was an error processing the payment data."))
+    url = f"https://api.stackexchange.com/2.3/revisions/{APPLE_PAY_REVISION}?site=stackoverflow&filter=withbody"
+    report = json.loads(read_input("apple-pay-revision.json", url, directory))["items"][0]
+    request, _, remainder = unescape(report["body"]).partition("Response:")
+    response_block = re.search(r"<pre><code>(.*?)</code></pre>", remainder, re.DOTALL)
+    if (report["revision_guid"] != APPLE_PAY_REVISION or report["post_id"] != 59221441
+            or '"dataDescriptor":"COMMON.APPLE.INAPP.PAYMENT"' not in request
+            or '"transactionType":"authOnlyTransaction"' not in request or not response_block):
+        raise ValueError("The reviewed Apple Pay request and response example changed")
+    response = json.loads(response_block[1])
+    transaction = response["transactionResponse"]
+    if (transaction["responseCode"] != "3" or [e["errorCode"] for e in transaction["errors"]] != ["153"]
+            or [m["code"] for m in response["messages"]["message"]] != ["E00027"]):
+        raise ValueError("The reviewed Apple Pay transaction error moved or changed")
+    return [cite(APPLE_PAY_REPORT, '"errorCode":"153"'), cite(APPLE_PAY_GUIDE, "153"),
+            cite(ref("badu-errors.go", wire["153"]), '"153"')]
 
 
 def operation_index(directory, wire, sources):
@@ -343,6 +366,7 @@ def generate(directory):
               "operation": ENVELOPE, "reporting": REPORTING, "reporting_perl": REPORTING}
     evidence = {**adapter_indexes(sources), **reporting_indexes(sources, wire), "mobile": mobile_index(sources, wire),
                 "arb": arb_index(sources), "operation": operation_index(directory, wire, sources)}
+    evidence["error"]["153"] = apple_pay_error(directory, wire)
     entries = {}
     with (ROOT / "scripts/authorizenet_review.tsv").open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file, delimiter="\t"):
