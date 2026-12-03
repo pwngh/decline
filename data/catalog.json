@@ -196,7 +196,7 @@
       "processor": "checkout.com",
       "api": "payments-201",
       "fields": {
-        "response_code": 20,
+        "response_code": 51,
         "status": 5
       },
       "codePatterns": {
@@ -35623,6 +35623,937 @@
         }
       ],
       "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20001",
+      "processorText": "The issuer referred the payment for review. Ask the cardholder to contact their issuer or use another payment method.",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20001",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5192",
+          "quote": "20001",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20001",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20003",
+      "processorText": "The payment failed because the merchant or service provider was rejected. Verify the processing configuration and contact support if the problem persists.",
+      "reason": "merchant_config",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20003",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20003",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20012",
+      "processorText": "Checkout.com marked the transaction invalid. Check the original payment and whether it is covered by a stop-payment instruction before taking further action.",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20012",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5196",
+          "quote": "20012",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20012",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20013",
+      "processorText": "The payment amount was rejected. Verify the authorized amount, currency and minor-unit format in the original request.",
+      "reason": "invalid_request",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20013",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://checkoutdocs.readme.io/docs/response-codes",
+          "quote": "20013",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20014",
+      "processorText": "The supplied card number was rejected. Ask the customer to verify the number through the secure payment form.",
+      "reason": "invalid_card",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20014",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5197",
+          "quote": "20014",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20014",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20020",
+      "processorText": "An invalid processing response prevented confirmation of the payment. Check the original payment status before taking further action.",
+      "reason": "processing_error",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20020",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5308",
+          "quote": "20020",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Default_cards_and_responses",
+          "quote": "20020",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20030",
+      "processorText": "Checkout.com reported a format error. Check the original payment and its processing details. For Mada, verify the required authentication and card verification fields.",
+      "reason": "processing_error",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20030",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/18501786224914-20030-Format-error-in-MADA-transactions",
+          "quote": "20030",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20038",
+      "processorText": "The response indicates that the PIN entry limit was reached. An issuer outage can also surface this code. Check the original payment before advising the cardholder.",
+      "reason": "pin_verification_failed",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20038",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5200",
+          "quote": "20038",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/41051149846034-Payments-declined-with-response-codes-20091-20065-20096-and-20038-on-November-11-2026",
+          "quote": "20038",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20054",
+      "processorText": "The payment response reports an expired card. Verify the expiry details in checkout. If the card appears current, ask the cardholder to check with their issuer.",
+      "reason": "expired_card",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20054",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5206",
+          "quote": "20054",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/28563847978130-Transaction-failed-with-RC-20054-despite-card-not-being-expired",
+          "quote": "20054",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20057",
+      "processorText": "The issuer does not allow this payment for the cardholder. Offer another payment method or direct the customer to their issuer.",
+      "reason": "not_permitted",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20057",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5208",
+          "quote": "20057",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20057",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20059",
+      "processorText": "The issuer declined on suspicion of fraud. End this attempt and give the customer a neutral payment-failure message.",
+      "reason": "suspected_fraud",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20059",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5210",
+          "quote": "20059",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20059",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "2005C",
+      "processorText": "The issuer blocked this payment or does not support it. Offer another payment method or direct the customer to their issuer.",
+      "reason": "not_permitted",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "2005C",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5249",
+          "quote": "2005C",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/27136518925074-What-does-response-code-2005C-mean",
+          "quote": "2005C",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20061",
+      "processorText": "The payment exceeded the account or card’s activity amount limit. Offer a different payment method or direct the cardholder to their issuer.",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20061",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5211",
+          "quote": "20061",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20061",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20062",
+      "processorText": "The issuer restricted the card for this payment. Offer another payment method or direct the cardholder to their issuer.",
+      "reason": "not_permitted",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20062",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5212",
+          "quote": "20062",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20062",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20063",
+      "processorText": "A security check prevented the payment. End this attempt and keep any customer message neutral.",
+      "reason": "security_error",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20063",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5213",
+          "quote": "20063",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20063",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20065",
+      "processorText": "The response signals a withdrawal frequency limit. Check the payment and processing details before advising the cardholder, as an issuer outage can also surface this code.",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20065",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5215",
+          "quote": "20065",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/38853091793042-Visa-payments-declined-with-response-code-20065-on-September-4-2026",
+          "quote": "20065",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20068",
+      "processorText": "The processor reported a timeout or temporary processing error. Confirm the original payment’s outcome before initiating another payment.",
+      "reason": "timeout_or_unknown",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20068",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5218",
+          "quote": "20068",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/41050792826770-Card-payments-failed-with-response-code-20068-on-October-31-and-November-1-2026",
+          "quote": "20068",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20072",
+      "processorText": "The account has yet to be activated. Ask the customer to check with their issuer or choose another payment method.",
+      "reason": "invalid_account",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20072",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5304",
+          "quote": "20072",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20072",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20078",
+      "processorText": "The issuer blocked first use of a new or replacement card. Ask the customer to verify activation with their issuer or use another method.",
+      "reason": "not_permitted",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20078",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5220",
+          "quote": "20078",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20078",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20082",
+      "processorText": "The payment was declined because the expected security model was unavailable. Review the processing details with your provider.",
+      "reason": "security_error",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20082",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5221",
+          "quote": "20082",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20082",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20091",
+      "processorText": "The issuer or the service routing to it was unavailable. Check the original payment before taking further action.",
+      "reason": "timeout_or_unknown",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20091",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5227",
+          "quote": "20091",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/39186352301330-Mada-payments-declined-with-response-code-20091-on-September-18-2026",
+          "quote": "20091",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20096",
+      "processorText": "A system malfunction interrupted payment processing. Check the original payment status before initiating another payment.",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20096",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5231",
+          "quote": "20096",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/38853066968466-Payments-failed-with-response-codes-20096-and-20068-on-September-7-2026",
+          "quote": "20096",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "2009G",
+      "processorText": "The cardholder blocked the payment. End the attempt and ask the customer to check the restriction with their issuer or choose another method.",
+      "reason": "payment_stopped",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "2009G",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5250",
+          "quote": "2009G",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "2009G",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "200R1",
+      "processorText": "The issuer stopped this authorization at the cardholder’s request. Stop the payment and check the scope of the stop order before any future collection.",
+      "reason": "payment_stopped",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "200R1",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/29172429613970-What-is-the-Visa-Stop-Payment-Service-VSPS",
+          "quote": "200R1",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "200R3",
+      "processorText": "The issuer returned a stop order covering all authorizations within its scope. Stop the payment and verify which future collections the order covers.",
+      "reason": "payment_stopped",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "200R3",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/29172429613970-What-is-the-Visa-Stop-Payment-Service-VSPS",
+          "quote": "200R3",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20150",
+      "processorText": "The card is not enrolled in 3D Secure. Offer a payment method that supports the required authentication.",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20150",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5239",
+          "quote": "20150",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Non-3D_Secure_enabled_cards",
+          "quote": "20150",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20154",
+      "processorText": "The issuer requires 3D Secure authentication. Bring the customer through the secure authentication flow.",
+      "reason": "authentication_required",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "complete_authentication",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20154",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5243",
+          "quote": "20154",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/blog/how-and-when-to-retry-sca-related-soft-declined-transactions",
+          "quote": "20154",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20157",
+      "processorText": "Checkout.com reported a merchant configuration issue. Review your payment setup with your account manager or support.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20157",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/29721619938578-Repeated-payment-declines-with-response-code-20157",
+          "quote": "20157",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20179",
+      "processorText": "The payment was declined because the card data is no longer valid. Ask the customer to check or update it in the secure payment flow.",
+      "reason": "invalid_card",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20179",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5246",
+          "quote": "20179",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/24416729620626-Common-response-codes-to-test",
+          "quote": "20179",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20182",
+      "processorText": "The payment did not meet a card policy. End this attempt and ask the cardholder to check with their issuer or select another payment method.",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20182",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5247",
+          "quote": "20182",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20182",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "20183",
+      "processorText": "The payment was declined on a security or suspected-fraud signal. End the attempt and give the customer a neutral payment-failure message.",
+      "reason": "suspected_fraud",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines",
+          "quote": "20183",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5248",
+          "quote": "20183",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "20183",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "soft"
     }
   ]
 }

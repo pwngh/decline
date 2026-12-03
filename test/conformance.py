@@ -220,13 +220,18 @@ class Lookup(unittest.TestCase):
         rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == profile}
         hard = {"30004", "30007", "30015", "30020", "30021", "30022", "30033", "30034", "30035",
                 "30036", "30037", "30038", "30041", "30043", "30044", "30046"}
-        soft = {"20005", "20051", "200N7"}
+        soft = {"20001", "20003", "20005", "20012", "20013", "20014", "20020", "20030", "20038", "20051",
+                "20054", "20057", "20059", "2005C", "20061", "20062", "20063", "20065", "20068",
+                "20072", "20078", "20082", "20091", "20096", "2009G", "200N7", "200R1", "200R3",
+                "20150", "20154", "20157", "20179", "20182", "20183"}
         self.assertEqual({code for field, code in rows if field == "response_code"}, {"10000"} | hard | soft)
         self.assertEqual({code for field, code in rows if field == "status"},
                          {"Authorized", "Pending", "Card Verified", "Declined", "Retry Scheduled"})
         self.assertIn("capture", rows["response_code", "10000"]["processorText"])
         self.assertEqual({key: row["processorDeclineType"] for key, row in rows.items() if "processorDeclineType" in row},
                          {("response_code", code): "hard" if code in hard else "soft" for code in hard | soft})
+        self.assertEqual(rows["response_code", "20054"]["cardStatus"], "reverify")
+        self.assertIn("scope", rows["response_code", "200R3"]["processorText"])
         self.assertTrue(all(row["audience"] == "merchant" and row["rules"] == [] and "tested" not in row
                             and "issuerCode" not in row for row in rows.values()))
 
