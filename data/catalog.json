@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.35.0-dev.1",
+  "dataVersion": "0.36.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -374,6 +374,22 @@
         "cvc.result_code": "[A-Z]",
         "error_code": "[0-9]+",
         "errorcode": "0|[1-9][0-9]*"
+      }
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "fields": {
+        "status": 15,
+        "complete": 2,
+        "transaction.complete": 1,
+        "transaction.error_code": 1
+      },
+      "codePatterns": {
+        "status": "[a-z]+(?: [a-z]+)*",
+        "complete": "true|false",
+        "transaction.complete": "true|false",
+        "transaction.error_code": "[0-9]+"
       }
     }
   ],
@@ -51552,6 +51568,501 @@
           "url": "https://gitlab.com/usaepay/sdk/php/-/blob/81a9feefa0716d0887268a369c4158b1a126f5ad/lib/API.php#L185",
           "checkedAt": "2026-12-03",
           "quote": "errorcode"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "sending to device",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway is sending the request to the terminal. Check the same request key for progress.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "sending to device"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L361",
+          "checkedAt": "2026-12-03",
+          "quote": "sending to device"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "sent to device",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway has sent the request to the terminal. Poll the request key for the next update.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "sent to device"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L362",
+          "checkedAt": "2026-12-03",
+          "quote": "sent to device"
+        },
+        {
+          "url": "https://docs.paymentengine.io/cloud/payments/get-payrequests-key/#pending-payment",
+          "checkedAt": "2026-12-03",
+          "quote": "sent to device"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "waiting for card dip",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_state",
+      "baseAction": "follow_reader_prompts",
+      "processorText": "The terminal is waiting for the customer to insert the chip card.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "waiting for card dip"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L363",
+          "checkedAt": "2026-12-03",
+          "quote": "waiting for card dip"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "changing interfaces",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "follow_reader_prompts",
+      "processorText": "The reader is switching payment interfaces. Follow the next prompt on the terminal.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "changing interfaces"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L364",
+          "checkedAt": "2026-12-03",
+          "quote": "changing interfaces"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "customer see phone and tap again",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_state",
+      "baseAction": "follow_reader_prompts",
+      "processorText": "The terminal asks the customer to check their phone and tap it again for this payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "customer see phone and tap again"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L365",
+          "checkedAt": "2026-12-03",
+          "quote": "customer see phone and tap again"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "processing payment",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "Payment processing is underway. Check the original request for its result.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "processing payment"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L366",
+          "checkedAt": "2026-12-03",
+          "quote": "processing payment"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "completing payment",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The terminal is finishing the payment. Check the original request for the final result.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "completing payment"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L367",
+          "checkedAt": "2026-12-03",
+          "quote": "completing payment"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "capturing signature",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_state",
+      "baseAction": "follow_reader_prompts",
+      "processorText": "The terminal is collecting a signature. The gateway may already have processed the transaction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "capturing signature"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L368",
+          "checkedAt": "2026-12-03",
+          "quote": "capturing signature"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "transaction complete",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The terminal flow has finished. Read transaction.result_code for the payment outcome.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction complete"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L371",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction complete"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "signature capture error",
+      "reason": "outcome_unconfirmed",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "Signature collection failed. Check the transaction on the original request to see whether payment processing already occurred.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "signature capture error"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L373",
+          "checkedAt": "2026-12-03",
+          "quote": "signature capture error"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "canceled",
+      "reason": "payment_canceled",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The payment request was canceled. Check its transaction details before starting another payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "canceled"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L374",
+          "checkedAt": "2026-12-03",
+          "quote": "canceled"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "transaction canceled",
+      "reason": "payment_canceled",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The terminal reports that the transaction was canceled. Check the original transaction record.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction canceled"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L375",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction canceled"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "transaction failed",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "The terminal reports a failed transaction. Inspect the original request for the processor result and error details.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction failed"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L376",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction failed"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "timeout",
+      "reason": "timeout_or_unknown",
+      "errorKind": "communication_error",
+      "baseAction": "check_status_first",
+      "processorText": "The payment request timed out. Reconcile the original request before attempting another payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "timeout"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L377",
+          "checkedAt": "2026-12-03",
+          "quote": "timeout"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "status",
+      "code": "error",
+      "reason": "gateway_error",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "The terminal flow reported an error. Inspect the original request and any transaction details for the cause.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "error"
+        },
+        {
+          "url": "https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L378",
+          "checkedAt": "2026-12-03",
+          "quote": "error"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "complete",
+      "code": "false",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The request still has a terminal step outstanding. A processed transaction may already be present while the customer signs. Check the original request.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-specific-request",
+          "checkedAt": "2026-12-03",
+          "quote": "complete"
+        },
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-specific-request",
+          "checkedAt": "2026-12-03",
+          "quote": "string"
+        },
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "false"
+        },
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "signature_required"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "complete",
+      "code": "true",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The request has finished. Read the transaction result to determine the payment outcome.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-specific-request",
+          "checkedAt": "2026-12-03",
+          "quote": "complete"
+        },
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-specific-request",
+          "checkedAt": "2026-12-03",
+          "quote": "string"
+        },
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "true"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "transaction.complete",
+      "code": "true",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The approved sale example carries this boolean in its transaction object. Read transaction.result_code for the payment outcome.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "\"complete\": true"
+        },
+        {
+          "url": "https://docs.paymentengine.io/cloud/payments/get-payrequests-key/#payment-approved-with-tokenization",
+          "checkedAt": "2026-12-03",
+          "quote": "\"result_code\": \"A\""
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "payment-engine-payrequests",
+      "field": "transaction.error_code",
+      "code": "00000",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The approved sale example returns this five-character string alongside transaction.result_code A. Read the result code to determine the outcome of a sale.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/paymentengine/#get-payrequests-key",
+          "checkedAt": "2026-12-03",
+          "quote": "\"error_code\": \"00000\""
+        },
+        {
+          "url": "https://docs.paymentengine.io/cloud/payments/get-payrequests-key/#payment-approved-with-tokenization",
+          "checkedAt": "2026-12-03",
+          "quote": "\"result_code\": \"A\""
         }
       ]
     }
