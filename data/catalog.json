@@ -47547,7 +47547,7 @@
       "reason": "partial_approval",
       "errorKind": "gateway_state",
       "baseAction": "check_status_first",
-      "processorText": "Only part of the amount was approved. Compare the approved total and currency with the request. Continue only if partial approval was enabled and you can collect the remainder. Keep the order unpaid until the full amount is covered.",
+      "processorText": "Only part of the amount was approved. Compare the approved total and currency with the request. Continue only if partial approval was enabled and you can collect the remainder. Keep the order open until the full amount is covered.",
       "audience": "merchant",
       "cardStatus": "unknown",
       "rules": [],
