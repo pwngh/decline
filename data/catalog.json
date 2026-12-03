@@ -52,7 +52,7 @@
       "fields": {
         "error.decline_code": 71,
         "error.type": 4,
-        "error.code": 100
+        "error.code": 110
       },
       "codePatterns": {
         "error.decline_code": "[a-z]+(?:_[a-z]+)*",
@@ -45163,6 +45163,256 @@
         {
           "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L262",
           "quote": "payment_method_unsupported_type",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "balance_insufficient",
+      "reason": "insufficient_funds",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The Stripe account’s available balance is too low for this operation. Check the available funds of the merchant or connected account that would fund it.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#balance-insufficient",
+          "quote": "balance_insufficient",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L129",
+          "quote": "balance_insufficient",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "balance_invalid_parameter",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "Stripe could not accept a parameter on the balance method object. Check the field identified by the error against the API definition.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#balance-invalid-parameter",
+          "quote": "balance_invalid_parameter",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L130",
+          "quote": "balance_invalid_parameter",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "instant_payouts_config_disabled",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The connected account lacks access to Instant Payouts under its platform configuration. Ask the platform to review whether it can enable them.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#instant-payouts-config-disabled",
+          "quote": "instant_payouts_config_disabled",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L191",
+          "quote": "instant_payouts_config_disabled",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "instant_payouts_limit_exceeded",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "Instant Payouts have reached the account’s daily processing limit. Check the day’s usage before planning another instant payout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#instant-payouts-limit-exceeded",
+          "quote": "instant_payouts_limit_exceeded",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L193",
+          "quote": "instant_payouts_limit_exceeded",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "instant_payouts_unsupported",
+      "reason": "product_not_supported",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The requested payout does not qualify for Instant Payouts. Check its configuration against Stripe’s eligibility requirements.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#instant-payouts-unsupported",
+          "quote": "instant_payouts_unsupported",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L194",
+          "quote": "instant_payouts_unsupported",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "not_allowed_on_standard_account",
+      "reason": "not_permitted",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The platform cannot initiate the requested transfer or payout on behalf of a Standard connected account. Confirm the account type and stop the platform request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#not-allowed-on-standard-account",
+          "quote": "not_allowed_on_standard_account",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L220",
+          "quote": "not_allowed_on_standard_account",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payouts_limit_exceeded",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The daily limit has been reached for this type of payout. Review usage for that payout type before scheduling another.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payouts-limit-exceeded",
+          "quote": "payouts_limit_exceeded",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L264",
+          "quote": "payouts_limit_exceeded",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payouts_not_allowed",
+      "reason": "account_restricted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Stripe has disabled payouts for the connected account. Check the account’s requirements and disabled reason to determine what needs attention.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payouts-not-allowed",
+          "quote": "payouts_not_allowed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L265",
+          "quote": "payouts_not_allowed",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "transfer_source_balance_parameters_mismatch",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The transfer request combines an issuing source balance with payments parameters. For an issuing balance, omit the payments field from source_balance.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#transfer-source-balance-parameters-mismatch",
+          "quote": "transfer_source_balance_parameters_mismatch",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L318",
+          "quote": "transfer_source_balance_parameters_mismatch",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "transfers_not_allowed",
+      "reason": "not_permitted",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "Stripe refused to create this transfer. Contact Stripe support about the request before attempting another transfer.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#transfers-not-allowed",
+          "quote": "transfers_not_allowed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L319",
+          "quote": "transfers_not_allowed",
           "checkedAt": "2026-12-03"
         }
       ]
