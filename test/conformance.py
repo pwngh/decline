@@ -149,6 +149,17 @@ class Lookup(unittest.TestCase):
         self.assertEqual(groups["informational", "placeholder"], 1)
         self.assertEqual(gaps, ["9999"])
 
+    def test_adyen_payments(self):
+        rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == ("adyen", "checkout-v72-payments")}
+        counts = Counter(field for field, _ in rows)
+        self.assertEqual(counts, {"resultCode": 14, "refusalReasonCode": 42})
+        self.assertIn("ignore", rows["refusalReasonCode", "0"]["processorText"])
+        self.assertIn("amount", rows["resultCode", "PartiallyAuthorised"]["processorText"])
+        self.assertTrue(all(row["audience"] == "merchant" and row["rules"] == [] and "issuerCode" not in row
+                            for row in rows.values()))
+        for trigger in ("1", "13", "43", "44", "45"):
+            self.assertNotIn(("refusalReasonCode", trigger), rows)
+
     def test_ach_returns(self):
         ranges = [(1, 47), (50, 53), (61, 62), (67, 77), (80, 85)]
         expected_codes = {f"R{n:02}" for start, end in ranges for n in range(start, end + 1)}

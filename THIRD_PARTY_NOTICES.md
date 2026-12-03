@@ -168,3 +168,7 @@ AO Industries’ ao-payments-usaepay 2.0.0 associates verification identifiers w
 ## Stax iOS SDK
 
 Stax’s Apache-2.0 iOS SDK defines the transaction’s `success` and `message` properties. The catalog cites their field names and uses original descriptions. [Pinned SDK model](https://github.com/staxpayments/stax-ios-sdk/blob/2f0dd6c59f7744e69bf2005d7b097281a728af0a/fattmerchant-ios-sdk/Cardpresent/Stax/Networking/Models/StaxTransaction.swift#L53-L57) · [SDK license](https://github.com/staxpayments/stax-ios-sdk/blob/2f0dd6c59f7744e69bf2005d7b097281a728af0a/LICENSE) · [Apache License 2.0](licenses/Apache-2.0.txt)
+
+## Adyen OpenAPI
+
+The Checkout v72 specification supplies the two payments response models and their result values. Copyright (c) 2017 Adyen bv. [Reviewed revision](https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json) · [MIT license](licenses/adyen/LICENSE)
