@@ -126,7 +126,7 @@ For `440` NMI documents both a request-format problem and a decline mapped by th
 
 The Query request filter `action_type=return` selects check returns and card chargebacks. The reviewed XML fixtures establish neither a returned `<action_type>return</action_type>` literal nor a machine-readable Nacha reason field. The `nacha / returnCode` lookup accepts an independently identified ACH return code. [Query filter and response examples](https://docs.nmi.com/reference/query) · [NMI’s ACH return discussion](https://support.nmi.com/hc/en-gb/articles/33001771533073-What-is-ACH)
 
-Run `python3 -B scripts/build_nmi_reporting.py --check` for live source verification. Add `--source-dir DIRECTORY` for offline verification using the filenames and URLs in the script’s `INPUTS` mapping. These checks use published docs and synthetic fixtures. [Generator](../scripts/build_nmi_reporting.py) · [Source notices](../THIRD_PARTY_NOTICES.md#nmi-reporting)
+Run `python3 -B scripts/build_nmi_reporting.py --check` for live source verification. Add `--source-dir DIRECTORY` for offline verification using the filenames and URLs in the script’s `INPUTS` mapping. This verifier also checks the funding guide’s definitions of check settlement and returns, and the processor guide’s Nuvei example used for Direct Post `440`. The checks use published docs and synthetic fixtures. [Generator](../scripts/build_nmi_reporting.py) · [Source notices](../THIRD_PARTY_NOTICES.md#nmi-reporting)
 
 ## NMI gateway return and chargeback webhooks
 

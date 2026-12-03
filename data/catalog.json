@@ -52957,6 +52957,11 @@
           "url": "https://docs.nmi.com/reference/check-status",
           "checkedAt": "2026-12-03",
           "quote": "transaction.check.status.settle"
+        },
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/16172046403345-Electronic-Check-Processing-Virtual-Terminal-Guide",
+          "checkedAt": "2026-12-03",
+          "quote": "marked as settled"
         }
       ]
     },
@@ -52977,6 +52982,11 @@
           "url": "https://docs.nmi.com/reference/check-status",
           "checkedAt": "2026-12-03",
           "quote": "transaction.check.status.return"
+        },
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/16172046403345-Electronic-Check-Processing-Virtual-Terminal-Guide",
+          "checkedAt": "2026-12-03",
+          "quote": "before the funds are deposited"
         }
       ]
     },
@@ -52997,6 +53007,11 @@
           "url": "https://docs.nmi.com/reference/check-status",
           "checkedAt": "2026-12-03",
           "quote": "transaction.check.status.latereturn"
+        },
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/16172046403345-Electronic-Check-Processing-Virtual-Terminal-Guide",
+          "checkedAt": "2026-12-03",
+          "quote": "after the merchant was funded"
         }
       ]
     },
@@ -53017,6 +53032,11 @@
           "url": "https://docs.nmi.com/reference/check-status",
           "checkedAt": "2026-12-03",
           "quote": "settle"
+        },
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/16172046403345-Electronic-Check-Processing-Virtual-Terminal-Guide",
+          "checkedAt": "2026-12-03",
+          "quote": "checks are funded"
         }
       ]
     },
@@ -53037,6 +53057,11 @@
           "url": "https://docs.nmi.com/reference/check-status",
           "checkedAt": "2026-12-03",
           "quote": "check_return"
+        },
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/16172046403345-Electronic-Check-Processing-Virtual-Terminal-Guide",
+          "checkedAt": "2026-12-03",
+          "quote": "a transaction is rejected"
         }
       ]
     },
@@ -53057,6 +53082,11 @@
           "url": "https://docs.nmi.com/reference/check-status",
           "checkedAt": "2026-12-03",
           "quote": "check_late_return"
+        },
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/16172046403345-Electronic-Check-Processing-Virtual-Terminal-Guide",
+          "checkedAt": "2026-12-03",
+          "quote": "funding is pulled back"
         }
       ]
     },
