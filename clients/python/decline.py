@@ -21,7 +21,7 @@ def lookup(input=None) -> dict:
         return {"error": "invalid_input"}
 
     processor, field, code = input["processor"], input["field"], input["code"]
-    if not re.fullmatch(r"[!-~]+", code):
+    if not re.fullmatch(r"[\x20-\x7E]+", code):
         return {"error": "invalid_input"}
 
     catalog = _catalog()

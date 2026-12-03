@@ -13,7 +13,7 @@ export function lookupIn(catalog, input) {
   const candidates = catalog.processors.filter(row => row.processor === processor &&
     (!Object.hasOwn(input, "api") || row.api === input.api));
   const source = candidates.find(row => Object.hasOwn(row.fields, field));
-  if (!source || candidates.some(row => row.api !== source.api) || /[^!-~]/.test(code)) {
+  if (!source || candidates.some(row => row.api !== source.api) || /[^\x20-\x7E]/.test(code)) {
     return { error: "invalid_input" };
   }
   const policies = source.codePatterns ?? {};
