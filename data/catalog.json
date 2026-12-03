@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.21.0-dev.1",
+  "dataVersion": "0.22.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -214,6 +214,18 @@
       "codePatterns": {
         "status": "[a-z]+",
         "code": "R[0-9]{2}"
+      }
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "fields": {
+        "outcome": 3,
+        "advice.code": 13
+      },
+      "codePatterns": {
+        "outcome": "[A-Za-z]+(?: [A-Za-z]+)*",
+        "advice.code": "[0-9]{2}"
       }
     }
   ],
@@ -38007,6 +38019,471 @@
           "url": "https://developer.authorize.net/api/reference/index.html#accept-suite-get-an-accept-payment-page",
           "checkedAt": "2026-12-03",
           "quote": "getHostedPaymentPageResponse"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "outcome",
+      "code": "authorized",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The card payment was authorized. Check the actual authorized amount and confirm settlement status before completing the order.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#response",
+          "quote": "authorized",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#response",
+          "quote": "authorized",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "outcome",
+      "code": "Sent for Settlement",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Worldpay sent the authorization for settlement. Check the latest payment status to confirm when settlement completes.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#response",
+          "quote": "Sent for Settlement",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#response",
+          "quote": "Sent for Settlement",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "outcome",
+      "code": "refused",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The authorization was refused. Read the refusal details and any scheme advice in the original response before taking further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#response",
+          "quote": "refused",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#response",
+          "quote": "refused",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "advice.code",
+      "code": "01",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The advice indicates that updated account details are available. Use the secure payment flow to update those details or complete any required authentication.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes",
+          "quote": "01",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/openapi/other/authorize",
+          "quote": "advice.code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11807",
+          "quote": "01",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "advice.code",
+      "code": "02",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Worldpay lists a 72-hour wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes",
+          "quote": "02",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/openapi/other/authorize",
+          "quote": "advice.code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11808",
+          "quote": "02",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "advice.code",
+      "code": "03",
+      "reason": "not_permitted",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "Stop further attempts on this declined payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes",
+          "quote": "03",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/openapi/other/authorize",
+          "quote": "advice.code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11809",
+          "quote": "03",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "advice.code",
+      "code": "04",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The network reported a problem with token authentication. Review the network token authentication data in the payment integration.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes",
+          "quote": "04",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/openapi/other/authorize",
+          "quote": "advice.code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11810",
+          "quote": "04",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "advice.code",
+      "code": "21",
+      "reason": "payment_stopped",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop_recurring",
+      "processorText": "Stop recurring or installment payments covered by this instruction. Identify the affected billing arrangement.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes",
+          "quote": "21",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/openapi/other/authorize",
+          "quote": "advice.code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11811",
+          "quote": "21",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "advice.code",
+      "code": "22",
+      "reason": "not_permitted",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The merchant is ineligible for this installment product. Stop further attempts on this payment. Check Mastercard installment enrollment with Worldpay for future payments.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes",
+          "quote": "22",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/openapi/other/authorize",
+          "quote": "advice.code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11812",
+          "quote": "22",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "advice.code",
+      "code": "24",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Worldpay lists a one-hour wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes",
+          "quote": "24",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/openapi/other/authorize",
+          "quote": "advice.code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11813",
+          "quote": "24",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "advice.code",
+      "code": "25",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Worldpay lists a 24-hour wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes",
+          "quote": "25",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/openapi/other/authorize",
+          "quote": "advice.code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11814",
+          "quote": "25",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "advice.code",
+      "code": "26",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Worldpay lists a two-day wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes",
+          "quote": "26",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/openapi/other/authorize",
+          "quote": "advice.code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11815",
+          "quote": "26",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "advice.code",
+      "code": "27",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Worldpay lists a four-day wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes",
+          "quote": "27",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/openapi/other/authorize",
+          "quote": "advice.code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11816",
+          "quote": "27",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "advice.code",
+      "code": "28",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Worldpay lists a six-day wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes",
+          "quote": "28",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/openapi/other/authorize",
+          "quote": "advice.code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11817",
+          "quote": "28",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "advice.code",
+      "code": "29",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Worldpay lists an eight-day wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes",
+          "quote": "29",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/openapi/other/authorize",
+          "quote": "advice.code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11818",
+          "quote": "29",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "advice.code",
+      "code": "30",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Worldpay lists a ten-day wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes",
+          "quote": "30",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/openapi/other/authorize",
+          "quote": "advice.code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11819",
+          "quote": "30",
+          "checkedAt": "2026-12-03"
         }
       ]
     }

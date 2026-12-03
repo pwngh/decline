@@ -1,0 +1,17 @@
+field	code	reason	errorKind	audience	cardStatus	baseAction	processorText
+outcome	authorized	approved	gateway_state	merchant	unknown	check_status_first	The card payment was authorized. Check the actual authorized amount and confirm settlement status before completing the order.
+outcome	Sent for Settlement	payment_pending	gateway_state	merchant	unknown	check_status_first	Worldpay sent the authorization for settlement. Check the latest payment status to confirm when settlement completes.
+outcome	refused	payment_declined	payment_decline	merchant	unknown	inspect_response	The authorization was refused. Read the refusal details and any scheme advice in the original response before taking further action.
+advice.code	01	network_advice	network_advice	merchant	unknown	contact_customer	The advice indicates that updated account details are available. Use the secure payment flow to update those details or complete any required authentication.
+advice.code	02	network_advice	network_advice	merchant	unknown	check_status_first	Worldpay lists a 72-hour wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.
+advice.code	03	not_permitted	network_advice	merchant	unknown	stop	Stop further attempts on this declined payment.
+advice.code	04	network_advice	network_advice	merchant	unknown	inspect_response	The network reported a problem with token authentication. Review the network token authentication data in the payment integration.
+advice.code	21	payment_stopped	network_advice	merchant	unknown	stop_recurring	Stop recurring or installment payments covered by this instruction. Identify the affected billing arrangement.
+advice.code	22	not_permitted	network_advice	merchant	unknown	stop	The merchant is ineligible for this installment product. Stop further attempts on this payment. Check Mastercard installment enrollment with Worldpay for future payments.
+advice.code	24	network_advice	network_advice	merchant	unknown	check_status_first	Worldpay lists a one-hour wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.
+advice.code	25	network_advice	network_advice	merchant	unknown	check_status_first	Worldpay lists a 24-hour wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.
+advice.code	26	network_advice	network_advice	merchant	unknown	check_status_first	Worldpay lists a two-day wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.
+advice.code	27	network_advice	network_advice	merchant	unknown	check_status_first	Worldpay lists a four-day wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.
+advice.code	28	network_advice	network_advice	merchant	unknown	check_status_first	Worldpay lists a six-day wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.
+advice.code	29	network_advice	network_advice	merchant	unknown	check_status_first	Worldpay lists an eight-day wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.
+advice.code	30	network_advice	network_advice	merchant	unknown	check_status_first	Worldpay lists a ten-day wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.

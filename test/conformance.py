@@ -223,6 +223,33 @@ class Lookup(unittest.TestCase):
         self.assertEqual(groups["informational", "placeholder"], 1)
         self.assertEqual(gaps, ["9999"])
 
+    def test_worldpay_authorization_outcomes(self):
+        scope = ("worldpay", "access-card-payments-v7", "outcome")
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == scope}
+        self.assertEqual(set(rows), {"authorized", "Sent for Settlement", "refused"})
+        self.assertEqual(rows["authorized"]["baseAction"], "check_status_first")
+        self.assertIn("authorized amount", rows["authorized"]["processorText"])
+        self.assertEqual(rows["Sent for Settlement"]["reason"], "payment_pending")
+        self.assertEqual(rows["refused"]["reason"], "payment_declined")
+        self.assertTrue(all(row["rules"] == [] and "tested" not in row and "issuerCode" not in row
+                            for row in rows.values()))
+
+    def test_worldpay_refusal_advice(self):
+        scope = ("worldpay", "access-card-payments-v7", "advice.code")
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == scope}
+        self.assertEqual(set(rows), {"01", "02", "03", "04", "21", "22", "24", "25", "26", "27", "28", "29", "30"})
+        for code, interval in {"02": "72-hour", "24": "one-hour", "25": "24-hour", "26": "two-day",
+                               "27": "four-day", "28": "six-day", "29": "eight-day", "30": "ten-day"}.items():
+            self.assertEqual(rows[code]["baseAction"], "check_status_first")
+            self.assertIn(interval, rows[code]["processorText"])
+        self.assertEqual(rows["03"]["baseAction"], "stop")
+        self.assertEqual(rows["21"]["baseAction"], "stop_recurring")
+        self.assertEqual(rows["22"]["baseAction"], "stop")
+        self.assertIn("Stop further attempts on this payment", rows["22"]["processorText"])
+        self.assertTrue(all(row["errorKind"] == "network_advice" and row["cardStatus"] == "unknown"
+                            and row["rules"] == [] and "tested" not in row and "issuerCode" not in row
+                            for row in rows.values()))
+
     def test_adyen_payments(self):
         rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == ("adyen", "checkout-v72-payments")}
         counts = Counter(field for field, _ in rows)
