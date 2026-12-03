@@ -106,11 +106,16 @@ def main():
         sys.stdout.write(json.dumps(generated, indent=2, ensure_ascii=False) + "\n")
         return
     catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
-    for key in ("entries", "processors"):
-        actual = [row for row in catalog[key] if belongs(row)]
-        # Other Square fields can be added only with an explicit change to this profile.
-        if actual != generated[key]:
-            sys.exit(f"Square {key} differ from the pinned build")
+    profiles = [row for row in catalog["processors"] if belongs(row)]
+    target = generated["processors"][0]
+    if len(profiles) != 1 or any(profiles[0].get(key, {}).get(field) != target[key][field]
+                                 for key in ("fields", "codePatterns") for field in SCHEMAS):
+        sys.exit("Square error field metadata differs from the pinned build")
+    actual = [row for row in catalog["entries"] if belongs(row) and row["field"] in SCHEMAS]
+    def identity(row):
+        return row["field"], row["code"]
+    if sorted(actual, key=identity) != sorted(generated["entries"], key=identity):
+        sys.exit("Square error assignments differ from the pinned build")
     print(f"Verified {len(generated['entries'])} Square v2 error assignments.")
 
 

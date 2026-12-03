@@ -25,7 +25,7 @@ function suggestCodes() {
   const current = source();
   const matches = catalog.entries.filter(row => row.processor === current?.processor && row.api === current?.api && row.field === field.value);
   el("known-codes").replaceChildren(...matches.map(row => new Option(row.processorText, row.code)));
-  const first = matches.find(row => row.reason === "held_for_review" || row.code === "insufficient_funds") ?? matches[0];
+  const first = matches.find(row => row.reason === "held_for_review" || row.code.toLowerCase() === "insufficient_funds") ?? matches[0];
   const input = {processor: current?.processor, api: current?.api, field: field.value};
   const miss = ["04", "99", "I99998", "R99", "ZZ", "Z", "future_decline"].find(value =>
     lookupIn(catalog, {...input, code: value}).reason === "unknown" && !matches.some(row => row.code === value));

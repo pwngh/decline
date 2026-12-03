@@ -189,6 +189,37 @@ class Lookup(unittest.TestCase):
                 row = expected(case)
                 self.assertEqual((row["reason"], row["baseAction"]), (case["reason"], case["action"]))
 
+    def test_square_v2_errors(self):
+        fields = ("errors[].code", "errors[].category")
+        codes, categories = ({key[3]: row for key, row in INDEX.items() if key[:3] == ("square", "v2", field)}
+                             for field in fields)
+        self.assertEqual(len(codes), 164)
+        self.assertEqual(set(categories), {"API_ERROR", "AUTHENTICATION_ERROR", "INVALID_REQUEST_ERROR",
+                         "RATE_LIMIT_ERROR", "PAYMENT_METHOD_ERROR", "REFUND_ERROR", "MERCHANT_SUBSCRIPTION_ERROR",
+                         "EXTERNAL_VENDOR_ERROR"})
+        for values in (codes, categories):
+            for name, row in values.items():
+                self.assertEqual(row["sources"][0]["quote"], name)
+                self.assertRegex(row["sources"][0]["url"], r"/api[.]json#L[0-9]+-L[0-9]+$")
+                self.assertEqual(row["rules"], [])
+                self.assertNotIn("tested", row)
+                self.assertNotIn("issuerCode", row)
+        self.assertEqual({name for name, row in codes.items() if row["cardStatus"] == "retire"}, {"CARD_EXPIRED"})
+        self.assertEqual({row["cardStatus"] for row in categories.values()}, {"unknown"})
+        for name in ("CARD_TOKEN_USED", "SOURCE_USED", "DELAYED_TRANSACTION_CAPTURED", "IDEMPOTENCY_KEY_REUSED",
+                     "REFUND_ALREADY_PENDING", "REQUEST_TIMEOUT", "RATE_LIMITED", "INTERNAL_SERVER_ERROR",
+                     "SERVICE_UNAVAILABLE", "TEMPORARY_ERROR", "GATEWAY_TIMEOUT", "BAD_GATEWAY"):
+            self.assertEqual(codes[name]["baseAction"], "check_status_first", name)
+        for name in ("CARD_DECLINED_CALL_ISSUER", "VOICE_FAILURE"):
+            self.assertEqual((codes[name]["reason"], codes[name]["errorKind"], codes[name]["baseAction"]),
+                             ("call_issuer", "issuer_decline", "check_status_first"))
+        self.assertEqual(codes["CARD_DECLINED"]["errorKind"], "payment_decline")
+        self.assertEqual(codes["RESERVATION_DECLINED"]["reason"], "refund_declined")
+        self.assertEqual(codes["BUYER_REFUSED_PAYMENT"]["cardStatus"], "unknown")
+        self.assertEqual(codes["INVALID_EXPIRATION"]["cardStatus"], "reverify")
+        self.assertEqual(codes["ALLOWABLE_PIN_TRIES_EXCEEDED"]["baseAction"], "check_status_first")
+        self.assertIn("INSUFFICIENT_FUNDS", codes["GIFT_CARD_AVAILABLE_AMOUNT"]["processorText"])
+
     def test_stripe_card_declines(self):
         profile = ("stripe", "v1", "error.decline_code")
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}

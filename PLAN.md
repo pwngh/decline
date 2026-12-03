@@ -16,6 +16,8 @@ The NMI Direct Post profile covers transaction outcomes and separate address and
 
 The AffiniPay / LawPay gateway profile covers [card messages, charge states and verification results](docs/coverage.md#affinipay--lawpay).
 
+The Square v2 profile covers the common [response error codes and categories](docs/coverage.md#square-v2-errors).
+
 The [shared cases](test/lookup.json) cover exact field matching, unknown codes, leading zeros, and ambiguous input.
 
 ## Release sequence

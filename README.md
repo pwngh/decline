@@ -12,6 +12,7 @@ curl -s http://127.0.0.1:3000/v1/nacha/returnCode/R11
 curl -s http://127.0.0.1:3000/v1/iso8583/39/05
 curl -s http://127.0.0.1:3000/v1/stripe/error.decline_code/insufficient_funds
 curl -s http://127.0.0.1:3000/v1/nmi/response_code/261
+curl -s http://127.0.0.1:3000/v1/square/errors%5B%5D.code/INSUFFICIENT_FUNDS
 ```
 
 The API returns 200 for a match, 404 with the original code for a valid miss, and 400 for invalid or ambiguous input. Input formats follow the selected field. For example, status `4` and status `04` are distinct, and an API message uses a token such as `E00007`. The coverage endpoint lists each field and its published count. [Coverage as JSON](http://127.0.0.1:3000/v1/processors)
