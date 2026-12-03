@@ -179,6 +179,8 @@ class Lookup(unittest.TestCase):
         self.assertEqual({code for field, code in rows if field == "status"},
                          {"Authorized", "Pending", "Card Verified", "Declined", "Retry Scheduled"})
         self.assertIn("capture", rows["response_code", "10000"]["processorText"])
+        self.assertEqual({key: row["processorDeclineType"] for key, row in rows.items() if "processorDeclineType" in row},
+                         {("response_code", code): "soft" for code in ("20005", "20051", "200N7")})
         self.assertTrue(all(row["audience"] == "merchant" and row["rules"] == [] and "tested" not in row
                             and "issuerCode" not in row for row in rows.values()))
 

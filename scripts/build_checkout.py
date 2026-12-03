@@ -166,8 +166,11 @@ def generate(directory):
             if len(lines) != 1:
                 raise ValueError(f"Expected one reviewed {code} key in the Checkout.com adapter table")
             source = f"{ADAPTER}#L{lines[0]}"
-        entries.append(entry("response_code", code, row,
-                             [cite(f"{CODES}#{table.sections[code]}", code), cite(source, code)]))
+        sources = [cite(f"{CODES}#{table.sections[code]}", code), cite(source, code)]
+        result = entry("response_code", code, row, sources)
+        if table.sections[code] == SOFT_DECLINES:
+            result["processorDeclineType"] = "soft"
+        entries.append(result)
 
     for code in schema["status"]["enum"]:
         sources = [cite(SPEC, code)]

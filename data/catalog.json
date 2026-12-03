@@ -33939,7 +33939,8 @@
           "quote": "20005",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "checkout.com",
@@ -33964,7 +33965,8 @@
           "quote": "20051",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "checkout.com",
@@ -33989,7 +33991,8 @@
           "quote": "200N7",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "checkout.com",
