@@ -17,10 +17,12 @@ REV = "4e290df0694e9f351f12c2ff2f7c8da0be063793"
 BASE = f"https://github.com/{REPO}/blob/{REV}/PaymentGatewayDotnet/Shared/"
 RAW = f"https://raw.githubusercontent.com/{REPO}/{REV}/PaymentGatewayDotnet/Shared/"
 FILES = {
+    "ResultCodes.cs": "4b51f857513e0b9c530ca8fe1c83827bf863ba4e8cb98ccc0d2164584bbbc33a",
     "TransactionResponse.cs": "44aa87636334bfb82aeec06e62d0bbb963d2973c8b3dbb263e9a1c1e2bd1388d",
 }
 FIELDS = {
     "response": ("TransactionResponse.cs", "ParseInt", "[0-9]"),
+    "response_code": ("ResultCodes.cs", "GetResponseCodeString", "[0-9]{3}"),
 }
 NMI_CODES = "https://docs.nmi.com/reference/response-codes"
 PARTIAL = "https://docs.nmi.com/docs/partial-approvals"
@@ -53,6 +55,8 @@ def assignments(cache):
                     raise ValueError(f"Duplicate or malformed assignment: {key}")
                 sources[key] = [(BASE + name + f"#L{i + 1}", literal), (NMI_CODES, code)]
     sources["response", "1"].append((PARTIAL, "response=1"))
+    sources["response_code", "100"].append((PARTIAL, "response_code=100"))
+    sources["response_code", "301"][-1] = ("https://docs.nmi.com/reference/rate-limiting", "301")
     return sources
 
 
