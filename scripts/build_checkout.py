@@ -1,5 +1,6 @@
 """Build the reviewed Checkout.com POST /payments 201 response fields."""
 import argparse
+import csv
 import hashlib
 from html.parser import HTMLParser
 import json
@@ -16,6 +17,9 @@ CODES = "https://www.checkout.com/docs/developer-resources/codes/api-response-co
 WEBHOOKS = "https://support.checkout.com/hc/en-us/articles/31031607845778-Recommended-payment-webhooks"
 APPROVALS = "10xxx_Approved"
 SOFT_DECLINES = "20xxx_Soft_declines"
+HARD_DECLINES = "30xxx_Hard_declines"
+DECLINE_TYPES = {SOFT_DECLINES: "soft", HARD_DECLINES: "hard"}
+HARD_EXCLUSIONS = {"30016", "30017", "30018", "30019", "30045", "30401", "30402", "30403", "30404", "30405"}
 SDK_REV = "39ba4dd960c4014a675f4746c1d3492306680fe1"
 SDK_PATH = "test/payments/requestPayment.js"
 SDK = f"https://github.com/checkout/checkout-sdk-node/blob/{SDK_REV}/{SDK_PATH}"
@@ -33,6 +37,7 @@ SOURCES = {
 }
 SCHEMA_DIGEST = "449d4cd6e56c104404eadb748ddfccb7b6268a65e27872e5cad70c4261464984"
 CODE_ROWS_DIGEST = "1bfa2bcdd5c1c7e1219e0d229600b84d09864a4a0a392c096eba750505a04c9f"
+HARD_ROWS_DIGEST = "48d8fb9561eee51dfe6b1b5913fc1b9ad766951085de397a39b79e0844a028a8"
 SDK_SPANS = {"10000": (9, 25), "20005": (906, 921)}
 
 RESPONSE_CODES = {
@@ -60,7 +65,7 @@ STATUSES = {
 
 
 class CodeTable(HTMLParser):
-    """Read only the selected identifiers from the server-rendered response tables."""
+    """Read the approval and decline sections of the server-rendered response tables."""
 
     def __init__(self):
         super().__init__()
@@ -89,7 +94,8 @@ class CodeTable(HTMLParser):
             self.row.append(" ".join("".join(self.cell).split()))
             self.cell = None
         elif tag == "tr" and self.row is not None:
-            if self.row and self.row[0] in RESPONSE_CODES:
+            if (self.section in {APPROVALS, *DECLINE_TYPES} and self.row
+                    and re.fullmatch(r"[0-9][0-9A-Z]{4}", self.row[0])):
                 code = self.row[0]
                 if code in self.rows:
                     raise ValueError(f"Checkout.com documents {code} in more than one response row")
@@ -138,6 +144,30 @@ def entry(field, code, row, sources):
             "baseAction": action, "rules": [], "sources": sources}
 
 
+def reviewed_declines():
+    path = ROOT / "scripts/checkout-declines.tsv"
+    with path.open(encoding="utf-8", newline="") as source:
+        rows = list(csv.DictReader(source, delimiter="\t"))
+    by_code = {row["code"]: row for row in rows}
+    if len(by_code) != len(rows) or by_code.keys() & RESPONSE_CODES.keys():
+        raise ValueError("Checkout.com contains duplicate response codes")
+    return by_code
+
+
+def adapter_links(lines):
+    start = lines.index("export const CHECKOUTCOM_CODE_TABLE: Record<string, string> = {") + 1
+    end = lines.index("};", start)
+    links = {}
+    for index in range(start, end):
+        match = re.match(r'^\s*"([0-9][0-9A-Z]{4})":', lines[index])
+        if match:
+            code = match[1]
+            if code in links:
+                raise ValueError(f"Duplicate Checkout.com adapter key {code}")
+            links[code] = f"{ADAPTER}#L{index + 1}"
+    return links
+
+
 def generate(directory):
     schema = payment_schema(json.loads(read_source("swagger.json", directory)))
     if digest(schema) != SCHEMA_DIGEST:
@@ -145,13 +175,18 @@ def generate(directory):
     table = CodeTable()
     table.feed(read_source("response-codes.html", directory))
     expected_sections = {"10000": APPROVALS, "20005": SOFT_DECLINES, "20051": SOFT_DECLINES, "200N7": SOFT_DECLINES}
-    if table.sections != expected_sections or digest(table.rows) != CODE_ROWS_DIGEST:
+    if ({code: table.sections.get(code) for code in expected_sections} != expected_sections
+            or digest({code: table.rows[code] for code in expected_sections}) != CODE_ROWS_DIGEST):
         raise ValueError("The reviewed Checkout.com response table rows have changed")
+    declines = reviewed_declines()
+    hard_rows = {code: row for code, row in table.rows.items() if table.sections[code] == HARD_DECLINES}
+    hard_codes = {code for code, row in declines.items() if row["classification"] == "hard"}
+    if (hard_codes & HARD_EXCLUSIONS or hard_rows.keys() != hard_codes | HARD_EXCLUSIONS
+            or digest(hard_rows) != HARD_ROWS_DIGEST):
+        raise ValueError("The reviewed Checkout.com hard decline section has changed")
 
     sdk = read_source("requestPayment.js", directory).splitlines()
-    adapter = read_source("decline-codes.ts", directory).splitlines()
-    start = adapter.index("export const CHECKOUTCOM_CODE_TABLE: Record<string, string> = {") + 1
-    end = adapter.index("};", start)
+    adapter = adapter_links(read_source("decline-codes.ts", directory).splitlines())
     entries = []
     for code, row in RESPONSE_CODES.items():
         if code in SDK_SPANS:
@@ -162,10 +197,9 @@ def generate(directory):
                 raise ValueError(f"The pinned SDK fixture no longer shows {code} in a 201 payment body")
             source = f"{SDK}#L{first}-L{last}"
         else:
-            lines = [index + 1 for index in range(start, end) if adapter[index].strip().startswith(f'"{code}":')]
-            if len(lines) != 1:
+            if code not in adapter:
                 raise ValueError(f"Expected one reviewed {code} key in the Checkout.com adapter table")
-            source = f"{ADAPTER}#L{lines[0]}"
+            source = adapter[code]
         sources = [cite(f"{CODES}#{table.sections[code]}", code), cite(source, code)]
         result = entry("response_code", code, row, sources)
         if table.sections[code] == SOFT_DECLINES:
@@ -177,7 +211,24 @@ def generate(directory):
         if code in {"Card Verified", "Retry Scheduled"}:
             sources.append(cite(WEBHOOKS, "Card verified" if code == "Card Verified" else "Payment retry scheduled"))
         entries.append(entry("status", code, STATUSES[code], sources))
-    scope = {**NS, "fields": {"response_code": len(RESPONSE_CODES), "status": len(STATUSES)},
+
+    for code, row in declines.items():
+        section = table.sections.get(code)
+        if DECLINE_TYPES.get(section) != row["classification"]:
+            raise ValueError(f"Checkout.com decline {code} is outside its reviewed section")
+        sources = [cite(f"{CODES}#{section}", code)]
+        if code in adapter:
+            sources.append(cite(adapter[code], code))
+        if row["evidence_url"]:
+            sources.append(cite(row["evidence_url"], code))
+        if len(sources) < 2:
+            raise ValueError(f"Checkout.com decline {code} needs payment evidence")
+        meaning = tuple(row[key] for key in ("reason", "error_kind", "card_status", "action", "processor_text"))
+        result = entry("response_code", code, meaning, sources)
+        result["processorDeclineType"] = row["classification"]
+        entries.append(result)
+
+    scope = {**NS, "fields": {"response_code": len(RESPONSE_CODES) + len(declines), "status": len(STATUSES)},
              "codePatterns": {"response_code": "[0-9][0-9A-Z]{4}", "status": "[A-Z][a-z]+(?: [A-Z][a-z]+)*"}}
     return {"processors": [scope], "entries": entries}
 

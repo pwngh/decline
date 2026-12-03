@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.18.0-dev.1",
+  "dataVersion": "0.19.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -196,7 +196,7 @@
       "processor": "checkout.com",
       "api": "payments-201",
       "fields": {
-        "response_code": 4,
+        "response_code": 20,
         "status": 5
       },
       "codePatterns": {
@@ -35182,6 +35182,447 @@
           "checkedAt": "2026-12-03"
         }
       ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30004",
+      "processorText": "The issuer declined and returned a card retention instruction. End this online payment attempt and refer the customer to their issuer.",
+      "reason": "card_retention_requested",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30004",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5255",
+          "quote": "30004",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/25482040901394-When-can-I-retry-a-declined-transaction",
+          "quote": "30004",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30007",
+      "processorText": "The issuer declined under a special card retention condition. End this online attempt and refer the customer to their issuer.",
+      "reason": "card_retention_requested",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30007",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5256",
+          "quote": "30007",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/25482040901394-When-can-I-retry-a-declined-transaction",
+          "quote": "30007",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30015",
+      "processorText": "Checkout.com could not identify the issuer from the supplied card details. Ask the customer to check the details in the secure payment form.",
+      "reason": "invalid_card",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30015",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5257",
+          "quote": "30015",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/18135142790418-Transaction-declined-with-response-code-30015-No-such-issuer",
+          "quote": "30015",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30020",
+      "processorText": "The payment amount was rejected as invalid. Check the amount and currency in the original request.",
+      "reason": "invalid_request",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30020",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://checkoutdocs.readme.io/docs/response-codes",
+          "quote": "30020",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30021",
+      "processorText": "The account reached its total payment amount limit. Offer another payment method or direct the customer to their issuer.",
+      "reason": "limit_exceeded",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30021",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5258",
+          "quote": "30021",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30022",
+      "processorText": "The account reached its total transaction count limit. Offer another payment method or direct the customer to their issuer.",
+      "reason": "limit_exceeded",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30022",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5259",
+          "quote": "30022",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30033",
+      "processorText": "The issuer reports that the card has expired. Ask the customer for a current payment method through checkout.",
+      "reason": "expired_card",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "ask_new_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30033",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5260",
+          "quote": "30033",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30034",
+      "processorText": "The issuer declined on suspicion of fraud. End this attempt and give the customer a neutral payment-failure message.",
+      "reason": "suspected_fraud",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30034",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5261",
+          "quote": "30034",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30035",
+      "processorText": "The issuer declined and requested that the merchant contact its acquirer. End the payment attempt and check with the acquirer.",
+      "reason": "card_retention_requested",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30035",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5262",
+          "quote": "30035",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30036",
+      "processorText": "The issuer restricted use of the card for this payment. Offer another method or direct the customer to their issuer.",
+      "reason": "not_permitted",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30036",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5263",
+          "quote": "30036",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30037",
+      "processorText": "The issuer declined and requested contact with the acquirer’s security team. End the attempt and review it with the acquirer.",
+      "reason": "card_retention_requested",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30037",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5264",
+          "quote": "30037",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30038",
+      "processorText": "The card’s PIN entry limit was reached. Offer another payment method or direct the customer to their issuer.",
+      "reason": "pin_verification_failed",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30038",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5265",
+          "quote": "30038",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30041",
+      "processorText": "The issuer reports the card lost. End the attempt and give the customer a neutral payment-failure message.",
+      "reason": "lost_or_stolen",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30041",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5266",
+          "quote": "30041",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "30041",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30043",
+      "processorText": "The issuer reports the card stolen. End the attempt and give the customer a neutral payment-failure message.",
+      "reason": "lost_or_stolen",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30043",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5267",
+          "quote": "30043",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "30043",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30044",
+      "processorText": "Checkout.com declined a payment above €50 on an anonymous, non-reloadable prepaid card. Offer another eligible payment method.",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30044",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5268",
+          "quote": "30044",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "30046",
+      "processorText": "The issuer reports that the account is closed. Ask the customer to use a different payment method.",
+      "reason": "account_closed",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "ask_new_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines",
+          "quote": "30046",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/testing/test-cards#Response_code_tests",
+          "quote": "30046",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "processorDeclineType": "hard"
     }
   ]
 }

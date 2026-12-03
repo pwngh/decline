@@ -218,12 +218,15 @@ class Lookup(unittest.TestCase):
     def test_checkout_payments(self):
         profile = ("checkout.com", "payments-201")
         rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == profile}
-        self.assertEqual({code for field, code in rows if field == "response_code"}, {"10000", "20005", "20051", "200N7"})
+        hard = {"30004", "30007", "30015", "30020", "30021", "30022", "30033", "30034", "30035",
+                "30036", "30037", "30038", "30041", "30043", "30044", "30046"}
+        soft = {"20005", "20051", "200N7"}
+        self.assertEqual({code for field, code in rows if field == "response_code"}, {"10000"} | hard | soft)
         self.assertEqual({code for field, code in rows if field == "status"},
                          {"Authorized", "Pending", "Card Verified", "Declined", "Retry Scheduled"})
         self.assertIn("capture", rows["response_code", "10000"]["processorText"])
         self.assertEqual({key: row["processorDeclineType"] for key, row in rows.items() if "processorDeclineType" in row},
-                         {("response_code", code): "soft" for code in ("20005", "20051", "200N7")})
+                         {("response_code", code): "hard" if code in hard else "soft" for code in hard | soft})
         self.assertTrue(all(row["audience"] == "merchant" and row["rules"] == [] and "tested" not in row
                             and "issuerCode" not in row for row in rows.values()))
 
