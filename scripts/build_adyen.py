@@ -1,0 +1,90 @@
+"""Rebuild the Adyen Checkout v72 payments profile from the provider's reviewed sources."""
+import argparse
+import csv
+import hashlib
+import json
+from pathlib import Path
+import sys
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+NS = {"processor": "adyen", "api": "checkout-v72-payments"}
+REV = "7280e1fdc07c5a2464fe0b268f893df8afaa410c"
+SPEC = "CheckoutService-v72.json"
+SPEC_URL = f"https://raw.githubusercontent.com/Adyen/adyen-openapi/{REV}/json/{SPEC}"
+BLOB = f"https://github.com/Adyen/adyen-openapi/blob/{REV}/json/{SPEC}"
+SPEC_SHA = "0f08c64bf3f30e47bc017d21a944ec478efc4f4c8641bc8be3f70faf631310d6"
+PATTERNS = {"resultCode": "[A-Za-z]+"}
+
+
+def read_source(directory, name, url):
+    if directory:
+        return (directory / name).read_bytes()
+    request = Request(url, headers={"User-Agent": "Decline catalog source verifier (+https://github.com/pwngh/decline)"})
+    with urlopen(request, timeout=25) as source:
+        return source.read()
+
+
+def cite(url, quote):
+    return {"url": url, "quote": quote, "checkedAt": "2026-12-03"}
+
+
+def assignments(directory):
+    raw = read_source(directory, SPEC, SPEC_URL)
+    if hashlib.sha256(raw).hexdigest() != SPEC_SHA:
+        raise ValueError("Adyen v72 specification digest changed")
+    spec = json.loads(raw)
+    schemas = spec["components"]["schemas"]
+    primary = schemas["PaymentResponse"]["properties"]
+    if spec["info"]["version"] != "72":
+        raise ValueError("Unexpected Checkout API version")
+    for path, name in (("/payments", "PaymentResponse"), ("/payments/details", "PaymentDetailsResponse")):
+        response = spec["paths"][path]["post"]["responses"]["200"]["content"]["application/json"]["schema"]
+        props = schemas[name]["properties"]
+        if (response["$ref"] != f"#/components/schemas/{name}" or props["resultCode"]["enum"] != primary["resultCode"]["enum"]
+                or props["refusalReasonCode"]["type"] != "string"):
+            raise ValueError(f"Unexpected successful response fields for {path}")
+    lines = raw.decode().splitlines()
+    start = lines.index('      "PaymentResponse" : {')
+    status = lines.index('          "resultCode" : {', start)
+    enum_line = next(i for i in range(status + 1, len(lines)) if '"enum" :' in lines[i])
+    codes = primary["resultCode"]["enum"]
+    if len(codes) != 14 or any(json.dumps(code) not in lines[enum_line] for code in codes):
+        raise ValueError("Unexpected resultCode declaration")
+    return {("resultCode", code): [cite(f"{BLOB}#L{enum_line+1}", code)] for code in codes}
+
+
+def build(directory):
+    evidence = assignments(directory)
+    entries = []
+    with (ROOT / "scripts/adyen.tsv").open(encoding="utf-8", newline="") as source:
+        for row in csv.DictReader(source, delimiter="\t"):
+            key = row["field"], row["code"]
+            if key not in evidence:
+                raise ValueError(f"Duplicate or unsupported Adyen assignment {key}")
+            entries.append({**NS, **row, "rules": [], "sources": evidence.pop(key)})
+    if evidence:
+        raise ValueError(f"Missing Adyen explanations for {list(evidence)}")
+    counts = {field: sum(row["field"] == field for row in entries) for field in PATTERNS}
+    return {"processors": [{**NS, "fields": counts, "codePatterns": PATTERNS}], "entries": entries}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--upstream", type=Path, help="Read the reviewed source files from this directory")
+    parser.add_argument("--check", action="store_true", help="Compare the generated profile with the catalog")
+    args = parser.parse_args()
+    group = build(args.upstream)
+    if not args.check:
+        print(json.dumps(group, indent=2, ensure_ascii=False))
+        return
+    catalog = json.loads((ROOT / "data/catalog.json").read_text())
+    for section in group:
+        actual = [row for row in catalog[section] if all(row[k] == v for k, v in NS.items())]
+        if actual != group[section]:
+            sys.exit(f"Adyen {section} differ from the reviewed source inventory")
+    print(f"Verified {len(group['entries'])} Adyen Checkout v72 assignments.")
+
+
+if __name__ == "__main__":
+    main()

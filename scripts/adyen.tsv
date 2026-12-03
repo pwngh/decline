@@ -1,0 +1,15 @@
+field	code	reason	errorKind	audience	cardStatus	baseAction	processorText
+resultCode	AuthenticationFinished	authentication_complete	gateway_state	merchant	unknown	inspect_response	The standalone 3-D Secure authentication finished. Check the separate payment authorization before treating an order as paid.
+resultCode	AuthenticationNotRequired	authentication_not_required	gateway_state	merchant	unknown	inspect_response	Adyen reports that this standalone flow did not require 3-D Secure authentication. Check the payment authorization separately.
+resultCode	Authorised	approved	gateway_state	merchant	unknown	check_status_first	The payment was authorized. Check the authorized amount and your capture settings before completing the order.
+resultCode	Cancelled	payment_canceled	gateway_state	merchant	unknown	check_status_first	The shopper or merchant canceled the payment before processing finished. Reconcile the order with this final result.
+resultCode	ChallengeShopper	authentication_required	gateway_state	merchant	unknown	complete_authentication	The issuer requires the shopper to complete a 3-D Secure challenge. Continue with the action in the response.
+resultCode	Error	processing_error	gateway_error	merchant	unknown	check_status_first	Processing ended with an error. Read the refusal details and reconcile the original request.
+resultCode	IdentifyShopper	authentication_required	gateway_state	merchant	unknown	complete_authentication	The issuer needs device information for 3-D Secure. Let the checkout integration perform the identification action.
+resultCode	PartiallyAuthorised	partial_approval	gateway_state	merchant	unknown	check_status_first	Only part of the requested amount was authorized. Compare the authorized and requested amounts before collecting the remainder.
+resultCode	Pending	payment_pending	gateway_state	merchant	unknown	check_status_first	The payment has no final outcome yet. Follow any action in the response and wait for the payment update.
+resultCode	PresentToShopper	payer_action_required	gateway_state	merchant	unknown	inspect_response	Show the shopper the instructions returned with the payment so they can complete the required step.
+resultCode	Received	payment_pending	gateway_state	merchant	unknown	check_status_first	Adyen received the payment for processing. Wait for a final payment update before fulfillment.
+resultCode	RedirectShopper	payer_action_required	gateway_state	merchant	unknown	inspect_response	Continue checkout with the redirect action returned by Adyen. Check the payment result after the shopper returns.
+resultCode	Refused	payment_declined	payment_decline	merchant	unknown	inspect_response	The payment was refused. Read Adyen’s refusal reason and reason code to determine the next step.
+resultCode	Success	request_ok	gateway_state	merchant	unknown	check_status_first	The response reports success. Check the operation and payment status to establish whether an amount was authorized or captured.

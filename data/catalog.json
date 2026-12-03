@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.13.0-dev.1",
+  "dataVersion": "0.15.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -148,6 +148,16 @@
         "status": "[A-Z]+",
         "success": "true|false",
         "message": "terminalservice\\.[a-z]+(?:_[a-z]+)*"
+      }
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "fields": {
+        "resultCode": 14
+      },
+      "codePatterns": {
+        "resultCode": "[A-Za-z]+"
       }
     }
   ],
@@ -28042,6 +28052,286 @@
         {
           "url": "https://docs.staxpayments.com/reference/charge-queue",
           "quote": "terminalservice.waiting",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "AuthenticationFinished",
+      "reason": "authentication_complete",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The standalone 3-D Secure authentication finished. Check the separate payment authorization before treating an order as paid.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "AuthenticationFinished",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "AuthenticationNotRequired",
+      "reason": "authentication_not_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Adyen reports that this standalone flow did not require 3-D Secure authentication. Check the payment authorization separately.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "AuthenticationNotRequired",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "Authorised",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The payment was authorized. Check the authorized amount and your capture settings before completing the order.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "Authorised",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "Cancelled",
+      "reason": "payment_canceled",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The shopper or merchant canceled the payment before processing finished. Reconcile the order with this final result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "Cancelled",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "ChallengeShopper",
+      "reason": "authentication_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "complete_authentication",
+      "processorText": "The issuer requires the shopper to complete a 3-D Secure challenge. Continue with the action in the response.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "ChallengeShopper",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "Error",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Processing ended with an error. Read the refusal details and reconcile the original request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "Error",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "IdentifyShopper",
+      "reason": "authentication_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "complete_authentication",
+      "processorText": "The issuer needs device information for 3-D Secure. Let the checkout integration perform the identification action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "IdentifyShopper",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "PartiallyAuthorised",
+      "reason": "partial_approval",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Only part of the requested amount was authorized. Compare the authorized and requested amounts before collecting the remainder.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "PartiallyAuthorised",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "Pending",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The payment has no final outcome yet. Follow any action in the response and wait for the payment update.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "Pending",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "PresentToShopper",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Show the shopper the instructions returned with the payment so they can complete the required step.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "PresentToShopper",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "Received",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Adyen received the payment for processing. Wait for a final payment update before fulfillment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "Received",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "RedirectShopper",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Continue checkout with the redirect action returned by Adyen. Check the payment result after the shopper returns.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "RedirectShopper",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "Refused",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The payment was refused. Read Adyen’s refusal reason and reason code to determine the next step.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "Refused",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "adyen",
+      "api": "checkout-v72-payments",
+      "field": "resultCode",
+      "code": "Success",
+      "reason": "request_ok",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The response reports success. Check the operation and payment status to establish whether an amount was authorized or captured.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12992",
+          "quote": "Success",
           "checkedAt": "2026-12-03"
         }
       ]

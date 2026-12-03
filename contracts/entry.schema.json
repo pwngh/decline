@@ -25,7 +25,7 @@
         "unauthorized", "authorization_revoked", "payment_stopped", "held_for_review", "payment_disputed", "expired_payment_method",
         "card_retention_requested", "conditional_approval", "partial_approval",
         "pin_verification_failed", "processing_error", "reentry_requested", "security_error", "rate_limited", "cvv_invalid", "gateway_rejected",
-        "duplicate", "timeout_or_unknown", "gateway_error", "merchant_config", "unknown", "payment_pending", "payment_canceled", "processing_complete", "voided", "refund_declined", "refund_pending"
+        "duplicate", "timeout_or_unknown", "gateway_error", "merchant_config", "unknown", "payment_pending", "payment_canceled", "processing_complete", "voided", "refund_declined", "refund_pending", "authentication_complete", "authentication_not_required"
       ]
     },
     "errorKind": {
