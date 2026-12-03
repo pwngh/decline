@@ -23,7 +23,7 @@ FILES = {
                    "f132969edb07ebe25ff21034dca96f5f2335e3399f6d298f694e3a3da2340801"),
 }
 PATTERNS = {"status": "[a-z]+(?: [a-z]+)*", "complete": "true|false",
-            "transaction.complete": "true|false", "transaction.error_code": "[0-9]+"}
+            "transaction.complete": "true|false", "transaction.error_code": "[0-9]{1,6}"}
 
 
 def example(html):

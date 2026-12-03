@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.40.0-dev.1",
+  "dataVersion": "0.41.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -378,8 +378,8 @@
         "status_code": "[A-Z]",
         "avs.result_code": "[A-Z]{1,3}| {3}",
         "cvc.result_code": "[A-Z]",
-        "error_code": "[0-9]+",
-        "errorcode": "0|[1-9][0-9]*"
+        "error_code": "[0-9]{1,6}",
+        "errorcode": "0|[1-9][0-9]{0,5}"
       }
     },
     {
@@ -395,7 +395,7 @@
         "status": "[a-z]+(?: [a-z]+)*",
         "complete": "true|false",
         "transaction.complete": "true|false",
-        "transaction.error_code": "[0-9]+"
+        "transaction.error_code": "[0-9]{1,6}"
       }
     },
     {
