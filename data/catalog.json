@@ -252,7 +252,7 @@
       "processor": "quickbooks",
       "api": "payments-v4",
       "fields": {
-        "errors[].code": 4
+        "errors[].code": 8
       },
       "codePatterns": {
         "errors[].code": "PMT-[0-9]{4,5}"
@@ -39519,6 +39519,126 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L34",
           "checkedAt": "2026-12-03",
           "quote": "PMT-1003"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-2000",
+      "reason": "payment_canceled",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "QuickBooks canceled the transaction under the merchant’s fraud settings. The card security code did not match. Review the detail field for the failed check.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-2000%20%28fraud_error%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-2000"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=fraud_error",
+          "checkedAt": "2026-12-03",
+          "quote": "fraud_error"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L37",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-2000"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-2001",
+      "reason": "payment_canceled",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "QuickBooks canceled the transaction under the merchant’s fraud settings. The card security code check was unavailable. Review the detail field for the failed check.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-2001%20%28fraud_error%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-2001"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=fraud_error",
+          "checkedAt": "2026-12-03",
+          "quote": "fraud_error"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L38",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-2001"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-2002",
+      "reason": "payment_canceled",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "QuickBooks canceled the transaction under the merchant’s fraud settings. The supplied address did not pass the address check. Review the detail field for the failed check.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-2002%20%28fraud_error%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-2002"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=fraud_error",
+          "checkedAt": "2026-12-03",
+          "quote": "fraud_error"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L39",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-2002"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-2003",
+      "reason": "payment_canceled",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "QuickBooks canceled the transaction under the merchant’s fraud settings. Address information was unavailable for verification. Review the detail field for the failed check.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-2003%20%28fraud_error%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-2003"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=fraud_error",
+          "checkedAt": "2026-12-03",
+          "quote": "fraud_error"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L40",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-2003"
         }
       ]
     }

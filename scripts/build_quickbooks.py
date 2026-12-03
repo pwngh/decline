@@ -73,7 +73,7 @@ def evidence(directory):
         raise ValueError("Intuit and the pinned adapter disagree on a mapped error code")
     for code, line in mapped.items():
         records[code][1].append(cite(f"{ADAPTER}#L{line}", code))
-    return {code: record for code, record in records.items() if record[0] == "fraud_warning"}
+    return {code: record for code, record in records.items() if record[0] in {"fraud_warning", "fraud_error"}}
 
 
 def generate(directory):
@@ -92,6 +92,9 @@ def generate(directory):
             meaning = ("QuickBooks processed the charge. " + meaning + " The automatic refund failed. Check the charge "
                        "and refund records. If the captured charge still needs a refund, issue it manually. "
                        "An authorization-only charge cannot be refunded.")
+        elif kind == "fraud_error":
+            meaning = ("QuickBooks canceled the transaction under the merchant’s fraud settings. " + meaning +
+                       " Review the detail field for the failed check.")
         entries.append({**SCOPE, "field": FIELD, **row, "processorText": meaning, "cardStatus": "unknown",
                         "rules": [], "sources": refs})
     profile = {**SCOPE, "fields": {FIELD: len(entries)}, "codePatterns": {FIELD: PATTERN}}
