@@ -17,7 +17,7 @@
       "enum": [
         "already_captured", "already_voided", "authentication_required", "authorization_required", "expires_before_start", "transaction_unsuccessful", "invalid_request", "record_not_found",
         "api_information", "request_ok", "request_error", "approved", "payment_declined", "insufficient_funds", "card_declined", "do_not_honor", "expired_card", "invalid_card",
-        "lost_or_stolen", "suspected_fraud", "limit_exceeded", "not_permitted", "cvv_match", "cvv_not_processed", "cvv_missing", "cvv_unavailable", "cvv_mismatch",
+        "payer_approved", "payer_action_required", "network_advice", "lost_or_stolen", "suspected_fraud", "limit_exceeded", "not_permitted", "cvv_match", "cvv_not_processed", "cvv_missing", "cvv_unavailable", "cvv_mismatch",
         "cavv_not_validated", "cavv_failed", "cavv_verified", "cavv_informational",
         "avs_match", "avs_partial_match", "avs_ambiguous", "avs_unavailable", "avs_not_applicable", "avs_mismatch", "call_issuer", "account_closed", "no_account", "invalid_account",
         "account_restricted", "account_transferred", "authorization_terms_mismatch", "institution_return", "payee_unavailable",
@@ -25,11 +25,11 @@
         "unauthorized", "authorization_revoked", "payment_stopped", "held_for_review", "payment_disputed", "expired_payment_method",
         "card_retention_requested", "conditional_approval", "partial_approval",
         "pin_verification_failed", "processing_error", "reentry_requested", "security_error", "rate_limited", "cvv_invalid", "gateway_rejected",
-        "duplicate", "timeout_or_unknown", "gateway_error", "merchant_config", "unknown", "payment_pending", "processing_complete", "voided", "refund_declined", "refund_pending"
+        "duplicate", "timeout_or_unknown", "gateway_error", "merchant_config", "unknown", "payment_pending", "payment_canceled", "processing_complete", "voided", "refund_declined", "refund_pending"
       ]
     },
     "errorKind": {
-      "enum": ["network_response", "payment_decline", "issuer_decline", "gateway_state", "gateway_error", "processor_error", "merchant_config", "ach_return", "issuer_referral", "gateway_rejection", "communication_error"]
+      "enum": ["network_response", "network_advice", "payment_decline", "issuer_decline", "gateway_state", "gateway_error", "processor_error", "merchant_config", "ach_return", "issuer_referral", "gateway_rejection", "communication_error"]
     },
     "audience": { "enum": ["customer", "merchant", "developer"] },
     "cardStatus": { "enum": ["retire", "reverify", "unknown"] },
