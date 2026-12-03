@@ -1,4 +1,10 @@
 [
+  {"name":"Stripe Unsupported general code from the SDK","input":{"processor":"stripe","api":"v1","field":"error.code","code":"account_token_required_for_v2_account"},"status":404},
+  {"name":"Stripe Decline-only value in general field","input":{"processor":"stripe","api":"v1","field":"error.code","code":"generic_decline"},"status":404},
+  {"name":"Stripe General code in decline field","input":{"processor":"stripe","api":"v1","field":"error.decline_code","code":"terminal_reader_timeout"},"status":404},
+  {"name":"Stripe Error type as general code","input":{"processor":"stripe","api":"v1","field":"error.code","code":"card_error"},"status":404},
+  {"name":"Stripe Uppercase general code","input":{"processor":"stripe","api":"v1","field":"error.code","code":"CARD_DECLINED"},"status":400},
+  {"name":"Stripe Overlong general code","input":{"processor":"stripe","api":"v1","field":"error.code","code":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"status":400},
   {"name":"Stripe general error terminal_reader_timeout","input":{"processor":"stripe","api":"v1","field":"error.code","code":"terminal_reader_timeout"},"status":200,"reason":"timeout_or_unknown","action":"check_status_first"},
   {"name":"Stripe general error taxes_calculation_failed","input":{"processor":"stripe","api":"v1","field":"error.code","code":"taxes_calculation_failed"},"status":200,"reason":"processing_error","action":"inspect_response"},
   {"name":"Stripe general error promotion_code_customer_missing_first_time","input":{"processor":"stripe","api":"v1","field":"error.code","code":"promotion_code_customer_missing_first_time"},"status":200,"reason":"invalid_request","action":"fix_request"},

@@ -66,7 +66,7 @@ def general_codes(cache, fields, go):
     with (ROOT / "scripts/stripe_errors.tsv").open(encoding="utf-8", newline="") as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     codes = [row["code"] for row in rows]
-    if len(codes) != len(set(codes)) or not set(codes) <= published:
+    if len(codes) != len(set(codes)) or set(codes) != published:
         raise ValueError("Editorial rows differ from the published Stripe error directory")
     entries = []
     for row in rows:
@@ -98,8 +98,9 @@ def generate(cache):
                                     citation(f"{source_url(GO)}#L{typed[code]}", code),
                                     citation("https://docs.stripe.com/api/errors", code)]})
     codes = general_codes(cache, fields, go)
-    return {"entries": entries + codes, "processors": [{**NS, "fields": {TYPE: len(types), CODE: len(codes)},
-                                                         "codePatterns": {TYPE: PATTERN, CODE: PATTERN}}]}
+    profile = {**NS, "fields": {TYPE: len(types), CODE: len(codes)},
+               "codePatterns": {TYPE: PATTERN, CODE: "[a-z][a-z0-9]*(?:_[a-z0-9]+)*"}}
+    return {"entries": entries + codes, "processors": [profile]}
 
 
 def check(catalog, generated):

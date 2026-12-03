@@ -70,6 +70,12 @@ Version `0.10.0-dev.1` covers all 27 local payment method decline identifiers in
 
 Run `python3 -B scripts/build_stripe.py --check` to fetch the pinned sources, verify their digests and compare the published field with the generated inventory. For offline verification, pass `--upstream` with a directory containing the pinned `error.go`, `StripeDeclineCode.cs`, and `decline-codes.ts`. Stripe sandbox observations are pending.
 
+### General API errors
+
+Version `0.30.0-dev.1` adds all 185 identifiers in Stripe’s December 3, 2026 error directory under `error.code`, plus the four v1 categories under `error.type`. For a card failure, the same response can have `type=card_error`, `code=card_declined`, and a more specific `decline_code`. For `terminal_reader_timeout`, check the reader and original PaymentIntent before starting another collection. The reader can receive a command even when Stripe times out waiting for its acknowledgment. [Error fields](https://docs.stripe.com/api/errors) · [Code directory](https://docs.stripe.com/error-codes) · [Terminal timeout](https://docs.stripe.com/terminal/payments/collect-card-payment?terminal-sdk-platform=server-driven#reader-timeout)
+
+Run `python3 -B scripts/build_stripe_errors.py --check` to reproduce both fields. For an offline check, use `--upstream-dir DIRECTORY` with `codes.md`, `spec3.json` and `error.go`. The Go SDK declares 180 of the 185 identifiers. The other five cite the corresponding directory row and the OpenAPI field definition. Thirty additional SDK constants await evidence for their use and meaning in this inventory. Unknown well-formed tokens return their original value. [OpenAPI field](https://github.com/stripe/openapi/blob/19469236f0bc32ec1db6eb28f95728211ede00f4/openapi/spec3.json#L2319-L2323) · [SDK constants](https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go)
+
 ## NMI Direct Post
 
 The form-encoded Payment API (`/api/transact.php`) exposes four independent fields. The lookup profile is `nmi / direct-post`. Data version `0.6.0-dev.1` adds 71 exact assignments reviewed on December 3, 2026. [Direct Post field bindings](https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/PaymentApi/Response/PaymentApiResponse.cs#L110-L121) · [NMI response tables](https://docs.nmi.com/reference/response-codes)

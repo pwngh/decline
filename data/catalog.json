@@ -57,7 +57,7 @@
       "codePatterns": {
         "error.decline_code": "[a-z]+(?:_[a-z]+)*",
         "error.type": "[a-z]+(?:_[a-z]+)*",
-        "error.code": "[a-z]+(?:_[a-z]+)*"
+        "error.code": "[a-z][a-z0-9]*(?:_[a-z0-9]+)*"
       }
     },
     {
@@ -45552,7 +45552,7 @@
       "audience": "developer",
       "cardStatus": "unknown",
       "baseAction": "fix_merchant_setup",
-      "processorText": "The integration authenticated with an expired API key. Replace the expired credential with the current key for the intended account and mode.",
+      "processorText": "The request used an expired API key. Replace the expired credential with the current key for the intended account and mode.",
       "rules": [],
       "sources": [
         {
