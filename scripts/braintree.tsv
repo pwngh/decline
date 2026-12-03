@@ -156,3 +156,24 @@ processorSettlementResponseCode	4023	merchant_config	gateway_state	merchant	unkn
 processorSettlementResponseCode	4024	not_permitted	gateway_state	merchant	unknown	check_status_first	The PayPal refund window for the original sale has elapsed.
 processorSettlementResponseCode	4025	account_restricted	gateway_state	merchant	unknown	contact_customer	The payer’s PayPal account is locked or closed and cannot be used for this transaction.
 processorSettlementResponseCode	4026	merchant_config	gateway_state	merchant	unknown	fix_merchant_setup	The merchant’s PayPal or Venmo account cannot refund more than the amount originally settled.
+avsPostalCodeResponseCode	M	avs_match	gateway_state	merchant	unknown	inspect_response	The postal code matched. Check the other address component and transaction result separately.
+avsPostalCodeResponseCode	N	avs_mismatch	gateway_state	merchant	unknown	inspect_response	The postal code failed its address verification check.
+avsPostalCodeResponseCode	U	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The postal code could not be verified.
+avsPostalCodeResponseCode	I	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The request did not include the postal code for this check.
+avsPostalCodeResponseCode	A	avs_not_applicable	gateway_state	merchant	unknown	inspect_response	The postal code check does not apply to this payment.
+avsPostalCodeResponseCode	B	avs_not_applicable	gateway_state	merchant	unknown	inspect_response	The postal code check was bypassed.
+avsStreetAddressResponseCode	M	avs_match	gateway_state	merchant	unknown	inspect_response	The street address matched. Check the other address component and transaction result separately.
+avsStreetAddressResponseCode	N	avs_mismatch	gateway_state	merchant	unknown	inspect_response	The street address failed its address verification check.
+avsStreetAddressResponseCode	U	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The street address could not be verified.
+avsStreetAddressResponseCode	I	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The request did not include the street address for this check.
+avsStreetAddressResponseCode	A	avs_not_applicable	gateway_state	merchant	unknown	inspect_response	The street address check does not apply to this payment.
+avsStreetAddressResponseCode	B	avs_not_applicable	gateway_state	merchant	unknown	inspect_response	The street address check was bypassed.
+avsErrorResponseCode	S	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The issuing bank does not support address verification.
+avsErrorResponseCode	E	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The address verification service returned an error. Inspect the separate address results if present.
+cvvResponseCode	M	cvv_match	gateway_state	merchant	unknown	inspect_response	The card security code matched in the processing bank’s check.
+cvvResponseCode	N	cvv_mismatch	gateway_state	merchant	unknown	inspect_response	The submitted card security code did not match.
+cvvResponseCode	U	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	The card security code could not be verified.
+cvvResponseCode	I	cvv_missing	gateway_state	merchant	unknown	inspect_response	The security code was not supplied for this check.
+cvvResponseCode	S	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	The issuing bank does not participate in security-code verification.
+cvvResponseCode	A	cvv_not_processed	gateway_state	merchant	unknown	inspect_response	The security-code check does not apply to this payment.
+cvvResponseCode	B	cvv_not_processed	gateway_state	merchant	unknown	inspect_response	The security-code check was bypassed.

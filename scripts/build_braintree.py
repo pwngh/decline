@@ -21,7 +21,8 @@ URLS = {"transaction.js": SDK, "tx.html": TX, "auth.html": CODES + "authorizatio
         "settlement.html": CODES + "settlement-responses"}
 PATTERNS = {"status": "[a-z]+(?:_[a-z]+)*", "gatewayRejectionReason": "[a-z]+(?:_[a-z]+)*",
             "processorResponseType": "[a-z]+(?:_[a-z]+)*", "processorResponseCode": "[0-9]{4}",
-            "processorSettlementResponseCode": "[0-9]{4}"}
+            "processorSettlementResponseCode": "[0-9]{4}", "avsPostalCodeResponseCode": "[A-Z]",
+            "avsStreetAddressResponseCode": "[A-Z]", "avsErrorResponseCode": "[A-Z]", "cvvResponseCode": "[A-Z]"}
 NUMERIC = {"processorResponseCode": "auth.html", "processorSettlementResponseCode": "settlement.html"}
 SDK_ENUMS = {"status": "Status", "gatewayRejectionReason": "GatewayRejectionReason"}
 DIGESTS = {"transaction.js": "a46b84421e63ef01f87420de52cc222ce369183eb16510b370226a0bde222f46",

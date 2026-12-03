@@ -170,14 +170,22 @@
         "gatewayRejectionReason": 9,
         "processorResponseType": 3,
         "processorResponseCode": 116,
-        "processorSettlementResponseCode": 16
+        "processorSettlementResponseCode": 16,
+        "avsPostalCodeResponseCode": 6,
+        "avsStreetAddressResponseCode": 6,
+        "avsErrorResponseCode": 2,
+        "cvvResponseCode": 7
       },
       "codePatterns": {
         "status": "[a-z]+(?:_[a-z]+)*",
         "gatewayRejectionReason": "[a-z]+(?:_[a-z]+)*",
         "processorResponseType": "[a-z]+(?:_[a-z]+)*",
         "processorResponseCode": "[0-9]{4}",
-        "processorSettlementResponseCode": "[0-9]{4}"
+        "processorSettlementResponseCode": "[0-9]{4}",
+        "avsPostalCodeResponseCode": "[A-Z]",
+        "avsStreetAddressResponseCode": "[A-Z]",
+        "avsErrorResponseCode": "[A-Z]",
+        "cvvResponseCode": "[A-Z]"
       }
     }
   ],
@@ -33312,6 +33320,426 @@
         {
           "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
           "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsPostalCodeResponseCode",
+      "code": "M",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The postal code matched. Check the other address component and transaction result separately.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_postal_code_response_code",
+          "quote": "M",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsPostalCodeResponseCode",
+      "code": "N",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The postal code failed its address verification check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_postal_code_response_code",
+          "quote": "N",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsPostalCodeResponseCode",
+      "code": "U",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The postal code could not be verified.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_postal_code_response_code",
+          "quote": "U",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsPostalCodeResponseCode",
+      "code": "I",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The request did not include the postal code for this check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_postal_code_response_code",
+          "quote": "I",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsPostalCodeResponseCode",
+      "code": "A",
+      "reason": "avs_not_applicable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The postal code check does not apply to this payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_postal_code_response_code",
+          "quote": "A",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsPostalCodeResponseCode",
+      "code": "B",
+      "reason": "avs_not_applicable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The postal code check was bypassed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_postal_code_response_code",
+          "quote": "B",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsStreetAddressResponseCode",
+      "code": "M",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The street address matched. Check the other address component and transaction result separately.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_street_address_response_code",
+          "quote": "M",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsStreetAddressResponseCode",
+      "code": "N",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The street address failed its address verification check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_street_address_response_code",
+          "quote": "N",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsStreetAddressResponseCode",
+      "code": "U",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The street address could not be verified.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_street_address_response_code",
+          "quote": "U",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsStreetAddressResponseCode",
+      "code": "I",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The request did not include the street address for this check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_street_address_response_code",
+          "quote": "I",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsStreetAddressResponseCode",
+      "code": "A",
+      "reason": "avs_not_applicable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The street address check does not apply to this payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_street_address_response_code",
+          "quote": "A",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsStreetAddressResponseCode",
+      "code": "B",
+      "reason": "avs_not_applicable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The street address check was bypassed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_street_address_response_code",
+          "quote": "B",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsErrorResponseCode",
+      "code": "S",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The issuing bank does not support address verification.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_error_response_code",
+          "quote": "S",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "avsErrorResponseCode",
+      "code": "E",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address verification service returned an error. Inspect the separate address results if present.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#avs_error_response_code",
+          "quote": "E",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "cvvResponseCode",
+      "code": "M",
+      "reason": "cvv_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card security code matched in the processing bank’s check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#cvv_response_code",
+          "quote": "M",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "cvvResponseCode",
+      "code": "N",
+      "reason": "cvv_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The submitted card security code did not match.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#cvv_response_code",
+          "quote": "N",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "cvvResponseCode",
+      "code": "U",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card security code could not be verified.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#cvv_response_code",
+          "quote": "U",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "cvvResponseCode",
+      "code": "I",
+      "reason": "cvv_missing",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The security code was not supplied for this check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#cvv_response_code",
+          "quote": "I",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "cvvResponseCode",
+      "code": "S",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The issuing bank does not participate in security-code verification.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#cvv_response_code",
+          "quote": "S",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "cvvResponseCode",
+      "code": "A",
+      "reason": "cvv_not_processed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The security-code check does not apply to this payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#cvv_response_code",
+          "quote": "A",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "cvvResponseCode",
+      "code": "B",
+      "reason": "cvv_not_processed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The security-code check was bypassed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#cvv_response_code",
+          "quote": "B",
           "checkedAt": "2026-12-03"
         }
       ]
