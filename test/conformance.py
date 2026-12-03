@@ -127,6 +127,17 @@ class Lookup(unittest.TestCase):
         self.assertIn("this transaction", profile["response_code", "262"]["processorText"])
         self.assertIn("unavailable", profile["avsresponse", "B"]["processorText"])
         self.assertIn("street-address-only", profile["avsresponse", "B"]["processorText"])
+        review_first = {"240": "issuer_referral", "300": "gateway_rejection", "301": "gateway_error",
+                        "400": "processor_error", "420": "communication_error", "421": "communication_error",
+                        "430": "processor_error", "440": "processor_error"}
+        for code, expected_kind in review_first.items():
+            row = profile["response_code", code]
+            self.assertEqual((row["errorKind"], row["baseAction"]), (expected_kind, "check_status_first"))
+        self.assertEqual(profile["response_code", "240"]["reason"], "call_issuer")
+        self.assertIn("issuer-referral procedure", profile["response_code", "240"]["processorText"])
+        self.assertIn("allow the limit to clear", profile["response_code", "301"]["processorText"])
+        self.assertEqual(profile["response_code", "430"]["reason"], "duplicate")
+        self.assertEqual(profile["response_code", "440"]["reason"], "invalid_request")
 
     def test_status_group(self):
         coverage = next(p for p in CATALOG["processors"] if p["processor"] == "authorize.net" and p["api"] == "json")

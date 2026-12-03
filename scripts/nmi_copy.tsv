@@ -15,7 +15,7 @@ response_code	223	expired_card	gateway_state	ask_new_card	retire	The card has ex
 response_code	224	invalid_request	gateway_state	reverify_card	reverify	The expiration date was invalid. Have the cardholder verify the date in the secure payment form.
 response_code	225	cvv_invalid	gateway_state	reverify_card	reverify	The submitted card security code was invalid. Have the cardholder verify their details in the secure payment form.
 response_code	226	pin_verification_failed	gateway_state	contact_customer	unknown	The submitted PIN was invalid. The cardholder can check it on the payment terminal or contact their issuer.
-response_code	240	call_issuer	gateway_state	call_issuer	unknown	The processor requests a referral to the issuing bank. Follow the acquirer’s referral procedure for this transaction.
+response_code	240	call_issuer	issuer_referral	check_status_first	unknown	The processor referred this payment to the issuing bank. Check the transaction status first, then follow your acquirer’s issuer-referral procedure.
 response_code	250	card_retention_requested	gateway_state	stop	unknown	The response carries a card pickup instruction. Stop this transaction and follow the acquirer’s handling procedure.
 response_code	251	lost_or_stolen	gateway_state	stop	retire	The card was reported lost. Stop use of this payment credential and follow the acquirer’s handling procedure.
 response_code	252	lost_or_stolen	gateway_state	stop	retire	The card was reported stolen. Stop use of this payment credential and follow the acquirer’s handling procedure.
@@ -25,15 +25,15 @@ response_code	261	payment_stopped	gateway_state	stop_recurring	unknown	The decli
 response_code	262	payment_stopped	gateway_state	stop_recurring	unknown	The decline instructs the merchant to stop the recurring program for this transaction. Identify and stop the affected program.
 response_code	263	payment_declined	gateway_state	inspect_response	unknown	The processor declined the payment and indicates updated cardholder data is available. Review the update through the acquiring channel.
 response_code	264	payment_declined	gateway_state	check_status_first	unknown	The decline includes delayed-reattempt advice. Verify transaction status, the applicable network rules and attempt history before considering another payment.
-response_code	300	gateway_rejected	gateway_state	inspect_response	unknown	The gateway rejected the transaction. Review the gateway response for the reason.
-response_code	301	rate_limited	gateway_error	inspect_response	unknown	The Payment API limited the request rate. Review request volume and simultaneous connections.
+response_code	300	gateway_rejected	gateway_rejection	check_status_first	unknown	The gateway rejected the transaction. Check its recorded status, then review the gateway response for the cause.
+response_code	301	rate_limited	gateway_error	check_status_first	unknown	The Payment API limited the request rate. Check the recorded transaction status and allow the limit to clear before any further submission.
 response_code	400	processing_error	processor_error	check_status_first	unknown	The processor reported an error. Reconcile the transaction before deciding what to do next.
 response_code	410	merchant_config	merchant_config	fix_merchant_setup	unknown	The merchant configuration failed validation. Check the gateway and processor setup.
 response_code	411	merchant_config	merchant_config	fix_merchant_setup	unknown	The merchant account is inactive. Contact the merchant account provider to verify its status.
-response_code	420	timeout_or_unknown	gateway_error	check_status_first	unknown	A communication failure interrupted the request. Reconcile the transaction with the gateway before making another payment request.
-response_code	421	timeout_or_unknown	processor_error	check_status_first	unknown	Communication with the issuer failed. Check the recorded transaction outcome before taking further action.
+response_code	420	timeout_or_unknown	communication_error	check_status_first	unknown	A communication failure interrupted the request. Reconcile the transaction with the gateway before taking further action.
+response_code	421	timeout_or_unknown	communication_error	check_status_first	unknown	Communication with the issuer failed. Check the recorded transaction outcome before taking further action.
 response_code	430	duplicate	processor_error	check_status_first	unknown	The processor identified a duplicate submission. Locate the original payment and confirm its status.
-response_code	440	invalid_request	processor_error	fix_request	unknown	The processor reported a formatting error. Check the transaction message against the processor requirements.
+response_code	440	invalid_request	processor_error	check_status_first	unknown	The processor reported a formatting error. Check the original transaction status, then review the request format with the processor.
 response_code	441	invalid_request	processor_error	fix_request	unknown	The processor identified invalid transaction information. Check the submitted fields against the gateway response.
 response_code	460	not_permitted	processor_error	inspect_response	unknown	The selected processor does not provide the requested feature. Check supported operations for that processor.
 response_code	461	not_permitted	processor_error	contact_customer	unknown	The processor does not accept this type of card. Ask the customer to use a supported payment method.
