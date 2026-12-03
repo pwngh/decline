@@ -200,3 +200,13 @@ error	120	timeout_or_unknown	processor_error	merchant	unknown	check_status_first
 error	121	timeout_or_unknown	processor_error	merchant	unknown	check_status_first	An automatic void failed after the original request encountered a database error. Check the original transaction.
 error	122	timeout_or_unknown	processor_error	merchant	unknown	check_status_first	An automatic void failed after the original request encountered a processing error. Check the original transaction.
 message	310	already_voided	gateway_state	merchant	unknown	check_status_first	The referenced transaction was already voided. Check the original transaction’s recorded status.
+operation	E00098	record_not_found	gateway_state	developer	unknown	fix_request	The customer and shipping address IDs did not identify a matching address. Verify both IDs against the stored profile.
+operation	E00099	invalid_request	gateway_error	developer	unknown	fix_request	The transaction ID supplied for profile creation is invalid. Verify the ID of the original transaction.
+operation	E00100	not_permitted	gateway_error	developer	unknown	fix_request	The original transaction type cannot be used to create a customer profile. Check the type of the transaction you selected.
+operation	E00101	processing_error	gateway_error	merchant	unknown	check_status_first	The gateway encountered an error while creating a payment profile from the original transaction. Check the profile result before submitting another creation request.
+operation	E00102	invalid_request	gateway_error	developer	unknown	fix_request	Customer information needed to build the profile is missing. Review the customer details on the original transaction.
+operation	E00103	not_permitted	gateway_error	developer	unknown	fix_request	The original payment method cannot be used to create this customer profile. Choose a supported profile creation flow.
+operation	E00105	not_permitted	gateway_state	merchant	unknown	inspect_response	An active or suspended subscription still uses this payment profile, preventing its deletion. Identify the linked subscription.
+operation	E00106	not_permitted	gateway_state	merchant	unknown	inspect_response	An active or suspended subscription still uses the customer profile requested for deletion. Review its billing relationships.
+operation	E00107	not_permitted	gateway_state	merchant	unknown	inspect_response	An active or suspended subscription still uses the shipping profile requested for deletion. Identify the linked billing arrangement.
+operation	E00121	record_not_found	gateway_state	developer	unknown	fix_request	This customer has no default for the payment profile or shipping address being requested. Supply the intended profile ID.
