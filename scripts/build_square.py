@@ -18,8 +18,6 @@ NS = {"processor": "square", "api": "v2"}
 SCHEMAS = {"errors[].code": "ErrorCode", "errors[].category": "ErrorCategory"}
 TOKEN = "[A-Z]+(?:_[A-Z]+)*"
 CODE_PATTERN = TOKEN + "|V1_ACCESS_TOKEN|V1_APPLICATION|EXPECTED_BASE64_ENCODED_BYTE_ARRAY"
-PUBLISHED_GROUPS = {"API_ERROR", "AUTHENTICATION_ERROR", "MERCHANT_SUBSCRIPTION_ERROR", "RATE_LIMIT_ERROR", "EXTERNAL_VENDOR_ERROR",
-                    "PAYMENT_METHOD_ERROR", "REFUND_ERROR"}
 
 
 def read_source(path):
@@ -78,21 +76,17 @@ def generate(upstream):
                 or definition["enum"] != codes or set(codes) != locations.keys()
                 or len(codes) != (164 if name == "ErrorCode" else 8)):
             raise ValueError(f"Square {name} inventory changed")
-        count = 0
         for elem in sorted(elements, key=lambda item: item["name"]):
             code = elem["name"]
             if not re.fullmatch(patterns[field], code):
                 raise ValueError(f"Unsupported {field} identifier {code}")
             group = elem["error-category"] if name == "ErrorCode" else name
-            if name == "ErrorCode" and group not in PUBLISHED_GROUPS:
-                continue
             row = copy.pop((group, code))
             entries.append({**NS, "field": field, "code": code, "processorText": row["processorText"],
                             "reason": row["reason"], "errorKind": row["errorKind"], "audience": row["audience"],
                             "cardStatus": row["cardStatus"], "baseAction": row["baseAction"], "rules": [],
                             "sources": [{"url": locations[code], "quote": code, "checkedAt": REVIEWED}]})
-            count += 1
-        counts[field] = count
+        counts[field] = len(elements)
     if copy:
         raise ValueError(f"Square editorial rows outside the reviewed inventory: {list(copy)}")
     return {"processors": [{**NS, "fields": counts, "codePatterns": patterns}], "entries": entries}

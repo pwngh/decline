@@ -82,3 +82,92 @@ REFUND_ERROR	REFUND_AMOUNT_INVALID	invalid_request	gateway_state	merchant	unknow
 REFUND_ERROR	REFUND_DECLINED	refund_declined	issuer_decline	merchant	unknown	check_status_first	The issuer declined the refund request.
 REFUND_ERROR	REFUND_ERROR_PAYMENT_NEEDS_COMPLETION	not_permitted	gateway_state	merchant	unknown	check_status_first	The payment is authorized and still awaits completion. Review its state before acting on a refund.
 REFUND_ERROR	RESERVATION_DECLINED	refund_declined	issuer_decline	merchant	unknown	check_status_first	The card issuer declined this refund.
+INVALID_REQUEST_ERROR	AMOUNT_TOO_HIGH	invalid_request	gateway_error	developer	unknown	fix_request	The requested amount exceeds the limit for the selected payment source.
+INVALID_REQUEST_ERROR	AMOUNT_TOO_LOW	invalid_request	gateway_error	developer	unknown	fix_request	The requested amount is below the minimum for the selected payment source.
+INVALID_REQUEST_ERROR	API_VERSION_INCOMPATIBLE	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The requested action is unavailable in the selected Square API version.
+INVALID_REQUEST_ERROR	APPLE_PAYMENT_PROCESSING_CERTIFICATE_HASH_NOT_FOUND	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	Square could not locate the Apple Pay processing certificate associated with this request.
+INVALID_REQUEST_ERROR	APPLICATION_DISABLED	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The application making the request is disabled.
+INVALID_REQUEST_ERROR	ARRAY_EMPTY	invalid_request	gateway_error	developer	unknown	fix_request	Square received an empty array in a field requiring entries.
+INVALID_REQUEST_ERROR	ARRAY_LENGTH_TOO_LONG	invalid_request	gateway_error	developer	unknown	fix_request	An array contains too many items.
+INVALID_REQUEST_ERROR	ARRAY_LENGTH_TOO_SHORT	invalid_request	gateway_error	developer	unknown	fix_request	An array contains too few items.
+INVALID_REQUEST_ERROR	BAD_CERTIFICATE	security_error	merchant_config	developer	unknown	fix_merchant_setup	The certificate failed validation.
+INVALID_REQUEST_ERROR	BAD_REQUEST	invalid_request	gateway_error	developer	unknown	fix_request	Square rejected the request. Check the accompanying field and detail.
+INVALID_REQUEST_ERROR	CARD_PRESENCE_REQUIRED	not_permitted	gateway_state	merchant	unknown	follow_reader_prompts	This transaction requires a card to be physically presented.
+INVALID_REQUEST_ERROR	CARD_PROCESSING_NOT_ENABLED	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The requested location is not enabled to process credit cards.
+INVALID_REQUEST_ERROR	CARD_TOKEN_EXPIRED	invalid_request	gateway_state	merchant	unknown	check_status_first	The card token has expired. Check the original payment before obtaining a new token.
+INVALID_REQUEST_ERROR	CARD_TOKEN_USED	duplicate	gateway_state	merchant	unknown	check_status_first	The card token has already been used for a payment or refund. Reconcile the original operation.
+INVALID_REQUEST_ERROR	CHECKOUT_EXPIRED	invalid_request	gateway_state	merchant	unknown	check_status_first	The checkout link has expired.
+INVALID_REQUEST_ERROR	CONFLICT	request_error	gateway_state	merchant	unknown	check_status_first	The request conflicts with the resource’s current state. Reconcile that state before taking further action.
+INVALID_REQUEST_ERROR	CONFLICTING_PARAMETERS	invalid_request	gateway_error	developer	unknown	fix_request	Two or more request parameters cannot be used together.
+INVALID_REQUEST_ERROR	CUSTOMER_MISSING_EMAIL	invalid_request	gateway_error	merchant	unknown	fix_request	The referenced customer record needs an email address.
+INVALID_REQUEST_ERROR	CUSTOMER_MISSING_NAME	invalid_request	gateway_error	merchant	unknown	fix_request	The referenced customer record needs a name.
+INVALID_REQUEST_ERROR	CUSTOMER_NOT_FOUND	record_not_found	gateway_error	developer	unknown	fix_request	The requested customer was not found among the seller’s customers.
+INVALID_REQUEST_ERROR	DELAYED_TRANSACTION_CANCELED	request_error	gateway_state	merchant	unknown	check_status_first	The delayed-capture payment had already been canceled.
+INVALID_REQUEST_ERROR	DELAYED_TRANSACTION_CAPTURED	already_captured	gateway_state	merchant	unknown	check_status_first	The delayed-capture payment had already been captured.
+INVALID_REQUEST_ERROR	DELAYED_TRANSACTION_EXPIRED	request_error	gateway_state	merchant	unknown	check_status_first	This delayed-capture payment expired before the requested change.
+INVALID_REQUEST_ERROR	DELAYED_TRANSACTION_FAILED	transaction_unsuccessful	gateway_state	merchant	unknown	check_status_first	The delayed-capture payment had already failed when an update was attempted.
+INVALID_REQUEST_ERROR	EXPECTED_ARRAY	invalid_request	gateway_error	developer	unknown	fix_request	This field requires an array.
+INVALID_REQUEST_ERROR	EXPECTED_BASE64_ENCODED_BYTE_ARRAY	invalid_request	gateway_error	developer	unknown	fix_request	This field requires a byte array represented in Base64.
+INVALID_REQUEST_ERROR	EXPECTED_BOOLEAN	invalid_request	gateway_error	developer	unknown	fix_request	This field requires a Boolean value.
+INVALID_REQUEST_ERROR	EXPECTED_FLOAT	invalid_request	gateway_error	developer	unknown	fix_request	This field requires a floating-point number.
+INVALID_REQUEST_ERROR	EXPECTED_INTEGER	invalid_request	gateway_error	developer	unknown	fix_request	This field requires a whole number.
+INVALID_REQUEST_ERROR	EXPECTED_JSON_BODY	invalid_request	gateway_error	developer	unknown	fix_request	Square expected the request body to be a JSON object.
+INVALID_REQUEST_ERROR	EXPECTED_MAP	invalid_request	gateway_error	developer	unknown	fix_request	This field requires a map of keys to values.
+INVALID_REQUEST_ERROR	EXPECTED_OBJECT	invalid_request	gateway_error	developer	unknown	fix_request	This field requires a JSON object.
+INVALID_REQUEST_ERROR	EXPECTED_STRING	invalid_request	gateway_error	developer	unknown	fix_request	This field requires a text string.
+INVALID_REQUEST_ERROR	GONE	record_not_found	gateway_error	developer	unknown	fix_request	The requested resource is no longer available.
+INVALID_REQUEST_ERROR	IDEMPOTENCY_KEY_REUSED	duplicate	gateway_state	merchant	unknown	check_status_first	This idempotency key was used previously. Reconcile the original operation before submitting another request.
+INVALID_REQUEST_ERROR	INCORRECT_TYPE	invalid_request	gateway_error	developer	unknown	fix_request	A supplied value has the wrong data type.
+INVALID_REQUEST_ERROR	INVALID_ARRAY_VALUE	invalid_request	gateway_error	developer	unknown	fix_request	At least one array item has an unexpected type.
+INVALID_REQUEST_ERROR	INVALID_CARD_DATA	invalid_card	gateway_error	merchant	reverify	reverify_card	Square rejected the card data supplied for the operation.
+INVALID_REQUEST_ERROR	INVALID_CONTENT_TYPE	invalid_request	gateway_error	developer	unknown	fix_request	The request declares a content type the endpoint cannot use.
+INVALID_REQUEST_ERROR	INVALID_CURSOR	invalid_request	gateway_error	developer	unknown	fix_request	The cursor cannot be used to fetch this page of results.
+INVALID_REQUEST_ERROR	INVALID_DATE	invalid_request	gateway_error	developer	unknown	fix_request	The requested date is unavailable for pausing or resuming the subscription.
+INVALID_REQUEST_ERROR	INVALID_EMAIL_ADDRESS	invalid_request	gateway_error	developer	unknown	fix_request	The supplied email address is invalid.
+INVALID_REQUEST_ERROR	INVALID_ENUM_VALUE	invalid_request	gateway_error	developer	unknown	fix_request	This field accepts a defined set of values. The submitted value is outside that set.
+INVALID_REQUEST_ERROR	INVALID_EXPIRATION_DATE	invalid_card	gateway_error	merchant	reverify	reverify_card	The card expiration date did not pass validation.
+INVALID_REQUEST_ERROR	INVALID_EXPIRATION_YEAR	invalid_card	gateway_error	merchant	reverify	reverify_card	Square rejected the year supplied for card expiration.
+INVALID_REQUEST_ERROR	INVALID_FORM_VALUE	invalid_request	gateway_error	developer	unknown	fix_request	Square could not parse a submitted form value for this legacy application.
+INVALID_REQUEST_ERROR	INVALID_PAUSE_LENGTH	invalid_request	gateway_error	developer	unknown	fix_request	The requested subscription pause extends beyond the current phase.
+INVALID_REQUEST_ERROR	INVALID_PHONE_NUMBER	invalid_request	gateway_error	developer	unknown	fix_request	The supplied telephone number is invalid.
+INVALID_REQUEST_ERROR	INVALID_SORT_ORDER	invalid_request	gateway_error	developer	unknown	fix_request	The requested sort direction is invalid.
+INVALID_REQUEST_ERROR	INVALID_SQUARE_VERSION_FORMAT	invalid_request	gateway_error	developer	unknown	fix_request	The Square-Version header is incorrectly formatted.
+INVALID_REQUEST_ERROR	INVALID_TIME	invalid_request	gateway_error	developer	unknown	fix_request	A time value is in the wrong format.
+INVALID_REQUEST_ERROR	INVALID_TIME_RANGE	invalid_request	gateway_error	developer	unknown	fix_request	The start and end times do not describe an acceptable interval.
+INVALID_REQUEST_ERROR	INVALID_VALUE	invalid_request	gateway_error	developer	unknown	fix_request	A supplied value is outside the field’s accepted inputs.
+INVALID_REQUEST_ERROR	LOCATION_MISMATCH	invalid_request	gateway_error	developer	unknown	fix_request	The supplied location does not match the expected location.
+INVALID_REQUEST_ERROR	MAP_KEY_LENGTH_TOO_LONG	invalid_request	gateway_error	developer	unknown	fix_request	A map key exceeds the permitted length.
+INVALID_REQUEST_ERROR	MAP_KEY_LENGTH_TOO_SHORT	invalid_request	gateway_error	developer	unknown	fix_request	A map key is shorter than the allowed minimum.
+INVALID_REQUEST_ERROR	METHOD_NOT_ALLOWED	invalid_request	gateway_error	developer	unknown	fix_request	The endpoint does not accept this HTTP method.
+INVALID_REQUEST_ERROR	MISSING_REQUIRED_PARAMETER	invalid_request	gateway_error	developer	unknown	fix_request	A required path, query, or body value is missing.
+INVALID_REQUEST_ERROR	NOT_ACCEPTABLE	invalid_request	gateway_error	developer	unknown	fix_request	The requested response representation is unavailable.
+INVALID_REQUEST_ERROR	NOT_FOUND	record_not_found	gateway_error	developer	unknown	fix_request	Square could not find the requested resource.
+INVALID_REQUEST_ERROR	NO_FIELDS_SET	invalid_request	gateway_error	developer	unknown	fix_request	Square reports a request error under NO_FIELDS_SET. Inspect the operation and any accompanying detail.
+INVALID_REQUEST_ERROR	ONE_INSTRUMENT_EXPECTED	invalid_request	gateway_error	developer	unknown	fix_request	Square reports a request error under ONE_INSTRUMENT_EXPECTED. Inspect the operation and any accompanying detail.
+INVALID_REQUEST_ERROR	ORDER_UNPAID_NOT_RETURNABLE	request_error	gateway_state	merchant	unknown	check_status_first	The order is unpaid and cannot be returned.
+INVALID_REQUEST_ERROR	PARTIAL_PAYMENT_DELAY_CAPTURE_NOT_SUPPORTED	not_permitted	gateway_error	developer	unknown	fix_request	Square does not support delayed capture for this partial payment.
+INVALID_REQUEST_ERROR	PAYMENT_SOURCE_NOT_ENABLED_FOR_TARGET	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The seller or location is not enabled to accept the selected payment source.
+INVALID_REQUEST_ERROR	REQUEST_ENTITY_TOO_LARGE	invalid_request	gateway_error	developer	unknown	fix_request	The request body exceeds the permitted size.
+INVALID_REQUEST_ERROR	REQUEST_TIMEOUT	timeout_or_unknown	gateway_error	merchant	unknown	check_status_first	The request timed out. Check the status of the original operation.
+INVALID_REQUEST_ERROR	SANDBOX_NOT_SUPPORTED	not_permitted	gateway_error	developer	unknown	fix_request	This operation is unavailable in the Square sandbox.
+INVALID_REQUEST_ERROR	SOURCE_EXPIRED	invalid_request	gateway_state	merchant	unknown	check_status_first	The source identifier has expired.
+INVALID_REQUEST_ERROR	SOURCE_USED	duplicate	gateway_state	merchant	unknown	check_status_first	This source identifier was already used to create a card.
+INVALID_REQUEST_ERROR	TOO_MANY_MAP_ENTRIES	invalid_request	gateway_error	developer	unknown	fix_request	The map contains more entries than the field allows.
+INVALID_REQUEST_ERROR	UNEXPECTED_VALUE	invalid_request	gateway_error	developer	unknown	fix_request	Square received an unexpected field value.
+INVALID_REQUEST_ERROR	UNKNOWN_BODY_PARAMETER	invalid_request	gateway_error	developer	unknown	fix_request	The endpoint does not recognize a parameter in the request body.
+INVALID_REQUEST_ERROR	UNKNOWN_QUERY_PARAMETER	invalid_request	gateway_error	developer	unknown	fix_request	The endpoint does not recognize a query parameter in the request.
+INVALID_REQUEST_ERROR	UNPROCESSABLE_ENTITY	invalid_request	gateway_error	developer	unknown	fix_request	Square could not process the submitted request content.
+INVALID_REQUEST_ERROR	UNSUPPORTED_COUNTRY	not_permitted	gateway_error	developer	unknown	fix_request	Square does not support the requested country for this operation.
+INVALID_REQUEST_ERROR	UNSUPPORTED_CURRENCY	not_permitted	gateway_error	developer	unknown	fix_request	Square does not support the requested currency for this operation.
+INVALID_REQUEST_ERROR	UNSUPPORTED_INSTRUMENT_TYPE	not_permitted	gateway_error	developer	unknown	fix_request	Square does not support the requested payment instrument type.
+INVALID_REQUEST_ERROR	UNSUPPORTED_LOYALTY_REWARD_TIER	not_permitted	gateway_error	developer	unknown	fix_request	The selected loyalty reward tier is unsupported for this operation.
+INVALID_REQUEST_ERROR	UNSUPPORTED_MEDIA_TYPE	invalid_request	gateway_error	developer	unknown	fix_request	The request uses an unsupported media type.
+INVALID_REQUEST_ERROR	UNSUPPORTED_SOURCE_TYPE	not_permitted	gateway_error	developer	unknown	fix_request	The requested payment source type is unsupported.
+INVALID_REQUEST_ERROR	V1_ACCESS_TOKEN	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The request used a legacy token that is incompatible with Square’s v2 API.
+INVALID_REQUEST_ERROR	V1_APPLICATION	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	This legacy application cannot use Square’s v2 API.
+INVALID_REQUEST_ERROR	VALUE_EMPTY	invalid_request	gateway_error	developer	unknown	fix_request	Square received an empty value where the field expects a value.
+INVALID_REQUEST_ERROR	VALUE_REGEX_MISMATCH	invalid_request	gateway_error	developer	unknown	fix_request	A value does not match the required text pattern.
+INVALID_REQUEST_ERROR	VALUE_TOO_HIGH	invalid_request	gateway_error	developer	unknown	fix_request	A value exceeds the permitted maximum.
+INVALID_REQUEST_ERROR	VALUE_TOO_LONG	invalid_request	gateway_error	developer	unknown	fix_request	A string exceeds the maximum length for its field.
+INVALID_REQUEST_ERROR	VALUE_TOO_LOW	invalid_request	gateway_error	developer	unknown	fix_request	A value is below the permitted minimum.
+INVALID_REQUEST_ERROR	VALUE_TOO_SHORT	invalid_request	gateway_error	developer	unknown	fix_request	A string is shorter than the field allows.

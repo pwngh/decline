@@ -94,7 +94,7 @@
       "processor": "square",
       "api": "v2",
       "fields": {
-        "errors[].code": 75,
+        "errors[].code": 164,
         "errors[].category": 8
       },
       "codePatterns": {
@@ -16467,6 +16467,86 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "AMOUNT_TOO_HIGH",
+      "processorText": "The requested amount exceeds the limit for the selected payment source.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26076-L26078",
+          "quote": "AMOUNT_TOO_HIGH",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "AMOUNT_TOO_LOW",
+      "processorText": "The requested amount is below the minimum for the selected payment source.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26081-L26083",
+          "quote": "AMOUNT_TOO_LOW",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "API_VERSION_INCOMPATIBLE",
+      "processorText": "The requested action is unavailable in the selected Square API version.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26201-L26203",
+          "quote": "API_VERSION_INCOMPATIBLE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "APPLE_PAYMENT_PROCESSING_CERTIFICATE_HASH_NOT_FOUND",
+      "processorText": "Square could not locate the Apple Pay processing certificate associated with this request.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26336-L26338",
+          "quote": "APPLE_PAYMENT_PROCESSING_CERTIFICATE_HASH_NOT_FOUND",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "APPLE_TTP_PIN_TOKEN",
       "processorText": "On Tap to Pay on iPhone, this companion to CARD_DECLINED_VERIFICATION_REQUIRED requests a PIN. Use the on-device PIN flow.",
       "reason": "authentication_required",
@@ -16479,6 +16559,106 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25871-L25873",
           "quote": "APPLE_TTP_PIN_TOKEN",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "APPLICATION_DISABLED",
+      "processorText": "The application making the request is disabled.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25626-L25628",
+          "quote": "APPLICATION_DISABLED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "ARRAY_EMPTY",
+      "processorText": "Square received an empty array in a field requiring entries.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25746-L25748",
+          "quote": "ARRAY_EMPTY",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "ARRAY_LENGTH_TOO_LONG",
+      "processorText": "An array contains too many items.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25736-L25738",
+          "quote": "ARRAY_LENGTH_TOO_LONG",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "ARRAY_LENGTH_TOO_SHORT",
+      "processorText": "An array contains too few items.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25741-L25743",
+          "quote": "ARRAY_LENGTH_TOO_SHORT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "BAD_CERTIFICATE",
+      "processorText": "The certificate failed validation.",
+      "reason": "security_error",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26191-L26193",
+          "quote": "BAD_CERTIFICATE",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -16519,6 +16699,26 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26391-L26393",
           "quote": "BAD_GATEWAY",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "BAD_REQUEST",
+      "processorText": "Square rejected the request. Check the accompanying field and detail.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25651-L25653",
+          "quote": "BAD_REQUEST",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -16687,6 +16887,86 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "CARD_PRESENCE_REQUIRED",
+      "processorText": "This transaction requires a card to be physically presented.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26206-L26208",
+          "quote": "CARD_PRESENCE_REQUIRED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CARD_PROCESSING_NOT_ENABLED",
+      "processorText": "The requested location is not enabled to process credit cards.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25641-L25643",
+          "quote": "CARD_PROCESSING_NOT_ENABLED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CARD_TOKEN_EXPIRED",
+      "processorText": "The card token has expired. Check the original payment before obtaining a new token.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26066-L26068",
+          "quote": "CARD_TOKEN_EXPIRED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CARD_TOKEN_USED",
+      "processorText": "The card token has already been used for a payment or refund. Reconcile the original operation.",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26071-L26073",
+          "quote": "CARD_TOKEN_USED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "CART_INELIGIBLE_FOR_EBT",
       "processorText": "The cart does not qualify for an EBT payment.",
       "reason": "not_permitted",
@@ -16699,6 +16979,26 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26326-L26328",
           "quote": "CART_INELIGIBLE_FOR_EBT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CHECKOUT_EXPIRED",
+      "processorText": "The checkout link has expired.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26186-L26188",
+          "quote": "CHECKOUT_EXPIRED",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -16747,6 +17047,46 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "CONFLICT",
+      "processorText": "The request conflicts with the resource’s current state. Reconcile that state before taking further action.",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26356-L26358",
+          "quote": "CONFLICT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CONFLICTING_PARAMETERS",
+      "processorText": "Two or more request parameters cannot be used together.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25691-L25693",
+          "quote": "CONFLICTING_PARAMETERS",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "CURRENCY_MISMATCH",
       "processorText": "The funding source and the requested payment use incompatible currencies.",
       "reason": "invalid_request",
@@ -16767,6 +17107,66 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "CUSTOMER_MISSING_EMAIL",
+      "processorText": "The referenced customer record needs an email address.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25846-L25848",
+          "quote": "CUSTOMER_MISSING_EMAIL",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CUSTOMER_MISSING_NAME",
+      "processorText": "The referenced customer record needs a name.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25841-L25843",
+          "quote": "CUSTOMER_MISSING_NAME",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CUSTOMER_NOT_FOUND",
+      "processorText": "The requested customer was not found among the seller’s customers.",
+      "reason": "record_not_found",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25811-L25813",
+          "quote": "CUSTOMER_NOT_FOUND",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "CVV_FAILURE",
       "processorText": "The issuer declined the payment after the security-code check failed.",
       "reason": "cvv_mismatch",
@@ -16779,6 +17179,266 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25926-L25928",
           "quote": "CVV_FAILURE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "DELAYED_TRANSACTION_CANCELED",
+      "processorText": "The delayed-capture payment had already been canceled.",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26051-L26053",
+          "quote": "DELAYED_TRANSACTION_CANCELED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "DELAYED_TRANSACTION_CAPTURED",
+      "processorText": "The delayed-capture payment had already been captured.",
+      "reason": "already_captured",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26056-L26058",
+          "quote": "DELAYED_TRANSACTION_CAPTURED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "DELAYED_TRANSACTION_EXPIRED",
+      "processorText": "This delayed-capture payment expired before the requested change.",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26046-L26048",
+          "quote": "DELAYED_TRANSACTION_EXPIRED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "DELAYED_TRANSACTION_FAILED",
+      "processorText": "The delayed-capture payment had already failed when an update was attempted.",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26061-L26063",
+          "quote": "DELAYED_TRANSACTION_FAILED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "EXPECTED_ARRAY",
+      "processorText": "This field requires an array.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25776-L25778",
+          "quote": "EXPECTED_ARRAY",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "EXPECTED_BASE64_ENCODED_BYTE_ARRAY",
+      "processorText": "This field requires a byte array represented in Base64.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25786-L25788",
+          "quote": "EXPECTED_BASE64_ENCODED_BYTE_ARRAY",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "EXPECTED_BOOLEAN",
+      "processorText": "This field requires a Boolean value.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25751-L25753",
+          "quote": "EXPECTED_BOOLEAN",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "EXPECTED_FLOAT",
+      "processorText": "This field requires a floating-point number.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25761-L25763",
+          "quote": "EXPECTED_FLOAT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "EXPECTED_INTEGER",
+      "processorText": "This field requires a whole number.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25756-L25758",
+          "quote": "EXPECTED_INTEGER",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "EXPECTED_JSON_BODY",
+      "processorText": "Square expected the request body to be a JSON object.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25696-L25698",
+          "quote": "EXPECTED_JSON_BODY",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "EXPECTED_MAP",
+      "processorText": "This field requires a map of keys to values.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25781-L25783",
+          "quote": "EXPECTED_MAP",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "EXPECTED_OBJECT",
+      "processorText": "This field requires a JSON object.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25771-L25773",
+          "quote": "EXPECTED_OBJECT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "EXPECTED_STRING",
+      "processorText": "This field requires a text string.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25766-L25768",
+          "quote": "EXPECTED_STRING",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -16879,6 +17539,66 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26031-L26033",
           "quote": "GIFT_CARD_AVAILABLE_AMOUNT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "GONE",
+      "processorText": "The requested resource is no longer available.",
+      "reason": "record_not_found",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26361-L26363",
+          "quote": "GONE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "IDEMPOTENCY_KEY_REUSED",
+      "processorText": "This idempotency key was used previously. Reconcile the original operation before submitting another request.",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26161-L26163",
+          "quote": "IDEMPOTENCY_KEY_REUSED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INCORRECT_TYPE",
+      "processorText": "A supplied value has the wrong data type.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25661-L25663",
+          "quote": "INCORRECT_TYPE",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -17007,6 +17727,26 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "INVALID_ARRAY_VALUE",
+      "processorText": "At least one array item has an unexpected type.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25791-L25793",
+          "quote": "INVALID_ARRAY_VALUE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "INVALID_CARD",
       "processorText": "The card could not be validated from the submitted details.",
       "reason": "invalid_card",
@@ -17019,6 +17759,106 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25911-L25913",
           "quote": "INVALID_CARD",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_CARD_DATA",
+      "processorText": "Square rejected the card data supplied for the operation.",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26126-L26128",
+          "quote": "INVALID_CARD_DATA",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_CONTENT_TYPE",
+      "processorText": "The request declares a content type the endpoint cannot use.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25801-L25803",
+          "quote": "INVALID_CONTENT_TYPE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_CURSOR",
+      "processorText": "The cursor cannot be used to fetch this page of results.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25681-L25683",
+          "quote": "INVALID_CURSOR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_DATE",
+      "processorText": "The requested date is unavailable for pausing or resuming the subscription.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25856-L25858",
+          "quote": "INVALID_DATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_EMAIL_ADDRESS",
+      "processorText": "The supplied email address is invalid.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26176-L26178",
+          "quote": "INVALID_EMAIL_ADDRESS",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -17047,6 +17887,26 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "INVALID_ENUM_VALUE",
+      "processorText": "This field accepts a defined set of values. The submitted value is outside that set.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25796-L25798",
+          "quote": "INVALID_ENUM_VALUE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "INVALID_EXPIRATION",
       "processorText": "The supplied card expiration is invalid. Verify the date before deciding whether the card has expired.",
       "reason": "invalid_card",
@@ -17059,6 +17919,46 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25881-L25883",
           "quote": "INVALID_EXPIRATION",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_EXPIRATION_DATE",
+      "processorText": "The card expiration date did not pass validation.",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25891-L25893",
+          "quote": "INVALID_EXPIRATION_DATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_EXPIRATION_YEAR",
+      "processorText": "Square rejected the year supplied for card expiration.",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25886-L25888",
+          "quote": "INVALID_EXPIRATION_YEAR",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -17087,6 +17987,26 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "INVALID_FORM_VALUE",
+      "processorText": "Square could not parse a submitted form value for this legacy application.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25806-L25808",
+          "quote": "INVALID_FORM_VALUE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "INVALID_LOCATION",
       "processorText": "The specified payment region is unavailable for this Square account.",
       "reason": "merchant_config",
@@ -17099,6 +18019,46 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25961-L25963",
           "quote": "INVALID_LOCATION",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_PAUSE_LENGTH",
+      "processorText": "The requested subscription pause extends beyond the current phase.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25851-L25853",
+          "quote": "INVALID_PAUSE_LENGTH",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_PHONE_NUMBER",
+      "processorText": "The supplied telephone number is invalid.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26181-L26183",
+          "quote": "INVALID_PHONE_NUMBER",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -17147,6 +18107,126 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "INVALID_SORT_ORDER",
+      "processorText": "The requested sort direction is invalid.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25701-L25703",
+          "quote": "INVALID_SORT_ORDER",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_SQUARE_VERSION_FORMAT",
+      "processorText": "The Square-Version header is incorrectly formatted.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26196-L26198",
+          "quote": "INVALID_SQUARE_VERSION_FORMAT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_TIME",
+      "processorText": "A time value is in the wrong format.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25666-L25668",
+          "quote": "INVALID_TIME",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_TIME_RANGE",
+      "processorText": "The start and end times do not describe an acceptable interval.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25671-L25673",
+          "quote": "INVALID_TIME_RANGE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_VALUE",
+      "processorText": "A supplied value is outside the field’s accepted inputs.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25676-L25678",
+          "quote": "INVALID_VALUE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "LOCATION_MISMATCH",
+      "processorText": "The supplied location does not match the expected location.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26146-L26148",
+          "quote": "LOCATION_MISMATCH",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "MANUALLY_ENTERED_PAYMENT_NOT_SUPPORTED",
       "processorText": "Manual card entry is unsupported for this payment. Follow the reader’s supported tap, insert, or swipe flow.",
       "reason": "not_permitted",
@@ -17167,6 +18247,46 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "MAP_KEY_LENGTH_TOO_LONG",
+      "processorText": "A map key exceeds the permitted length.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25836-L25838",
+          "quote": "MAP_KEY_LENGTH_TOO_LONG",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "MAP_KEY_LENGTH_TOO_SHORT",
+      "processorText": "A map key is shorter than the allowed minimum.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25831-L25833",
+          "quote": "MAP_KEY_LENGTH_TOO_SHORT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "MERCHANT_SUBSCRIPTION_NOT_FOUND",
       "processorText": "The seller lacks a subscription needed for this operation.",
       "reason": "merchant_config",
@@ -17179,6 +18299,26 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25646-L25648",
           "quote": "MERCHANT_SUBSCRIPTION_NOT_FOUND",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "METHOD_NOT_ALLOWED",
+      "processorText": "The endpoint does not accept this HTTP method.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26341-L26343",
+          "quote": "METHOD_NOT_ALLOWED",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -17227,6 +18367,66 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "MISSING_REQUIRED_PARAMETER",
+      "processorText": "A required path, query, or body value is missing.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25656-L25658",
+          "quote": "MISSING_REQUIRED_PARAMETER",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "NOT_ACCEPTABLE",
+      "processorText": "The requested response representation is unavailable.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26346-L26348",
+          "quote": "NOT_ACCEPTABLE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "NOT_FOUND",
+      "processorText": "Square could not find the requested resource.",
+      "reason": "record_not_found",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26331-L26333",
+          "quote": "NOT_FOUND",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "NOT_IMPLEMENTED",
       "processorText": "Square has not implemented the requested operation.",
       "reason": "not_permitted",
@@ -17247,6 +18447,66 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "NO_FIELDS_SET",
+      "processorText": "Square reports a request error under NO_FIELDS_SET. Inspect the operation and any accompanying detail.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25821-L25823",
+          "quote": "NO_FIELDS_SET",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "ONE_INSTRUMENT_EXPECTED",
+      "processorText": "Square reports a request error under ONE_INSTRUMENT_EXPECTED. Inspect the operation and any accompanying detail.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25816-L25818",
+          "quote": "ONE_INSTRUMENT_EXPECTED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "ORDER_UNPAID_NOT_RETURNABLE",
+      "processorText": "The order is unpaid and cannot be returned.",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26151-L26153",
+          "quote": "ORDER_UNPAID_NOT_RETURNABLE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "PAN_FAILURE",
       "processorText": "The card number failed format or length validation.",
       "reason": "invalid_card",
@@ -17259,6 +18519,26 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25976-L25978",
           "quote": "PAN_FAILURE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "PARTIAL_PAYMENT_DELAY_CAPTURE_NOT_SUPPORTED",
+      "processorText": "Square does not support delayed capture for this partial payment.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26156-L26158",
+          "quote": "PARTIAL_PAYMENT_DELAY_CAPTURE_NOT_SUPPORTED",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -17339,6 +18619,26 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26106-L26108",
           "quote": "PAYMENT_NOT_REFUNDABLE_DUE_TO_DISPUTE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "PAYMENT_SOURCE_NOT_ENABLED_FOR_TARGET",
+      "processorText": "The seller or location is not enabled to accept the selected payment source.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26271-L26273",
+          "quote": "PAYMENT_SOURCE_NOT_ENABLED_FOR_TARGET",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -17667,6 +18967,46 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "REQUEST_ENTITY_TOO_LARGE",
+      "processorText": "The request body exceeds the permitted size.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26366-L26368",
+          "quote": "REQUEST_ENTITY_TOO_LARGE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "REQUEST_TIMEOUT",
+      "processorText": "The request timed out. Check the status of the original operation.",
+      "reason": "timeout_or_unknown",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26351-L26353",
+          "quote": "REQUEST_TIMEOUT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "RESERVATION_DECLINED",
       "processorText": "The card issuer declined this refund.",
       "reason": "refund_declined",
@@ -17679,6 +19019,26 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26316-L26318",
           "quote": "RESERVATION_DECLINED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "SANDBOX_NOT_SUPPORTED",
+      "processorText": "This operation is unavailable in the Square sandbox.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26171-L26173",
+          "quote": "SANDBOX_NOT_SUPPORTED",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -17707,6 +19067,46 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "SOURCE_EXPIRED",
+      "processorText": "The source identifier has expired.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26136-L26138",
+          "quote": "SOURCE_EXPIRED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "SOURCE_USED",
+      "processorText": "This source identifier was already used to create a card.",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26131-L26133",
+          "quote": "SOURCE_USED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "TEMPORARY_ERROR",
       "processorText": "A temporary internal error interrupted processing. Check the original operation and retain its idempotency key.",
       "reason": "gateway_error",
@@ -17719,6 +19119,26 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26401-L26403",
           "quote": "TEMPORARY_ERROR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "TOO_MANY_MAP_ENTRIES",
+      "processorText": "The map contains more entries than the field allows.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25826-L25828",
+          "quote": "TOO_MANY_MAP_ENTRIES",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -17767,6 +19187,86 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "UNEXPECTED_VALUE",
+      "processorText": "Square received an unexpected field value.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26166-L26168",
+          "quote": "UNEXPECTED_VALUE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "UNKNOWN_BODY_PARAMETER",
+      "processorText": "The endpoint does not recognize a parameter in the request body.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26321-L26323",
+          "quote": "UNKNOWN_BODY_PARAMETER",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "UNKNOWN_QUERY_PARAMETER",
+      "processorText": "The endpoint does not recognize a query parameter in the request.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25686-L25688",
+          "quote": "UNKNOWN_QUERY_PARAMETER",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "UNPROCESSABLE_ENTITY",
+      "processorText": "Square could not process the submitted request content.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26376-L26378",
+          "quote": "UNPROCESSABLE_ENTITY",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "UNSUPPORTED_CARD_BRAND",
       "processorText": "The supplied card is from an issuer unsupported for this payment.",
       "reason": "not_permitted",
@@ -17787,6 +19287,46 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "UNSUPPORTED_COUNTRY",
+      "processorText": "Square does not support the requested country for this operation.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25861-L25863",
+          "quote": "UNSUPPORTED_COUNTRY",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "UNSUPPORTED_CURRENCY",
+      "processorText": "Square does not support the requested currency for this operation.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25866-L25868",
+          "quote": "UNSUPPORTED_CURRENCY",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "UNSUPPORTED_ENTRY_METHOD",
       "processorText": "The way the card was presented is unsupported for this payment.",
       "reason": "not_permitted",
@@ -17799,6 +19339,246 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25901-L25903",
           "quote": "UNSUPPORTED_ENTRY_METHOD",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "UNSUPPORTED_INSTRUMENT_TYPE",
+      "processorText": "Square does not support the requested payment instrument type.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26086-L26088",
+          "quote": "UNSUPPORTED_INSTRUMENT_TYPE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "UNSUPPORTED_LOYALTY_REWARD_TIER",
+      "processorText": "The selected loyalty reward tier is unsupported for this operation.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26141-L26143",
+          "quote": "UNSUPPORTED_LOYALTY_REWARD_TIER",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "UNSUPPORTED_MEDIA_TYPE",
+      "processorText": "The request uses an unsupported media type.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26371-L26373",
+          "quote": "UNSUPPORTED_MEDIA_TYPE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "UNSUPPORTED_SOURCE_TYPE",
+      "processorText": "The requested payment source type is unsupported.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26211-L26213",
+          "quote": "UNSUPPORTED_SOURCE_TYPE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "V1_ACCESS_TOKEN",
+      "processorText": "The request used a legacy token that is incompatible with Square’s v2 API.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25636-L25638",
+          "quote": "V1_ACCESS_TOKEN",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "V1_APPLICATION",
+      "processorText": "This legacy application cannot use Square’s v2 API.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25631-L25633",
+          "quote": "V1_APPLICATION",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "VALUE_EMPTY",
+      "processorText": "Square received an empty value where the field expects a value.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25731-L25733",
+          "quote": "VALUE_EMPTY",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "VALUE_REGEX_MISMATCH",
+      "processorText": "A value does not match the required text pattern.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25706-L25708",
+          "quote": "VALUE_REGEX_MISMATCH",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "VALUE_TOO_HIGH",
+      "processorText": "A value exceeds the permitted maximum.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25726-L25728",
+          "quote": "VALUE_TOO_HIGH",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "VALUE_TOO_LONG",
+      "processorText": "A string exceeds the maximum length for its field.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25716-L25718",
+          "quote": "VALUE_TOO_LONG",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "VALUE_TOO_LOW",
+      "processorText": "A value is below the permitted minimum.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25721-L25723",
+          "quote": "VALUE_TOO_LOW",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "VALUE_TOO_SHORT",
+      "processorText": "A string is shorter than the field allows.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25711-L25713",
+          "quote": "VALUE_TOO_SHORT",
           "checkedAt": "2026-12-03"
         }
       ]
