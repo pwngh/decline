@@ -114,6 +114,19 @@ class Lookup(unittest.TestCase):
                     self.assertTrue(citation["url"].startswith("https://") and citation["quote"].strip())
                     self.assertRegex(citation["checkedAt"], r"^\d{4}-\d{2}-\d{2}$")
 
+    def test_elavon_card_sale_scope(self):
+        rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == ("elavon", "converge-xml-v1")}
+        self.assertEqual(Counter(field for field, _ in rows), {
+            "ssl_result": 2, "ssl_result_message": 12, "ssl_issuer_response": 15, "errorCode": 10})
+        self.assertNotIn(("ssl_issuer_response", "11"), rows)
+        for row in rows.values():
+            self.assertFalse(row["rules"])
+            self.assertNotIn("tested", row)
+        self.assertIn("ssl_balance_due", rows["ssl_result_message", "PARTIAL APPROVAL"]["processorText"])
+        self.assertNotEqual(rows["ssl_result", "0"]["reason"], "approved")
+        self.assertEqual(rows["ssl_result_message", "DECLINE CVV2"]["errorKind"], "payment_decline")
+        self.assertEqual(rows["errorCode", "5021"]["errorKind"], "gateway_error")
+
     def test_usaepay_transaction_fields(self):
         source = ("usaepay", "transaction-api")
         entries = {(key[2], key[3]): row for key, row in INDEX.items() if key[:2] == source}

@@ -1,0 +1,40 @@
+field	code	reason	errorKind	baseAction	processorText
+ssl_result	0	api_information	gateway_state	check_status_first	Converge returns zero for both full and partial approvals. Check the result message, issuer response and authorized amount before completing the order.
+ssl_result	1	transaction_unsuccessful	gateway_state	inspect_response	The authorization attempt was unsuccessful. Read the original result message and any issuer response for the cause.
+ssl_result_message	APPROVAL	approved	gateway_state	check_status_first	Converge reports an approval. Check the authorized amount and the transaction’s capture or settlement status.
+ssl_result_message	PARTIAL APPROVAL	partial_approval	gateway_state	check_status_first	Only part of the requested amount was authorized. Check ssl_balance_due before collecting the balance. If the customer declines the remaining tender, reverse the partial authorization.
+ssl_result_message	DECLINED	do_not_honor	payment_decline	inspect_response	The card authorization was declined. Check the issuer response and any advice on this transaction.
+ssl_result_message	Declined	payment_declined	payment_decline	inspect_response	Converge can return this spelling when a terminal fraud rule blocks the payment. Check the original transaction and its error batch for the reason.
+ssl_result_message	DECLINE CVV2	cvv_mismatch	payment_decline	reverify_card	The authorization failed the card security-code check. Ask the customer to verify the details in the secure payment form.
+ssl_result_message	EXPIRED CARD	expired_card	payment_decline	ask_new_card	The submitted card has expired. Ask the customer for an updated payment method.
+ssl_result_message	INVALID CARD	invalid_card	payment_decline	reverify_card	The card details were rejected. Have the customer verify them through the secure payment flow.
+ssl_result_message	CALL AUTH. CENTER	call_issuer	issuer_referral	check_status_first	The authorization requires a referral. Contact the authorization center through the merchant’s established channel.
+ssl_result_message	PICK UP CARD	card_retention_requested	payment_decline	stop	The response carries a card-retention instruction. Stop this payment and follow the acquirer’s procedure for the acceptance channel.
+ssl_result_message	NETWORK ERROR	processing_error	communication_error	check_status_first	The processing network reported an error. Check the original transaction in Converge before taking another payment.
+ssl_result_message	PLEASE RETRY	reentry_requested	network_response	check_status_first	The processor requested another entry. Check the first authorization and applicable issuer advice before considering a new request.
+ssl_result_message	AMOUNT ERROR	invalid_request	processor_error	fix_request	The processor rejected the transaction amount. Check the amount on the original sale request.
+ssl_issuer_response	00	approved	network_response	check_status_first	The issuer approved the authorization. Check the authorized amount and the gateway’s transaction record.
+ssl_issuer_response	01	call_issuer	issuer_referral	check_status_first	The issuer requires a referral. Use the merchant’s established authorization channel.
+ssl_issuer_response	05	do_not_honor	issuer_decline	inspect_response	The issuer declined the request without a more specific reason. Review any accompanying issuer advice.
+ssl_issuer_response	10	partial_approval	network_response	check_status_first	The issuer authorized a portion of the purchase. Check the amount already authorized and ssl_balance_due before collecting the remainder.
+ssl_issuer_response	14	invalid_account	issuer_decline	reverify_card	The issuer could not identify the submitted account number. Ask the customer to verify the payment details securely.
+ssl_issuer_response	41	lost_or_stolen	issuer_decline	stop	The issuer reported a lost card. Stop the payment and follow the acquirer’s instructions for this channel.
+ssl_issuer_response	43	lost_or_stolen	issuer_decline	stop	The issuer reported a stolen card. Stop the payment and follow the acquirer’s instructions for this channel.
+ssl_issuer_response	51	insufficient_funds	issuer_decline	contact_customer	The account had insufficient funds for this authorization. Ask the customer how they wish to pay.
+ssl_issuer_response	54	expired_card	issuer_decline	reverify_card	The issuer reports an expired card or a missing expiration date. Have the customer verify the date or provide a current payment method.
+ssl_issuer_response	57	not_permitted	issuer_decline	contact_customer	The issuer restricts this transaction for the cardholder. Ask the customer for another payment method or to contact their issuer.
+ssl_issuer_response	59	suspected_fraud	issuer_decline	stop	The issuer flagged suspected fraud. Stop the attempt and review the transaction through the merchant’s fraud process.
+ssl_issuer_response	61	limit_exceeded	issuer_decline	contact_customer	The amount exceeds an issuer approval limit. Ask the customer to contact the issuer or choose another payment method.
+ssl_issuer_response	91	institution_unavailable	communication_error	check_status_first	The issuer or a processing switch was unavailable. Check the original authorization record before another attempt.
+ssl_issuer_response	1A	authentication_required	issuer_decline	complete_authentication	The issuer requires additional customer authentication. Resume the supported authentication flow for this payment.
+ssl_issuer_response	N7	cvv_mismatch	issuer_decline	reverify_card	The issuer rejected the authorization because the card security-code check failed. Ask the customer to verify the details securely.
+errorCode	3000	timeout_or_unknown	communication_error	check_status_first	Converge received no response from the gateway. Look up the original transaction before submitting another sale.
+errorCode	4017	timeout_or_unknown	communication_error	check_status_first	The request exceeded its time limit. Verify the original transaction’s status before considering another attempt.
+errorCode	4022	institution_unavailable	gateway_error	check_status_first	Converge reported a service outage. Reconcile the original request before considering another submission.
+errorCode	4025	merchant_config	merchant_config	fix_merchant_setup	Converge rejected the API credentials. Verify the account, user and PIN configured on the server.
+errorCode	5000	invalid_card	gateway_error	reverify_card	Converge rejected the format or validity of the submitted card number. Have the customer verify it in the secure payment flow.
+errorCode	5001	invalid_request	gateway_error	fix_request	Converge rejected the submitted expiration date. Check its value and format in the request.
+errorCode	5002	invalid_request	gateway_error	fix_request	Converge rejected the submitted amount. Check its value and the format required for the transaction.
+errorCode	5021	cvv_invalid	gateway_error	fix_request	Converge rejected the format of the card security code. Collect the required numeric value through the secure payment form.
+errorCode	5093	timeout_or_unknown	communication_error	check_status_first	Converge reported a transaction timeout. Verify whether the original sale was authorized before considering another submission.
+errorCode	6042	invalid_request	gateway_error	fix_request	Converge could not process the XML request. Check that the document is complete and well formed.

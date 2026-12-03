@@ -1,0 +1,191 @@
+"""Reproduce the selected Elavon Converge XML credit-card sale assignments."""
+import argparse
+import csv
+import hashlib
+import json
+from pathlib import Path
+import re
+from urllib.request import urlopen
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+SCOPE = {"processor": "elavon", "api": "converge-xml-v1"}
+PORTAL = "https://developer.elavon.com/products/xml-api/v1/"
+API = PORTAL + "api-reference#tag/Process-Transaction-Online"
+SALE = "https://developer-uat.elavon.com/products/converge/v1/ccsale"
+CMS = "https://content.usbank.com/content/developer-portal-solutions/en-us/elavon/products/xml-api/v1/"
+SPEC = "https://content.usbank.com/content/dam/developer-portal-solutions/en-us/elavon/media/files/products/converge/converge_19.yaml"
+AM = "activemerchant/active_merchant"
+AM_REV = "a0214be588f12b03ca2cf5b6cf989730f5baa227"
+AM_PATH = "test/unit/gateways/elavon_test.rb"
+OMNI = "christopheaic/omnipay-elavon"
+OMNI_REV = "61d5c8bcc636ed1c383bacbfc52392355e0fa28b"
+OMNI_PATH = "tests/Mock/ConvergePurchaseDeclinedResponse.txt"
+RAW = "https://raw.githubusercontent.com/"
+INPUTS = {
+    "converge_19.yaml": (SPEC, "32710df34dd296fd9989aa26492afef399c7b5c34bb5bd8d4d6bdde9be563f20"),
+    "ccsale.html": (SALE, "810202aaf1254bba5c06136e3db75270731f94a0bd19f914235f6b1a4ea12574"),
+    "response-codes.json": (CMS + "response-codes.cfdata.json", "d14efd30ab70537e1b634dca61412152a54b3d4b329a58c254adb4c07668d610"),
+    "error-codes.json": (CMS + "error-codes.cfdata.json", "31e209d7e56f2c5176b95735cef62f41d24ed2f0dd94e238db69d0e551bbdfc9"),
+    "3d-secure-2.json": (CMS + "3d-secure-2.cfdata.json", "212197d3bd9434f19a805f5a96815fe0e80940162af6a8d6d7ae6c30e9c87bb8"),
+    "elavon_test.rb": (RAW + f"{AM}/{AM_REV}/{AM_PATH}", "9a727d710fbd770eeee8f9396fb4e533492d2910057c4b453dfbb9bed72af798"),
+    "ConvergePurchaseDeclinedResponse.txt": (RAW + f"{OMNI}/{OMNI_REV}/{OMNI_PATH}", "863ca3211a1e848534d7c3a08b6f6a3b16debb9e638cc936728fe2202ca9909f"),
+}
+PATTERNS = {
+    "ssl_result": "[0-9]",
+    "ssl_result_message": "(?!.*[0-9]{5})[A-Za-z][A-Za-z0-9 .-]{0,39}",
+    "ssl_issuer_response": "[0-9A-Z]{2}",
+    "errorCode": "[0-9]{1,4}",
+}
+
+
+def read_sources(directory):
+    files = {}
+    for name, (url, digest) in INPUTS.items():
+        if directory:
+            data = (directory / name).read_bytes()
+        else:
+            with urlopen(url, timeout=30) as response:
+                data = response.read()
+        if name == "ccsale.html":
+            # The public page wrapper changes with each portal build. Pin the operation text.
+            payload = re.search(rb'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', data, re.S)
+            if not payload:
+                raise ValueError("Missing Converge sale documentation")
+            page = json.loads(payload[1])["props"]["pageProps"]["pageData"]
+            if not page:
+                raise ValueError("Converge sale documentation is unavailable")
+            data = page["genericSection"]["body"].encode()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError(f"Source digest changed for {name}")
+        text = data.decode()
+        files[name] = json.loads(text)["genericSection"]["body"] if name.endswith(".json") else text
+    return files
+
+
+def cite(url, quote):
+    return {"url": url, "checkedAt": "2026-12-03", "quote": quote}
+
+
+def table(body, title):
+    section = body.split("## " + title, 1)[1].split("\n## ", 1)[0]
+    return [[cell.strip() for cell in line.strip("|").split("|")] for line in section.splitlines()
+            if line.startswith("|") and line.strip("|").strip()]
+
+
+def example(body, section):
+    sample = body.split("### " + section, 1)[1].split("\n### ", 1)[0]
+    response = sample.split("#### Response", 1)[1]
+    return ET.fromstring(re.search(r"<txn>.*?</txn>", response, re.S)[0])
+
+
+def fixture(files, name):
+    ruby = files["elavon_test.rb"].split("  def " + name + "\n", 1)[1].split("  end", 1)[0]
+    return ET.fromstring(re.search(r"<txn>.*?</txn>", ruby, re.S)[0])
+
+
+def evidence(files):
+    result, message = "ssl_result", "ssl_result_message"
+    issuer, error = "ssl_issuer_response", "errorCode"
+    spec = files["converge_19.yaml"]
+    operation = spec.split("  /processxml.do:", 1)[1].split("\n  /", 1)[0]
+    if any(f"#/components/schemas/{key}" not in operation for key in ("Transaction_Response", "Error_Response")):
+        raise ValueError("Missing online XML response schema")
+    sample = operation.split("                CC_Sale:", 1)[1].split("                CC_Sale_UseToken:", 1)[0]
+    current = ET.fromstring(re.search(r"<txn>.*?</txn>", sample, re.S)[0])
+    sale = files["ccsale.html"]
+    fields = dict(table(sale, "Response")[2:])
+    if 'id="credit-card-codes"' not in fields["`ssl_result_message`"] or \
+            "potential-issuer-response-codes" not in fields["`ssl_issuer_response`"]:
+        raise ValueError("Missing field binding in the sale operation")
+
+    credit = PORTAL + "response-codes#credit-card"
+    errors = PORTAL + "error-codes"
+    sources = {}
+    for _, token, _ in table(files["response-codes.json"], "Credit card")[2:]:
+        sources[message, token] = [cite(credit, token), cite(SALE + "#response", message)]
+    for token, _ in table(files["error-codes.json"], "Potential issuer response codes")[2:]:
+        sources[issuer, token] = [cite(errors + "#potential-issuer-response-codes", token),
+                                  cite(SALE + "#response", issuer)]
+    for row in table(files["error-codes.json"], "Converge error codes"):
+        # This section also contains prose before the gateway error table.
+        if re.fullmatch(r"[0-9]+", row[0]):
+            sources[error, row[0]] = [cite(errors + "#converge-error-codes", row[0]), cite(API, error)]
+
+    fraud = files["3d-secure-2.json"]
+    if "(`ssl_result_message`) of Declined when a fraud rule is triggered" not in fraud or "| `ccsale` |" not in fraud:
+        raise ValueError("Missing fraud-rule result message")
+    sources[message, "Declined"] = [cite(PORTAL + "3d-secure-2#fraud-prevention-matrix", "Declined")]
+
+    partial = example(sale, "Sale with Partial Approval")
+    declined = example(sale, "MasterCard Transaction declined with MAC value M03/M21")
+    approved = fixture(files, "successful_purchase_with_multi_currency_response")
+    failed = fixture(files, "failed_purchase_response")
+    if (current.findtext(result), current.findtext(message)) != ("0", "APPROVAL") or \
+            (approved.findtext("ssl_transaction_type"), approved.findtext(issuer), approved.findtext(message),
+             approved.findtext(result)) != ("SALE", "00", "APPROVAL", "0"):
+        raise ValueError("Published XML sale approval changed")
+    if (partial.findtext(result), partial.findtext(message), partial.findtext("ssl_balance_due")) != \
+            ("0", "PARTIAL APPROVAL", "0.05"):
+        raise ValueError("Published partial approval changed")
+    if (declined.findtext("ssl_transaction_type"), declined.findtext(result), declined.findtext(message)) != \
+            ("SALE", "1", "DECLINED"):
+        raise ValueError("Published XML sale decline changed")
+    if failed.findtext(error) != "5000" or failed.find(result) is not None:
+        raise ValueError("XML gateway error fixture changed")
+    ascii_fields = dict(line.split("=", 1) for line in files["ConvergePurchaseDeclinedResponse.txt"].splitlines()
+                        if line.startswith("ssl_") and "=" in line)
+    if (ascii_fields[result], ascii_fields[message]) != ("1", "DECLINED"):
+        raise ValueError("Independent Converge decline fixture changed")
+
+    am = f"https://github.com/{AM}/blob/{AM_REV}/{AM_PATH}#L"
+    omni = f"https://github.com/{OMNI}/blob/{OMNI_REV}/{OMNI_PATH}#L"
+    partial_url = SALE + "#sale-with-partial-approval"
+    decline_url = SALE + "#mastercard-transaction-declined-with-mac-value-m03m21"
+    sources[result, "0"] = [cite(API, "<ssl_result>0</ssl_result>"), cite(partial_url, "PARTIAL APPROVAL")]
+    sources[result, "1"] = [cite(decline_url, "<ssl_result>1</ssl_result>"), cite(omni + "19", "ssl_result=1")]
+    sources[message, "APPROVAL"].extend([cite(API, "APPROVAL"), cite(am + "965", "APPROVAL")])
+    sources[message, "DECLINED"].extend([cite(decline_url, "DECLINED"), cite(omni + "20", "DECLINED")])
+    sources[message, "PARTIAL APPROVAL"].append(cite(partial_url, "PARTIAL APPROVAL"))
+    sources[issuer, "00"].append(cite(am + "939", "<ssl_issuer_response>00</ssl_issuer_response>"))
+    sources[error, "5000"].append(cite(am + "1079", "<errorCode>5000</errorCode>"))
+    return sources
+
+
+def build(directory=None):
+    sources = evidence(read_sources(directory))
+    rows = {}
+    with (ROOT / "scripts/elavon.tsv").open(encoding="utf-8", newline="") as source:
+        for row in csv.DictReader(source, delimiter="\t"):
+            key = (row["field"], row["code"])
+            if key in rows or key not in sources:
+                raise ValueError(f"Duplicate or unsupported assignment {key}")
+            rows[key] = {**SCOPE, **row, "audience": "merchant", "cardStatus": "unknown",
+                         "rules": [], "sources": sources[key]}
+    counts = {field: sum(key[0] == field for key in rows) for field in PATTERNS}
+    if list(counts.values()) != [2, 12, 15, 10]:
+        raise ValueError(f"Unexpected Converge counts: {counts}")
+    return {"processors": [{**SCOPE, "fields": counts, "codePatterns": PATTERNS}],
+            "entries": [rows[key] for key in sorted(rows)]}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--upstream", type=Path, help="Read the named INPUTS files from a local directory")
+    parser.add_argument("--check", action="store_true", help="Compare the generated profile with the bundled catalog")
+    args = parser.parse_args()
+    try:
+        expected = build(args.upstream)
+        if args.check:
+            catalog = json.loads((ROOT / "data/catalog.json").read_text())
+            for key, values in expected.items():
+                actual = [row for row in catalog[key] if all(row[k] == v for k, v in SCOPE.items())]
+                if key == "entries":
+                    actual.sort(key=lambda row: (row["field"], row["code"]))
+                if actual != values:
+                    raise ValueError(f"Bundled Elavon {key} differ from the reviewed assignments")
+            print("Verified 39 Elavon Converge XML card-sale assignments.")
+        else:
+            print(json.dumps(expected, ensure_ascii=False, indent=2))
+    except (OSError, ValueError, KeyError, IndexError) as exc:
+        parser.exit(1, f"Elavon build failed: {exc}\n")
