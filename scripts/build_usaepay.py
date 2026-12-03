@@ -1,0 +1,126 @@
+"""Reproduce the USAePay CGI Transaction API profile from pinned public sources."""
+import argparse
+import csv
+import hashlib
+import json
+from pathlib import Path
+import re
+from urllib.parse import parse_qs
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+SCOPE = {"processor": "usaepay", "api": "transaction-api"}
+ERROR = "UMerrorcode"
+FORMATS = {ERROR: "[0-9]{5}"}
+ACTIVE = "activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/"
+MOCK = "ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/"
+DOC = "https://help.usaepay.com/developer/transaction-api/"
+ERRORS = "https://help.usaepay.com/developer/downloads/errorcodelist.pdf"
+FILES = {
+    "usa_epay_transaction.rb": (ACTIVE, "b1f968ea57deea73485a346bbb016cb4fd96fec474ef8704ef8c67f82b018ff1"),
+    "AuthorizeFailure.txt": (MOCK, "b2656b991b013c87f084c3e873b0f5440c2b6c046bf86044dfe47e5d3a438585"),
+    "CreateSubscriptionFailure.txt": (MOCK, "1696a10c35341319f21e4b5ba36a71a598be6ba8bbbcf5e486f299a509d0f23d"),
+    "VoidSuccess.txt": (MOCK, "ab5aab04b14e9ebfdb547a50ee04303aa15afb0fd8bee452028f098ecf28034e"),
+    "VoidFailure.txt": (MOCK, "76f14ba33ad41b7b990027022d8972743a728458b2336106845459af1d52403f"),
+    "CaptureFailure.txt": (MOCK, "b70a0a360347e856a4437a89b7d651923b81be53f85b68a6457cc0f2b75f3ad1"),
+    "RefundFailure.txt": (MOCK, "62f7b0a2f097d7698b2298a84e51de6364136c4f0e559f590d38f471186d28b5"),
+}
+
+
+def sources(cache):
+    result = {}
+    for name, (base, digest) in FILES.items():
+        if cache:
+            data = (cache / name).read_bytes()
+        else:
+            url = "https://raw.githubusercontent.com/" + base.replace("/blob/", "/", 1) + name
+            with urlopen(url, timeout=20) as response:
+                data = response.read()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError(f"Source digest changed for {name}")
+        result[name] = data.decode().splitlines()
+    return result
+
+
+def citation(url, quote):
+    return {"url": url, "checkedAt": "2026-12-03", "quote": quote}
+
+
+def line_ref(name, line, quote):
+    return citation(f"https://github.com/{FILES[name][0]}{name}#L{line}", quote)
+
+
+def error_index(files):
+    name = "usa_epay_transaction.rb"
+    lines = files[name]
+    if "fields['UMerrorcode']" not in lines[319] or "STANDARD_ERROR_CODE_MAPPING[response[:error_code]]" not in lines[330]:
+        raise ValueError("Unexpected field binding in USAePay adapter")
+    entries = {}
+    for line, text in enumerate(lines, 1):
+        match = re.fullmatch(r"\s*'(\d{5})' => STANDARD_ERROR_CODE\[:\w+\],?", text)
+        if match:
+            code = match[1]
+            if code in entries:
+                raise ValueError(f"Duplicate adapter error {code}")
+            entries[code] = [line_ref(name, line, f"'{code}'"), line_ref(name, 320, "fields['UMerrorcode']")]
+    if len(entries) != 16:
+        raise ValueError("Unexpected error map size")
+    return entries
+
+
+def fixtures(files):
+    for name, lines in files.items():
+        if not name.endswith(".txt"):
+            continue
+        bodies = [(i, line) for i, line in enumerate(lines, 1) if line.startswith("UMversion=")]
+        if len(bodies) != 1:
+            raise ValueError(f"Expected one encoded response in {name}")
+        index, body = bodies[0]
+        yield name, index, parse_qs(body, keep_blank_values=True)
+
+
+def build(cache=None):
+    files = sources(cache)
+    errors = error_index(files)
+    for name, line, body in fixtures(files):
+        code, = body[ERROR]
+        errors.setdefault(code, []).append(line_ref(name, line, f"{ERROR}={code}"))
+    evidence = {(ERROR, code): refs for code, refs in errors.items()}
+    if len(errors) != 20:
+        raise ValueError("Unexpected count of distinct error codes")
+    entries = {}
+    with (ROOT / "scripts/usaepay.tsv").open(encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file, delimiter="\t"):
+            field = row["field"]
+            for code in row.pop("codes").split(","):
+                key = field, code
+                if key in entries or key not in evidence:
+                    raise ValueError(f"Duplicate or unsupported assignment {key}")
+                entries[key] = {**SCOPE, **row, "code": code, "rules": [], "sources": evidence[key]}
+    if entries.keys() != evidence.keys():
+        raise ValueError("Curated assignments do not match source identifiers")
+    counts = {field: sum(key[0] == field for key in entries) for field in FORMATS}
+    return {"processors": [{**SCOPE, "fields": counts, "codePatterns": FORMATS}],
+            "entries": [entries[key] for key in sorted(entries)]}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--upstream", type=Path, help="Read the pinned source files from this directory")
+    parser.add_argument("--check", action="store_true", help="Compare this profile with the bundled catalog")
+    args = parser.parse_args()
+    try:
+        result = build(args.upstream)
+        if args.check:
+            catalog = json.loads((ROOT / "data/catalog.json").read_text())
+            for key, expected in result.items():
+                actual = [row for row in catalog[key] if all(row.get(k) == v for k, v in SCOPE.items())]
+                if key == "entries":
+                    actual.sort(key=lambda row: (row["field"], row["code"]))
+                if actual != expected:
+                    raise ValueError(f"USAePay {key} differ from the reviewed build")
+            print(f"Verified {len(result['entries'])} USAePay assignments.")
+        else:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"USAePay build failed: {error}\n")

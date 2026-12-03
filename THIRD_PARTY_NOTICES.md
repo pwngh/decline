@@ -158,3 +158,7 @@ The catalog cites eight protocol identifiers recognized by the AGPL-3.0-licensed
 ## PayPal REST API specifications
 
 Copyright 2023 PayPal. The Apache-2.0 Orders specification supplies the field bindings and identifier inventory. Decline supplies original descriptions and actions and omits the CVV catch-all label. [Reviewed specification](https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json) · [PayPal license](licenses/paypal-openapi/LICENSE)
+
+## USAePay Transaction API
+
+Active Merchant’s MIT-licensed transaction adapter and Ilan Cohen’s MIT-licensed Omnipay USAePay response fixtures establish the identifiers used by the legacy form API. Entries supply original explanations and quote only code identifiers and field names. [Active Merchant adapter](https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L23-L40) · [Active Merchant terms](https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/MIT-LICENSE) · [Omnipay fixtures](https://github.com/ilanco/omnipay-usaepay/tree/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock) · [Omnipay terms](licenses/omnipay-usaepay/LICENSE)

@@ -1,0 +1,21 @@
+field	codes	reason	errorKind	audience	cardStatus	baseAction	processorText
+UMerrorcode	00000	api_information	gateway_state	merchant	unknown	inspect_response	The response carries no gateway error. Read UMresult and the operation type for the outcome.
+UMerrorcode	00011	invalid_card	gateway_error	customer	unknown	reverify_card	The submitted card number contained characters the gateway could not accept.
+UMerrorcode	00012	invalid_card	gateway_error	customer	unknown	reverify_card	The length of the supplied card number failed gateway validation.
+UMerrorcode	00013	invalid_card	gateway_error	customer	unknown	reverify_card	The card number failed its check-digit validation.
+UMerrorcode	00014	invalid_card	gateway_error	merchant	unknown	inspect_response	The gateway could not match the supplied number to an enabled card-number profile. Check the card type accepted by the merchant.
+UMerrorcode	00015	invalid_request	gateway_error	developer	unknown	fix_request	The submitted expiration date contained invalid characters. Check how the integration formats that field.
+UMerrorcode	00016	invalid_request	gateway_error	developer	unknown	fix_request	The gateway could not interpret the supplied expiration-date format.
+UMerrorcode	00017	expired_card	payment_decline	customer	retire	ask_new_card	The expiration date on the submitted card has passed.
+UMerrorcode	00035	record_not_found	gateway_state	merchant	unknown	check_status_first	The gateway could not find the transaction referenced by the operation. Verify the original reference.
+UMerrorcode	00043	call_issuer	issuer_referral	merchant	unknown	check_status_first	The gateway reported a referral for voice authorization. Check the original transaction status.
+UMerrorcode	10105	record_not_found	gateway_state	merchant	unknown	check_status_first	The gateway could not locate the original transaction for the requested follow-up.
+UMerrorcode	10107	invalid_request	gateway_rejection	merchant	unknown	inspect_response	The ZIP verification service could not find the submitted billing ZIP code. Review the billing details.
+UMerrorcode	10109	invalid_request	gateway_rejection	merchant	unknown	inspect_response	The billing state and ZIP code disagreed in the ZIP verification service.
+UMerrorcode	10110	invalid_request	gateway_rejection	merchant	unknown	inspect_response	The billing city and ZIP code disagreed in the ZIP verification service.
+UMerrorcode	10111	invalid_request	gateway_rejection	merchant	unknown	inspect_response	The billing telephone area code and ZIP code disagreed in the ZIP verification service.
+UMerrorcode	10116	security_error	gateway_rejection	merchant	unknown	inspect_response	The merchant’s card-code filter blocked the transaction. Check the separate card-code result for the reason.
+UMerrorcode	10127	card_declined	payment_decline	merchant	unknown	inspect_response	First Data returned a decline. This error gives no more specific cause.
+UMerrorcode	10133	invalid_request	gateway_error	merchant	unknown	check_status_first	The requested credit exceeds the amount of the original transaction. Check that payment and its prior credits.
+UMerrorcode	10204	card_retention_requested	payment_decline	merchant	unknown	check_status_first	First Data returned a card-retention instruction. Check the original transaction status.
+UMerrorcode	10205	do_not_honor	payment_decline	merchant	unknown	inspect_response	First Data reported a do-not-honor decline. The underlying reason is unspecified.
