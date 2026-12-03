@@ -1,4 +1,5 @@
 [
+  {"name":"Stripe general error payment_method_customer_decline","input":{"processor":"stripe","api":"v1","field":"error.code","code":"payment_method_customer_decline"},"status":200,"reason":"payment_declined","action":"stop"},
   {"name":"Stripe general error payment_method_microdeposit_verification_descriptor_code_mismatch","input":{"processor":"stripe","api":"v1","field":"error.code","code":"payment_method_microdeposit_verification_descriptor_code_mismatch"},"status":200,"reason":"payer_action_required","action":"contact_customer"},
   {"name":"Stripe general error refer_to_customer","input":{"processor":"stripe","api":"v1","field":"error.code","code":"refer_to_customer"},"status":200,"reason":"payment_stopped","action":"contact_customer"},
   {"name":"Stripe general error payment_intent_amount_reconfirmation_required","input":{"processor":"stripe","api":"v1","field":"error.code","code":"payment_intent_amount_reconfirmation_required"},"status":200,"reason":"payer_action_required","action":"contact_customer"},
