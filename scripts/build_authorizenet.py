@@ -15,6 +15,8 @@ BADU = "badu/authorize.net", "bb8dda0e1d9156ebb77f7db414cc4036d6153e69"
 JAVA = "AuthorizeNet/sdk-java", "8ff2789a64f8e4c09f628164edacffafb6e4a116"
 PERL = "gitpan/Business-OnlinePayment-AuthorizeNet-AIM-ErrorCodes", "4bf7f9692cc249f20a55a5feeee94fc68bfe4f84"
 FILES = {
+    "badu-mobile.go": (*BADU, "mobile.go", "07a9459dfe3309ebc26c0e4e0f5f97f503771f48e04bf5f67c54c37b9d0140be"),
+    "badu-response.go": (*BADU, "response.go", "430c9f71d43c04012d489d00e3b425ef0cd651008c5fe25e9657f70388d8f839"),
     "badu-errors.go": (*BADU, "errors.go", "82b5bc67fe8b8b34730a79784f3dbf811eeec6c0f2122a0c3110b8f846db9118"),
     "badu-payment.go": (*BADU, "payment.go", "78cd1e06dbac909e76f6147523b6bdd89e4d6225f490f8c96bddf6812a18a3b3"),
     "java-8ff2789-ResponseReasonCode.java": (*JAVA, "src/main/java/net/authorize/ResponseReasonCode.java", "4faf529bbd49f3f3c24634a8b9a76cd133075dd1eb739c128c575ca95bd8e7b2"),
@@ -124,10 +126,25 @@ def reporting_indexes(sources):
     return indexes
 
 
+def mobile_index(sources):
+    wire = wire_index(sources["badu-errors.go"])
+    mobile = sources["badu-mobile.go"]
+    response = sources["badu-response.go"]
+    if (mobile[40].strip() != "ANetApiResponse" or mobile[47].strip() != "ANetApiResponse"
+            or any(tag not in response[i] for i, tag in (
+                (8, 'json:"code"'), (15, 'json:"message"'), (20, 'json:"messages"')))):
+        raise ValueError("Unexpected mobile API response binding")
+    codes = ("I00005", "I00006", "E00054", "E00055", "E00056", "E00057", "E00058")
+    return {code: [cite(ref("badu-errors.go", wire[code]), f'"{code}"'),
+                   cite(ref("badu-mobile.go", "40-L49"), "ANetApiResponse"),
+                   cite("https://developer.authorize.net/api/reference/features/errorandresponsecodes.html", code)]
+            for code in codes}
+
+
 def generate(directory):
     sources = {name: read_source(name, directory) for name in FILES}
-    fields = {"arb": ENVELOPE, "reporting": REPORTING, "reporting_perl": REPORTING}
-    evidence = {"arb": arb_index(sources), **reporting_indexes(sources)}
+    fields = {"mobile": ENVELOPE, "arb": ENVELOPE, "reporting": REPORTING, "reporting_perl": REPORTING}
+    evidence = {"mobile": mobile_index(sources), "arb": arb_index(sources), **reporting_indexes(sources)}
     entries = {}
     with (ROOT / "scripts/authorizenet_review.tsv").open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file, delimiter="\t"):

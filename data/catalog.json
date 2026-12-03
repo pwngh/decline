@@ -8,7 +8,7 @@
         "transactionResponse.responseCode": 5,
         "transactionResponse.errors[].errorCode": 10,
         "messages.resultCode": 2,
-        "messages.message[].code": 49,
+        "messages.message[].code": 56,
         "transactionResponse.messages[].code": 3,
         "transactionResponse.avsResultCode": 13,
         "transactionResponse.cvvResultCode": 5,
@@ -15928,6 +15928,216 @@
           "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
           "checkedAt": "2026-12-03",
           "quote": "responseReasonCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "I00005",
+      "processorText": "The device registration is awaiting approval by the merchant account administrator.",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1289",
+          "checkedAt": "2026-12-03",
+          "quote": "\"I00005\""
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/mobile.go#L40-L49",
+          "checkedAt": "2026-12-03",
+          "quote": "ANetApiResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/errorandresponsecodes.html",
+          "checkedAt": "2026-12-03",
+          "quote": "I00005"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "I00006",
+      "processorText": "The registered mobile device has been approved for use with the merchant account.",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1291",
+          "checkedAt": "2026-12-03",
+          "quote": "\"I00006\""
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/mobile.go#L40-L49",
+          "checkedAt": "2026-12-03",
+          "quote": "ANetApiResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/errorandresponsecodes.html",
+          "checkedAt": "2026-12-03",
+          "quote": "I00006"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00054",
+      "processorText": "The mobile device has no registration on this merchant account.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1409",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00054\""
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/mobile.go#L40-L49",
+          "checkedAt": "2026-12-03",
+          "quote": "ANetApiResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/errorandresponsecodes.html",
+          "checkedAt": "2026-12-03",
+          "quote": "E00054"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00055",
+      "processorText": "The merchant account already has a registration for this device. Administrator approval is pending.",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1411",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00055\""
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/mobile.go#L40-L49",
+          "checkedAt": "2026-12-03",
+          "quote": "ANetApiResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/errorandresponsecodes.html",
+          "checkedAt": "2026-12-03",
+          "quote": "E00055"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00056",
+      "processorText": "The merchant account has disabled this mobile device.",
+      "reason": "not_permitted",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1413",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00056\""
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/mobile.go#L40-L49",
+          "checkedAt": "2026-12-03",
+          "quote": "ANetApiResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/errorandresponsecodes.html",
+          "checkedAt": "2026-12-03",
+          "quote": "E00056"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00057",
+      "processorText": "The API user lacks permission to submit mobile-device requests on this account.",
+      "reason": "not_permitted",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1415",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00057\""
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/mobile.go#L40-L49",
+          "checkedAt": "2026-12-03",
+          "quote": "ANetApiResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/errorandresponsecodes.html",
+          "checkedAt": "2026-12-03",
+          "quote": "E00057"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00058",
+      "processorText": "The merchant account has reached its limit for devices awaiting approval.",
+      "reason": "limit_exceeded",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1417",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00058\""
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/mobile.go#L40-L49",
+          "checkedAt": "2026-12-03",
+          "quote": "ANetApiResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/errorandresponsecodes.html",
+          "checkedAt": "2026-12-03",
+          "quote": "E00058"
         }
       ]
     }

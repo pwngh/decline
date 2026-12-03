@@ -173,3 +173,10 @@ reporting_perl	95	invalid_request	gateway_error	developer	unknown	fix_request	We
 reporting_perl	96	not_permitted	gateway_error	merchant	unknown	inspect_response	Wells Fargo SecureSource did not allow the submitted buyer country.
 reporting_perl	111	invalid_request	gateway_error	developer	unknown	fix_request	Wells Fargo SecureSource required a valid billing country.
 reporting_perl	112	invalid_request	gateway_error	developer	unknown	fix_request	Wells Fargo SecureSource required a valid billing state or province.
+mobile	I00005	api_information	gateway_state	merchant	unknown	inspect_response	The device registration is awaiting approval by the merchant account administrator.
+mobile	I00006	api_information	gateway_state	merchant	unknown	no_action	The registered mobile device has been approved for use with the merchant account.
+mobile	E00054	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The mobile device has no registration on this merchant account.
+mobile	E00055	api_information	gateway_state	merchant	unknown	inspect_response	The merchant account already has a registration for this device. Administrator approval is pending.
+mobile	E00056	not_permitted	merchant_config	merchant	unknown	fix_merchant_setup	The merchant account has disabled this mobile device.
+mobile	E00057	not_permitted	merchant_config	merchant	unknown	fix_merchant_setup	The API user lacks permission to submit mobile-device requests on this account.
+mobile	E00058	limit_exceeded	merchant_config	merchant	unknown	fix_merchant_setup	The merchant account has reached its limit for devices awaiting approval.
