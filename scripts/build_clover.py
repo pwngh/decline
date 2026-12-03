@@ -1,4 +1,4 @@
-"""Reproduce Clover Ecommerce Create Charge error codes."""
+"""Reproduce Clover Ecommerce Create Charge error codes and types."""
 import argparse
 import csv
 from hashlib import sha256
@@ -12,10 +12,12 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 SCOPE = {"processor": "clover", "api": "ecommerce-v1"}
 CODE = "error.code"
+TYPE = "error.type"
 PATTERN = "[a-z]+(?:_[a-z]+)*"
 DOCS = "https://docs.clover.com/dev/"
 ERRORS = DOCS + "docs/ecommerce-error-codes"
 CHARGE = DOCS + "reference/createcharge"
+RESPONSE = DOCS + "docs/create-a-charge#possible-responses"
 PLUGIN = ("https://plugins.svn.wordpress.org/!svn/rvr/3843486/"
           "clover-payments-for-woocommerce/tags/2.3.2/")
 MAPPER = "class-woo-clv-errormapper.php"
@@ -113,23 +115,29 @@ def cite(url, quote):
 
 
 def generate(directory):
-    charge_error_schema(directory)
+    schema = charge_error_schema(directory)
+    type_field = schema["properties"]["type"]
+    types = type_field["enum"]
+    if type_field["type"] != "string" or "type" not in schema["required"] or len(set(types)) != 7:
+        raise ValueError("Unexpected Clover Create Charge error.type enum")
     codes = published_charge_codes(directory)
     if not codes.keys() <= licensed_mapper(directory):
         raise ValueError("Clover Create Charge code missing from the pinned WooCommerce mapper")
     evidence = {
-        code: [*(cite(url, code) for url in urls), cite(CHARGE + "#response-schemas", "code"),
-               cite(SOURCES[MAPPER][0], code)]
+        (CODE, code): [*(cite(url, code) for url in urls), cite(CHARGE + "#response-schemas", "code"),
+                       cite(SOURCES[MAPPER][0], code)]
         for code, urls in codes.items()
     }
+    for code in types:
+        evidence[TYPE, code] = [cite(f"{RESPONSE}:~:text={code}", code), cite(CHARGE + "#response-schemas", "type")]
     with (ROOT / "scripts/clover.tsv").open(encoding="utf-8", newline="") as stream:
         copy_rows = list(csv.DictReader(stream, delimiter="\t"))
-    if sorted(row["code"] for row in copy_rows) != sorted(evidence):
-        raise ValueError("The authored Clover rows differ from the reviewed Create Charge error codes")
-    entries = [{**SCOPE, "field": CODE, **row, "cardStatus": "unknown", "rules": [],
-                "sources": evidence[row["code"]]} for row in copy_rows]
-    return {"processors": [{**SCOPE, "fields": {CODE: len(entries)}, "codePatterns": {CODE: PATTERN}}],
-            "entries": entries}
+    if sorted((row["field"], row["code"]) for row in copy_rows) != sorted(evidence):
+        raise ValueError("The authored Clover rows differ from the reviewed Create Charge assignments")
+    entries = [{**SCOPE, **row, "cardStatus": "unknown", "rules": [],
+                "sources": evidence[row["field"], row["code"]]} for row in copy_rows]
+    profile = {**SCOPE, "fields": {CODE: len(codes), TYPE: len(types)}, "codePatterns": {CODE: PATTERN, TYPE: PATTERN}}
+    return {"processors": [profile], "entries": entries}
 
 
 def main():

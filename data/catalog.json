@@ -262,10 +262,12 @@
       "processor": "clover",
       "api": "ecommerce-v1",
       "fields": {
-        "error.code": 11
+        "error.code": 11,
+        "error.type": 7
       },
       "codePatterns": {
-        "error.code": "[a-z]+(?:_[a-z]+)*"
+        "error.code": "[a-z]+(?:_[a-z]+)*",
+        "error.type": "[a-z]+(?:_[a-z]+)*"
       }
     }
   ],
@@ -40289,6 +40291,181 @@
           "url": "https://plugins.svn.wordpress.org/!svn/rvr/3843486/clover-payments-for-woocommerce/tags/2.3.2/includes/class-woo-clv-errormapper.php",
           "checkedAt": "2026-12-03",
           "quote": "token_already_used"
+        }
+      ]
+    },
+    {
+      "processor": "clover",
+      "api": "ecommerce-v1",
+      "field": "error.type",
+      "code": "api_connection_error",
+      "reason": "outcome_unconfirmed",
+      "errorKind": "communication_error",
+      "audience": "developer",
+      "baseAction": "check_status_first",
+      "processorText": "A connection problem affected the API request. Confirm the original charge status using the integration’s record of that attempt.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.clover.com/dev/docs/create-a-charge#possible-responses:~:text=api_connection_error",
+          "checkedAt": "2026-12-03",
+          "quote": "api_connection_error"
+        },
+        {
+          "url": "https://docs.clover.com/dev/reference/createcharge#response-schemas",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
+        }
+      ]
+    },
+    {
+      "processor": "clover",
+      "api": "ecommerce-v1",
+      "field": "error.type",
+      "code": "api_error",
+      "reason": "gateway_error",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "check_status_first",
+      "processorText": "Clover reported a general API error. Review the returned details and check the original charge status before another payment attempt.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.clover.com/dev/docs/create-a-charge#possible-responses:~:text=api_error",
+          "checkedAt": "2026-12-03",
+          "quote": "api_error"
+        },
+        {
+          "url": "https://docs.clover.com/dev/reference/createcharge#response-schemas",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
+        }
+      ]
+    },
+    {
+      "processor": "clover",
+      "api": "ecommerce-v1",
+      "field": "error.type",
+      "code": "authentication_error",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "Clover reported API authentication trouble. Verify the credential and environment configured for this merchant.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.clover.com/dev/docs/create-a-charge#possible-responses:~:text=authentication_error",
+          "checkedAt": "2026-12-03",
+          "quote": "authentication_error"
+        },
+        {
+          "url": "https://docs.clover.com/dev/reference/createcharge#response-schemas",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
+        }
+      ]
+    },
+    {
+      "processor": "clover",
+      "api": "ecommerce-v1",
+      "field": "error.type",
+      "code": "card_error",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "Clover reported a card-related error. Use the code and details from the original response to identify the issue.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.clover.com/dev/docs/create-a-charge#possible-responses:~:text=card_error",
+          "checkedAt": "2026-12-03",
+          "quote": "card_error"
+        },
+        {
+          "url": "https://docs.clover.com/dev/reference/createcharge#response-schemas",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
+        }
+      ]
+    },
+    {
+      "processor": "clover",
+      "api": "ecommerce-v1",
+      "field": "error.type",
+      "code": "idempotency_error",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "baseAction": "check_status_first",
+      "processorText": "Clover reported a problem with request idempotency. Check the original charge status and compare the key and request details with any earlier attempt.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.clover.com/dev/docs/create-a-charge#possible-responses:~:text=idempotency_error",
+          "checkedAt": "2026-12-03",
+          "quote": "idempotency_error"
+        },
+        {
+          "url": "https://docs.clover.com/dev/reference/createcharge#response-schemas",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
+        }
+      ]
+    },
+    {
+      "processor": "clover",
+      "api": "ecommerce-v1",
+      "field": "error.type",
+      "code": "invalid_request_error",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "Clover categorized the API request as invalid. Inspect the error details and check any parameter named in the response.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.clover.com/dev/docs/create-a-charge#possible-responses:~:text=invalid_request_error",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_request_error"
+        },
+        {
+          "url": "https://docs.clover.com/dev/reference/createcharge#response-schemas",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
+        }
+      ]
+    },
+    {
+      "processor": "clover",
+      "api": "ecommerce-v1",
+      "field": "error.type",
+      "code": "rate_limit_error",
+      "reason": "rate_limited",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "baseAction": "inspect_response",
+      "processorText": "Clover categorized the failure as a rate-limit error. Pause submissions and review the applicable limit and any timing information returned.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.clover.com/dev/docs/create-a-charge#possible-responses:~:text=rate_limit_error",
+          "checkedAt": "2026-12-03",
+          "quote": "rate_limit_error"
+        },
+        {
+          "url": "https://docs.clover.com/dev/reference/createcharge#response-schemas",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
         }
       ]
     }

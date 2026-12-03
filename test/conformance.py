@@ -267,12 +267,18 @@ class Lookup(unittest.TestCase):
         codes = {"amount_too_large", "card_declined", "card_on_file_missing", "email_invalid",
                  "invalid_charge_amount", "invalid_tax_amount", "invalid_tip_amount", "processing_error",
                  "rate_limit", "resource_missing", "token_already_used"}
-        self.assertEqual(set(rows), {("error.code", code) for code in codes})
+        types = {"api_connection_error", "api_error", "authentication_error", "card_error",
+                 "idempotency_error", "invalid_request_error", "rate_limit_error"}
+        self.assertEqual(set(rows), {("error.code", code) for code in codes} | {("error.type", code) for code in types})
         self.assertTrue(all(row["rules"] == [] and row["cardStatus"] == "unknown" and "tested" not in row
                             and "issuerCode" not in row for row in rows.values()))
         for code in ("processing_error", "token_already_used"):
             self.assertEqual(rows["error.code", code]["baseAction"], "check_status_first")
         self.assertEqual(rows["error.code", "card_declined"]["errorKind"], "payment_decline")
+        for code in ("api_connection_error", "api_error", "idempotency_error"):
+            self.assertEqual(rows["error.type", code]["baseAction"], "check_status_first")
+        self.assertEqual(rows["error.type", "authentication_error"]["audience"], "developer")
+        self.assertEqual(rows["error.type", "card_error"]["errorKind"], "gateway_state")
 
     def test_quickbooks_payments_errors(self):
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == ("quickbooks", "payments-v4", "errors[].code")}
