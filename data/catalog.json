@@ -48,7 +48,7 @@
       "processor": "stripe",
       "api": "v1",
       "fields": {
-        "error.decline_code": 47
+        "error.decline_code": 50
       },
       "codePatterns": {
         "error.decline_code": "[a-z]+(?:_[a-z]+)*"
@@ -4279,6 +4279,36 @@
       "processor": "stripe",
       "api": "v1",
       "field": "error.decline_code",
+      "code": "authentication_not_handled",
+      "processorText": "The required cardholder authentication was skipped, and the issuer declined the payment. Bring the customer through Stripe’s authentication flow.",
+      "reason": "authentication_required",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "complete_authentication",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L79",
+          "quote": "authentication_not_handled",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "authentication_not_handled",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/productdevbook/kasapay/blob/0f0005a6c615ee4990088807f8629d746c115e19/crates/kasapay-stripe/tests/saved.rs#L440-L445",
+          "quote": "authentication_not_handled",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
       "code": "authentication_required",
       "processorText": "The issuer needs the customer to authenticate this payment. Use Stripe’s authentication flow.",
       "reason": "authentication_required",
@@ -4546,6 +4576,31 @@
         {
           "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
           "quote": "generic_decline",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "incorrect_address",
+      "processorText": "The billing address supplied for this payment failed verification.",
+      "reason": "avs_mismatch",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L124",
+          "quote": "incorrect_address",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "incorrect_address",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -4921,6 +4976,31 @@
         {
           "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
           "quote": "merchant_blacklist",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "mobile_device_authentication_required",
+      "processorText": "The mobile payment requires authentication. Follow the prompts on the mobile device and payment reader.",
+      "reason": "authentication_required",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L214",
+          "quote": "mobile_device_authentication_required",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "mobile_device_authentication_required",
           "checkedAt": "2026-12-03"
         }
       ]

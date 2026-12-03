@@ -15,6 +15,12 @@ FIELD = "error.decline_code"
 DOCS = "https://docs.stripe.com/declines/codes#card-decline-codes"
 GO = ("stripe/stripe-go", "72538799401181ad4fee5fc98d2f198faa4acd1e", "error.go",
       "d4eb11a457cfefc69a340cdac433cbcbf83be4f65b73ee77019e9981d5d2d084")
+CS = ("soenneker/soenneker.stripe.enums.declinecodes", "ebfa89445fe250104cfb0f0553f1cfd195a9a709",
+      "src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs",
+      "55b75f44f12fdaef0af623e1fa95b4a059e47c746ff799a11031a908272e7e48")
+FIXTURE = ("https://github.com/productdevbook/kasapay/blob/0f0005a6c615ee4990088807f8629d746c115e19"
+           "/crates/kasapay-stripe/tests/saved.rs#L440-L445")
+SUPPLEMENT = {"authentication_not_handled", "incorrect_address", "mobile_device_authentication_required"}
 
 
 def source_lines(ref, cache):
@@ -56,16 +62,21 @@ def generate(cache):
     if 'Error *Error `json:"error,omitempty"`' not in {line.strip() for line in go}:
         raise ValueError("SDK error envelope changed")
     primary = typed_constants(go, r'DeclineCode\w+\s+DeclineCode\s*=\s*"([a-z_]+)"')
-    if len(primary) != 47:
-        raise ValueError("Reviewed Stripe SDK inventory changed")
+    additions = typed_constants(source_lines(CS, cache),
+        r'public static readonly StripeDeclineCode \w+ = new\("([a-z_]+)"\);')
+    if len(primary) != 47 or SUPPLEMENT & primary.keys() or not SUPPLEMENT <= additions.keys():
+        raise ValueError("Reviewed typed inventory changed")
     with (ROOT / "scripts/stripe_declines.tsv").open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file, delimiter="\t"))
-    if sorted(row["code"] for row in rows) != sorted(primary):
+    if sorted(row["code"] for row in rows) != sorted(primary.keys() | SUPPLEMENT):
         raise ValueError("Merchant explanations differ from the reviewed inventory")
     entries = []
     for row in sorted(rows, key=lambda item: item["code"]):
         code = row["code"]
-        sources = [citation(f"{source_url(GO)}#L{primary[code]}", code), citation(DOCS, code)]
+        ref, line = (GO, primary[code]) if code in primary else (CS, additions[code])
+        sources = [citation(f"{source_url(ref)}#L{line}", code), citation(DOCS, code)]
+        if code == "authentication_not_handled":
+            sources.append(citation(FIXTURE, code))
         entries.append({**NS, "field": FIELD, "code": code, "processorText": row["processorText"],
                         "reason": row["reason"], "errorKind": row["errorKind"], "audience": row["audience"],
                         "cardStatus": row["cardStatus"], "baseAction": row["baseAction"],
@@ -76,7 +87,7 @@ def generate(cache):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--upstream", type=Path, help="Directory with pinned error.go")
+    parser.add_argument("--upstream", type=Path, help="Directory with pinned error.go and StripeDeclineCode.cs")
     parser.add_argument("--check", action="store_true", help="Compare this field with data/catalog.json")
     args = parser.parse_args()
     generated = generate(args.upstream)

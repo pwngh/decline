@@ -84,5 +84,8 @@
   {"name":"Stripe network value in decline field","input":{"processor":"stripe","field":"error.decline_code","code":"05"},"status":400},
   {"name":"Stripe general error field","input":{"processor":"stripe","field":"error.code","code":"card_declined"},"status":400},
   {"name":"Stripe network error field","input":{"processor":"stripe","field":"error.network_decline_code","code":"05"},"status":400},
-  {"name":"Stripe advice field","input":{"processor":"stripe","field":"error.advice_code","code":"try_again_later"},"status":400}
+  {"name":"Stripe advice field","input":{"processor":"stripe","field":"error.advice_code","code":"try_again_later"},"status":400},
+  {"name":"Stripe authentication step skipped","input":{"processor":"stripe","api":"v1","field":"error.decline_code","code":"authentication_not_handled"},"status":200,"reason":"authentication_required","action":"complete_authentication"},
+  {"name":"Stripe billing address check","input":{"processor":"stripe","api":"v1","field":"error.decline_code","code":"incorrect_address"},"status":200,"reason":"avs_mismatch","action":"reverify_card"},
+  {"name":"Stripe mobile authentication","input":{"processor":"stripe","api":"v1","field":"error.decline_code","code":"mobile_device_authentication_required"},"status":200,"reason":"authentication_required","action":"follow_reader_prompts"}
 ]

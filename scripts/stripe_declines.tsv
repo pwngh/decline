@@ -46,3 +46,6 @@ testmode_decline	merchant_config	merchant_config	developer	unknown	fix_merchant_
 transaction_not_allowed	card_declined	issuer_decline	merchant	unknown	contact_customer	The issuer declined this payment without giving a more specific reason.
 try_again_later	card_declined	issuer_decline	merchant	unknown	check_status_first	Stripe’s older decline code gives no specific cause or time for another attempt.
 withdrawal_count_limit_exceeded	limit_exceeded	issuer_decline	merchant	unknown	contact_customer	Stripe reports that the available balance or credit limit was exceeded. Ask for a different payment method.
+authentication_not_handled	authentication_required	issuer_decline	merchant	unknown	complete_authentication	The required cardholder authentication was skipped, and the issuer declined the payment. Bring the customer through Stripe’s authentication flow.
+incorrect_address	avs_mismatch	issuer_decline	merchant	reverify	reverify_card	The billing address supplied for this payment failed verification.
+mobile_device_authentication_required	authentication_required	issuer_decline	merchant	unknown	follow_reader_prompts	The mobile payment requires authentication. Follow the prompts on the mobile device and payment reader.

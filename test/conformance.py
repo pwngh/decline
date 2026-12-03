@@ -123,7 +123,7 @@ class Lookup(unittest.TestCase):
     def test_stripe_card_declines(self):
         profile = ("stripe", "v1", "error.decline_code")
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}
-        self.assertEqual(len(rows), 47)
+        self.assertEqual(len(rows), 50)
         self.assertEqual({code for code, row in rows.items() if row["cardStatus"] == "retire"},
                          {"lost_card", "stolen_card", "expired_card"})
         for code in ("fraudulent", "merchant_blacklist", "generic_decline"):

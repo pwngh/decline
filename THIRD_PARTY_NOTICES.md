@@ -120,3 +120,5 @@ The field 39 profile uses the response assignments in iso8583tool. Copyright (c)
 ## Stripe Go SDK
 
 The card-decline inventory uses the SDK’s typed `DeclineCode` constants. [Pinned definitions](https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L325-L375) · [MIT license and copyright](licenses/stripe-go/LICENSE)
+
+Three additional documented identifiers are declared in Soenneker’s Stripe decline-code library. Kasapay’s payment-intent fixture demonstrates the wire field for `authentication_not_handled`. [Soenneker MIT license](licenses/soenneker-declinecodes/LICENSE) · [Kasapay MIT license](licenses/kasapay/LICENSE)
