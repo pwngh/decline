@@ -15,6 +15,7 @@
     "processorText": { "$ref": "#/$defs/text", "description": "A paraphrase of the published meaning." },
     "reason": {
       "enum": [
+        "expires_before_start", "transaction_unsuccessful", "invalid_request", "record_not_found",
         "api_information", "request_ok", "request_error", "approved", "payment_declined", "insufficient_funds", "card_declined", "do_not_honor", "expired_card", "invalid_card",
         "lost_or_stolen", "suspected_fraud", "limit_exceeded", "not_permitted", "cvv_mismatch",
         "avs_mismatch", "call_issuer", "account_closed", "no_account", "invalid_account",

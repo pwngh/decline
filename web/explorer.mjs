@@ -29,7 +29,11 @@ function suggestCodes() {
 const words = value => value.replaceAll("_", " ");
 const title = value => words(value).replace(/^./, char => char.toUpperCase());
 const actions = {
-  check_status_first: "The merchant should check the transaction status before taking further action.",
+  check_status_first: "Check the status of the original request or transaction before taking further action.",
+  fix_merchant_setup: "Check the merchant integration and configuration.",
+  fix_request: "Correct the indicated issue in the request.",
+  ask_new_card: "Ask the customer for an up-to-date payment card.",
+  reverify_card: "Ask the customer to verify the card details through the secure payment form.",
   inspect_response: "Read the detailed response to determine the outcome and next step.",
   no_action: "No corrective action is needed for this response.",
   stop: "Stop this payment attempt."
