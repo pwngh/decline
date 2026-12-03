@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.2.0-dev.1",
+  "dataVersion": "0.3.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -22,6 +22,16 @@
         "transactionResponse.avsResultCode": "[A-Z]",
         "transactionResponse.cvvResultCode": "[A-Z]",
         "transactionResponse.cavvResultCode": "[0-9A-Z]"
+      }
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "fields": {
+        "returnCode": 70
+      },
+      "codePatterns": {
+        "returnCode": "R[0-9]{2}"
       }
     }
   ],
@@ -1983,6 +1993,1500 @@
           "url": "https://developer.authorize.net/api/reference/responseCodes.html#search=E00051",
           "quote": "E00051",
           "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R01",
+      "processorText": "The available balance was too low to cover this debit. Qualifying debits allow at most two reinitiations within 180 days of original settlement. Check authorization, entry type, dates and prior attempts.",
+      "reason": "insufficient_funds",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6",
+          "checkedAt": "2026-12-03",
+          "quote": "R01"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L344",
+          "checkedAt": "2026-12-03",
+          "quote": "R01"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R02",
+      "processorText": "The receiving bank reports that the account has been closed.",
+      "reason": "account_closed",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L345",
+          "checkedAt": "2026-12-03",
+          "quote": "R02"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R03",
+      "processorText": "The receiving bank could not match the supplied details to an open account.",
+      "reason": "no_account",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L347",
+          "checkedAt": "2026-12-03",
+          "quote": "R03"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R04",
+      "processorText": "The account number failed the receiving bank’s format checks.",
+      "reason": "invalid_account",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L348",
+          "checkedAt": "2026-12-03",
+          "quote": "R04"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R05",
+      "processorText": "A debit coded for a business account reached a consumer account without the consumer’s authorization.",
+      "reason": "unauthorized",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "treat_as_dispute",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L349",
+          "checkedAt": "2026-12-03",
+          "quote": "R05"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R06",
+      "processorText": "The bank that sent the entry asked for it to be returned. Confirm the reason with that bank.",
+      "reason": "return_requested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.nacha.org/rules/risk-management-topics-october-1-2024",
+          "checkedAt": "2026-12-03",
+          "quote": "R06"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L350",
+          "checkedAt": "2026-12-03",
+          "quote": "R06"
+        }
+      ],
+      "effectiveFrom": "2024-10-01"
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R07",
+      "processorText": "The account holder withdrew an earlier debit authorization. Stop debits covered by that authorization.",
+      "reason": "authorization_revoked",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop_recurring",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L352",
+          "checkedAt": "2026-12-03",
+          "quote": "R07"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R08",
+      "processorText": "The account holder stopped this debit. To reinitiate this debit, obtain separate authorization after the return and act within 180 days of the original settlement.",
+      "reason": "payment_stopped",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=7",
+          "checkedAt": "2026-12-03",
+          "quote": "R08"
+        },
+        {
+          "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6",
+          "checkedAt": "2026-12-03",
+          "quote": "R08"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L353",
+          "checkedAt": "2026-12-03",
+          "quote": "R08"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R09",
+      "processorText": "The ledger balance covered this debit, but the available balance was too low because some funds had not cleared. Qualifying debits allow at most two reinitiations within 180 days of original settlement. Check authorization, entry type, dates and prior attempts.",
+      "reason": "uncollected_funds",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.nacha.org/system/files/2023-08/NACHA_ISO20022_Guide_pain.002_reject%2008-09-23.pdf#page=84",
+          "checkedAt": "2026-12-03",
+          "quote": "R09"
+        },
+        {
+          "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6",
+          "checkedAt": "2026-12-03",
+          "quote": "R09"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L354",
+          "checkedAt": "2026-12-03",
+          "quote": "R09"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R10",
+      "processorText": "The account holder disputes knowing or authorizing this debit or its originator. Stop collection of this debit and review the authorization dispute.",
+      "reason": "unauthorized",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "treat_as_dispute",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.nacha.org/rules/differentiating-unauthorized-return-reasons",
+          "checkedAt": "2026-12-03",
+          "quote": "R10"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L355",
+          "checkedAt": "2026-12-03",
+          "quote": "R10"
+        }
+      ],
+      "effectiveFrom": "2020-04-01"
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R11",
+      "processorText": "The account holder disputes how a debit was processed under an existing authorization. If the error can be corrected under the original authorization, the corrected entry must be sent within 60 days of this return’s settlement. Verify the defect, dates and authorization with your bank.",
+      "reason": "authorization_terms_mismatch",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "treat_as_dispute",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.nacha.org/rules/differentiating-unauthorized-return-reasons",
+          "checkedAt": "2026-12-03",
+          "quote": "R11"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L356",
+          "checkedAt": "2026-12-03",
+          "quote": "R11"
+        }
+      ],
+      "effectiveFrom": "2020-04-01"
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R12",
+      "processorText": "The receiving bank reports that the account was sold to another institution. Confirm the account transfer through your bank.",
+      "reason": "account_transferred",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.irs.gov/irm/part3/irm_03-017-277",
+          "checkedAt": "2026-12-03",
+          "quote": "R12"
+        },
+        {
+          "url": "https://www.dwolla.com/resources/ach-return-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "R12"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L357",
+          "checkedAt": "2026-12-03",
+          "quote": "R12"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R13",
+      "processorText": "The routing number identifying the receiving institution or gateway is invalid for ACH.",
+      "reason": "routing_error",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.irs.gov/irm/part3/irm_03-017-277",
+          "checkedAt": "2026-12-03",
+          "quote": "R13"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L358",
+          "checkedAt": "2026-12-03",
+          "quote": "R13"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R14",
+      "processorText": "The person appointed to receive payments for the beneficiary has died or can no longer serve in that role.",
+      "reason": "payee_unavailable",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L359",
+          "checkedAt": "2026-12-03",
+          "quote": "R14"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R15",
+      "processorText": "The bank reports the death of the beneficiary or account holder.",
+      "reason": "payee_unavailable",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.irs.gov/irm/part3/irm_03-017-277",
+          "checkedAt": "2026-12-03",
+          "quote": "R15"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L360",
+          "checkedAt": "2026-12-03",
+          "quote": "R15"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R16",
+      "processorText": "The bank restricted access to the account, or returned the entry on instructions from the U.S. Office of Foreign Assets Control. Ask your bank which reason applies.",
+      "reason": "account_restricted",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.nacha.org/rules/new-return-reason-code-sanctions-compliance-obligations",
+          "checkedAt": "2026-12-03",
+          "quote": "R16"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L361",
+          "checkedAt": "2026-12-03",
+          "quote": "R16"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R17",
+      "processorText": "The bank identified a record problem, questionable activity, or an improperly initiated reversal. The bank can flag questionable activity before or after posting. Review the return details with your bank.",
+      "reason": "institution_return",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.nacha.org/rules/risk-management-topics-october-1-2024",
+          "checkedAt": "2026-12-03",
+          "quote": "R17"
+        },
+        {
+          "url": "https://www.nacha.org/rules/minor-topics-rule-changes",
+          "checkedAt": "2026-12-03",
+          "quote": "R17"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L362",
+          "checkedAt": "2026-12-03",
+          "quote": "R17"
+        }
+      ],
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R18",
+      "processorText": "The effective date on the entry falls outside the dates the ACH operator can process.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L363",
+          "checkedAt": "2026-12-03",
+          "quote": "R18"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R19",
+      "processorText": "The amount field fails a validation rule for this type of ACH entry.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L364",
+          "checkedAt": "2026-12-03",
+          "quote": "R19"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R20",
+      "processorText": "The account does not support this type of ACH transaction.",
+      "reason": "not_permitted",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L365",
+          "checkedAt": "2026-12-03",
+          "quote": "R20"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R21",
+      "processorText": "The company identifier on the entry is invalid.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L366",
+          "checkedAt": "2026-12-03",
+          "quote": "R21"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R22",
+      "processorText": "The individual identifier supplied for this entry is incorrect.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L367",
+          "checkedAt": "2026-12-03",
+          "quote": "R22"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R23",
+      "processorText": "The intended recipient refused this credit. Confirm why the recipient declined it.",
+      "reason": "return_requested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L368",
+          "checkedAt": "2026-12-03",
+          "quote": "R23"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R24",
+      "processorText": "The bank identified an entry that appears to repeat one it already received. Reconcile both records.",
+      "reason": "duplicate",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L369",
+          "checkedAt": "2026-12-03",
+          "quote": "R24"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R25",
+      "processorText": "The supplemental ACH records are missing, malformed, or inconsistent with the entry.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L370",
+          "checkedAt": "2026-12-03",
+          "quote": "R25"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R26",
+      "processorText": "A required field in the ACH entry is missing or invalid.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L371",
+          "checkedAt": "2026-12-03",
+          "quote": "R26"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R27",
+      "processorText": "A trace number is missing, invalid, or inconsistent with the entry it is meant to identify.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L372",
+          "checkedAt": "2026-12-03",
+          "quote": "R27"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R28",
+      "processorText": "The check digit does not match the routing number on the entry.",
+      "reason": "routing_error",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L373",
+          "checkedAt": "2026-12-03",
+          "quote": "R28"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R29",
+      "processorText": "A business account holder reports that it did not authorize this debit.",
+      "reason": "unauthorized",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "treat_as_dispute",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L374",
+          "checkedAt": "2026-12-03",
+          "quote": "R29"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R30",
+      "processorText": "The receiving bank does not participate in the check-truncation program used for this entry.",
+      "reason": "not_permitted",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L375",
+          "checkedAt": "2026-12-03",
+          "quote": "R30"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R31",
+      "processorText": "The receiving bank is returning a CCD or CTX entry under an agreement with the bank that originated it.",
+      "reason": "return_requested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L376",
+          "checkedAt": "2026-12-03",
+          "quote": "R31"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R32",
+      "processorText": "The receiving bank could not settle this entry. Reconcile the payment with your bank.",
+      "reason": "settlement_failure",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L377",
+          "checkedAt": "2026-12-03",
+          "quote": "R32"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R33",
+      "processorText": "The receiving bank exercised its discretion to return a destroyed-check entry (XCK).",
+      "reason": "institution_return",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L378",
+          "checkedAt": "2026-12-03",
+          "quote": "R33"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R34",
+      "processorText": "A regulator has limited the receiving bank’s participation in ACH.",
+      "reason": "institution_return",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L379",
+          "checkedAt": "2026-12-03",
+          "quote": "R34"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R35",
+      "processorText": "The debit direction is incompatible with the entry class or destination account. Check how the entry was coded.",
+      "reason": "not_permitted",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.dwolla.com/resources/ach-return-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "R35"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L380",
+          "checkedAt": "2026-12-03",
+          "quote": "R35"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R36",
+      "processorText": "The credit direction is incompatible with the entry class. Check the entry class and whether the transaction was a reversal.",
+      "reason": "not_permitted",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L381",
+          "checkedAt": "2026-12-03",
+          "quote": "R36"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R37",
+      "processorText": "The paper check underlying an electronic check-conversion entry was also presented for payment.",
+      "reason": "duplicate",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L382",
+          "checkedAt": "2026-12-03",
+          "quote": "R37"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R38",
+      "processorText": "A stop order was placed on the check used to create the electronic debit.",
+      "reason": "payment_stopped",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L383",
+          "checkedAt": "2026-12-03",
+          "quote": "R38"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R39",
+      "processorText": "The bank found that the check used for this electronic debit was ineligible, or that both the check and the electronic debit posted to the account. Reconcile both items with your bank before taking further action.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.nacha.org/system/files/2023-08/NACHA_ISO20022_Guide_pain.002_reject%2008-09-23.pdf#page=88",
+          "checkedAt": "2026-12-03",
+          "quote": "R39"
+        },
+        {
+          "url": "https://www.nacha.org/rules/differentiating-unauthorized-return-reasons",
+          "checkedAt": "2026-12-03",
+          "quote": "R39"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L384",
+          "checkedAt": "2026-12-03",
+          "quote": "R39"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R40",
+      "processorText": "A federal agency declined an automated enrollment request. Check the enrollment with the agency.",
+      "reason": "institution_return",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L386",
+          "checkedAt": "2026-12-03",
+          "quote": "R40"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R41",
+      "processorText": "The transaction code on the federal enrollment request is invalid for enrollment.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L387",
+          "checkedAt": "2026-12-03",
+          "quote": "R41"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R42",
+      "processorText": "The bank routing details on the federal enrollment request failed validation.",
+      "reason": "routing_error",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L388",
+          "checkedAt": "2026-12-03",
+          "quote": "R42"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R43",
+      "processorText": "The bank account field on the federal enrollment request failed validation.",
+      "reason": "invalid_account",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L389",
+          "checkedAt": "2026-12-03",
+          "quote": "R43"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R44",
+      "processorText": "The identifier on the federal enrollment request does not match the agency’s records.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L390",
+          "checkedAt": "2026-12-03",
+          "quote": "R44"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R45",
+      "processorText": "The individual or business name on the enrollment request failed the agency’s checks.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L391",
+          "checkedAt": "2026-12-03",
+          "quote": "R45"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R46",
+      "processorText": "The representative-payee indicator on the enrollment request is absent or inconsistent with the agency’s records.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L392",
+          "checkedAt": "2026-12-03",
+          "quote": "R46"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R47",
+      "processorText": "The federal agency already received this enrollment request.",
+      "reason": "duplicate",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L393",
+          "checkedAt": "2026-12-03",
+          "quote": "R47"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R50",
+      "processorText": "State law affects whether the receiving bank can accept this electronically re-presented check.",
+      "reason": "not_permitted",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L395",
+          "checkedAt": "2026-12-03",
+          "quote": "R50"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R51",
+      "processorText": "The check did not qualify for electronic re-presentation, or the re-presentation did not meet the applicable requirements.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L396",
+          "checkedAt": "2026-12-03",
+          "quote": "R51"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R52",
+      "processorText": "A stop order covers the check being collected through an electronic re-presentation.",
+      "reason": "payment_stopped",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L397",
+          "checkedAt": "2026-12-03",
+          "quote": "R52"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R53",
+      "processorText": "Both the check and its electronic re-presentation were submitted for payment. Reconcile the two items.",
+      "reason": "duplicate",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L398",
+          "checkedAt": "2026-12-03",
+          "quote": "R53"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R61",
+      "processorText": "The return went to the wrong institution because of its routing information. Ask your bank to trace the return.",
+      "reason": "routing_error",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L400",
+          "checkedAt": "2026-12-03",
+          "quote": "R61"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R62",
+      "processorText": "The originating bank reports that an erroneous debit or its reversal caused an unintended credit or left that credit uncorrected.",
+      "reason": "return_contested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L401",
+          "checkedAt": "2026-12-03",
+          "quote": "R62"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R67",
+      "processorText": "The bank that sent the original entry received more than one return for it.",
+      "reason": "duplicate",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L402",
+          "checkedAt": "2026-12-03",
+          "quote": "R67"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R68",
+      "processorText": "The originating bank is challenging the return because it arrived outside the applicable deadline.",
+      "reason": "return_contested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L403",
+          "checkedAt": "2026-12-03",
+          "quote": "R68"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R69",
+      "processorText": "The originating bank identified one or more errors in the return record. Review the field details before taking action.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L404",
+          "checkedAt": "2026-12-03",
+          "quote": "R69"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R70",
+      "processorText": "The originating bank says it did not request or agree to the return being presented to it.",
+      "reason": "return_contested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L405",
+          "checkedAt": "2026-12-03",
+          "quote": "R70"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R71",
+      "processorText": "The notice dishonoring the return was routed to the wrong institution.",
+      "reason": "routing_error",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L407",
+          "checkedAt": "2026-12-03",
+          "quote": "R71"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R72",
+      "processorText": "The receiving bank is contesting a dishonored return because the dishonor arrived too late.",
+      "reason": "return_contested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L408",
+          "checkedAt": "2026-12-03",
+          "quote": "R72"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R73",
+      "processorText": "The receiving bank maintains that its original return was on time.",
+      "reason": "return_contested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L409",
+          "checkedAt": "2026-12-03",
+          "quote": "R73"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R74",
+      "processorText": "The receiving bank supplied corrected return data after the originating bank reported field errors.",
+      "reason": "return_contested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L410",
+          "checkedAt": "2026-12-03",
+          "quote": "R74"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R75",
+      "processorText": "The receiving bank says its return was distinct from the earlier return it was accused of duplicating.",
+      "reason": "return_contested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L411",
+          "checkedAt": "2026-12-03",
+          "quote": "R75"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R76",
+      "processorText": "The receiving bank disputes the field errors cited when its return was dishonored.",
+      "reason": "return_contested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L412",
+          "checkedAt": "2026-12-03",
+          "quote": "R76"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R77",
+      "processorText": "The receiving bank contests an R62 dishonor because it returned both related entries or could not recover the funds.",
+      "reason": "return_contested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L413",
+          "checkedAt": "2026-12-03",
+          "quote": "R77"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R80",
+      "processorText": "An international ACH entry contains an invalid code or identifier. Ask the gateway which field failed.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L415",
+          "checkedAt": "2026-12-03",
+          "quote": "R80"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R81",
+      "processorText": "The gateway lacks the agreement needed to handle this outbound international entry.",
+      "reason": "not_permitted",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L416",
+          "checkedAt": "2026-12-03",
+          "quote": "R81"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R82",
+      "processorText": "The outbound international entry identifies the receiving foreign bank incorrectly.",
+      "reason": "routing_error",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L417",
+          "checkedAt": "2026-12-03",
+          "quote": "R82"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R83",
+      "processorText": "The receiving foreign bank could not settle this international payment.",
+      "reason": "settlement_failure",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L418",
+          "checkedAt": "2026-12-03",
+          "quote": "R83"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R84",
+      "processorText": "The gateway declined to process this outbound international payment because of risk or limitations of the foreign payment system.",
+      "reason": "institution_return",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L419",
+          "checkedAt": "2026-12-03",
+          "quote": "R84"
+        }
+      ]
+    },
+    {
+      "processor": "nacha",
+      "api": "ach",
+      "field": "returnCode",
+      "code": "R85",
+      "processorText": "The outbound international payment used an entry class that omits information the gateway needs for sanctions checks.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L420",
+          "checkedAt": "2026-12-03",
+          "quote": "R85"
         }
       ]
     }

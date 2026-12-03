@@ -83,6 +83,29 @@ class Lookup(unittest.TestCase):
                     self.assertTrue(citation["url"].startswith("https://") and citation["quote"].strip())
                     self.assertRegex(citation["checkedAt"], r"^\d{4}-\d{2}-\d{2}$")
 
+    def test_ach_returns(self):
+        ranges = [(1, 47), (50, 53), (61, 62), (67, 77), (80, 85)]
+        expected_codes = {f"R{n:02}" for start, end in ranges for n in range(start, end + 1)}
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == ("nacha", "ach", "returnCode")}
+        self.assertEqual(set(rows), expected_codes)
+        for row in rows.values():
+            self.assertEqual((row["errorKind"], row["cardStatus"], row["rules"]), ("ach_return", "unknown", []))
+            self.assertNotIn("tested", row)
+        for code in ("R01", "R09"):
+            self.assertIn("two reinitiations within 180 days of original settlement", rows[code]["processorText"])
+        self.assertIn("separate authorization after the return", rows["R08"]["processorText"])
+        self.assertIn("180 days of the original settlement", rows["R08"]["processorText"])
+        self.assertIn("ledger balance covered", rows["R09"]["processorText"])
+        self.assertIn("available balance was too low", rows["R09"]["processorText"])
+        self.assertIn("both the check and the electronic debit posted", rows["R39"]["processorText"])
+        self.assertEqual(rows["R39"]["baseAction"], "check_status_first")
+        self.assertIn("60 days of this return’s settlement", rows["R11"]["processorText"])
+        for code in ("R10", "R11"):
+            self.assertEqual(rows[code]["effectiveFrom"], "2020-04-01")
+            self.assertEqual(rows[code]["baseAction"], "treat_as_dispute")
+        self.assertIn("Office of Foreign Assets Control", rows["R16"]["processorText"])
+        self.assertIn("before or after posting", rows["R17"]["processorText"])
+
     def test_status_group(self):
         coverage = next(p for p in CATALOG["processors"] if p["processor"] == "authorize.net" and p["api"] == "json")
         rows = {e["code"]: e for e in CATALOG["entries"] if e["processor"] == "authorize.net"
