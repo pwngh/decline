@@ -53,8 +53,12 @@ OPERATIONS = {
         ("deleteCustomerProfileResponse", "E00106"),
     "customer-profiles-delete-customer-shipping-address":
         ("deleteCustomerShippingAddressResponse", "E00107"),
+    "recurring-billing-get-a-list-of-subscriptions":
+        ("ARBGetSubscriptionListResponse", "E00087"),
+    "recurring-billing-update-a-subscription":
+        ("ARBUpdateSubscriptionResponse", "E00111 E00144"),
 }
-OPERATION_DIGEST = "ecff5edbe0e4993c973dc80405a320736d00ede3d6602448f80d3540971b6d9f"
+OPERATION_DIGEST = "48d4e1e134c68aa4992c1a5bc9b421e6225c69b42fe60a13070c6a8aad0bb6ad"
 
 
 def read_input(name, url, directory):
