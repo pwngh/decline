@@ -564,6 +564,16 @@ class Lookup(unittest.TestCase):
                 self.assertNotIn("tested", row)
                 self.assertNotIn("issuerCode", row)
 
+    def test_dwolla_ach(self):
+        rows = {(k[2], k[3]): r for k, r in INDEX.items() if k[:2] == ("dwolla", "ach-transfers")}
+        returns = {code: row for (field, code), row in rows.items() if field == "code"}
+        self.assertEqual(set(returns), set("R01 R02 R03 R04 R05 R06 R07 R08 R09 R10 R11 R12 R13 R14 R15 R16 R17 R20 R22 R23 R29 R31 R37 R38 R51".split()))
+        self.assertEqual({code for field, code in rows if field == "status"}, {"pending", "processed", "cancelled", "failed"})
+        self.assertIn("suspending", returns["R10"]["processorText"])
+        self.assertIn("deactivating", returns["R11"]["processorText"])
+        self.assertIn("processed ACH transfer can still be returned", rows["status", "processed"]["processorText"])
+        self.assertTrue(all(row["rules"] == [] and "tested" not in row for row in rows.values()))
+
     def test_de39(self):
         profile = ("iso8583", "iso8583tool-spec87ascii", "39")
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}
