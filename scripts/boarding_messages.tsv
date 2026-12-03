@@ -1,8 +1,8 @@
 field	code	reason	errorKind	audience	baseAction	meaning
 messages/resultCode	Ok	request_ok	gateway_state	merchant	inspect_response	The gateway accepted the reseller request. Read the result for the boarding operation you submitted.
 messages/resultCode	Error	request_error	gateway_state	merchant	inspect_response	The boarding operation returned an error. Read each message code in the XML response for the cause.
-messages/message/code	I00001	request_ok	gateway_state	merchant	inspect_response	The requested boarding operation succeeded. Check the returned merchant record or activation details for the next step.
-messages/message/code	E00001	processing_error	gateway_error	merchant	check_status_first	The gateway encountered a problem processing the boarding request. Check whether the merchant record changed before submitting it again.
+messages/message/code	I00001	request_ok	gateway_state	merchant	inspect_response	The requested boarding operation succeeded. Read the returned details for that operation.
+messages/message/code	E00001	processing_error	gateway_error	merchant	check_status_first	The gateway encountered a problem processing the boarding request. Check the original result. For a merchant creation request, confirm whether the merchant record exists before resubmitting.
 messages/message/code	E00002	invalid_request	gateway_error	developer	fix_request	The boarding endpoint requires an XML content type. Set the request's Content-Type to text/xml or application/xml.
 messages/message/code	E00003	invalid_request	gateway_error	developer	fix_request	The gateway could not read the XML document. Check that the request is well-formed.
 messages/message/code	E00004	invalid_request	gateway_error	developer	fix_request	The root element names an unrecognized boarding operation. Check the element against the requested method.
@@ -16,7 +16,7 @@ messages/message/code	E00013	invalid_request	gateway_error	developer	fix_request
 messages/message/code	E00014	invalid_request	gateway_error	developer	fix_request	The boarding request omits a required field. Check the inputs for the selected operation.
 messages/message/code	E00015	invalid_request	gateway_error	developer	fix_request	A submitted value falls outside the field's allowed length. Check the length limit before resubmission.
 messages/message/code	E00016	invalid_request	gateway_error	developer	fix_request	A value has the wrong data type. Check the field type in the boarding request schema.
-messages/message/code	E00041	invalid_request	gateway_error	developer	fix_request	The operation received empty or missing values where it requires input. Populate the required boarding fields.
+messages/message/code	E00041	invalid_request	gateway_error	developer	fix_request	All applicable input fields were empty or missing. Supply a value in at least one of those fields.
 messages/message/code	E00045	invalid_request	gateway_error	developer	fix_request	The request's root element uses an invalid XML namespace. Use the namespace declared for the boarding operation.
 messages/message/code	E00046	processing_error	gateway_error	merchant	check_status_first	The gateway reports a failure adding the merchant. Check the reseller's merchant records before trying to create another account.
 messages/message/code	E00047	merchant_config	merchant_config	merchant	fix_merchant_setup	The reseller account lacks Merchant Boarding API access. Check enablement with the account administrator.

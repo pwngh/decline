@@ -40962,7 +40962,7 @@
       "errorKind": "gateway_state",
       "audience": "merchant",
       "baseAction": "inspect_response",
-      "processorText": "The requested boarding operation succeeded. Check the returned merchant record or activation details for the next step.",
+      "processorText": "The requested boarding operation succeeded. Read the returned details for that operation.",
       "cardStatus": "unknown",
       "rules": [],
       "sources": [
@@ -40992,7 +40992,7 @@
       "errorKind": "gateway_error",
       "audience": "merchant",
       "baseAction": "check_status_first",
-      "processorText": "The gateway encountered a problem processing the boarding request. Check whether the merchant record changed before submitting it again.",
+      "processorText": "The gateway encountered a problem processing the boarding request. Check the original result. For a merchant creation request, confirm whether the merchant record exists before resubmitting.",
       "cardStatus": "unknown",
       "rules": [],
       "sources": [
@@ -41412,7 +41412,7 @@
       "errorKind": "gateway_error",
       "audience": "developer",
       "baseAction": "fix_request",
-      "processorText": "The operation received empty or missing values where it requires input. Populate the required boarding fields.",
+      "processorText": "All applicable input fields were empty or missing. Supply a value in at least one of those fields.",
       "cardStatus": "unknown",
       "rules": [],
       "sources": [
