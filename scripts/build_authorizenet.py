@@ -11,10 +11,20 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 DATE = "2026-12-03"
 SIMPLEGEO = "simplegeo/authorize", "7135f3ccc1a9a12ea7557a7033f30bf228b99cd3"
+BADU = "badu/authorize.net", "bb8dda0e1d9156ebb77f7db414cc4036d6153e69"
+JAVA = "AuthorizeNet/sdk-java", "8ff2789a64f8e4c09f628164edacffafb6e4a116"
+PERL = "gitpan/Business-OnlinePayment-AuthorizeNet-AIM-ErrorCodes", "4bf7f9692cc249f20a55a5feeee94fc68bfe4f84"
 FILES = {
+    "badu-errors.go": (*BADU, "errors.go", "82b5bc67fe8b8b34730a79784f3dbf811eeec6c0f2122a0c3110b8f846db9118"),
+    "badu-payment.go": (*BADU, "payment.go", "78cd1e06dbac909e76f6147523b6bdd89e4d6225f490f8c96bddf6812a18a3b3"),
+    "java-8ff2789-ResponseReasonCode.java": (*JAVA, "src/main/java/net/authorize/ResponseReasonCode.java", "4faf529bbd49f3f3c24634a8b9a76cd133075dd1eb739c128c575ca95bd8e7b2"),
+    "cpan-errors.pm": (*PERL, "lib/Business/OnlinePayment/AuthorizeNet/AIM/ErrorCodes.pm", "13ec25dd130cdc971b30f54c09b7912df7da2c06116ab427827b32c5462e3df8"),
     "simple-geo-responses.py": (*SIMPLEGEO, "authorize/responses.py", "d98cf26c42c64b8cd7119e0d88341ab249a7226f48a7d79703f5e455f84edc42"),
     "simple-geo-arb.py": (*SIMPLEGEO, "authorize/arb.py", "ac37dfec30a98d288498710494b8378e1d4dc7ec3c542058359465d99c331b0a"),
 }
+REPORTING = "transaction.responseReasonCode"
+REPORTING_DOC = "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+REPORTING_EXCLUSIONS = {"0", "32", "84", "85", "86", "87", "88", "89", "90", "185"}
 ENVELOPE = "messages.message[].code"
 ARB_FIXTURE = "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L135-L139"
 
@@ -60,10 +70,64 @@ def arb_index(sources):
     return index
 
 
+def wire_index(source):
+    codes = {}
+    for i, line in enumerate(source[:-1]):
+        match = re.fullmatch(r'\s*case "([0-9]+|[EI][0-9]{5})":', line)
+        if not match:
+            continue
+        code = match[1]
+        enum = f"Err{code}" if code.isdigit() else code
+        if code in codes or source[i + 1].strip() != f"*e = {enum}":
+            raise ValueError(f"Unexpected JSON code decoder assignment at {code}")
+        codes[code] = i + 1
+    return codes
+
+
+def reporting_indexes(sources):
+    wire = wire_index(sources["badu-errors.go"])
+    report = sources["badu-payment.go"]
+    if 'json:"responseReasonCode"' not in report[506] or 'json:"transaction,omitempty"' not in report[550]:
+        raise ValueError("Unexpected transaction reporting field")
+    java = {}
+    for line, value in enumerate(sources["java-8ff2789-ResponseReasonCode.java"], 1):
+        match = re.match(r"\s*(RRC_\d+_(\d+))\(ResponseCode\.\w+,\s*(\d+)\s*,", value)
+        if match:
+            symbol, code, argument = match.groups()
+            if code != argument or code in java:
+                raise ValueError(f"Duplicate or ambiguous numeric reason {code}")
+            java[code] = cite(ref("java-8ff2789-ResponseReasonCode.java", line), symbol)
+    if len(java) != 192 or not REPORTING_EXCLUSIONS <= java.keys():
+        raise ValueError("Historical reporting enum inventory changed")
+    perl = {}
+    for line, value in enumerate(sources["cpan-errors.pm"], 1):
+        match = re.match(r"\s*'(\d+)'\s*=>\s*\{", value)
+        if match:
+            code = match[1]
+            if code in perl:
+                raise ValueError(f"Duplicate reason code {code} in Perl lookup")
+            perl[code] = cite(ref("cpan-errors.pm", line), code)
+    if len(perl) != 178:
+        raise ValueError("AIM lookup inventory changed")
+    indexes = {}
+    for family, assigned in (("reporting", java.keys() - REPORTING_EXCLUSIONS), ("reporting_perl", perl.keys() - java.keys())):
+        rows = {}
+        for code in assigned:
+            if code not in wire:
+                raise ValueError(f"Reason absent from independent JSON decoder: {code}")
+            historical = java[code] if family == "reporting" else perl[code]
+            rows[code] = [cite(ref("badu-errors.go", wire[code]), f'"{code}"'), historical,
+                          cite(REPORTING_DOC, "responseReasonCode")]
+            if code == "3":
+                rows[code].append(cite("https://developer.authorize.net/api/reference/responseCodes.html?code=3", "referral"))
+        indexes[family] = rows
+    return indexes
+
+
 def generate(directory):
     sources = {name: read_source(name, directory) for name in FILES}
-    fields = {"arb": ENVELOPE}
-    evidence = {"arb": arb_index(sources)}
+    fields = {"arb": ENVELOPE, "reporting": REPORTING, "reporting_perl": REPORTING}
+    evidence = {"arb": arb_index(sources), **reporting_indexes(sources)}
     entries = {}
     with (ROOT / "scripts/authorizenet_review.tsv").open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file, delimiter="\t"):
@@ -78,6 +142,9 @@ def generate(directory):
                     "audience": row["audience"], "cardStatus": row["cardStatus"], "baseAction": row["baseAction"],
                     "rules": [], "sources": evidence[group][code],
                 }
+    reporting = {code for field, code in entries if field == REPORTING}
+    if reporting != evidence["reporting"].keys() | evidence["reporting_perl"].keys():
+        raise ValueError("The editorial rows differ from the reviewed numeric reporting inventory")
     return entries
 
 
@@ -92,7 +159,11 @@ def main():
             catalog = json.loads((ROOT / "data/catalog.json").read_text())
             actual = {(row["field"], row["code"]): row for row in catalog["entries"]
                       if row["processor"] == "authorize.net" and row["api"] == "json"
-                      and (row["field"], row["code"]) in entries}
+                      and (row["field"] == REPORTING or (row["field"], row["code"]) in entries)}
+            profiles = [p for p in catalog["processors"] if p["processor"] == "authorize.net" and p["api"] == "json"]
+            if (len(profiles) != 1 or profiles[0]["codePatterns"].get(REPORTING) != "[0-9]{1,4}"
+                    or profiles[0]["fields"].get(REPORTING) != sum(field == REPORTING for field, code in entries)):
+                raise ValueError("The reporting field coverage or input grammar differs")
             if actual != entries:
                 raise ValueError("The bundled rows differ from the reviewed build")
             print(f"Verified {len(entries)} Authorize.net assignments.")
