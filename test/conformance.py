@@ -97,6 +97,34 @@ class Lookup(unittest.TestCase):
         for suffix in ("insufficient_funds", "limit_exceeded", "refer_to_issuer", "hold", "no_account"):
             self.assertEqual(rows["messages[].code", "card_declined_" + suffix]["errorKind"], "payment_decline")
 
+    def test_authorizenet_reporting(self):
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == ("authorize.net", "json", "transaction.responseReasonCode")}
+        self.assertEqual(len(rows), 192)
+        self.assertEqual(rows["8"]["errorKind"], "gateway_error")
+        for code in ("37", "315", "316", "317", "318", "319"):
+            self.assertEqual(rows[code]["errorKind"], "payment_decline")
+        self.assertEqual({code for code, row in rows.items() if row["cardStatus"] != "unknown"}, {"8", "317"})
+        for code in ("3", "11", "36", "52", "104", "110", "120", "127", "152", "181", "252", "253", "295", "308", "310", "311"):
+            self.assertEqual(rows[code]["baseAction"], "check_status_first")
+        for code in ("0", "32", "84", "85", "86", "87", "88", "89", "90", "185"):
+            self.assertNotIn(code, rows)
+        for row in rows.values():
+            self.assertEqual(row["rules"], [])
+            self.assertNotIn("tested", row)
+            self.assertNotIn("issuerCode", row)
+
+    def test_authorizenet_feed_evidence(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from audit_authorizenet import audit
+        feed = [{"code": n} for n in ("1", "4", "2", "9999", "I00005", "I99999")]
+        groups, gaps = audit(feed, CATALOG)
+        self.assertEqual(groups["numeric_detail", "both"], 2)
+        self.assertEqual(groups["numeric_detail", "reporting_only"], 1)
+        self.assertEqual(groups["numeric_detail", "unmapped"], 1)
+        self.assertEqual(groups["informational", "response_only"], 1)
+        self.assertEqual(groups["informational", "placeholder"], 1)
+        self.assertEqual(gaps, ["9999"])
+
     def test_ach_returns(self):
         ranges = [(1, 47), (50, 53), (61, 62), (67, 77), (80, 85)]
         expected_codes = {f"R{n:02}" for start, end in ranges for n in range(start, end + 1)}

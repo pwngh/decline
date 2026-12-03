@@ -7,19 +7,30 @@ Every key combines a processor, API, field and exact code. The local [coverage e
 | Response field | Published entries |
 | --- | ---: |
 | `messages.resultCode` | 2 |
-| `messages.message[].code` | 34 |
+| `messages.message[].code` | 56 |
 | `transactionResponse.responseCode` | 5 |
-| `transactionResponse.messages[].code` | 3 |
-| `transactionResponse.errors[].errorCode` | 10 |
+| `transactionResponse.messages[].code` | 4 |
+| `transactionResponse.errors[].errorCode` | 16 |
 | `transactionResponse.avsResultCode` | 13 |
 | `transactionResponse.cvvResultCode` | 5 |
 | `transactionResponse.cavvResultCode` | 10 |
+| `transaction.responseReasonCode` (Get Transaction Details) | 192 |
 
 Codes 1–4 cover standard transaction statuses. Status 5 describes pending consent in the Authorize.net PayPal flow. The address, card-code and cardholder-authentication fields describe individual checks. CAVV values `5` and `6` are reserved and return unknown. Each entry links to evidence for its particular field. [Standard transaction statuses](https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code) · [Source notices](../THIRD_PARTY_NOTICES.md)
 
-The publisher’s detail feed contained 479 distinct identifiers when checked on December 3, 2026. The catalog maps 47 of them across the detail fields. Of the remainder, 431 await independent field-level evidence or a source with redistribution permission, and one is a development placeholder. Envelope, status and verification flags are counted separately. [Publisher’s code search and feed](https://developer.authorize.net/api/reference/responseCodes.html) · [Publisher’s site terms](https://www.authorize.net/about-us/terms.html)
+Version `0.8.0-dev.1` adds 15 subscription and seven mobile-device message codes to the API envelope. Six more codes have evidence in transaction errors and one in transaction messages. The numeric reporting field is separate from the response status and the error and message arrays returned when a transaction is created. [ARB parser](https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42) · [Mobile responses](https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/mobile.go#L40-L49) · [Get Transaction Details](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details)
 
-To reproduce the comparison using a local copy of the feed, run `python3 scripts/audit_authorizenet.py /path/to/responseCodes.json`. Add `--missing` to list the identifiers for further review.
+The current reporting field points to the publisher’s numeric reason list. A historical reporting parser binds the field to a 192-member enum. This release uses 182 of those assignments and ten additional reasons from the Perl AIM lookup. All 192 published reporting identifiers also appear in an independent Go wire decoder. Some meanings concern legacy integrations or specific processors. Lookup describes the recorded transaction and does not establish whether a retired integration still accepts new payments. The enum’s fallback `0` and nine assignments whose historical and current sources disagree remain unknown in reporting. [Official reporting reference](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) · [Historical reporting conversion](https://github.com/AuthorizeNet/sdk-java/blob/8ff2789a64f8e4c09f628164edacffafb6e4a116/src/main/java/net/authorize/reporting/Result.java#L195-L200) · [JSON reporting fixture](https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonReportingTest.php#L650-L655) · [Licenses and source scope](../THIRD_PARTY_NOTICES.md)
+
+The December 3, 2026 feed has 479 distinct identifiers, including one development placeholder. Of the 478 production identifiers, 251 have evidence in at least one published field and 227 await further evidence. Each column below counts distinct identifiers, once per row. The response columns cover the API envelope and transaction detail arrays. [Publisher’s code search and feed](https://developer.authorize.net/api/reference/responseCodes.html)
+
+| Feed identifiers | Response only | Reporting only | Both | Unmapped | Placeholder |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Informational I codes | 6 | 0 | 0 | 5 | 1 |
+| API E codes | 50 | 0 | 0 | 111 | 0 |
+| Numeric reasons | 3 | 175 | 17 | 111 | 0 |
+
+Run `python3 scripts/build_authorizenet.py --check` to reproduce these 221 new assignments from pinned, hash-checked sources. Use `--upstream-dir PATH` with copies named as in the script for offline verification. Run `python3 scripts/audit_authorizenet.py /path/to/responseCodes.json` to reproduce the table with a local copy of the public feed, adding `--missing` for unresolved identifiers.
 
 An empty authentication-test request returned `messages.resultCode=Error` and `messages.message[].code=E00003` in the Authorize.net sandbox on December 3, 2026. Reproduce both with `python3 scripts/check_authorizenet_sandbox.py`. This check requires no account and creates no transaction.
 
