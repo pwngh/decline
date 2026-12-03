@@ -51,6 +51,10 @@ function suggestCodes() {
 const words = value => value.replaceAll("_", " ");
 const title = value => words(value).replace(/^./, char => char.toUpperCase());
 const reasonTitle = reason => reason === "call_issuer" ? "Issuer referral" : title(reason);
+const plaidStatusSteps = {
+  institution_unavailable: "Check the institution’s service status before requesting bank data again.",
+  verification_pending: "Check the account’s verification status before requesting Auth data again."
+};
 const actions = {
   complete_authentication: "Let the cardholder complete authentication in the secure payment flow.",
   follow_reader_prompts: "Guide the cardholder through the payment reader’s prompts.",
@@ -100,7 +104,8 @@ function render(submitted = false) {
     : state === "unknown" ? `There is no entry for “${result.code}” in the selected field.`
     : !field.value ? "Choose the field that supplied the code." : "Enter a valid code for the selected response field.";
   el("action-title").textContent = state === "match" ? "Next step · " + title(result.audience) : "Next step";
-  el("action").textContent = state === "match" ? actions[result.baseAction] ?? title(result.baseAction)
+  const statusStep = result.processor === "plaid" && result.baseAction === "check_status_first" ? plaidStatusSteps[result.reason] : undefined;
+  el("action").textContent = state === "match" ? statusStep ?? actions[result.baseAction] ?? title(result.baseAction)
     : state === "unknown" ? "Check the field and exact code in the original response." : "Complete the request to see a next step.";
 
   el("sandbox").textContent = result.tested ? "Tested in " + result.tested.sandbox + " on " + result.tested.date + "." : "";

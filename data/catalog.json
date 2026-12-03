@@ -38682,7 +38682,7 @@
       "api": "auth-get-2020-09-14",
       "field": "error_code",
       "code": "ACCESS_NOT_GRANTED",
-      "processorText": "The account holder has not granted the access needed to share these bank details. If they wish to grant it, use Link update mode for an existing connection or complete their original Link session.",
+      "processorText": "Confirm whether the account holder wishes to share the account and routing numbers needed for Auth. If so, open Link update mode for their existing connection so they can grant that permission.",
       "reason": "authorization_required",
       "errorKind": "gateway_state",
       "audience": "merchant",

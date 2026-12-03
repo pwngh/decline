@@ -29,7 +29,7 @@ GUIDANCE = {
     "PRODUCTS_NOT_SUPPORTED": ("product_not_supported", "inspect_response", "This connection does not support Auth as requested. Check the Item’s supported products with /item/get and the institution’s capabilities."),
     "NO_ACCOUNTS": ("no_eligible_account", "inspect_response", "Plaid could not find an eligible open account on this connection. Check the account filters and which accounts the holder shared. If access previously worked, the holder can grant it again in Link update mode with account selection enabled."),
     "NO_AUTH_ACCOUNTS": ("no_eligible_account", "inspect_response", "Plaid could not retrieve account details for an Auth-eligible account. Check the account filters, permissions and eligibility. If needed, offer the holder a different eligible account."),
-    "ACCESS_NOT_GRANTED": ("authorization_required", "contact_customer", "The account holder has not granted the access needed to share these bank details. If they wish to grant it, use Link update mode for an existing connection or complete their original Link session."),
+    "ACCESS_NOT_GRANTED": ("authorization_required", "contact_customer", "Confirm whether the account holder wishes to share the account and routing numbers needed for Auth. If so, open Link update mode for their existing connection so they can grant that permission."),
     "INSTITUTION_NOT_RESPONDING": ("institution_unavailable", "check_status_first", "Plaid could not get a response from the institution. Check its connection status and try the Auth data request later."),
     "INSTITUTION_DOWN": ("institution_unavailable", "check_status_first", "The bank’s connection is down. Check the institution’s status and request Auth data again after service recovers."),
 }
@@ -53,6 +53,12 @@ def sdk_citation(sources, name, line, token):
     return cite(f"https://github.com/{owner}/{repo}/blob/{commit}/{SDK[name][1]}#L{line}", token)
 
 
+def applies_to_auth(cell):
+    labels = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", cell)
+    products = [label.strip().strip("*_`") for label in labels.split(",")]
+    return products == ["All institution-based products"] or "Auth" in products
+
+
 def common_codes(overview):
     table = overview.split("#### Most common errors", 1)[1].split("#### Errors overview", 1)[0]
     selected = {}
@@ -61,7 +67,7 @@ def common_codes(overview):
             continue
         link, applicability = (cell.strip() for cell in line.split("|")[1:3])
         match = re.fullmatch(r"\[([A-Z_]+)\]\(https://plaid\.com/docs/errors/([a-z-]+)/[^#)]*#([\w-]+)\)", link.replace("\\", ""))
-        if match and match[2] in FAMILIES and (applicability == "All institution-based products" or re.search(r"\bAuth\b", applicability)):
+        if match and match[2] in FAMILIES and applies_to_auth(applicability):
             code, family, anchor = match.groups()
             if code in selected:
                 raise ValueError(f"Duplicated common error {code}")
