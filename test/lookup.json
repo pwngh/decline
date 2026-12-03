@@ -1,4 +1,5 @@
 [
+  {"name":"Stripe general error idempotency_key_in_use","input":{"processor":"stripe","api":"v1","field":"error.code","code":"idempotency_key_in_use"},"status":200,"reason":"duplicate","action":"check_status_first"},
   {"name":"Stripe general error resource_missing","input":{"processor":"stripe","api":"v1","field":"error.code","code":"resource_missing"},"status":200,"reason":"record_not_found","action":"fix_request"},
   {"name":"Stripe general error account_invalid","input":{"processor":"stripe","api":"v1","field":"error.code","code":"account_invalid"},"status":200,"reason":"unauthorized","action":"fix_merchant_setup"},
   {"name":"Stripe general error balance_insufficient","input":{"processor":"stripe","api":"v1","field":"error.code","code":"balance_insufficient"},"status":200,"reason":"insufficient_funds","action":"check_status_first"},
