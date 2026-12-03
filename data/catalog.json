@@ -52,7 +52,7 @@
       "fields": {
         "error.decline_code": 71,
         "error.type": 4,
-        "error.code": 54
+        "error.code": 71
       },
       "codePatterns": {
         "error.decline_code": "[a-z]+(?:_[a-z]+)*",
@@ -44013,6 +44013,431 @@
         {
           "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L290",
           "quote": "setup_intent_unexpected_state",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "account_closed",
+      "reason": "account_closed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "ask_new_bank",
+      "processorText": "Stripe reports closure of the customer’s bank account. Collect a replacement bank account through the secure payment flow.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#account-closed",
+          "quote": "account_closed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L113",
+          "quote": "account_closed",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "account_holder_name_verification_failed",
+      "reason": "security_error",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The bank account holder’s name failed verification. Ask the holder to check the registered name and account details in the secure form.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#account-holder-name-verification-failed",
+          "quote": "account_holder_name_verification_failed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/openapi/blob/19469236f0bc32ec1db6eb28f95728211ede00f4/openapi/spec3.json#L2319-L2323",
+          "quote": "https://docs.stripe.com/error-codes",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "account_number_invalid",
+      "reason": "invalid_account",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The bank account number failed validation. Have the holder check the digits in the secure form against the format for the account’s country.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#account-number-invalid",
+          "quote": "account_number_invalid",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L118",
+          "quote": "account_number_invalid",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "acss_debit_session_incomplete",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The ACSS Debit session cannot be marked complete yet. Check that session’s current status before requesting completion.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#acss-debit-session-incomplete",
+          "quote": "acss_debit_session_incomplete",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L111",
+          "quote": "acss_debit_session_incomplete",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "bank_account_bad_routing_numbers",
+      "reason": "product_not_supported",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "ask_new_bank",
+      "processorText": "The supplied bank account is ineligible for the requested currency. Ask for an account that supports that currency.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#bank-account-bad-routing-numbers",
+          "quote": "bank_account_bad_routing_numbers",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L131",
+          "quote": "bank_account_bad_routing_numbers",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "bank_account_declined",
+      "reason": "not_permitted",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Stripe cannot charge the bank account. Check whether verification is still needed or the account is unsupported before asking for a replacement.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#bank-account-declined",
+          "quote": "bank_account_declined",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L132",
+          "quote": "bank_account_declined",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "bank_account_exists",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The specified customer already has this bank account. Check that customer’s attached accounts and verify the intended customer ID.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#bank-account-exists",
+          "quote": "bank_account_exists",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L133",
+          "quote": "bank_account_exists",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "bank_account_restricted",
+      "reason": "account_restricted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The customer’s bank account is restricted for this payment method. Ask the customer to select an eligible alternative.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#bank-account-restricted",
+          "quote": "bank_account_restricted",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L134",
+          "quote": "bank_account_restricted",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "bank_account_verification_failed",
+      "reason": "security_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Bank verification failed after a microdeposit amount mismatch or too many attempts. Check the verification record before asking for more input.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#bank-account-verification-failed",
+          "quote": "bank_account_verification_failed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L137",
+          "quote": "bank_account_verification_failed",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "bank_account_unusable",
+      "reason": "not_permitted",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "ask_new_bank",
+      "processorText": "Stripe cannot use this bank account. Have the customer provide a replacement through the secure account form.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#bank-account-unusable",
+          "quote": "bank_account_unusable",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L135",
+          "quote": "bank_account_unusable",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "bank_account_unverified",
+      "reason": "verification_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Bank verification is a prerequisite for sharing these account details through Connect. Check the bank account’s verification status on the platform.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#bank-account-unverified",
+          "quote": "bank_account_unverified",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L136",
+          "quote": "bank_account_unverified",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "clearing_code_unsupported",
+      "reason": "product_not_supported",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The supplied clearing code is ineligible. Check which clearing codes are accepted for the bank details being submitted.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#clearing-code-unsupported",
+          "quote": "clearing_code_unsupported",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L154",
+          "quote": "clearing_code_unsupported",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "debit_not_authorized",
+      "reason": "unauthorized",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The customer told the bank this debit lacked authorization. Stop collection on this debit and review the authorization record.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#debit-not-authorized",
+          "quote": "debit_not_authorized",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L162",
+          "quote": "debit_not_authorized",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "no_account",
+      "reason": "no_account",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The bank account could not be found using the supplied details. Have the customer verify the account information in the secure form.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#no-account",
+          "quote": "no_account",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L219",
+          "quote": "no_account",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "refer_to_customer",
+      "reason": "payment_stopped",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The customer stopped the payment at their bank. Contact them about the stop and agree on how to handle the outstanding payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#refer-to-customer",
+          "quote": "refer_to_customer",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L273",
+          "quote": "refer_to_customer",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "routing_number_invalid",
+      "reason": "routing_error",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The supplied bank routing number failed validation. Have the account holder verify the routing details in the secure form.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#routing-number-invalid",
+          "quote": "routing_number_invalid",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L279",
+          "quote": "routing_number_invalid",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "sepa_unsupported_account",
+      "reason": "product_not_supported",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant’s Stripe account lacks support for SEPA payments. Check the account’s eligibility and available payment methods.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#sepa-unsupported-account",
+          "quote": "sepa_unsupported_account",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L280",
+          "quote": "sepa_unsupported_account",
           "checkedAt": "2026-12-03"
         }
       ]
