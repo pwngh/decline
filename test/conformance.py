@@ -86,6 +86,30 @@ class Lookup(unittest.TestCase):
                     self.assertTrue(citation["url"].startswith("https://") and citation["quote"].strip())
                     self.assertRegex(citation["checkedAt"], r"^\d{4}-\d{2}-\d{2}$")
 
+    def test_usaepay_transaction_fields(self):
+        source = ("usaepay", "transaction-api")
+        entries = {(key[2], key[3]): row for key, row in INDEX.items() if key[:2] == source}
+        self.assertEqual(Counter(field for field, _ in entries), {
+            "UMerrorcode": 20, "UMresult": 5, "UMcvv2ResultCode": 6, "UMavsResultCode": 36})
+        self.assertEqual({key for key, row in entries.items() if row["cardStatus"] != "unknown"},
+                         {("UMerrorcode", "00017")})
+        for code in ("10127", "10204", "10205"):
+            self.assertIn("hard decline", entries["UMerrorcode", code]["processorText"])
+        self.assertEqual(entries["UMerrorcode", "10204"]["baseAction"], "check_status_first")
+        for (field, code), row in entries.items():
+            self.assertEqual(row["rules"], [])
+            self.assertNotIn("tested", row)
+            self.assertNotIn("issuerCode", row)
+            if field in ("UMavsResultCode", "UMcvv2ResultCode"):
+                self.assertEqual((row["audience"], row["baseAction"]), ("merchant", "inspect_response"))
+        self.assertNotEqual(entries["UMerrorcode", "10116"]["reason"], "cvv_mismatch")
+        self.assertIn("UMauthAmount", entries["UMresult", "P"]["processorText"])
+        self.assertEqual(entries["UMresult", "V"]["baseAction"], "complete_authentication")
+        self.assertEqual(entries["UMerrorcode", "00043"]["baseAction"], "check_status_first")
+        self.assertEqual(entries["UMerrorcode", "00000"]["reason"], "api_information")
+        for code in ("YYG", "B", "M"):
+            self.assertIn("postal code could not be compared", entries["UMavsResultCode", code]["processorText"])
+
     def test_affinipay_fields(self):
         rows = {key[2:]: entry for key, entry in INDEX.items() if key[:2] == ("affinipay", "chargeio-v1")}
         for field, count in (("avs_result", 18), ("cvv_result", 8)):

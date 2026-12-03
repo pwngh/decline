@@ -35,7 +35,7 @@ function lookup($input = null): array
     }
 
     ['processor' => $processor, 'field' => $field, 'code' => $code] = $input;
-    if (preg_match('/[^!-~]/', $code)) {
+    if (preg_match('/[^\x20-\x7E]/', $code)) {
         return ['error' => 'invalid_input'];
     }
 
