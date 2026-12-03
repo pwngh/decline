@@ -18,7 +18,10 @@ SDK = {
     "auth-client.ts": (NODE, "src/api/resources/auth/client/Client.ts"),
     "plaid-error.ts": (NODE, "src/api/types/PlaidError.ts"),
 }
-FAMILIES = {"item": "fc2b172d8645b08178f145ecb37c764f62c30dbe7e2616d5219e0880b4e9064b"}
+FAMILIES = {
+    "item": "fc2b172d8645b08178f145ecb37c764f62c30dbe7e2616d5219e0880b4e9064b",
+    "institution": "cd40b1153dcf07c3db749100145e1bb00cb75152e34e38e65d90c049dbd4eee2",
+}
 # Independent guidance for Auth requests. Other products can have different recovery steps.
 GUIDANCE = {
     "ITEM_LOGIN_REQUIRED": ("authentication_required", "reconnect_bank", "Ask the account holder to reopen their existing bank connection in Plaid Link update mode and complete the requested sign-in."),
@@ -27,6 +30,8 @@ GUIDANCE = {
     "NO_ACCOUNTS": ("no_eligible_account", "inspect_response", "Plaid could not find an eligible open account on this connection. Check the account filters and which accounts the holder shared. If access previously worked, the holder can grant it again in Link update mode with account selection enabled."),
     "NO_AUTH_ACCOUNTS": ("no_eligible_account", "inspect_response", "Plaid could not retrieve account details for an Auth-eligible account. Check the account filters, permissions and eligibility. If needed, offer the holder a different eligible account."),
     "ACCESS_NOT_GRANTED": ("authorization_required", "contact_customer", "The account holder has not granted the access needed to share these bank details. If they wish to grant it, use Link update mode for an existing connection or complete their original Link session."),
+    "INSTITUTION_NOT_RESPONDING": ("institution_unavailable", "check_status_first", "Plaid could not get a response from the institution. Check its connection status and try the Auth data request later."),
+    "INSTITUTION_DOWN": ("institution_unavailable", "check_status_first", "The bank’s connection is down. Check the institution’s status and request Auth data again after service recovers."),
 }
 
 
@@ -108,7 +113,8 @@ def generate(directory):
         if code == "ITEM_LOGIN_REQUIRED":
             refs.append(cite("https://plaid.com/docs/link/update-mode/", code))
         entries.append({**SCOPE, "field": "error_code", "code": code, "processorText": text,
-                        "reason": reason, "errorKind": "gateway_state", "audience": "merchant",
+                        "reason": reason, "errorKind": "communication_error" if family == "institution" else "gateway_state",
+                        "audience": "merchant",
                         "cardStatus": "unknown", "baseAction": action, "rules": [], "sources": refs})
     profile = {**SCOPE, "fields": {"error_code": len(entries)}, "codePatterns": {"error_code": "[A-Z][A-Z0-9_]{0,63}"}}
     return {"processors": [profile], "entries": entries}

@@ -232,7 +232,7 @@
       "processor": "plaid",
       "api": "auth-get-2020-09-14",
       "fields": {
-        "error_code": 6
+        "error_code": 8
       },
       "codePatterns": {
         "error_code": "[A-Z][A-Z0-9_]{0,63}"
@@ -38704,6 +38704,76 @@
           "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/ProductPermissionsRequiredAuthWebhook.ts#L6",
           "checkedAt": "2026-12-03",
           "quote": "ACCESS_NOT_GRANTED"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code: string"
+        }
+      ]
+    },
+    {
+      "processor": "plaid",
+      "api": "auth-get-2020-09-14",
+      "field": "error_code",
+      "code": "INSTITUTION_NOT_RESPONDING",
+      "processorText": "Plaid could not get a response from the institution. Check its connection status and try the Auth data request later.",
+      "reason": "institution_unavailable",
+      "errorKind": "communication_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://plaid.com/docs/errors/institution/#institution_not_responding",
+          "checkedAt": "2026-12-03",
+          "quote": "INSTITUTION_NOT_RESPONDING"
+        },
+        {
+          "url": "https://plaid.com/docs/errors/#most-common-errors",
+          "checkedAt": "2026-12-03",
+          "quote": "INSTITUTION_NOT_RESPONDING"
+        },
+        {
+          "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L517",
+          "checkedAt": "2026-12-03",
+          "quote": "INSTITUTION_NOT_RESPONDING"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code: string"
+        }
+      ]
+    },
+    {
+      "processor": "plaid",
+      "api": "auth-get-2020-09-14",
+      "field": "error_code",
+      "code": "INSTITUTION_DOWN",
+      "processorText": "The bank’s connection is down. Check the institution’s status and request Auth data again after service recovers.",
+      "reason": "institution_unavailable",
+      "errorKind": "communication_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://plaid.com/docs/errors/institution/#institution_down",
+          "checkedAt": "2026-12-03",
+          "quote": "INSTITUTION_DOWN"
+        },
+        {
+          "url": "https://plaid.com/docs/errors/#most-common-errors",
+          "checkedAt": "2026-12-03",
+          "quote": "INSTITUTION_DOWN"
+        },
+        {
+          "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L516",
+          "checkedAt": "2026-12-03",
+          "quote": "INSTITUTION_DOWN"
         },
         {
           "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11",

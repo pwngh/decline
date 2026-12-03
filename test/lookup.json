@@ -1,4 +1,7 @@
 [
+  {"name":"Plaid Auth INSTITUTION_NOT_RESPONDING","input":{"processor":"plaid","field":"error_code","code":"INSTITUTION_NOT_RESPONDING"},"status":200,"reason":"institution_unavailable","action":"check_status_first"},
+  {"name":"Plaid Auth INSTITUTION_DOWN","input":{"processor":"plaid","field":"error_code","code":"INSTITUTION_DOWN"},"status":200,"reason":"institution_unavailable","action":"check_status_first"},
+  {"name":"Plaid Auth INSTITUTION_NO_LONGER_SUPPORTED","input":{"processor":"plaid","field":"error_code","code":"INSTITUTION_NO_LONGER_SUPPORTED"},"status":404},
   {"name":"Plaid Auth existing connection needs sign-in","input":{"processor":"plaid","field":"error_code","code":"ITEM_LOGIN_REQUIRED"},"status":200,"reason":"authentication_required","action":"reconnect_bank"},
   {"name":"Plaid Auth missing data permissions","input":{"processor":"plaid","field":"error_code","code":"ACCESS_NOT_GRANTED"},"status":200,"reason":"authorization_required","action":"contact_customer"},
   {"name":"Plaid Auth pending verification","input":{"processor":"plaid","field":"error_code","code":"PRODUCT_NOT_READY"},"status":200,"reason":"verification_pending","action":"check_status_first"},
