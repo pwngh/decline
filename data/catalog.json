@@ -76,18 +76,20 @@
       "processor": "affinipay",
       "api": "chargeio-v1",
       "fields": {
-        "messages[].code": 47,
-        "failure_code": 1,
+        "messages[].code": 66,
+        "failure_code": 2,
         "status": 5,
         "avs_result": 18,
-        "cvv_result": 8
+        "cvv_result": 8,
+        "messages[].sub_code": 7
       },
       "codePatterns": {
         "messages[].code": "[a-z]+(?:_[a-z]+)*",
         "failure_code": "[a-z]+(?:_[a-z]+)*",
         "status": "[A-Z]+(?:_[A-Z]+)*",
         "avs_result": "[A-Z][A-Z0-9]*(?:_[A-Z][A-Z0-9]*)*",
-        "cvv_result": "[A-Z]+(?:_[A-Z]+)*"
+        "cvv_result": "[A-Z]+(?:_[A-Z]+)*",
+        "messages[].sub_code": "[a-z]+(?:_[a-z]+)*"
       }
     },
     {
@@ -10803,6 +10805,571 @@
           "url": "https://developers.8am.com/reference/api.html#object-types-1",
           "checkedAt": "2026-12-03",
           "quote": "NO_RESPONSE"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "server_error",
+      "reason": "gateway_error",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway encountered an unexpected error. Check the original request’s outcome before taking further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#server_error",
+          "checkedAt": "2026-12-03",
+          "quote": "server_error"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "version_conflict",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Another update changed the resource before your change was saved. Reload the current record and review your changes.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#version_conflict",
+          "checkedAt": "2026-12-03",
+          "quote": "version_conflict"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "no_bank_details_or_token_present",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The gateway received neither usable bank details nor a valid payment token. Check how the secure payment form supplies the payment method.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#no_bank_details_or_token_present",
+          "checkedAt": "2026-12-03",
+          "quote": "no_bank_details_or_token_present"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "ach_declined",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The eCheck processor declined the transfer. Review the original response for details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_declined",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_declined"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "ach_declined_hold",
+      "reason": "suspected_fraud",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The processor declined the eCheck because it flagged possible misuse of the bank account or its details. Stop this attempt and use a neutral payment-failure message.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_declined_hold",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_declined_hold"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "ach_declined_duplicate",
+      "reason": "duplicate",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor declined this transfer as a possible duplicate. Find the earlier transaction and confirm its outcome.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_declined_duplicate",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_declined_duplicate"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "ach_invalid_account_number",
+      "reason": "invalid_account",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The supplied bank account number failed validation. Have the customer verify it through the secure payment form.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_invalid_account_number",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_invalid_account_number"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "ach_invalid_routing_number",
+      "reason": "routing_error",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The supplied bank routing number failed validation. Have the customer verify it through the secure payment form.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_invalid_routing_number",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_invalid_routing_number"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "ach_insufficient_funds",
+      "reason": "insufficient_funds",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The account funding this eCheck did not have enough available funds. Offer the customer another payment method.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_insufficient_funds",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_insufficient_funds"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "ach_account_not_found",
+      "reason": "no_account",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor could not find one of the accounts involved. Confirm which account was affected with the gateway.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_account_not_found",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_account_not_found"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "ach_account_closed",
+      "reason": "account_closed",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "An account involved in this transfer was reported closed. Confirm which account closed before choosing another way to pay.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_account_closed",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_account_closed"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "ach_account_frozen",
+      "reason": "account_restricted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The transfer failed because an account involved was frozen. Stop this attempt and confirm which account was affected with the gateway.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_account_frozen",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_account_frozen"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "ach_limit_exceeded",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor reported that the eCheck exceeded an authorized limit. Check the applicable limit with the provider.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_limit_exceeded",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_limit_exceeded"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "ach_invalid_merchant_configuration",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant’s eCheck setup prevented this transfer. Give the failed transaction’s entity ID to the provider that set up the account.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_invalid_merchant_configuration",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_invalid_merchant_configuration"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "ach_processor_not_available",
+      "reason": "timeout_or_unknown",
+      "errorKind": "communication_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway could not reach the eCheck processor. Use the returned entity ID to check the original transaction before taking further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_processor_not_available",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_processor_not_available"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "ach_processing_error",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The eCheck processor reported a processing failure. Use the returned entity ID to reconcile the original transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_processing_error",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_processing_error"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-gem/blob/18d8828db1374d765ac2eb28de88fbfdb1d72ef6/spec/integration/ach_spec.rb#L219-L224",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_processing_error"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "no_occurrences_for_schedule",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The gateway rejected the new schedule because it produces no payment dates. Review the dates and recurrence settings.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#no_occurrences_for_schedule",
+          "checkedAt": "2026-12-03",
+          "quote": "no_occurrences_for_schedule"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "first_occurrence_due_immediately",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The gateway rejected the new schedule because the first payment would be due today. Set the first payment date to tomorrow or later.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#first_occurrence_due_immediately",
+          "checkedAt": "2026-12-03",
+          "quote": "first_occurrence_due_immediately"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "update_results_in_no_occurrences",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The gateway rejected the schedule update because it leaves no future payments. If the merchant intends to stop collection, cancel the recurring charge and verify its status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#update_results_in_no_occurrences",
+          "checkedAt": "2026-12-03",
+          "quote": "update_results_in_no_occurrences"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "failure_code",
+      "code": "card_declined",
+      "reason": "card_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The recorded charge failed because the card was declined. Check this charge and any associated recurring occurrence before taking another payment action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#recurring_chargeoccurrencefailed",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-net/blob/46d1b526b95983426e72ee22ad3db3bebf6948b6/chargeio/models/Transaction.cs#L28-L29",
+          "checkedAt": "2026-12-03",
+          "quote": "JsonProperty(\"failure_code\")"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].sub_code",
+      "code": "number_out_of_range",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "For an invalid_data message, the submitted number is outside the accepted range. Check the bounds for the field named in context.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#invalid_data",
+          "checkedAt": "2026-12-03",
+          "quote": "number_out_of_range"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].sub_code",
+      "code": "invalid_length",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "For an invalid_data message, the submitted value has an unsupported length. Check the length requirements for the field named in context.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#invalid_data",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_length"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-gem/blob/18d8828db1374d765ac2eb28de88fbfdb1d72ef6/spec/integration/transaction_spec.rb#L267",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_length"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].sub_code",
+      "code": "exceeds_maximum_value",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "For an invalid_data message, the value is above the upper limit. Check the limit for the field named in context.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#invalid_data",
+          "checkedAt": "2026-12-03",
+          "quote": "exceeds_maximum_value"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].sub_code",
+      "code": "below_minimum_value",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "For an invalid_data message, the value is below the lower limit. Check the limit for the field named in context.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#invalid_data",
+          "checkedAt": "2026-12-03",
+          "quote": "below_minimum_value"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-gem/blob/18d8828db1374d765ac2eb28de88fbfdb1d72ef6/spec/integration/transaction_spec.rb#L322",
+          "checkedAt": "2026-12-03",
+          "quote": "below_minimum_value"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].sub_code",
+      "code": "not_blank",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "For an invalid_data message, the field named in context needs a nonblank value.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#invalid_data",
+          "checkedAt": "2026-12-03",
+          "quote": "not_blank"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-gem/blob/18d8828db1374d765ac2eb28de88fbfdb1d72ef6/spec/integration/transaction_spec.rb#L236",
+          "checkedAt": "2026-12-03",
+          "quote": "not_blank"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].sub_code",
+      "code": "not_null",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "For an invalid_data message, the field named in context requires a value other than JSON null.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#invalid_data",
+          "checkedAt": "2026-12-03",
+          "quote": "not_null"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].sub_code",
+      "code": "invalid",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "For an invalid_data message, the gateway rejected the value without a more specific reason. Check the field named in context and its validation rules.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#invalid_data",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid"
         }
       ]
     },

@@ -1,7 +1,8 @@
-"""Reproduce the AffiniPay gateway fields from pinned integration constants and SDK tests."""
+"""Reproduce AffiniPay gateway fields from pinned code and reviewed API examples."""
 import argparse
 import csv
 import hashlib
+from html import unescape
 import json
 from pathlib import Path
 import re
@@ -10,14 +11,24 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 SCOPE = {"processor": "affinipay", "api": "chargeio-v1"}
 SUMMIT = "OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/"
-RUBY = "affinipay/chargeio-gem/blob/18d8828db1374d765ac2eb28de88fbfdb1d72ef6/spec/integration/account_spec.rb"
+RUBY_TESTS = "https://github.com/affinipay/chargeio-gem/blob/18d8828db1374d765ac2eb28de88fbfdb1d72ef6/spec/integration/"
 PHP = "affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php"
 NET = "affinipay/chargeio-net/blob/46d1b526b95983426e72ee22ad3db3bebf6948b6/chargeio/models/Transaction.cs"
 CHARGE_DTO = ("mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/"
               "src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts")
 DTO_DIGEST = "26ffdb69f99894e35d64df198d5c3e52988f86f4ec0da73d776fea629798db92"
 DOCS = "https://developers.8am.com/reference/api.html#"
+DOCS_DIGEST = "f37b06095f9b3d5daf8e004acd4e72370223406ed0674d9eea08064608aa3cc0"
 MESSAGE = "messages[].code"
+SUB_CODE = "messages[].sub_code"
+STORED_DECLINE = "recurring_chargeoccurrencefailed"
+DOCUMENTED_MESSAGES = (
+    "server_error", "version_conflict", "no_bank_details_or_token_present", "ach_declined",
+    "ach_declined_hold", "ach_declined_duplicate", "ach_invalid_account_number", "ach_invalid_routing_number",
+    "ach_insufficient_funds", "ach_account_not_found", "ach_account_closed", "ach_account_frozen",
+    "ach_limit_exceeded", "ach_invalid_merchant_configuration", "ach_processor_not_available", "ach_processing_error",
+    "no_occurrences_for_schedule", "first_occurrence_due_immediately", "update_results_in_no_occurrences",
+)
 FILES = {
     "LawPayGeneralMessages.php": "2998813d40f2fc507789cdbd3a7721a46d5d7757daad38edbb100e36774b87ad",
     "LawPayCardValidationMessages.php": "c4db2a34ec853d124992d4eed7089ca20f56ac0e104e2791d25321af651413ba",
@@ -25,7 +36,8 @@ FILES = {
     "ILawPayApiChargeStatus.php": "85da2555503e0c389aa1d51aacde77003359f5e6f26b5e5ca33d6a30eed1e7fc",
 }
 FORMATS = {MESSAGE: "[a-z]+(?:_[a-z]+)*", "failure_code": "[a-z]+(?:_[a-z]+)*",
-           "status": "[A-Z]+(?:_[A-Z]+)*", "avs_result": "[A-Z][A-Z0-9]*(?:_[A-Z][A-Z0-9]*)*", "cvv_result": "[A-Z]+(?:_[A-Z]+)*"}
+           "status": "[A-Z]+(?:_[A-Z]+)*", "avs_result": "[A-Z][A-Z0-9]*(?:_[A-Z][A-Z0-9]*)*",
+           "cvv_result": "[A-Z]+(?:_[A-Z]+)*", SUB_CODE: "[a-z]+(?:_[a-z]+)*"}
 
 
 def citation(url, quote):
@@ -43,6 +55,68 @@ def read_source(blob, digest, cache):
     if hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError(f"Source digest changed for {filename}")
     return raw.decode().splitlines()
+
+
+def published_examples(cache):
+    if cache:
+        document = (cache / "docs.html").read_text(encoding="utf-8")
+    else:
+        with urlopen(DOCS.removesuffix("#"), timeout=20) as response:
+            document = response.read().decode("utf-8")
+    headings = list(re.finditer(r'<h[1-4]\b[^>]*\bid="([^"]+)"[^>]*>', document))
+    anchors = (*DOCUMENTED_MESSAGES, "invalid_data", STORED_DECLINE)
+    samples = {}
+    for heading, next_heading in zip(headings, headings[1:]):
+        name = heading[1]
+        if name not in anchors:
+            continue
+        section = document[heading.end():next_heading.start()]
+        prose, _, pre = section.partition("<pre>")
+        example, _, _ = pre.partition("</pre>")
+        prose_text = unescape(re.sub(r"<[^>]+>", " ", prose))
+        example_text = unescape(re.sub(r"<[^>]+>", "", example))
+        # The recurring rejection examples use a standalone ellipsis for omitted fields.
+        example_text = re.sub(r"(?m)^[ \t]*\.\.\.[ \t]*\n", "", example_text)
+        samples[name] = {"prose": " ".join(prose_text.split()), "example": json.loads(example_text)}
+        if name == "invalid_data":
+            samples[name]["subcodes"] = re.findall(r"<li><b>([a-z_]+)</b>", prose)
+    return samples
+
+
+def documented_keys(cache):
+    samples = published_examples(cache)
+    normalized = json.dumps(samples, sort_keys=True).encode("utf-8")
+    if hashlib.sha256(normalized).hexdigest() != DOCS_DIGEST:
+        raise ValueError("The reviewed AffiniPay API examples or descriptions changed")
+    keys = {}
+    for code in DOCUMENTED_MESSAGES:
+        messages = samples[code]["example"]["messages"]
+        if [message["code"] for message in messages] != [code]:
+            raise ValueError(f"Unexpected AffiniPay message code under {code}")
+        keys[MESSAGE, code] = [citation(DOCS + code, code)]
+    keys[MESSAGE, "ach_processing_error"].append(citation(RUBY_TESTS + "ach_spec.rb#L219-L224", "ach_processing_error"))
+
+    invalid = samples["invalid_data"]
+    subcodes = set(invalid["subcodes"])
+    if len(subcodes) != 7 or any(message["code"] != "invalid_data" or message["sub_code"] not in subcodes
+                                 for message in invalid["example"]["messages"]):
+        raise ValueError("Unexpected AffiniPay invalid_data subcodes")
+    for code in sorted(subcodes):
+        keys[SUB_CODE, code] = [citation(DOCS + "invalid_data", code)]
+    for code, line in (("not_blank", 236), ("invalid_length", 267), ("below_minimum_value", 322)):
+        keys[SUB_CODE, code].append(citation(f"{RUBY_TESTS}transaction_spec.rb#L{line}", code))
+
+    event = samples[STORED_DECLINE]["example"]
+    occurrence = event["data"]
+    transaction, = occurrence["transactions"]
+    if (event["type"] != "recurring_charge.occurrence.failed" or occurrence["status"] != "FAILED"
+            or transaction["status"] != "FAILED" or transaction["failure_code"] != "card_declined"):
+        raise ValueError("Unexpected AffiniPay recurring occurrence failure example")
+    keys["failure_code", "card_declined"] = [
+        citation(DOCS + STORED_DECLINE, "card_declined"),
+        citation(f"https://github.com/{NET}#L28-L29", 'JsonProperty("failure_code")'),
+    ]
+    return keys
 
 
 def verification_keys(cache):
@@ -93,8 +167,8 @@ def evidence(cache):
         citation(DOCS + "settlement_failed", "settlement_failed"),
     ]
     for field, code, line in [("avs_result", "ADDRESS_AND_POSTAL_CODE", 22), ("cvv_result", "MATCHED", 21)]:
-        keys[field, code].append(citation(f"https://github.com/{RUBY}#L{line}", code))
-    return keys
+        keys[field, code].append(citation(f"{RUBY_TESTS}account_spec.rb#L{line}", code))
+    return keys | documented_keys(cache)
 
 
 def build(cache):
@@ -114,7 +188,7 @@ def build(cache):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--upstream", type=Path, help="Directory with the four Summit PHP files and the LawPay charge.dto.ts")
+    parser.add_argument("--upstream", type=Path, help="Directory with the four Summit PHP files, charge.dto.ts and docs.html")
     parser.add_argument("--check", action="store_true", help="Compare with the bundled catalog")
     args = parser.parse_args()
     generated = build(args.upstream)
