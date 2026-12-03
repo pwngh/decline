@@ -13,6 +13,7 @@ REVIEW = "2026-12-03"
 DOCS = "https://docs.staxpayments.com"
 STATUS = DOCS + "/docs/payment-status"
 QUEUE = DOCS + "/reference/charge-queue"
+DIRECT = DOCS + "/reference/charge"
 GET = DOCS + "/reference/get-a-transactions-information"
 REV = "2f0dd6c59f7744e69bf2005d7b097281a728af0a"
 MODEL = "fattmerchant-ios-sdk/Cardpresent/Stax/Networking/Models/StaxTransaction.swift"
@@ -22,6 +23,7 @@ SOURCES = {
                               "72891258457c397302b036857c146cbe37ce6529d22ab60c0b185d6500fb0aa7"),
     "get.md": (GET + ".md", "5e272a33483f3b3eb8ca0ceb6eafc0fc8d1d6bef7428be0e522d655d10f2f21d"),
     "payment-status.md": (STATUS + ".md", "60f0e37b62ab2c652d3d7ead5c4b4e1c7bcad871a2f57297d8b5b6a980c66643"),
+    "direct.md": (DIRECT + ".md", "e9e52b9b46687b330bfb2629842fd926f6e73a78aca970f46d37a37f507fb6a1"),
     "queue.md": (QUEUE + ".md", "2bfdb37c257f7bddf6c14996ffd46733de3ba3324ce89766c94259002b0f0bbb"),
 }
 STATUS_ROWS = {
@@ -80,23 +82,25 @@ def generate(directory):
         raise ValueError("Stax SDK transaction field bindings changed.")
     retrieved = response_200(read_source("get.md", directory), "/transaction/{id}", "get")
     queued = response_200(queue, "/terminal/charge/queue", "post")
-    for response in (retrieved, queued):
+    direct = response_200(read_source("direct.md", directory), "/terminal/charge", "post")
+    for response in (retrieved, direct, queued):
         if response["schema"]["properties"]["success"]["type"] != "boolean":
             raise ValueError("Expected a native JSON boolean in the transaction success field.")
-    examples = [json.loads(ex["value"]) for ex in queued["examples"].values()]
     waiting = "terminalservice.waiting"
-    if not any(ex.get("success") is False and ex.get("message") == waiting for ex in examples):
-        raise ValueError("Could not corroborate the pending terminal success flag and message.")
+    for name, response in (("direct", direct), ("queued", queued)):
+        examples = [json.loads(ex["value"]) for ex in response["examples"].values()]
+        if not any(ex.get("success") is False and ex.get("message") == waiting for ex in examples):
+            raise ValueError(f"Could not corroborate the waiting flag and message for a {name} terminal charge.")
     rows.extend([
         entry("success", "true", ("processing_complete", "inspect_response",
               "Stax marked this transaction successful. Check its type and settlement details before fulfillment."),
               [cite(SDK + "#L53-L54", "success: Bool?"), cite(GET, "true")]),
         entry("success", "false", ("outcome_unconfirmed", "check_status_first",
-              "The success flag is false. A queued terminal charge can carry this flag while it is still waiting. Check the transaction status."),
-              [cite(SDK + "#L53-L54", "success: Bool?"), cite(QUEUE, "false")]),
+              "Stax has not marked this transaction successful. Terminal charges can carry this flag before a final result is available. Check the original transaction status."),
+              [cite(SDK + "#L53-L54", "success: Bool?"), cite(DIRECT, "false"), cite(QUEUE, "false")]),
         entry("message", waiting, ("transaction_pending", "check_status_first",
-              "The charge is waiting in the terminal queue. Follow the original transaction ID to check its progress."),
-              [cite(SDK + "#L56-L57", "message: String?"), cite(QUEUE, waiting)]),
+              "The terminal charge has no final result yet. It can be queued or waiting for the customer at the terminal. Check the status of the original transaction."),
+              [cite(SDK + "#L56-L57", "message: String?"), cite(DIRECT, waiting), cite(QUEUE, waiting)]),
     ])
     scope = {**NS, "fields": {"status": len(codes), "success": 2, "message": 1},
              "codePatterns": {"status": "[A-Z]+", "success": "true|false",
