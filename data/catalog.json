@@ -4434,7 +4434,7 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://docs.stripe.com/declines/codes#local-payment-method-decline-codes",
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
           "quote": "currency_not_supported",
           "checkedAt": "2026-12-03"
         }
@@ -4514,7 +4514,7 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://docs.stripe.com/declines/codes#local-payment-method-decline-codes",
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
           "quote": "duplicate_transaction",
           "checkedAt": "2026-12-03"
         }
@@ -4525,12 +4525,12 @@
       "api": "v1",
       "field": "error.decline_code",
       "code": "expired_card",
-      "processorText": "The card used for this payment has expired. For a local payment provider, check the card registered with that provider.",
+      "processorText": "An expired card was used. For a direct card payment, ask the customer to replace that card. For a local payment method, ask them to update the card registered with their provider.",
       "reason": "expired_card",
       "errorKind": "payment_decline",
       "audience": "merchant",
-      "cardStatus": "retire",
-      "baseAction": "ask_new_card",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
       "rules": [],
       "sources": [
         {
@@ -4544,7 +4544,7 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://docs.stripe.com/declines/codes#local-payment-method-decline-codes",
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
           "quote": "expired_card",
           "checkedAt": "2026-12-03"
         }
@@ -4749,7 +4749,7 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://docs.stripe.com/declines/codes#local-payment-method-decline-codes",
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
           "quote": "insufficient_funds",
           "checkedAt": "2026-12-03"
         }
@@ -4804,7 +4804,7 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://docs.stripe.com/declines/codes#local-payment-method-decline-codes",
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
           "quote": "invalid_amount",
           "checkedAt": "2026-12-03"
         }
@@ -5234,7 +5234,7 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://docs.stripe.com/declines/codes#local-payment-method-decline-codes",
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
           "quote": "processing_error",
           "checkedAt": "2026-12-03"
         }

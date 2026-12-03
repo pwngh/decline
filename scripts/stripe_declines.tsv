@@ -8,7 +8,7 @@ currency_not_supported	not_permitted	payment_decline	merchant	unknown	contact_cu
 do_not_honor	do_not_honor	issuer_decline	merchant	unknown	contact_customer	The issuer declined authorization without identifying a specific cause.
 do_not_try_again	card_declined	issuer_decline	merchant	unknown	stop	Stripe’s older decline code gives no specific cause. Stop this payment attempt.
 duplicate_transaction	duplicate	payment_decline	merchant	unknown	check_status_first	A recent transaction had matching details. Check whether the earlier payment already exists.
-expired_card	expired_card	payment_decline	merchant	retire	ask_new_card	The card used for this payment has expired. For a local payment provider, check the card registered with that provider.
+expired_card	expired_card	payment_decline	merchant	unknown	contact_customer	An expired card was used. For a direct card payment, ask the customer to replace that card. For a local payment method, ask them to update the card registered with their provider.
 fraudulent	suspected_fraud	gateway_state	merchant	unknown	stop	Stripe blocked the payment on suspicion of fraud. Give the customer a neutral payment-failure message.
 generic_decline	card_declined	payment_decline	merchant	unknown	contact_customer	The payment was declined without a specific cause. An issuer decline and a payment blocked by Stripe can both produce this code.
 incorrect_number	invalid_card	issuer_decline	merchant	reverify	reverify_card	The submitted card number failed validation.

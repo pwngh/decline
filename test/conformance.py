@@ -125,7 +125,9 @@ class Lookup(unittest.TestCase):
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}
         self.assertEqual(len(rows), 50)
         self.assertEqual({code for code, row in rows.items() if row["cardStatus"] == "retire"},
-                         {"lost_card", "stolen_card", "expired_card"})
+                         {"lost_card", "stolen_card"})
+        self.assertEqual((rows["expired_card"]["cardStatus"], rows["expired_card"]["baseAction"]),
+                         ("unknown", "contact_customer"))
         for code in ("fraudulent", "merchant_blacklist"):
             self.assertEqual(rows[code]["errorKind"], "gateway_state")
             self.assertEqual(rows[code]["audience"], "merchant")
