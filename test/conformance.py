@@ -569,9 +569,9 @@ class Lookup(unittest.TestCase):
         returns = {code: row for (field, code), row in rows.items() if field == "code"}
         self.assertEqual(set(returns), set("R01 R02 R03 R04 R05 R06 R07 R08 R09 R10 R11 R12 R13 R14 R15 R16 R17 R20 R22 R23 R29 R31 R37 R38 R51".split()))
         self.assertEqual({code for field, code in rows if field == "status"}, {"pending", "processed", "cancelled", "failed"})
-        self.assertIn("suspend", returns["R10"]["processorText"])
-        self.assertIn("deactivate", returns["R11"]["processorText"])
-        self.assertIn("still return", rows["status", "processed"]["processorText"])
+        self.assertIn("suspending", returns["R10"]["processorText"])
+        self.assertIn("deactivating", returns["R11"]["processorText"])
+        self.assertIn("processed ACH transfer can still be returned", rows["status", "processed"]["processorText"])
         self.assertTrue(all(row["rules"] == [] and "tested" not in row for row in rows.values()))
 
     def test_de39(self):

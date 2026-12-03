@@ -19,7 +19,7 @@ STATUS_FILE = "schemas/transfers/Transfer.yml"
 FAIL_FILE = "resources/transfers/retrieveTransferFailureReason.yml"
 STATUSES = {
     "pending": ("payment_pending", "check_status_first", "Dwolla is still processing the transfer. Check its current status before taking another action."),
-    "processed": ("processing_complete", "inspect_response", "For a Dwolla Wallet, the funds have cleared. For a bank destination, the expected clearing period has elapsed. The bank can still return the transfer."),
+    "processed": ("processing_complete", "inspect_response", "For a Dwolla Wallet, the funds are available. For a bank destination, the expected clearing period has elapsed. A processed ACH transfer can still be returned."),
     "cancelled": ("payment_canceled", "inspect_response", "Dwolla or the application cancelled the transfer. Check the original transfer when reconciling the payment."),
     "failed": ("transaction_unsuccessful", "inspect_response", "The bank returned this ACH transfer. Open its failure link to find the return code and affected bank account."),
 }
@@ -67,17 +67,17 @@ def field_binding(directory, filename, field):
 
 def processor_actions(cell):
     actions = []
-    for label, detail in (("Customer Suspended", "suspend the customer"), ("Customer Deactivated", "deactivate the customer"),
-                          ("Funding Source Unverified", "mark the bank funding source unverified"),
-                          ("Funding Source Removed", "remove the funding source"), ("Funding Source Blocklisted", "blocklist the funding source")):
+    for label, detail in (("Customer Suspended", "suspending the customer"), ("Customer Deactivated", "deactivating the customer"),
+                          ("Funding Source Unverified", "marking the funding source unverified"),
+                          ("Funding Source Removed", "removing the funding source"), ("Funding Source Blocklisted", "blocklisting the funding source")):
         if label in cell:
             actions.append(detail)
     if not actions:
         if cell.strip() != "None":
             raise ValueError(f"Unrecognized Dwolla action: {cell}")
         return ""
-    changes = actions[0] if len(actions) == 1 else ", ".join(actions[:-1]) + " or " + actions[-1]
-    return f" Dwolla may {changes}. Check the funding source and customer events for the actual changes."
+    changes = actions[0] if len(actions) == 1 else ", ".join(actions[:-1]) + " and " + actions[-1]
+    return f" Possible Dwolla actions include {changes}. Check the funding source and customer events for the actual changes."
 
 
 def generate(directory):
@@ -89,9 +89,12 @@ def generate(directory):
     entries = []
     for code in states:
         reason, action, text = STATUSES[code]
+        sources = [cite(LIFE + "#transfer-statuses", code), status_source]
+        if code == "processed":
+            sources.append(cite("https://www.dwolla.com/p/customer-integration-guide/", code))
         entries.append({**SCOPE, "field": "status", "code": code, "reason": reason, "errorKind": "gateway_state",
                         "processorText": text, "audience": "merchant", "cardStatus": "unknown", "baseAction": action,
-                        "rules": [], "sources": [cite(LIFE + "#transfer-statuses", code), status_source]})
+                        "rules": [], "sources": sources})
     binding = field_binding(directory, FAIL_FILE, "code")
     body = section(directory, "failures.md", FAIL, "### List of possible return codes, descriptions, and actions",
                    "\nThis documentation is built")
