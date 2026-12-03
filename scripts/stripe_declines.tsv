@@ -62,3 +62,11 @@ partner_payment_not_found	record_not_found	payment_decline	merchant	unknown	chec
 payment_disputed	payment_disputed	gateway_state	merchant	unknown	review_dispute	A dispute is open for this payment. Check the case with the payment provider.
 payment_limit_exceeded	limit_exceeded	payment_decline	merchant	unknown	contact_customer	The order exceeds a limit on the customer’s payment account.
 recurring_not_supported_by_bank	not_permitted	payment_decline	merchant	unknown	stop	The customer’s bank does not support recurring payments through this method.
+card_already_activated	api_information	gateway_state	merchant	unknown	check_status_first	The card was already activated. Check its activation status before making another activation request.
+code_expired	authorization_required	payment_decline	merchant	unknown	contact_customer	The BLIK checkout code is no longer usable. The customer needs a fresh code in the payment flow.
+code_invalid	invalid_request	payment_decline	merchant	unknown	contact_customer	The BLIK authorization code supplied through checkout is invalid.
+customer_declined	payment_declined	payment_decline	merchant	unknown	stop	The customer declined to complete this payment.
+invalid_track_data	invalid_card	payment_decline	merchant	unknown	contact_customer	The provider rejected the card’s track data. Ask the customer to check the card with their issuer.
+klarna_payment_declined	payment_declined	payment_decline	merchant	unknown	check_status_first	Klarna checkout did not produce a payment. Read the charge outcome to distinguish a provider decline, a canceled checkout or an expired session.
+lost_or_stolen_card	lost_or_stolen	payment_decline	merchant	unknown	contact_customer	The provider reports a lost or stolen card behind this payment method. Give the customer a neutral message and ask them to update their payment method with the provider.
+partner_action_not_supported	not_permitted	payment_decline	merchant	unknown	stop	The payment provider does not support the requested operation.

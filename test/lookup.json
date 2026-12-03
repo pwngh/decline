@@ -1,4 +1,12 @@
 [
+  {"name":"Stripe Klarna requires charge outcome","input":{"processor":"stripe","field":"error.decline_code","code":"klarna_payment_declined"},"status":200,"reason":"payment_declined","action":"check_status_first"},
+  {"name":"Stripe existing BLIK code invalid","input":{"processor":"stripe","field":"error.decline_code","code":"code_invalid"},"status":200,"reason":"invalid_request","action":"contact_customer"},
+  {"name":"Stripe BLIK authorization expired","input":{"processor":"stripe","field":"error.decline_code","code":"code_expired"},"status":200,"reason":"authorization_required","action":"contact_customer"},
+  {"name":"Stripe customer refused","input":{"processor":"stripe","field":"error.decline_code","code":"customer_declined"},"status":200,"reason":"payment_declined","action":"stop"},
+  {"name":"Stripe lost card behind provider","input":{"processor":"stripe","field":"error.decline_code","code":"lost_or_stolen_card"},"status":200,"reason":"lost_or_stolen","action":"contact_customer"},
+  {"name":"Stripe Klarna canceled outcome is separate","input":{"processor":"stripe","field":"error.decline_code","code":"klarna_payment_canceled"},"status":404},
+  {"name":"Stripe Klarna session expiry outcome is separate","input":{"processor":"stripe","field":"error.decline_code","code":"klarna_session_expired"},"status":404},
+  {"name":"Stripe charge outcome field is separate","input":{"processor":"stripe","field":"charge.outcome.reason","code":"generic_decline"},"status":400},
   {"name":"Stripe local dispute goes to provider","input":{"processor":"stripe","field":"error.decline_code","code":"payment_disputed"},"status":200,"reason":"payment_disputed","action":"review_dispute"},
   {"name":"Stripe local business account","input":{"processor":"stripe","field":"error.decline_code","code":"invalid_business_account"},"status":200,"reason":"merchant_config","action":"fix_merchant_setup"},
   {"name":"Stripe local authorization invalid or revoked","input":{"processor":"stripe","field":"error.decline_code","code":"invalid_authorization"},"status":200,"reason":"authorization_required","action":"stop"},
