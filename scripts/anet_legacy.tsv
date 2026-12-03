@@ -1,0 +1,9 @@
+api	code	reason	errorKind	audience	baseAction	processorText
+card-present-nvp	84	merchant_config	merchant_config	merchant	fix_merchant_setup	The device type sent by the terminal differs from the one configured for this merchant. Compare x_device_type with the merchant's device setting.
+card-present-nvp	85	merchant_config	merchant_config	merchant	fix_merchant_setup	The terminal sent a market type that differs from the merchant's configuration. Compare x_market_type with the configured market.
+card-present-nvp	86	invalid_request	gateway_error	developer	fix_request	The gateway could not use the requested response format. Set x_response_format to 0 for XML or 1 for a delimited response.
+card-present-nvp	87	product_not_supported	gateway_error	merchant	fix_merchant_setup	This Card-Present service does not support the requested market type. Verify which market applies to the merchant's integration.
+card-present-nvp	88	invalid_request	gateway_error	developer	fix_request	The gateway rejected the track 1 data received from the reader. Check the reader integration's handling of track 1.
+card-present-nvp	89	invalid_request	gateway_error	developer	fix_request	The gateway rejected the track 2 data received from the reader. Check the reader integration's handling of track 2.
+card-present-nvp	90	product_not_supported	gateway_error	merchant	fix_merchant_setup	The Card-Present service cannot process an ACH payment. Check which integration the merchant uses for ACH.
+card-present-nvp	185	merchant_config	merchant_config	merchant	fix_merchant_setup	This merchant lacks the required VPOS configuration. Check the merchant's virtual point-of-sale setup with the provider.

@@ -1,0 +1,100 @@
+"""Verify selected Authorize.net reason codes against their historical response fields."""
+import argparse
+import csv
+import hashlib
+from io import BytesIO
+import json
+from pathlib import Path
+import re
+import sys
+
+from pypdf import PdfReader
+
+from build_authorizenet import ROOT, cite, read_input, read_source, ref, wire_index
+
+CP = "card-present-nvp"
+FIELDS = {CP: ("Reason Code", "[0-9]{1,3}")}
+CP_GUIDE = "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf"
+CP_PHP = "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php"
+
+
+def pinned(name, url, digest, directory):
+    raw = read_input(name, url, directory)
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError(f"Unexpected content for {name}")
+    return raw
+
+
+def raw_url(blob):
+    return blob.replace("github.com/", "raw.githubusercontent.com/").replace("/blob/", "/")
+
+
+def pdf_rows(pages, guide, selected, field_source):
+    sources = {}
+    for page, codes in selected.items():
+        assignments = re.findall(r"^3 +([0-9]+) ", pages[page - 1].extract_text(), re.MULTILINE)
+        for code in codes:
+            if assignments.count(code) != 1 or code in sources:
+                raise ValueError(f"Cannot verify reason {code} on page {page}")
+            sources[code] = [cite(f"{guide}#page={page}", code), field_source]
+    return sources
+
+
+def card_present(directory):
+    pdf = pinned("CP_guide.pdf", CP_GUIDE, "e02becbf10d79c2356a3c6c6f8ffd23cbca0fca1da1adbc898b623efb3ed8308", directory)
+    pages = PdfReader(BytesIO(pdf)).pages
+    if "x_response_format is set to “1,”" not in pages[32].extract_text() or "3 Reason Code" not in pages[33].extract_text():
+        raise ValueError("The Card-Present guide does not bind field 3 to the delimited response")
+    sdk = pinned("AuthorizeNetCP.php", raw_url(CP_PHP), "1de3fa12ca029ca8bd000a49d27e35acfb7bb295880cb2d1b184251cb24df06a", directory)
+    if b"$this->response_reason_code = $this->_response_array[2];" not in sdk.splitlines()[171]:
+        raise ValueError("Unexpected Card-Present PHP field decoder")
+    selected = {43: ("84", "85"), 44: ("86", "87", "88", "89", "90"), 46: ("185",)}
+    rows = pdf_rows(pages, CP_GUIDE, selected, cite(f"{CP_GUIDE}#page=34", "3 Reason Code"))
+    for sources in rows.values():
+        sources.append(cite(f"{CP_PHP}#L170-L173", "response_reason_code"))
+    return rows
+
+
+def generate(directory):
+    sources = {CP: card_present(directory)}
+    decoder = wire_index(read_source("badu-errors.go", directory))
+    with (ROOT / "scripts/anet_legacy.tsv").open(encoding="utf-8", newline="") as src:
+        reviewed = list(csv.DictReader(src, delimiter="\t"))
+    keys = [(r["api"], r["code"]) for r in reviewed]
+    if sorted(keys) != sorted((api, code) for api, index in sources.items() for code in index):
+        raise ValueError("The reviewed rows differ from the field-specific sources")
+    profiles = []
+    for api, (field, pattern) in FIELDS.items():
+        profiles.append({"processor": "authorize.net", "api": api, "fields": {field: len(sources[api])}, "codePatterns": {field: pattern}})
+    entries = []
+    for row in reviewed:
+        api, code = row["api"], row["code"]
+        if code not in decoder:
+            raise ValueError(f"Independent decoder has no such identifier: {code}")
+        entries.append({"processor": "authorize.net", "field": FIELDS[api][0], **row, "cardStatus": "unknown", "rules": [],
+                        "sources": [*sources[api][code], cite(ref("badu-errors.go", decoder[code]), f'"{code}"')]})
+    return {"processors": profiles, "entries": entries}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--upstream-dir", type=Path, help="Read the named source inputs locally")
+    parser.add_argument("--check", action="store_true", help="Compare with the published profile entries")
+    args = parser.parse_args()
+    try:
+        result = generate(args.upstream_dir)
+        if args.check:
+            catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
+            for key in result:
+                scoped = [r for r in catalog[key] if r["processor"] == "authorize.net" and r["api"] in FIELDS]
+                if result[key] != scoped:
+                    raise ValueError(f"Published {key} differ from the reviewed protocol sources")
+            print(f"Verified {len(result['entries'])} Authorize.net reasons in {len(FIELDS)} historical response fields.")
+        else:
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"Cannot verify historical Authorize.net reasons: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

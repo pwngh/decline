@@ -50,7 +50,17 @@ The source check reads Table 18 from the hash-verified PDF with `pypdf` (verifie
 
 Use the XML paths relative to the response root in the reseller API. `messages/resultCode` gives the result of the boarding request. `messages/message/code` identifies an individual message. Version `0.28.0-dev.1` covers both result states, the success message and all 22 common errors in Table 14 of the November 2021 guide. For example, `E00046` calls for checking whether a merchant was created before submitting another request. For `E00050`, the guide’s text and description give opposing comparisons for buy and sell rates. Confirm the reseller’s pricing terms before adjusting a rate. [Successful boarding response](https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=48) · [Error response and Table 14](https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50) · [Remaining table entries](https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=51)
 
-Run `python3 -B scripts/build_boarding.py --check` with `pypdf` installed. Use `--upstream-dir DIRECTORY` with `mb-guide.pdf`, `responseCodes.json` and `badu-errors.go` for an offline check. To count distinct production identifiers across JSON, AIM PayPal and Merchant Boarding, run `python3 scripts/audit_authorizenet.py /path/to/responseCodes.json --all-profiles`. Add `--missing` to list the identifiers still awaiting field evidence. Together the three profiles cover 315 of the 478 production identifiers, leaving 163 without a verified field. [Provider reference](https://developer.authorize.net/api/reference/responseCodes.html) · [Independent decoder](https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go)
+Run `python3 -B scripts/build_boarding.py --check` with `pypdf` installed. Use `--upstream-dir DIRECTORY` with `mb-guide.pdf`, `responseCodes.json` and `badu-errors.go` for an offline check. To count distinct production identifiers across all supported Authorize.net profiles, run `python3 scripts/audit_authorizenet.py /path/to/responseCodes.json --all-profiles`. Add `--missing` to list the identifiers still awaiting field evidence. Together the four profiles cover 323 of the 478 production identifiers, leaving 155 without a verified field. [Provider reference](https://developer.authorize.net/api/reference/responseCodes.html) · [Independent decoder](https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go)
+
+## Historical Authorize.net transaction reasons
+
+| Profile | Response field | Published scope |
+| --- | --- | --- |
+| `card-present-nvp` | `Reason Code` | Eight reasons in the September 2012 Card-Present guide, covering terminal setup, reader input, ACH and VPOS. |
+
+For a Card-Present delimited response (`x_response_format=1`), field 1 is the version, field 2 is the overall response and field 3 is the reason. Use the printed field label in the lookup. An unassigned number such as `32` stays unknown. Existing AIM PayPal links continue to use `responseReasonCode`. [Publisher’s guide index](https://account.authorize.net/helpCP/Miscellaneous/Implementation_Guides.htm) · [Archived publisher guide, field order](https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34) · [Card-Present SDK parser](https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L170-L173)
+
+With `pypdf` installed, run `python3 -B scripts/build_anet_legacy.py --check`. To verify offline, pass `--upstream-dir DIRECTORY` with `CP_guide.pdf`, `AuthorizeNetCP.php` and `badu-errors.go`.
 
 ## Nacha ACH
 

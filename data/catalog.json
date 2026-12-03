@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.32.0-dev.1",
+  "dataVersion": "0.33.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -308,6 +308,16 @@
       "codePatterns": {
         "transactionResult": "[A-Z]+(?:_[A-Z]+)*",
         "transactionState": "[A-Z]+(?:_[A-Z]+)*"
+      }
+    },
+    {
+      "processor": "authorize.net",
+      "api": "card-present-nvp",
+      "fields": {
+        "Reason Code": 8
+      },
+      "codePatterns": {
+        "Reason Code": "[0-9]{1,3}"
       }
     }
   ],
@@ -47896,6 +47906,286 @@
           "url": "https://docs.fiserv.dev/public/reference/transactioninquiry.md",
           "checkedAt": "2026-12-03",
           "quote": "transactionState"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Reason Code",
+      "api": "card-present-nvp",
+      "code": "84",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The device type sent by the terminal differs from the one configured for this merchant. Compare x_device_type with the merchant's device setting.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=43",
+          "checkedAt": "2026-12-03",
+          "quote": "84"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "3 Reason Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L170-L173",
+          "checkedAt": "2026-12-03",
+          "quote": "response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1761",
+          "checkedAt": "2026-12-03",
+          "quote": "\"84\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Reason Code",
+      "api": "card-present-nvp",
+      "code": "85",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The terminal sent a market type that differs from the merchant's configuration. Compare x_market_type with the configured market.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=43",
+          "checkedAt": "2026-12-03",
+          "quote": "85"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "3 Reason Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L170-L173",
+          "checkedAt": "2026-12-03",
+          "quote": "response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1763",
+          "checkedAt": "2026-12-03",
+          "quote": "\"85\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Reason Code",
+      "api": "card-present-nvp",
+      "code": "86",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The gateway could not use the requested response format. Set x_response_format to 0 for XML or 1 for a delimited response.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=44",
+          "checkedAt": "2026-12-03",
+          "quote": "86"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "3 Reason Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L170-L173",
+          "checkedAt": "2026-12-03",
+          "quote": "response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1765",
+          "checkedAt": "2026-12-03",
+          "quote": "\"86\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Reason Code",
+      "api": "card-present-nvp",
+      "code": "87",
+      "reason": "product_not_supported",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "This Card-Present service does not support the requested market type. Verify which market applies to the merchant's integration.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=44",
+          "checkedAt": "2026-12-03",
+          "quote": "87"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "3 Reason Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L170-L173",
+          "checkedAt": "2026-12-03",
+          "quote": "response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1767",
+          "checkedAt": "2026-12-03",
+          "quote": "\"87\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Reason Code",
+      "api": "card-present-nvp",
+      "code": "88",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The gateway rejected the track 1 data received from the reader. Check the reader integration's handling of track 1.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=44",
+          "checkedAt": "2026-12-03",
+          "quote": "88"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "3 Reason Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L170-L173",
+          "checkedAt": "2026-12-03",
+          "quote": "response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1769",
+          "checkedAt": "2026-12-03",
+          "quote": "\"88\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Reason Code",
+      "api": "card-present-nvp",
+      "code": "89",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The gateway rejected the track 2 data received from the reader. Check the reader integration's handling of track 2.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=44",
+          "checkedAt": "2026-12-03",
+          "quote": "89"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "3 Reason Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L170-L173",
+          "checkedAt": "2026-12-03",
+          "quote": "response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1771",
+          "checkedAt": "2026-12-03",
+          "quote": "\"89\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Reason Code",
+      "api": "card-present-nvp",
+      "code": "90",
+      "reason": "product_not_supported",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The Card-Present service cannot process an ACH payment. Check which integration the merchant uses for ACH.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=44",
+          "checkedAt": "2026-12-03",
+          "quote": "90"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "3 Reason Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L170-L173",
+          "checkedAt": "2026-12-03",
+          "quote": "response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1773",
+          "checkedAt": "2026-12-03",
+          "quote": "\"90\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Reason Code",
+      "api": "card-present-nvp",
+      "code": "185",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "This merchant lacks the required VPOS configuration. Check the merchant's virtual point-of-sale setup with the provider.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=46",
+          "checkedAt": "2026-12-03",
+          "quote": "185"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "3 Reason Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L170-L173",
+          "checkedAt": "2026-12-03",
+          "quote": "response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1895",
+          "checkedAt": "2026-12-03",
+          "quote": "\"185\""
         }
       ]
     }

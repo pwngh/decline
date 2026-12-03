@@ -44,7 +44,10 @@ def audit(feed, catalog):
 def audit_profiles(feed, catalog, json_gaps):
     production = {row["code"] for row in feed} - {"I99999"}
     matched = {"json": production.difference(json_gaps)}
-    extra_fields = {"aim-paypal-express": "responseReasonCode", "merchant-boarding-xml": "messages/message/code"}
+    extra_fields = {
+        "aim-paypal-express": "responseReasonCode", "merchant-boarding-xml": "messages/message/code",
+        "card-present-nvp": "Reason Code",
+    }
     for api, field in extra_fields.items():
         matched[api] = {r["code"] for r in catalog["entries"] if r["processor"] == "authorize.net"
                         and r["api"] == api and r["field"] == field and r["code"] in production}
@@ -56,7 +59,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("feed", type=Path)
     parser.add_argument("--missing", action="store_true", help="print the remaining identifiers")
-    parser.add_argument("--all-profiles", action="store_true", help="Include AIM PayPal and Merchant Boarding in the coverage total and missing list")
+    parser.add_argument("--all-profiles", action="store_true", help="Count distinct production identifiers across all verified protocol fields")
     args = parser.parse_args()
     try:
         feed = json.loads(args.feed.read_text(encoding="utf-8-sig"))

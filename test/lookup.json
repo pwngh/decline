@@ -1,4 +1,10 @@
 [
+  {"name":"Legacy Card-Present device configuration","input":{"processor":"authorize.net","api":"card-present-nvp","field":"Reason Code","code":"84"},"status":200,"reason":"merchant_config","action":"fix_merchant_setup"},
+  {"name":"Reserved Card-Present reason","input":{"processor":"authorize.net","api":"card-present-nvp","field":"Reason Code","code":"32"},"status":404},
+  {"name":"Card-Present reason under the AIM PayPal field","input":{"processor":"authorize.net","api":"card-present-nvp","field":"responseReasonCode","code":"84"},"status":400},
+  {"name":"PayPal historical short lookup","input":{"processor":"authorize.net","field":"responseReasonCode","code":"2003"},"status":200,"reason":"request_ok","action":"inspect_response"},
+  {"name":"Padded Card-Present reason","input":{"processor":"authorize.net","api":"card-present-nvp","field":"Reason Code","code":"084"},"status":404},
+  {"name":"Long numeric input in Card-Present","input":{"processor":"authorize.net","api":"card-present-nvp","field":"Reason Code","code":"4111111111111111"},"status":400},
   {"name":"Receipt request for an ineligible transaction","input":{"processor":"authorize.net","api":"json","field":"messages.message[].code","code":"E00060"},"status":200,"reason":"not_permitted","action":"check_status_first"},
   {"name":"Receipt error in the Merchant Boarding message field","input":{"processor":"authorize.net","api":"merchant-boarding-xml","field":"messages/message/code","code":"E00060"},"status":404},
   {"name":"Receipt error in the numeric transaction error field","input":{"processor":"authorize.net","api":"json","field":"transactionResponse.errors[].errorCode","code":"E00060"},"status":400},
