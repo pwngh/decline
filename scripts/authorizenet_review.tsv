@@ -199,7 +199,7 @@ error	20	timeout_or_unknown	processor_error	merchant	unknown	check_status_first	
 error	120	timeout_or_unknown	processor_error	merchant	unknown	check_status_first	The gateway’s automatic void failed after the original authorization timed out. Reconcile the payment with the processor.
 error	121	timeout_or_unknown	processor_error	merchant	unknown	check_status_first	An automatic void failed after the original request encountered a database error. Check the original transaction.
 error	122	timeout_or_unknown	processor_error	merchant	unknown	check_status_first	An automatic void failed after the original request encountered a processing error. Check the original transaction.
-error	153	request_error	gateway_error	developer	unknown	inspect_response	The gateway could not process the Apple Pay payment data. Read the transaction error text for the specific cause.
+error	153	request_error	gateway_error	merchant	unknown	inspect_response	The gateway could not process the submitted payment data. Inspect the transaction error text for details.
 message	310	already_voided	gateway_state	merchant	unknown	check_status_first	The referenced transaction was already voided. Check the original transaction’s recorded status.
 operation	E00098	record_not_found	gateway_state	developer	unknown	fix_request	The customer and shipping address IDs did not identify a matching address. Verify both IDs against the stored profile.
 operation	E00099	invalid_request	gateway_error	developer	unknown	fix_request	The transaction ID supplied for profile creation is invalid. Verify the ID of the original transaction.
