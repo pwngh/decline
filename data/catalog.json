@@ -6,13 +6,14 @@
       "api": "json",
       "fields": {
         "transactionResponse.responseCode": 4,
-        "transactionResponse.errors[].errorCode": 0,
+        "transactionResponse.errors[].errorCode": 10,
         "messages.resultCode": 2,
         "messages.message[].code": 16
       },
       "codePatterns": {
         "messages.resultCode": "Ok|Error",
-        "messages.message[].code": "[EI][0-9]{5}"
+        "messages.message[].code": "[EI][0-9]{5}",
+        "transactionResponse.errors[].errorCode": "[0-9]{1,4}"
       }
     }
   ],
@@ -478,6 +479,211 @@
         {
           "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/AIMAuthorizeInvalidOTSToken.txt#L10-L14",
           "quote": "E00114",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "5",
+      "processorText": "The submitted transaction amount failed validation.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/AIMAuthorizeFailure.txt#L10-L14",
+          "quote": "5",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "6",
+      "processorText": "The submitted card number failed validation.",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/unit/gateways/authorize_net_test.rb#L1901-L1905",
+          "quote": "6",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "11",
+      "processorText": "The gateway detected a duplicate transaction submission. Locate the first attempt and check its state.",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonResponseTest.php#L590-L598",
+          "quote": "11",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "16",
+      "processorText": "The gateway could not locate the transaction referenced by the request.",
+      "reason": "record_not_found",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L745-L753",
+          "quote": "16",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "27",
+      "processorText": "The billing address failed the gateway’s address verification check.",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/unit/gateways/authorize_net_test.rb#L1839-L1871",
+          "quote": "27",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L38-L43",
+          "quote": "incorrect_address",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "54",
+      "processorText": "The original transaction is ineligible for the requested refund. Inspect its state before taking further action.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimPaypalTest.php#L694-L702",
+          "quote": "54",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "55",
+      "processorText": "This refund would bring the total refunded above the amount of the original debit.",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/unit/gateways/authorize_net_test.rb#L2247-L2251",
+          "quote": "55",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "155",
+      "processorText": "The processor cannot accept payment data through the submission method used.",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/unit/gateways/authorize_net_test.rb#L2712-L2716",
+          "quote": "155",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "289",
+      "processorText": "For this card type, the processor does not support authorization with a zero amount.",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/unit/gateways/authorize_net_test.rb#L2823-L2827",
+          "quote": "289",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "2001",
+      "processorText": "The merchant’s gateway configuration does not accept PayPal payments.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimPaypalTest.php#L573-L581",
+          "quote": "2001",
           "checkedAt": "2026-12-03"
         }
       ]
