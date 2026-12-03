@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.34.0-dev.1",
+  "dataVersion": "0.35.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -354,6 +354,18 @@
         "PAYMENTSTATUS": "[A-Za-z]+(?:-[A-Za-z]+)*",
         "PENDINGREASON": "[A-Za-z]+(?:-[A-Za-z]+)*",
         "REASONCODE": "[A-Za-z]+(?:_[A-Za-z]+)*"
+      }
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "fields": {
+        "result_code": 5,
+        "status_code": 11
+      },
+      "codePatterns": {
+        "result_code": "[A-Z]",
+        "status_code": "[A-Z]"
       }
     }
   ],
@@ -49752,6 +49764,416 @@
           "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
           "checkedAt": "2026-12-03",
           "quote": "other"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "result_code",
+      "code": "A",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "processorText": "The gateway approved the requested operation. The operation and any settlement records identify what happened to the funds.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/transactions/processing/sale/",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/transactions/processing/sale/",
+          "checkedAt": "2026-12-03",
+          "quote": "A"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "result_code",
+      "code": "D",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "USAePay declined the transaction. Check error_code and error for the gateway’s explanation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/transactions/processing/sale/",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/transactions/processing/sale/",
+          "checkedAt": "2026-12-03",
+          "quote": "D"
+        },
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET.Tests/TestData/sandbox-get-declined-return-bin.json#L8",
+          "checkedAt": "2026-12-03",
+          "quote": "\"D\""
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "result_code",
+      "code": "E",
+      "reason": "gateway_error",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "USAePay reported a transaction error. Check the original transaction record and its error details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/transactions/processing/sale/",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/transactions/processing/sale/",
+          "checkedAt": "2026-12-03",
+          "quote": "E"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "result_code",
+      "code": "P",
+      "reason": "partial_approval",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "USAePay authorized part of the requested amount. Check auth_amount on the original transaction before collecting the remainder.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/transactions/processing/sale/",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/transactions/processing/sale/",
+          "checkedAt": "2026-12-03",
+          "quote": "P"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "result_code",
+      "code": "V",
+      "reason": "authentication_required",
+      "errorKind": "gateway_state",
+      "audience": "customer",
+      "cardStatus": "unknown",
+      "baseAction": "complete_authentication",
+      "processorText": "The gateway requires cardholder verification. Complete the authentication flow associated with the original transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/transactions/processing/sale/",
+          "checkedAt": "2026-12-03",
+          "quote": "result_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/rest-api/transactions/processing/sale/",
+          "checkedAt": "2026-12-03",
+          "quote": "V"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "status_code",
+      "code": "B",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The check was submitted for processing. The gateway’s void window has closed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-transaction-detail",
+          "checkedAt": "2026-12-03",
+          "quote": "status_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "B"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "status_code",
+      "code": "E",
+      "reason": "gateway_error",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "USAePay recorded an error in the transaction lifecycle. Inspect the transaction record and its error details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-transaction-detail",
+          "checkedAt": "2026-12-03",
+          "quote": "status_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "E"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "status_code",
+      "code": "F",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway marks the check as funded when the money leaves the account. Read the settlement record to confirm clearing.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-transaction-detail",
+          "checkedAt": "2026-12-03",
+          "quote": "status_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "F"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "status_code",
+      "code": "H",
+      "reason": "held_for_review",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The check is on hold while the processor reviews it. Check the review outcome before taking further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-transaction-detail",
+          "checkedAt": "2026-12-03",
+          "quote": "status_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "H"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "status_code",
+      "code": "M",
+      "reason": "held_for_review",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The check is on hold for manager approval. Check its review status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-transaction-detail",
+          "checkedAt": "2026-12-03",
+          "quote": "status_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "M"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "status_code",
+      "code": "N",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "USAePay has recorded the new transaction and has yet to process it.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-transaction-detail",
+          "checkedAt": "2026-12-03",
+          "quote": "status_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "N"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "status_code",
+      "code": "P",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "For cards the batch remains open. For checks the payment has yet to be sent to the bank. Read result_code for the outcome of the original request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-transaction-detail",
+          "checkedAt": "2026-12-03",
+          "quote": "status_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "P"
+        },
+        {
+          "url": "https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET.Tests/TestData/sandbox-get-declined-return-bin.json#L12",
+          "checkedAt": "2026-12-03",
+          "quote": "\"P\""
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "status_code",
+      "code": "R",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "For a check, the bank returned the payment. For a card, the authorization was released. Check the payment method and transaction details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-transaction-detail",
+          "checkedAt": "2026-12-03",
+          "quote": "status_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "R"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "status_code",
+      "code": "S",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card transaction’s batch has closed, or the check has cleared. Reconcile the settlement with the payment record.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-transaction-detail",
+          "checkedAt": "2026-12-03",
+          "quote": "status_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "S"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "status_code",
+      "code": "T",
+      "reason": "timeout_or_unknown",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Five days passed without a processor update on the check. Reconcile its status before initiating another payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-transaction-detail",
+          "checkedAt": "2026-12-03",
+          "quote": "status_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "T"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "rest-v2",
+      "field": "status_code",
+      "code": "V",
+      "reason": "voided",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The check transaction was voided. Confirm the void against the original payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-transaction-detail",
+          "checkedAt": "2026-12-03",
+          "quote": "status_code"
+        },
+        {
+          "url": "https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "V"
         }
       ]
     }
