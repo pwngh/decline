@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.41.0-dev.1",
+  "dataVersion": "0.42.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -464,6 +464,18 @@
         "responseStatus": "[A-Z]+",
         "transactionState": "[A-Z]+",
         "responseCode": "[A-Za-z_]{2,50}|[0-9]{2}"
+      }
+    },
+    {
+      "processor": "nuvei",
+      "api": "rest-v2-card-sale",
+      "fields": {
+        "result.status": 1,
+        "result.errors.code": 2
+      },
+      "codePatterns": {
+        "result.status": "approved|authorizedOnly|declined|error|pending|redirect|challenge|fingerprint|authenticated|authenticationNotSupported|actionRequired",
+        "result.errors.code": "[0-9]{4}[.][0-9]{4,6}"
       }
     }
   ],
@@ -55087,6 +55099,106 @@
           "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
           "checkedAt": "2026-12-03",
           "quote": "USE_IS_RESTRICTED"
+        }
+      ]
+    },
+    {
+      "processor": "nuvei",
+      "api": "rest-v2-card-sale",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "field": "result.status",
+      "code": "declined",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "Nuvei declined the card sale. If result.errors.code is present, look it up for the reason.",
+      "sources": [
+        {
+          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#payment-endpoints-extended-status-values",
+          "checkedAt": "2026-12-03",
+          "quote": "declined"
+        },
+        {
+          "url": "https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json",
+          "checkedAt": "2026-12-03",
+          "quote": "postPayments"
+        },
+        {
+          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/features/card-flows-operations/non-3d-secure/#example-post-payments-non-3ds-request",
+          "checkedAt": "2026-12-03",
+          "quote": "\"transactionType\": \"Sale\""
+        }
+      ]
+    },
+    {
+      "processor": "nuvei",
+      "api": "rest-v2-card-sale",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "field": "result.errors.code",
+      "code": "1000.1162",
+      "reason": "invalid_request",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "Nuvei reports that the requested sale was invalid. Review the transaction details to identify the problem.",
+      "sources": [
+        {
+          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#1000-decline-statuses-with-http-status-code-200",
+          "checkedAt": "2026-12-03",
+          "quote": "1000.1162"
+        },
+        {
+          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/testing-cards/#visa-mastercard-and-amex",
+          "checkedAt": "2026-12-03",
+          "quote": "Invalid Transaction"
+        },
+        {
+          "url": "https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json",
+          "checkedAt": "2026-12-03",
+          "quote": "postPayments"
+        },
+        {
+          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/features/card-flows-operations/non-3d-secure/#example-post-payments-non-3ds-request",
+          "checkedAt": "2026-12-03",
+          "quote": "\"transactionType\": \"Sale\""
+        }
+      ]
+    },
+    {
+      "processor": "nuvei",
+      "api": "rest-v2-card-sale",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "field": "result.errors.code",
+      "code": "1000.1167",
+      "reason": "invalid_request",
+      "errorKind": "payment_decline",
+      "baseAction": "fix_request",
+      "processorText": "Nuvei reports a formatting problem with the sale. Check the submitted values against the payment request format.",
+      "sources": [
+        {
+          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#1000-decline-statuses-with-http-status-code-200",
+          "checkedAt": "2026-12-03",
+          "quote": "1000.1167"
+        },
+        {
+          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/testing-cards/#visa-mastercard-and-amex",
+          "checkedAt": "2026-12-03",
+          "quote": "Format Error"
+        },
+        {
+          "url": "https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json",
+          "checkedAt": "2026-12-03",
+          "quote": "postPayments"
+        },
+        {
+          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/features/card-flows-operations/non-3d-secure/#example-post-payments-non-3ds-request",
+          "checkedAt": "2026-12-03",
+          "quote": "\"transactionType\": \"Sale\""
         }
       ]
     }

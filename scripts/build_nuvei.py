@@ -1,0 +1,142 @@
+"""Verify Nuvei REST 2.0 non-3DS card-sale decline assignments."""
+import argparse
+import json
+from pathlib import Path
+import re
+from urllib.request import Request, urlopen
+
+from build_braintree import Tables
+from build_usaepay_rest import plain, section
+
+ROOT = Path(__file__).resolve().parents[1]
+SCOPE = {"processor": "nuvei", "api": "rest-v2-card-sale"}
+STATUS, CODE = "result.status", "result.errors.code"
+REST = "https://docs.nuvei.com/documentation/additional-links/rest-2-0/"
+SPEC = "https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json"
+SALE = REST + "features/card-flows-operations/non-3d-secure/"
+GUIDE = REST + "integration/response-handling/"
+CARDS = REST + "integration/testing-cards/"
+SALE_REQUEST = "example-post-payments-non-3ds-request"
+ENDPOINTS = "payment-endpoints-extended-status-values"
+GROUP = "1000-decline-statuses-with-http-status-code-200"
+CARD_TABLE = "visa-mastercard-and-amex"
+DETAILS = {
+    "1000.1162": ("Invalid transaction", "Nuvei reports that the requested sale was invalid. "
+                 "Review the transaction details to identify the problem.", "inspect_response"),
+    "1000.1167": ("Format error", "Nuvei reports a formatting problem with the sale. "
+                 "Check the submitted values against the payment request format.", "fix_request"),
+}
+
+
+def read(directory, filename, url):
+    if directory is not None:
+        return (directory / filename).read_text(encoding="utf-8")
+    request = Request(url, headers={"User-Agent": "Decline catalog source verification", "Accept": "*/*"})
+    with urlopen(request, timeout=30) as response:
+        return response.read().decode("utf-8")
+
+
+def reference(name):
+    return {"$ref": "#/components/schemas/" + name}
+
+
+def check_schema(spec):
+    operation = spec["paths"]["/payments"]["post"]
+    responses = operation["responses"]
+    schema = responses["201"]["content"]["application/json"]["schema"]
+    models = spec["components"]["schemas"]
+    base = models["BasePaymentsResponse"]
+    result = models["ApiResultOutput"]
+    errors = models["ResultError"]
+    code = errors["properties"]["code"]
+    status = result["properties"]["status"]
+    if (spec["info"]["version"] != "2.3.56" or operation["operationId"] != "postPayments"
+            or set(responses) != {"201", "400", "401", "403", "500"}
+            or schema != reference("PaymentsFingerprintResponse")
+            or reference("BasePaymentsResponse") not in models["PaymentsFingerprintResponse"]["allOf"]
+            or base["properties"]["result"] != reference("ApiResultOutput") or "result" not in base["required"]
+            or result["type"] != "object" or result["required"] != ["status"]
+            or status["type"] != "string" or "declined" not in status["enum"]
+            or result["properties"]["errors"] != reference("ResultError") or errors["type"] != "object"
+            or "code" in errors.get("required", []) or code["type"] != "string" or code["maxLength"] != 11):
+        raise ValueError("Reviewed POST /payments response contract changed")
+    # Only documented status tokens are valid input for this enum-valued field.
+    return "|".join(re.escape(value) for value in status["enum"])
+
+
+def tables(document, anchor):
+    parser = Tables()
+    parser.feed(section(document, anchor))
+    return parser.rows
+
+
+def cite(url, quote):
+    return {"url": url, "checkedAt": "2026-12-03", "quote": quote}
+
+
+def build(directory):
+    pattern = check_schema(json.loads(read(directory, "Payments-API.json", SPEC)))
+    sale = section(read(directory, "sale.html", SALE), SALE_REQUEST)
+    example = re.search(r"<pre\b[^>]*>(.*?)</pre>", sale, re.S)
+    if not example:
+        raise ValueError("Missing non-3DS card sale example")
+    request = json.loads(plain(example[1]))
+    if request["transactionType"] != "Sale" or "card" not in request["paymentOption"]:
+        raise ValueError("Card-sale request binding changed")
+
+    guide = read(directory, "response-handling.html", GUIDE)
+    statuses, = [values.split(", ") for path, values in tables(guide, ENDPOINTS) if path == "POST /payments"]
+    if "declined" not in statuses:
+        raise ValueError("Declined status missing from the payment endpoint guide")
+    header, *details = tables(guide, GROUP)
+    if header != ["Decline Status Code", "Decline Status Message"]:
+        raise ValueError("Unexpected columns in Nuvei's 1000 decline table")
+    declined_cards = section(read(directory, "testing-cards.html", CARDS), "cards-that-return-declined")
+    card_header, *scenarios = tables(declined_cards, CARD_TABLE)
+    if card_header != ["DECLINE REASON", "VISA", "MASTERCARD", "AMEX"]:
+        raise ValueError("Unexpected columns in Nuvei's non-3DS test scenarios")
+
+    common = {**SCOPE, "audience": "merchant", "cardStatus": "unknown", "rules": []}
+    scope_sources = [cite(SPEC, "postPayments"), cite(SALE + "#" + SALE_REQUEST, '"transactionType": "Sale"')]
+    entries = [{**common, "field": STATUS, "code": "declined", "reason": "payment_declined",
+                "errorKind": "payment_decline", "baseAction": "inspect_response",
+                "processorText": "Nuvei declined the card sale. If result.errors.code is present, "
+                                 "look it up for the reason.",
+                "sources": [cite(GUIDE + "#" + ENDPOINTS, "declined"), *scope_sources]}]
+    for code, (label, text, action) in DETAILS.items():
+        if [message for key, message in details if key == code] != [label]:
+            raise ValueError(f"Decline assignment changed for {code}")
+        scenario, = [row for row in scenarios if row[0] == label.title()]
+        if len(scenario) != len(card_header) or not all(re.search(r"[0-9]{13,19}", cell) for cell in scenario[1:]):
+            raise ValueError(f"Named card test scenario missing for {code}")
+        entries.append({**common, "field": CODE, "code": code, "reason": "invalid_request",
+                        "errorKind": "payment_decline", "baseAction": action, "processorText": text,
+                        "sources": [cite(GUIDE + "#" + GROUP, code), cite(CARDS + "#" + CARD_TABLE, label.title()),
+                                    *scope_sources]})
+    return {"processors": [{**SCOPE, "fields": {STATUS: 1, CODE: len(DETAILS)},
+                            "codePatterns": {STATUS: pattern, CODE: "[0-9]{4}[.][0-9]{4,6}"}}], "entries": entries}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--upstream", type=Path, help="Directory with Payments-API.json, sale.html, "
+                        "response-handling.html, and testing-cards.html")
+    parser.add_argument("--check", action="store_true", help="Compare the generated profile with the catalog")
+    args = parser.parse_args()
+    try:
+        group = build(args.upstream)
+        if args.check:
+            catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
+            for key, rows in group.items():
+                actual = [row for row in catalog[key] if all(row[k] == v for k, v in SCOPE.items())]
+                if actual != rows:
+                    raise ValueError(f"Published Nuvei {key} differ from the reviewed build")
+            print(f"Verified {len(group['entries'])} Nuvei card-sale assignments.")
+        else:
+            print(json.dumps(group, ensure_ascii=False, indent=2))
+    except (KeyError, OSError, ValueError) as error:
+        parser.exit(1, f"Cannot rebuild Nuvei card-sale assignments: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -772,5 +772,17 @@
   {"name":"NMI new merchant chargeback","input":{"processor":"nmi","api":"payments-signup-webhooks","field":"event_type","code":"merchant.chargeback.added"},"status":200,"reason":"payment_disputed","action":"review_dispute"},
   {"name":"NMI signup retrieval excluded from gateway webhook","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_type","code":"merchant.retrieval.added"},"status":404},
   {"name":"NMI gateway chargeback batch excluded from signup webhook","input":{"processor":"nmi","api":"payments-signup-webhooks","field":"event_type","code":"chargeback.batch.complete"},"status":404},
-  {"name":"NMI shared webhook field requires explicit profile","input":{"processor":"nmi","field":"event_type","code":"merchant.chargeback.added"},"status":400}
+  {"name":"NMI shared webhook field requires explicit profile","input":{"processor":"nmi","field":"event_type","code":"merchant.chargeback.added"},"status":400},
+  {"name":"Nuvei declined card sale","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.status","code":"declined"},"status":200,"reason":"payment_declined","action":"inspect_response"},
+  {"name":"Nuvei invalid sale","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":"1000.1162"},"status":200,"reason":"invalid_request","action":"inspect_response"},
+  {"name":"Nuvei sale format error","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":"1000.1167"},"status":200,"reason":"invalid_request","action":"fix_request"},
+  {"name":"Nuvei published unassigned status","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.status","code":"approved"},"status":404},
+  {"name":"Nuvei unknown dotted detail","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":"1000.1999"},"status":404},
+  {"name":"Nuvei leading zero preserved in suffix","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":"1000.01162"},"status":404},
+  {"name":"Nuvei bare gateway suffix","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":"1162"},"status":400},
+  {"name":"Nuvei overlength dotted detail","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":"1000.0001162"},"status":400},
+  {"name":"Nuvei numeric input to string field","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":1000.1162},"status":400,"http":false},
+  {"name":"Nuvei unrecognized status text","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.status","code":"John"},"status":400},
+  {"name":"Nuvei unstructured error reason","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.reason","code":"declined"},"status":400},
+  {"name":"Nuvei separate provider code","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"providerResponseDetails.code","code":"1000.1162"},"status":400}
 ]
