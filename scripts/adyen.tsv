@@ -1,7 +1,7 @@
 field	code	reason	errorKind	audience	cardStatus	baseAction	processorText
 resultCode	AuthenticationFinished	authentication_complete	gateway_state	merchant	unknown	inspect_response	The standalone 3-D Secure authentication finished. Check the separate payment authorization before treating an order as paid.
 resultCode	AuthenticationNotRequired	authentication_not_required	gateway_state	merchant	unknown	inspect_response	Adyen reports that this standalone flow did not require 3-D Secure authentication. Check the payment authorization separately.
-resultCode	Authorised	approved	gateway_state	merchant	unknown	check_status_first	The payment was authorized. Check the authorized amount and your capture settings before completing the order.
+resultCode	Authorised	approved	gateway_state	merchant	unknown	check_status_first	Adyen authorized the payment. Check the updated payment record or authorization webhook before completing the order. If you use manual capture, capture the authorized amount separately.
 resultCode	Cancelled	payment_canceled	gateway_state	merchant	unknown	check_status_first	The shopper or merchant canceled the payment before processing finished. Reconcile the order with this final result.
 resultCode	ChallengeShopper	authentication_required	gateway_state	merchant	unknown	complete_authentication	The issuer requires the shopper to complete a 3-D Secure challenge. Continue with the action in the response.
 resultCode	Error	processing_error	gateway_error	merchant	unknown	check_status_first	Processing ended with an error. Read the refusal details and reconcile the original request.
@@ -37,7 +37,7 @@ refusalReasonCode	22	suspected_fraud	gateway_rejection	merchant	unknown	check_st
 refusalReasonCode	23	not_permitted	payment_decline	merchant	unknown	inspect_response	The transaction is not allowed. The restriction can apply to the cardholder, merchant or terminal. Check the payment details for its scope.
 refusalReasonCode	24	cvv_invalid	payment_decline	merchant	unknown	reverify_card	The card security code was invalid. Ask the shopper to check it in secure checkout.
 refusalReasonCode	25	account_restricted	payment_decline	merchant	unknown	contact_customer	A restriction on this card or its use in this country prevented payment. Offer another payment method.
-refusalReasonCode	26	authorization_revoked	payment_decline	merchant	unknown	stop_recurring	The shopper requested a stop. Suspend the affected subscription payment and check the original stop instruction for its scope.
+refusalReasonCode	26	authorization_revoked	payment_decline	merchant	unknown	stop_recurring	Stop recurring payments covered by the original instruction. Check whether the shopper stopped one payment, revoked one authorization, or revoked all authorizations.
 refusalReasonCode	27	payment_declined	payment_decline	merchant	unknown	inspect_response	Adyen could not map the underlying decline more precisely. Review the original response before choosing a next step.
 refusalReasonCode	28	limit_exceeded	payment_decline	merchant	unknown	contact_customer	The amount exceeds the card’s withdrawal limit. Offer the shopper another payment method.
 refusalReasonCode	29	limit_exceeded	payment_decline	merchant	unknown	contact_customer	The card’s permitted number of withdrawals has been exceeded. Offer the shopper another payment method.

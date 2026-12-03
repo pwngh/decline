@@ -28108,7 +28108,7 @@
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "check_status_first",
-      "processorText": "The payment was authorized. Check the authorized amount and your capture settings before completing the order.",
+      "processorText": "Adyen authorized the payment. Check the updated payment record or authorization webhook before completing the order. If you use manual capture, capture the authorized amount separately.",
       "rules": [],
       "sources": [
         {
@@ -28948,7 +28948,7 @@
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "stop_recurring",
-      "processorText": "The shopper requested a stop. Suspend the affected subscription payment and check the original stop instruction for its scope.",
+      "processorText": "Stop recurring payments covered by the original instruction. Check whether the shopper stopped one payment, revoked one authorization, or revoked all authorizations.",
       "rules": [],
       "sources": [
         {

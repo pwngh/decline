@@ -16,7 +16,7 @@ SPEC_URL = f"https://raw.githubusercontent.com/Adyen/adyen-openapi/{REV}/json/{S
 BLOB = f"https://github.com/Adyen/adyen-openapi/blob/{REV}/json/{SPEC}"
 SPEC_SHA = "0f08c64bf3f30e47bc017d21a944ec478efc4f4c8641bc8be3f70faf631310d6"
 REFUSALS = "https://docs.adyen.com/development-resources/refusal-reasons"
-REFUSALS_SHA = "851b72daa9229310d35e95eec7d8799579044567e90382b95eef8ff5504bec1b"
+REFUSALS_SHA = "b8e2a2b63325d5cc1ed3ea931e59f6185abe308777b17c6b697be3eb8ebd0bc0"
 PATTERNS = {"resultCode": "[A-Za-z]+", "refusalReasonCode": "[0-9]{1,2}"}
 
 
@@ -36,7 +36,7 @@ def refusal_codes(directory):
     markdown = read_source(directory, "refusals.md", REFUSALS + ".md").decode()
     section = markdown.split("## Refusal responses", 1)[1].split("\n## ", 1)[0]
     rows = [line.strip() for line in section.splitlines() if re.match(r"^\|\s*\d+\s*\|", line)]
-    reviewed = "\n".join(" ".join(row.split()) for row in rows)
+    reviewed = " ".join(section.split())
     if hashlib.sha256(reviewed.encode()).hexdigest() != REFUSALS_SHA:
         raise ValueError("Adyen's refusal table changed. Review the assignments and explanations.")
     return [row.split("|")[1].strip() for row in rows]
