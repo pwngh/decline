@@ -9,3 +9,11 @@ card-present-nvp	90	product_not_supported	gateway_error	merchant	fix_merchant_se
 card-present-nvp	185	merchant_config	merchant_config	merchant	fix_merchant_setup	This merchant lacks the required VPOS configuration. Check the merchant's virtual point-of-sale setup with the provider.
 sim-hosted	312	payer_action_required	gateway_state	merchant	inspect_response	The security code entered on the hosted form did not match its challenge. Direct the customer to the new code shown on the form.
 sim-hosted	313	payer_action_required	gateway_state	merchant	inspect_response	The customer requested a replacement security code on the hosted form. They can complete the challenge with the newly displayed code.
+in-person-emv	355	processing_error	gateway_error	developer	inspect_response	The gateway could not read the EMV data. Check how the integration passes the reader's output to the SDK.
+in-person-emv	356	product_not_supported	gateway_error	merchant	fix_merchant_setup	The processor does not support this card type for EMV transactions. Confirm the supported combination with the provider.
+in-person-emv	357	invalid_request	gateway_error	developer	fix_request	The request omitted the descriptor for its opaque payment data. Check how the integration passes the descriptor from the reader workflow.
+in-person-emv	358	product_not_supported	gateway_error	developer	fix_request	The requested transaction type does not accept EMV data. Check which transaction type the terminal is submitting.
+in-person-emv	359	product_not_supported	gateway_error	merchant	fix_merchant_setup	The requested market type does not support EMV data. Confirm the market configuration for this terminal.
+in-person-emv	360	processing_error	gateway_error	developer	inspect_response	The gateway could not decrypt the EMV data. Review the reader integration with the provider.
+in-person-emv	361	invalid_request	gateway_error	developer	fix_request	The request supplied an invalid EMV version. Check the version value the integration sends.
+in-person-emv	362	invalid_request	gateway_error	developer	fix_request	The request omitted x_emv_version. Check that the integration supplies the required EMV version.

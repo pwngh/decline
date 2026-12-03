@@ -14,7 +14,16 @@ from build_authorizenet import ROOT, cite, read_input, read_source, ref, wire_in
 
 CP = "card-present-nvp"
 SIM = "sim-hosted"
-FIELDS = {CP: ("Reason Code", "[0-9]{1,3}"), SIM: ("x_response_reason_code", "[0-9]{1,3}")}
+EMV = "in-person-emv"
+FIELDS = {
+    CP: ("Reason Code", "[0-9]{1,3}"),
+    SIM: ("x_response_reason_code", "[0-9]{1,3}"),
+    EMV: ("Response Reason Code", "[0-9]{3}"),
+}
+EMV_SDKS = (
+    ("android", "ccfc0757450eae6e4387bb0b461595e8f09650a2", "8ccbcf5bf323509cf588405869f643bf6501c7f153880fbc787820b4dd629c8d"),
+    ("ios", "4e79ad2435f2605dd6e43e307aeabde9296b577d", "28900bb99544e945b8d486861bbf228e7a4311095966f720e305608eaa18de8c"),
+)
 SIM_GUIDE = "https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf"
 CP_GUIDE = "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf"
 CP_PHP = "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php"
@@ -54,6 +63,9 @@ def card_present(directory):
     rows = pdf_rows(pages, CP_GUIDE, selected, cite(f"{CP_GUIDE}#page=34", "3 Reason Code"))
     for sources in rows.values():
         sources.append(cite(f"{CP_PHP}#L170-L173", "response_reason_code"))
+    if "x_response_format is set to “0,”" not in pages[35].extract_text() or "XML as follows" not in pages[35].extract_text():
+        raise ValueError("Unexpected XML response format in the Card-Present guide")
+    rows["86"].extend([cite(f"{CP_GUIDE}#page=33", "x_response_format"), cite(f"{CP_GUIDE}#page=36", "x_response_format")])
     return rows
 
 
@@ -67,8 +79,31 @@ def sim_hosted(directory):
     return pdf_rows(pages, SIM_GUIDE, {88: ("312", "313")}, cite(f"{SIM_GUIDE}#page=89", "x_response_reason_code"))
 
 
+def in_person(directory):
+    tables = []
+    for platform, revision, digest in EMV_SDKS:
+        blob = f"https://github.com/AuthorizeNet/inperson-sdk-{platform}/blob/{revision}/README.md"
+        raw = pinned(f"inperson-{platform}.md", raw_url(blob), digest, directory)
+        lines = raw.decode().splitlines()
+        header = lines.index("Field Order | Response Code | Response Reason Code | Text")
+        table = {}
+        for index in range(header + 2, len(lines)):
+            if not lines[index].strip():
+                break
+            match = re.fullmatch(r"3 \| 2 \| ([0-9]{3})\s*\| .+", lines[index])
+            if not match or match[1] in table:
+                raise ValueError(f"Unexpected reason row in the {platform} field table")
+            code = match[1]
+            table[code] = cite(f"{blob}#L{header + 1}-L{index + 1}", code)
+        tables.append(table)
+    android, ios = tables
+    if not android or android.keys() != ios.keys():
+        raise ValueError("The two In-Person SDKs disagree on the published reason codes")
+    return {code: [source, ios[code]] for code, source in android.items()}
+
+
 def generate(directory):
-    sources = {CP: card_present(directory), SIM: sim_hosted(directory)}
+    sources = {CP: card_present(directory), SIM: sim_hosted(directory), EMV: in_person(directory)}
     decoder = wire_index(read_source("badu-errors.go", directory))
     with (ROOT / "scripts/anet_legacy.tsv").open(encoding="utf-8", newline="") as src:
         reviewed = list(csv.DictReader(src, delimiter="\t"))
