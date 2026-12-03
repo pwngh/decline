@@ -24,8 +24,8 @@ TYPES = {
                   "Stripe encountered a service error. Check the original request and the affected object before repeating an operation that can move money."),
     "card_error": ("request_error", "gateway_state", "merchant", "inspect_response",
                    "Stripe reported a card problem. Read the specific error code and any decline code to determine what happened."),
-    "idempotency_error": ("invalid_request", "gateway_error", "developer", "fix_request",
-                          "An existing idempotency key was sent with a different endpoint or different parameters. Compare the two requests and check the original result."),
+    "idempotency_error": ("invalid_request", "gateway_error", "developer", "check_status_first",
+                          "This key was reused for a different endpoint or parameters. Confirm the original operation neither succeeded nor remains in progress before sending a corrected request with a new key."),
     "invalid_request_error": ("invalid_request", "gateway_error", "developer", "inspect_response",
                               "Stripe rejected the request as submitted. Use the specific error code and any named parameter to locate the problem."),
 }
@@ -78,6 +78,10 @@ def general_codes(cache, fields, go):
             sources.append(citation(f"{source_url(SPEC)}#L2319-L2323", DIRECTORY))
         if code in EXAMPLES:
             sources.append(citation(f"{TERMINAL}#{EXAMPLES[code]}", code))
+        if code in {"incorrect_cvc", "incorrect_number"}:
+            sources.append(citation("https://docs.stripe.com/testing#declined-payments", code))
+        if code == "lock_timeout":
+            sources.append(citation("https://docs.stripe.com/rate-limits#object-lock-timeouts", code))
         entries.append({**NS, "field": CODE, **row, "rules": [], "sources": sources})
     return entries
 
@@ -97,6 +101,8 @@ def generate(cache):
                         "sources": [citation(f"{source_url(SPEC)}#L2390-L2395", code),
                                     citation(f"{source_url(GO)}#L{typed[code]}", code),
                                     citation("https://docs.stripe.com/api/errors", code)]})
+        if code == "idempotency_error":
+            entries[-1]["sources"].append(citation("https://docs.stripe.com/error-low-level#content-errors", "idempotency key"))
     codes = general_codes(cache, fields, go)
     profile = {**NS, "fields": {TYPE: len(types), CODE: len(codes)},
                "codePatterns": {TYPE: PATTERN, CODE: "[a-z][a-z0-9]*(?:_[a-z0-9]+)*"}}

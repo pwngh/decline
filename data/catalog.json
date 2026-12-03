@@ -42611,8 +42611,8 @@
       "errorKind": "gateway_error",
       "audience": "developer",
       "cardStatus": "unknown",
-      "baseAction": "fix_request",
-      "processorText": "An existing idempotency key was sent with a different endpoint or different parameters. Compare the two requests and check the original result.",
+      "baseAction": "check_status_first",
+      "processorText": "This key was reused for a different endpoint or parameters. Confirm the original operation neither succeeded nor remains in progress before sending a corrected request with a new key.",
       "rules": [],
       "sources": [
         {
@@ -42628,6 +42628,11 @@
         {
           "url": "https://docs.stripe.com/api/errors",
           "quote": "idempotency_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/error-low-level#content-errors",
+          "quote": "idempotency key",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -42843,7 +42848,7 @@
       "field": "error.code",
       "code": "incorrect_cvc",
       "reason": "cvv_mismatch",
-      "errorKind": "gateway_rejection",
+      "errorKind": "payment_decline",
       "audience": "merchant",
       "cardStatus": "reverify",
       "baseAction": "reverify_card",
@@ -42859,6 +42864,11 @@
           "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L186",
           "quote": "incorrect_cvc",
           "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/testing#declined-payments",
+          "quote": "incorrect_cvc",
+          "checkedAt": "2026-12-03"
         }
       ]
     },
@@ -42868,7 +42878,7 @@
       "field": "error.code",
       "code": "incorrect_number",
       "reason": "invalid_card",
-      "errorKind": "gateway_rejection",
+      "errorKind": "payment_decline",
       "audience": "merchant",
       "cardStatus": "reverify",
       "baseAction": "reverify_card",
@@ -42882,6 +42892,11 @@
         },
         {
           "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L187",
+          "quote": "incorrect_number",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/testing#declined-payments",
           "quote": "incorrect_number",
           "checkedAt": "2026-12-03"
         }
@@ -44751,7 +44766,7 @@
       "errorKind": "gateway_state",
       "audience": "merchant",
       "cardStatus": "unknown",
-      "baseAction": "await_consent",
+      "baseAction": "contact_customer",
       "processorText": "The invoice or subscription lacks an active mandate for this method. Bring the customer on-session to authorize it through a PaymentIntent or SetupIntent.",
       "rules": [],
       "sources": [
@@ -46197,12 +46212,12 @@
       "api": "v1",
       "field": "error.code",
       "code": "lock_timeout",
-      "reason": "timeout_or_unknown",
-      "errorKind": "gateway_state",
+      "reason": "processing_error",
+      "errorKind": "gateway_rejection",
       "audience": "developer",
       "cardStatus": "unknown",
-      "baseAction": "check_status_first",
-      "processorText": "Another operation held the object lock too long. Read the current object after the competing work finishes and serialize updates to it.",
+      "baseAction": "inspect_response",
+      "processorText": "Stripe could not acquire the object lock, so this request did not execute. Serialize competing updates to the same object and use exponential backoff for eligible retries.",
       "rules": [],
       "sources": [
         {
@@ -46212,6 +46227,11 @@
         },
         {
           "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L217",
+          "quote": "lock_timeout",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/rate-limits#object-lock-timeouts",
           "quote": "lock_timeout",
           "checkedAt": "2026-12-03"
         }
@@ -46226,8 +46246,8 @@
       "errorKind": "gateway_rejection",
       "audience": "developer",
       "cardStatus": "unknown",
-      "baseAction": "check_status_first",
-      "processorText": "The integration reached a Stripe request limit. Slow the affected traffic and use exponential backoff for eligible retries.",
+      "baseAction": "inspect_response",
+      "processorText": "Stripe rejected the request at a rate limit. Inspect the response headers for the limit, slow the affected traffic and use exponential backoff for eligible retries.",
       "rules": [],
       "sources": [
         {
