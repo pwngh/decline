@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.37.0-dev.1",
+  "dataVersion": "0.38.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -396,6 +396,22 @@
         "complete": "true|false",
         "transaction.complete": "true|false",
         "transaction.error_code": "[0-9]+"
+      }
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "fields": {
+        "transaction.condition": 8,
+        "transaction.action.action_type": 5,
+        "transaction.action.success": 2,
+        "transaction.action.response_code": 12
+      },
+      "codePatterns": {
+        "transaction.condition": "[a-z]+(?:_[a-z]+)*",
+        "transaction.action.action_type": "[a-z][a-z0-9_]*",
+        "transaction.action.success": "[0-9]",
+        "transaction.action.response_code": "[0-9]{3}"
       }
     }
   ],
@@ -52294,6 +52310,606 @@
           "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#riskfactors",
           "quote": "postcode",
           "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.condition",
+      "code": "pending",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "An authorization awaits capture. Match it to the order and check whether capture is due.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "pending"
+        },
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/QueryApi/Enums/Condition.cs#L54",
+          "checkedAt": "2026-12-03",
+          "quote": "pending"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.condition",
+      "code": "pendingsettlement",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway is waiting for settlement. Check the next settlement report for this transaction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "pendingsettlement"
+        },
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/QueryApi/Enums/Condition.cs#L56",
+          "checkedAt": "2026-12-03",
+          "quote": "pendingsettlement"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.condition",
+      "code": "in_progress",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The three-step redirect transaction is still open. Check its current condition before starting another payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "in_progress"
+        },
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/QueryApi/Enums/Condition.cs#L58",
+          "checkedAt": "2026-12-03",
+          "quote": "in_progress"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.condition",
+      "code": "abandoned",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The three-step redirect expired before completion. Match the attempt to the order before collecting payment again.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "abandoned"
+        },
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/QueryApi/Enums/Condition.cs#L60",
+          "checkedAt": "2026-12-03",
+          "quote": "abandoned"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.condition",
+      "code": "failed",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The transaction is recorded as failed. Read the action history to identify the decline, return or settlement issue.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "failed"
+        },
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/QueryApi/Enums/Condition.cs#L62",
+          "checkedAt": "2026-12-03",
+          "quote": "failed"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.condition",
+      "code": "canceled",
+      "reason": "voided",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway reports a void. Reconcile the void action with the original transaction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "canceled"
+        },
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/QueryApi/Enums/Condition.cs#L64",
+          "checkedAt": "2026-12-03",
+          "quote": "canceled"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.condition",
+      "code": "complete",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "baseAction": "no_action",
+      "processorText": "The transaction has settled. Use the transaction and batch details to reconcile the amount.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "complete"
+        },
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/QueryApi/Enums/Condition.cs#L66",
+          "checkedAt": "2026-12-03",
+          "quote": "complete"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.condition",
+      "code": "unknown",
+      "reason": "outcome_unconfirmed",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway encountered an error and cannot confirm the outcome. Reconcile the original transaction with the processor.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "unknown"
+        },
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/QueryApi/Enums/Condition.cs#L68",
+          "checkedAt": "2026-12-03",
+          "quote": "unknown"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.action_type",
+      "code": "auth",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "This action requested authorization. Read its success flag and check the transaction condition for capture or settlement.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "auth"
+        },
+        {
+          "url": "https://github.com/Kaelbroersma/medusa-payment-nmi/blob/cadb8871fb5085072a6f8442136e944c6174de80/tests/nmi-client-resilience.test.ts#L185",
+          "checkedAt": "2026-12-03",
+          "quote": "auth"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.action_type",
+      "code": "sale",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "This action records a sale attempt. Read its result and the later actions on the transaction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "sale"
+        },
+        {
+          "url": "https://github.com/Kaelbroersma/medusa-payment-nmi/blob/cadb8871fb5085072a6f8442136e944c6174de80/tests/nmi-client-resilience.test.ts#L430-L431",
+          "checkedAt": "2026-12-03",
+          "quote": "sale"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.action_type",
+      "code": "void",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "This action attempted to void a transaction. Check its result before marking the original transaction voided.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Kaelbroersma/medusa-payment-nmi/blob/cadb8871fb5085072a6f8442136e944c6174de80/tests/nmi-client-resilience.test.ts#L430-L431",
+          "checkedAt": "2026-12-03",
+          "quote": "void"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.action_type",
+      "code": "level3",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway lists a Level III data action in the transaction history. Check the sale and settlement actions for the payment outcome.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "level3"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.action_type",
+      "code": "settle",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "This action concerns settlement. Read its success flag, batch details and the transaction condition.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "settle"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.success",
+      "code": "0",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "This action failed. Check its type and response code and reconcile any other actions on the transaction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/Kaelbroersma/medusa-payment-nmi/blob/cadb8871fb5085072a6f8442136e944c6174de80/tests/nmi-client-resilience.test.ts#L430-L431",
+          "checkedAt": "2026-12-03",
+          "quote": "0"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.success",
+      "code": "1",
+      "reason": "request_ok",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "This action succeeded. Check which operation it records and read the current condition of the transaction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "1"
+        },
+        {
+          "url": "https://github.com/Kaelbroersma/medusa-payment-nmi/blob/cadb8871fb5085072a6f8442136e944c6174de80/tests/nmi-client-resilience.test.ts#L430-L431",
+          "checkedAt": "2026-12-03",
+          "quote": "1"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.response_code",
+      "code": "100",
+      "reason": "request_ok",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway accepted the recorded action. Read the action type and transaction condition to determine the effect on the payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/query",
+          "checkedAt": "2026-12-03",
+          "quote": "100"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.response_code",
+      "code": "200",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The processor declined this action. Inspect its response text for the reason and reconcile the transaction history.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "200"
+        },
+        {
+          "url": "https://github.com/Kaelbroersma/medusa-payment-nmi/blob/cadb8871fb5085072a6f8442136e944c6174de80/tests/nmi-client-resilience.test.ts#L214",
+          "checkedAt": "2026-12-03",
+          "quote": "200"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.response_code",
+      "code": "400",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "baseAction": "check_status_first",
+      "processorText": "The processor reported an error on this action. Reconcile the original transaction and inspect the processor message.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors",
+          "checkedAt": "2026-12-03",
+          "quote": "400"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.response_code",
+      "code": "410",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The processor flagged the merchant setup. Confirm the processor account details and routing with the provider.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors",
+          "checkedAt": "2026-12-03",
+          "quote": "410"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.response_code",
+      "code": "411",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The action used an inactive merchant account. Ask the provider to check that account’s status.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors",
+          "checkedAt": "2026-12-03",
+          "quote": "411"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.response_code",
+      "code": "420",
+      "reason": "timeout_or_unknown",
+      "errorKind": "communication_error",
+      "baseAction": "check_status_first",
+      "processorText": "A communication problem interrupted the action. Check the processor’s record for the original transaction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors",
+          "checkedAt": "2026-12-03",
+          "quote": "420"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.response_code",
+      "code": "421",
+      "reason": "timeout_or_unknown",
+      "errorKind": "communication_error",
+      "baseAction": "check_status_first",
+      "processorText": "The processor could not complete communication with the issuer. Reconcile the original action before submitting another.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors",
+          "checkedAt": "2026-12-03",
+          "quote": "421"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.response_code",
+      "code": "430",
+      "reason": "duplicate",
+      "errorKind": "processor_error",
+      "baseAction": "check_status_first",
+      "processorText": "The processor flagged a duplicate. Find the earlier submission and compare its amount and outcome.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors",
+          "checkedAt": "2026-12-03",
+          "quote": "430"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.response_code",
+      "code": "440",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "baseAction": "inspect_response",
+      "processorText": "The processor rejected the action. Read the response text to distinguish a format problem from a processor decline.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors",
+          "checkedAt": "2026-12-03",
+          "quote": "440"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.response_code",
+      "code": "441",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "baseAction": "fix_request",
+      "processorText": "The processor rejected transaction details. Use the action’s response text to identify fields that need correction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors",
+          "checkedAt": "2026-12-03",
+          "quote": "441"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.response_code",
+      "code": "460",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "baseAction": "inspect_response",
+      "processorText": "The processor does not support the requested feature. Check which operations the account can use.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors",
+          "checkedAt": "2026-12-03",
+          "quote": "460"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "classic-query",
+      "field": "transaction.action.response_code",
+      "code": "461",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "baseAction": "contact_customer",
+      "processorText": "The processor does not accept the card type used for this action. Ask for a supported payment method.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors",
+          "checkedAt": "2026-12-03",
+          "quote": "461"
         }
       ]
     }

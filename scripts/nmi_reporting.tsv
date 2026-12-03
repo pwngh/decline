@@ -1,0 +1,28 @@
+api	field	code	reason	errorKind	baseAction	processorText
+classic-query	transaction.condition	pending	transaction_pending	gateway_state	inspect_response	An authorization awaits capture. Match it to the order and check whether capture is due.
+classic-query	transaction.condition	pendingsettlement	transaction_pending	gateway_state	check_status_first	The gateway is waiting for settlement. Check the next settlement report for this transaction.
+classic-query	transaction.condition	in_progress	transaction_pending	gateway_state	check_status_first	The three-step redirect transaction is still open. Check its current condition before starting another payment.
+classic-query	transaction.condition	abandoned	transaction_unsuccessful	gateway_state	check_status_first	The three-step redirect expired before completion. Match the attempt to the order before collecting payment again.
+classic-query	transaction.condition	failed	transaction_unsuccessful	gateway_state	inspect_response	The transaction is recorded as failed. Read the action history to identify the decline, return or settlement issue.
+classic-query	transaction.condition	canceled	voided	gateway_state	inspect_response	The gateway reports a void. Reconcile the void action with the original transaction.
+classic-query	transaction.condition	complete	processing_complete	gateway_state	no_action	The transaction has settled. Use the transaction and batch details to reconcile the amount.
+classic-query	transaction.condition	unknown	outcome_unconfirmed	gateway_state	check_status_first	The gateway encountered an error and cannot confirm the outcome. Reconcile the original transaction with the processor.
+classic-query	transaction.action.action_type	auth	api_information	gateway_state	inspect_response	This action requested authorization. Read its success flag and check the transaction condition for capture or settlement.
+classic-query	transaction.action.action_type	sale	api_information	gateway_state	inspect_response	This action records a sale attempt. Read its result and the later actions on the transaction.
+classic-query	transaction.action.action_type	void	api_information	gateway_state	inspect_response	This action attempted to void a transaction. Check its result before marking the original transaction voided.
+classic-query	transaction.action.action_type	level3	api_information	gateway_state	inspect_response	The gateway lists a Level III data action in the transaction history. Check the sale and settlement actions for the payment outcome.
+classic-query	transaction.action.action_type	settle	api_information	gateway_state	inspect_response	This action concerns settlement. Read its success flag, batch details and the transaction condition.
+classic-query	transaction.action.success	0	request_error	gateway_state	inspect_response	This action failed. Check its type and response code and reconcile any other actions on the transaction.
+classic-query	transaction.action.success	1	request_ok	gateway_state	inspect_response	This action succeeded. Check which operation it records and read the current condition of the transaction.
+classic-query	transaction.action.response_code	100	request_ok	gateway_state	inspect_response	The gateway accepted the recorded action. Read the action type and transaction condition to determine the effect on the payment.
+classic-query	transaction.action.response_code	200	payment_declined	payment_decline	inspect_response	The processor declined this action. Inspect its response text for the reason and reconcile the transaction history.
+classic-query	transaction.action.response_code	400	processing_error	processor_error	check_status_first	The processor reported an error on this action. Reconcile the original transaction and inspect the processor message.
+classic-query	transaction.action.response_code	410	merchant_config	merchant_config	fix_merchant_setup	The processor flagged the merchant setup. Confirm the processor account details and routing with the provider.
+classic-query	transaction.action.response_code	411	merchant_config	merchant_config	fix_merchant_setup	The action used an inactive merchant account. Ask the provider to check that account’s status.
+classic-query	transaction.action.response_code	420	timeout_or_unknown	communication_error	check_status_first	A communication problem interrupted the action. Check the processor’s record for the original transaction.
+classic-query	transaction.action.response_code	421	timeout_or_unknown	communication_error	check_status_first	The processor could not complete communication with the issuer. Reconcile the original action before submitting another.
+classic-query	transaction.action.response_code	430	duplicate	processor_error	check_status_first	The processor flagged a duplicate. Find the earlier submission and compare its amount and outcome.
+classic-query	transaction.action.response_code	440	processing_error	processor_error	inspect_response	The processor rejected the action. Read the response text to distinguish a format problem from a processor decline.
+classic-query	transaction.action.response_code	441	invalid_request	processor_error	fix_request	The processor rejected transaction details. Use the action’s response text to identify fields that need correction.
+classic-query	transaction.action.response_code	460	not_permitted	processor_error	inspect_response	The processor does not support the requested feature. Check which operations the account can use.
+classic-query	transaction.action.response_code	461	not_permitted	processor_error	contact_customer	The processor does not accept the card type used for this action. Ask for a supported payment method.

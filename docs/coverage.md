@@ -111,6 +111,23 @@ NMI lists AVS `B` twice, for an address-only match and for an unavailable addres
 
 Run `python3 -B scripts/build_nmi.py --check` to verify this profile against the two pinned Apache-licensed client source files. Supply `--source-dir /path/to/PaymentGatewayDotnet/Shared` for offline verification. Omit `--check` to emit the generated group to standard output. Capturing a payment or chargeback in a live or sandbox account is outside this source check. [Source notices](../THIRD_PARTY_NOTICES.md#paymentgatewaydotnet)
 
+## NMI Classic Query
+
+Version `0.38.0-dev.1` adds 27 assignments under `nmi / classic-query` for transaction reports from `/api/query.php`. The field paths start at a `transaction` inside `nm_response`. Each `action` element identifies one operation in the transaction’s history. [NMI’s XML report](https://docs.nmi.com/reference/query) · [Transaction decoder](https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/QueryApi/Data/Transaction.cs#L107-L125) · [Action decoder](https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/QueryApi/Data/Action.cs#L30-L46)
+
+| Lookup field | Count | Interpretation |
+| --- | ---: | --- |
+| `transaction.condition` | 8 | Current transaction state. `pending` awaits capture and `pendingsettlement` awaits settlement. The literal `unknown` matches a known indeterminate outcome. |
+| `transaction.action.action_type` | 5 | Operation names found in published XML or a pinned client fixture: `auth`, `sale`, `void`, `level3` and `settle`. |
+| `transaction.action.success` | 2 | `0` or `1` reports failure or success for this action. One transaction can have both. |
+| `transaction.action.response_code` | 12 | `100` and `200` from publisher and client examples, plus the ten processor-error mappings NMI documents for Query. |
+
+For `440` NMI documents both a request-format problem and a decline mapped by the processor. Read the action’s response text. The Query XML also carries a separate `processor_response_code`. The published settlement example puts a long processor-specific value in that field alongside gateway code `100`. [NMI processor errors and Query example](https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors) · [XML example](https://docs.nmi.com/reference/query) · [Failed sale fixture](https://github.com/Kaelbroersma/medusa-payment-nmi/blob/cadb8871fb5085072a6f8442136e944c6174de80/tests/nmi-client-resilience.test.ts#L211-L221)
+
+The Query request filter `action_type=return` selects check returns and card chargebacks. The reviewed XML fixtures establish neither a returned `<action_type>return</action_type>` literal nor a machine-readable Nacha reason field. The `nacha / returnCode` lookup accepts an independently identified ACH return code. [Query filter and response examples](https://docs.nmi.com/reference/query) · [NMI’s ACH return discussion](https://support.nmi.com/hc/en-gb/articles/33001771533073-What-is-ACH)
+
+Run `python3 -B scripts/build_nmi_reporting.py --check` for live source verification. Add `--source-dir DIRECTORY` for offline verification using the filenames and URLs in the script’s `INPUTS` mapping. These checks use published docs and synthetic fixtures. [Generator](../scripts/build_nmi_reporting.py) · [Source notices](../THIRD_PARTY_NOTICES.md#nmi-reporting)
+
 ## AffiniPay / LawPay
 
 Use processor `affinipay` with the `chargeio-v1` gateway profile. Data version `0.17.0-dev.1` covers 66 `messages[].code` values, seven `messages[].sub_code` values, seven `failure_code` values, five charge `status` values, all 18 documented `avs_result` values and all eight `cvv_result` values. A completed charge may still be settling. Address and security-code results describe individual verification checks. [8am gateway reference](https://developers.8am.com/reference/api.html#gateway-messages-and-errors)
