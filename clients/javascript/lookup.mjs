@@ -16,7 +16,8 @@ export function lookupIn(catalog, input) {
   if (!source || candidates.some(row => row.api !== source.api) || /[^!-~]/.test(code)) {
     return { error: "invalid_input" };
   }
-  const pattern = source.codePatterns?.[field] ?? "[0-9]{1,2}";
+  const policies = source.codePatterns ?? {};
+  const pattern = Object.hasOwn(policies, field) ? policies[field] : "[0-9]{1,2}";
   if (!new RegExp(`^(?:${pattern})$`, "u").test(code)) {
     return { error: "invalid_input" };
   }

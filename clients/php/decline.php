@@ -58,7 +58,8 @@ function lookup($input = null): array
         return ['error' => 'invalid_input'];
     }
     $pattern = $source->codePatterns->{$field} ?? '[0-9]{1,2}';
-    if (!preg_match('/\A(?:' . str_replace('/', '\/', $pattern) . ')\z/', $code)) {
+    // A nonprinting delimiter leaves punctuation in the catalog pattern intact.
+    if (!preg_match("\x1f\\A(?:{$pattern})\\z\x1f", $code)) {
         return ['error' => 'invalid_input'];
     }
 
