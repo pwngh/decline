@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.4.0-dev.1",
+  "dataVersion": "0.5.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -42,6 +42,16 @@
       },
       "codePatterns": {
         "39": "[0-9A-Z]{2}"
+      }
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "fields": {
+        "error.decline_code": 50
+      },
+      "codePatterns": {
+        "error.decline_code": "[a-z]+(?:_[a-z]+)*"
       }
     }
   ],
@@ -4237,6 +4247,1296 @@
           "url": "https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L356",
           "checkedAt": "2026-12-03",
           "quote": "96"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "approve_with_id",
+      "processorText": "Stripe reports that authorization was unavailable. This code supplies no approval ID.",
+      "reason": "card_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L329",
+          "quote": "approve_with_id",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "approve_with_id",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "authentication_not_handled",
+      "processorText": "Authentication was required, and the payment stopped before it was completed. Check the PaymentIntent and handle the required action with the customer present.",
+      "reason": "authentication_required",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "complete_authentication",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L79",
+          "quote": "authentication_not_handled",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "authentication_not_handled",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/productdevbook/kasapay/blob/0f0005a6c615ee4990088807f8629d746c115e19/crates/kasapay-stripe/tests/saved.rs#L440-L445",
+          "quote": "authentication_not_handled",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/payments/without-card-authentication#payment-intents-api-response",
+          "quote": "authentication_not_handled",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "authentication_required",
+      "processorText": "The issuer needs the customer to authenticate this payment. Use Stripe’s authentication flow.",
+      "reason": "authentication_required",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "complete_authentication",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L328",
+          "quote": "authentication_required",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "authentication_required",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "call_issuer",
+      "processorText": "The issuer gave no specific cause for the decline. The cardholder can ask the issuer for details.",
+      "reason": "call_issuer",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L330",
+          "quote": "call_issuer",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "call_issuer",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "card_not_supported",
+      "processorText": "This card cannot be used for the type of purchase requested.",
+      "reason": "not_permitted",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L331",
+          "quote": "card_not_supported",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "card_not_supported",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "card_velocity_exceeded",
+      "processorText": "The payment exceeds a balance, credit or transaction limit on the card. The response does not identify which limit.",
+      "reason": "limit_exceeded",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L332",
+          "quote": "card_velocity_exceeded",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "card_velocity_exceeded",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "currency_not_supported",
+      "processorText": "The selected payment method does not support the requested currency.",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L333",
+          "quote": "currency_not_supported",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "currency_not_supported",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "currency_not_supported",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "do_not_honor",
+      "processorText": "The issuer declined authorization without identifying a specific cause.",
+      "reason": "do_not_honor",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L334",
+          "quote": "do_not_honor",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "do_not_honor",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "do_not_try_again",
+      "processorText": "Stripe’s older decline code gives no specific cause. Stop this payment attempt.",
+      "reason": "card_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L335",
+          "quote": "do_not_try_again",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "do_not_try_again",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "duplicate_transaction",
+      "processorText": "A recent transaction had matching details. Check whether the earlier payment already exists.",
+      "reason": "duplicate",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L336",
+          "quote": "duplicate_transaction",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "duplicate_transaction",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "duplicate_transaction",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "expired_card",
+      "processorText": "An expired card was used. For a direct card payment, ask the customer to replace that card. For a local payment method, ask them to update the card registered with their provider.",
+      "reason": "expired_card",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L337",
+          "quote": "expired_card",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "expired_card",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "expired_card",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "fraudulent",
+      "processorText": "Stripe blocked the payment on suspicion of fraud. Give the customer a neutral payment-failure message.",
+      "reason": "suspected_fraud",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L338",
+          "quote": "fraudulent",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "fraudulent",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "generic_decline",
+      "processorText": "The payment was declined without a specific cause. An issuer decline and a payment blocked by Stripe can both produce this code.",
+      "reason": "card_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L339",
+          "quote": "generic_decline",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "generic_decline",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "incorrect_address",
+      "processorText": "The billing address supplied for this payment failed verification.",
+      "reason": "avs_mismatch",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L124",
+          "quote": "incorrect_address",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "incorrect_address",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "incorrect_cvc",
+      "processorText": "The supplied card security code failed the check.",
+      "reason": "cvv_mismatch",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L341",
+          "quote": "incorrect_cvc",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "incorrect_cvc",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "incorrect_number",
+      "processorText": "The submitted card number failed validation.",
+      "reason": "invalid_card",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L340",
+          "quote": "incorrect_number",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "incorrect_number",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "incorrect_pin",
+      "processorText": "The issuer rejected the PIN entered at the card reader. Handle PIN entry on the reader.",
+      "reason": "pin_verification_failed",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L342",
+          "quote": "incorrect_pin",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "incorrect_pin",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "incorrect_zip",
+      "processorText": "The billing postal code supplied for the card did not pass verification.",
+      "reason": "avs_mismatch",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L343",
+          "quote": "incorrect_zip",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "incorrect_zip",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "insufficient_funds",
+      "processorText": "The available funds were insufficient for this payment. The customer can choose another payment method.",
+      "reason": "insufficient_funds",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L344",
+          "quote": "insufficient_funds",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "insufficient_funds",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "insufficient_funds",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "invalid_account",
+      "processorText": "The card or its linked account is invalid. The cardholder can check the account with the issuer.",
+      "reason": "invalid_account",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L345",
+          "quote": "invalid_account",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "invalid_account",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "invalid_amount",
+      "processorText": "The amount is invalid or above an allowed limit. Verify the amount originally authorized by the customer.",
+      "reason": "invalid_request",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L346",
+          "quote": "invalid_amount",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "invalid_amount",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "invalid_amount",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "invalid_cvc",
+      "processorText": "The security code supplied for this payment was rejected.",
+      "reason": "cvv_mismatch",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L347",
+          "quote": "invalid_cvc",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "invalid_cvc",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "invalid_expiry_month",
+      "processorText": "The month supplied for the card’s expiration date is invalid.",
+      "reason": "invalid_card",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L348",
+          "quote": "invalid_expiry_month",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "invalid_expiry_month",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "invalid_expiry_year",
+      "processorText": "The year supplied for the card’s expiration date is invalid.",
+      "reason": "invalid_card",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L349",
+          "quote": "invalid_expiry_year",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "invalid_expiry_year",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "invalid_number",
+      "processorText": "The card number supplied with this payment is invalid.",
+      "reason": "invalid_card",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L350",
+          "quote": "invalid_number",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "invalid_number",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "invalid_pin",
+      "processorText": "The PIN was rejected. Keep PIN handling in the payment terminal.",
+      "reason": "pin_verification_failed",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L351",
+          "quote": "invalid_pin",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "invalid_pin",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "issuer_not_available",
+      "processorText": "Authorization could not be obtained because the issuer was unreachable.",
+      "reason": "timeout_or_unknown",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L352",
+          "quote": "issuer_not_available",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "issuer_not_available",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "lost_card",
+      "processorText": "The card has been reported lost. Give the customer a neutral payment-failure message.",
+      "reason": "lost_or_stolen",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "ask_new_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L353",
+          "quote": "lost_card",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "lost_card",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "merchant_blacklist",
+      "processorText": "This payment matched an item on the merchant’s Stripe block list. Give the customer a neutral payment-failure message.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L354",
+          "quote": "merchant_blacklist",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "merchant_blacklist",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "mobile_device_authentication_required",
+      "processorText": "Ask the customer to authenticate on the mobile device, then tap that device again when the reader prompts for this payment.",
+      "reason": "authentication_required",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L214",
+          "quote": "mobile_device_authentication_required",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "mobile_device_authentication_required",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "new_account_information_available",
+      "processorText": "Stripe identifies the card or linked account as invalid. Ask the cardholder to check with their issuer.",
+      "reason": "invalid_account",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L355",
+          "quote": "new_account_information_available",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "new_account_information_available",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "no_action_taken",
+      "processorText": "The payment was declined and no more specific explanation was supplied.",
+      "reason": "card_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L356",
+          "quote": "no_action_taken",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "no_action_taken",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "not_permitted",
+      "processorText": "The issuer does not allow this payment.",
+      "reason": "not_permitted",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L357",
+          "quote": "not_permitted",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "not_permitted",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "offline_pin_required",
+      "processorText": "The payment requires cardholder PIN verification using the inserted card and reader.",
+      "reason": "authentication_required",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L358",
+          "quote": "offline_pin_required",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "offline_pin_required",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "online_or_offline_pin_required",
+      "processorText": "The payment requires a PIN. A compatible reader can prompt for an online PIN on the existing transaction.",
+      "reason": "authentication_required",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L359",
+          "quote": "online_or_offline_pin_required",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "online_or_offline_pin_required",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "pickup_card",
+      "processorText": "This card cannot be used for the payment. The cardholder can talk to their issuer.",
+      "reason": "not_permitted",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L360",
+          "quote": "pickup_card",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "pickup_card",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "pin_try_exceeded",
+      "processorText": "The number of PIN entries reached the allowed limit. Ask for a different payment method.",
+      "reason": "limit_exceeded",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "ask_new_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L361",
+          "quote": "pin_try_exceeded",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "pin_try_exceeded",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "processing_error",
+      "processorText": "Processing failed. Check the status of the original payment before taking further action.",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L362",
+          "quote": "processing_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "processing_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "processing_error",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "reenter_transaction",
+      "processorText": "The issuer could not process this request and gave no further explanation.",
+      "reason": "card_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L363",
+          "quote": "reenter_transaction",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "reenter_transaction",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "restricted_card",
+      "processorText": "The card is restricted for this purchase. The cardholder can ask the issuer for details.",
+      "reason": "not_permitted",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L364",
+          "quote": "restricted_card",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "restricted_card",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "revocation_of_all_authorizations",
+      "processorText": "Stripe reports an unspecified decline under this code. Stop the attempt and ask the cardholder to contact the issuer.",
+      "reason": "card_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L365",
+          "quote": "revocation_of_all_authorizations",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "revocation_of_all_authorizations",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "revocation_of_authorization",
+      "processorText": "Stripe provides no further detail for this decline. Stop the attempt and refer the cardholder to their issuer.",
+      "reason": "card_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L366",
+          "quote": "revocation_of_authorization",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "revocation_of_authorization",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "security_violation",
+      "processorText": "Stripe provides no specific explanation for this decline. Do not infer fraud from the code.",
+      "reason": "card_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L367",
+          "quote": "security_violation",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "security_violation",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "service_not_allowed",
+      "processorText": "The payment was declined and Stripe provides no further detail for this code.",
+      "reason": "card_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L368",
+          "quote": "service_not_allowed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "service_not_allowed",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "stolen_card",
+      "processorText": "The card has been reported stolen. Give the customer a neutral payment-failure message.",
+      "reason": "lost_or_stolen",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "ask_new_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L369",
+          "quote": "stolen_card",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "stolen_card",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "stop_payment_order",
+      "processorText": "Stripe provides no specific explanation for this decline. Stop the attempt and refer the cardholder to their issuer.",
+      "reason": "card_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L370",
+          "quote": "stop_payment_order",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "stop_payment_order",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "testmode_decline",
+      "processorText": "Stripe recognized a test card number in this payment. Check the integration’s payment mode.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L371",
+          "quote": "testmode_decline",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "testmode_decline",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "transaction_not_allowed",
+      "processorText": "The issuer declined this payment without giving a more specific reason.",
+      "reason": "card_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L372",
+          "quote": "transaction_not_allowed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "transaction_not_allowed",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "try_again_later",
+      "processorText": "Stripe’s older decline code gives no specific cause or time for another attempt.",
+      "reason": "card_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L373",
+          "quote": "try_again_later",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "try_again_later",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "withdrawal_count_limit_exceeded",
+      "processorText": "Stripe reports that the available balance or credit limit was exceeded. Ask for a different payment method.",
+      "reason": "limit_exceeded",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L374",
+          "quote": "withdrawal_count_limit_exceeded",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
+          "quote": "withdrawal_count_limit_exceeded",
+          "checkedAt": "2026-12-03"
         }
       ]
     }

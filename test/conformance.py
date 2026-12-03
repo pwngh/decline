@@ -120,6 +120,27 @@ class Lookup(unittest.TestCase):
                 row = expected(case)
                 self.assertEqual((row["reason"], row["baseAction"]), (case["reason"], case["action"]))
 
+    def test_stripe_card_declines(self):
+        profile = ("stripe", "v1", "error.decline_code")
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}
+        self.assertEqual(len(rows), 50)
+        self.assertEqual({code for code, row in rows.items() if row["cardStatus"] == "retire"},
+                         {"lost_card", "stolen_card"})
+        self.assertEqual((rows["expired_card"]["cardStatus"], rows["expired_card"]["baseAction"]),
+                         ("unknown", "contact_customer"))
+        for code in ("fraudulent", "merchant_blacklist"):
+            self.assertEqual(rows[code]["errorKind"], "gateway_state")
+            self.assertEqual(rows[code]["audience"], "merchant")
+            self.assertEqual(rows[code]["cardStatus"], "unknown")
+        for code in ("generic_decline", "authentication_not_handled", "insufficient_funds", "currency_not_supported",
+                     "duplicate_transaction", "invalid_amount", "expired_card"):
+            self.assertEqual(rows[code]["errorKind"], "payment_decline")
+        for code in ("revocation_of_authorization", "revocation_of_all_authorizations", "stop_payment_order"):
+            self.assertEqual((rows[code]["reason"], rows[code]["baseAction"]), ("card_declined", "stop"))
+        for row in rows.values():
+            self.assertNotIn("issuerCode", row)
+            self.assertNotEqual(row["baseAction"], "retry")
+
     def test_de39(self):
         profile = ("iso8583", "iso8583tool-spec87ascii", "39")
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}

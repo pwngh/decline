@@ -34,3 +34,9 @@ To verify the published group, run `python3 -B scripts/build_nacha.py --check`. 
 ## ISO 8583 field 39
 
 The 1987 ASCII profile in iso8583tool assigns 37 two-character response codes. Use `processor=iso8583`, `api=iso8583tool-spec87ascii`, and `field=39`. Preserve leading zeros. The profile leaves network-specific tokens such as `N7` and `R1` unmapped. [Source and reproduction](iso8583.md)
+
+## Stripe card declines
+
+Look up `error.decline_code` on a failed Stripe v1 API request with `processor=stripe` and `api=v1`. Version `0.5.0-dev.1` covers all 50 identifiers in Stripe’s card decline table as of December 3, 2026. Stripe’s pinned Go SDK declares 47. A separate typed library declares the three additional values, `authentication_not_handled`, `incorrect_address`, and `mobile_device_authentication_required`. The card reference marks `do_not_try_again` and `try_again_later` as deprecated. The current API schema allows an open string, so an unfamiliar valid token returns unknown. `error.code`, `error.network_decline_code`, and `error.advice_code` have separate meanings. [Card decline reference](https://docs.stripe.com/declines/codes#card-decline-codes) · [SDK field bindings](https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L390-L406)
+
+Run `python3 -B scripts/build_stripe.py --check` to fetch the pinned sources, verify their digests and compare the published field with the generated inventory. For offline verification, pass `--upstream` with a directory containing the pinned `error.go` and `StripeDeclineCode.cs`. Stripe sandbox observations are pending.
