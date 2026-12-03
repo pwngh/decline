@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = "https://docs.nmi.com/reference/"
 QUERY = "classic-query"
 GATEWAY_HOOKS = "gateway-webhooks"
+SIGNUP_HOOKS = "payments-signup-webhooks"
 EVENT = "event_type"
 EVENT_PATTERN = r"[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)+"
 CHECK_ACTION = "event_body.action.action_type"
@@ -30,6 +31,8 @@ FIXTURE_PATH = "tests/nmi-client-resilience.test.ts"
 DECODER = f"https://github.com/{CARROT}/blob/{CARROT_REV}/{CONDITION_PATH}"
 FIXTURE = f"https://github.com/{MEDUSA}/blob/{MEDUSA_REV}/{FIXTURE_PATH}"
 INPUTS = {
+    "sendmerchantchargebackaddedevent.md": DOCS + "sendmerchantchargebackaddedevent.md",
+    "sendmerchantretrievaladdedevent.md": DOCS + "sendmerchantretrievaladdedevent.md",
     "check-status.md": DOCS + "check-status.md",
     "chargeback-events.md": DOCS + "chargeback-events.md",
     "query.md": DOCS + "query.md",
@@ -40,7 +43,8 @@ INPUTS = {
 }
 PATTERNS = {QUERY: {CONDITION: "[a-z]+(?:_[a-z]+)*", ACTION + "action_type": "[a-z][a-z0-9_]*",
                     ACTION + "success": "[0-9]", ACTION + "response_code": "[0-9]{3}"},
-            GATEWAY_HOOKS: {EVENT: EVENT_PATTERN, CHECK_ACTION: "[a-z][a-z0-9_]*"}}
+            GATEWAY_HOOKS: {EVENT: EVENT_PATTERN, CHECK_ACTION: "[a-z][a-z0-9_]*"},
+            SIGNUP_HOOKS: {EVENT: EVENT_PATTERN}}
 
 
 def read(name, directory):
@@ -137,6 +141,15 @@ def generate(directory):
     docs = {name: read(name, directory) for name in INPUTS}
     sources = query_sources(docs)
     sources.update(gateway_webhook_sources(docs))
+    for slug in ("sendmerchantchargebackaddedevent", "sendmerchantretrievaladdedevent"):
+        spec = openapi(docs[slug + ".md"])
+        (code, webhook), = spec["webhooks"].items()
+        payload = webhook["post"]["requestBody"]["content"]["application/json"]
+        sample = payload["examples"]["eventExample"]["value"]
+        require(code == sample["event_type"] and code in spec["components"]["schemas"]["event-types"]["enum"]
+                and set(payload["schema"]["properties"]["event_body"]["required"]) <= sample["event_body"].keys(),
+                f"Review changed Payments Sign-Up webhook {code}")
+        sources[SIGNUP_HOOKS, EVENT, code] = [DOCS + slug]
     entries = []
     with (ROOT / "scripts/nmi_reporting.tsv").open(encoding="utf-8", newline="") as stream:
         for row in csv.DictReader(stream, delimiter="\t"):

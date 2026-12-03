@@ -699,5 +699,10 @@
   {"name":"NMI check event with wrong spelling","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_type","code":"transaction.check.status.late_return"},"status":404},
   {"name":"NMI unknown webhook action","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_body.action.action_type","code":"return"},"status":404},
   {"name":"NMI webhook action excluded from Query XML","input":{"processor":"nmi","api":"classic-query","field":"transaction.action.action_type","code":"check_return"},"status":404},
-  {"name":"NMI unsupported chargeback reason field","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_body.chargebacks[].reason","code":"101"},"status":400}
+  {"name":"NMI unsupported chargeback reason field","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_body.chargebacks[].reason","code":"101"},"status":400},
+  {"name":"NMI merchant retrieval is a document request","input":{"processor":"nmi","api":"payments-signup-webhooks","field":"event_type","code":"merchant.retrieval.added"},"status":200,"reason":"api_information","action":"inspect_response"},
+  {"name":"NMI new merchant chargeback","input":{"processor":"nmi","api":"payments-signup-webhooks","field":"event_type","code":"merchant.chargeback.added"},"status":200,"reason":"payment_disputed","action":"review_dispute"},
+  {"name":"NMI signup retrieval excluded from gateway webhook","input":{"processor":"nmi","api":"gateway-webhooks","field":"event_type","code":"merchant.retrieval.added"},"status":404},
+  {"name":"NMI gateway chargeback batch excluded from signup webhook","input":{"processor":"nmi","api":"payments-signup-webhooks","field":"event_type","code":"chargeback.batch.complete"},"status":404},
+  {"name":"NMI shared webhook field requires explicit profile","input":{"processor":"nmi","field":"event_type","code":"merchant.chargeback.added"},"status":400}
 ]

@@ -134,6 +134,10 @@ The `gateway-webhooks` profile covers four `event_type` values and three `event_
 
 The `chargeback.batch.complete` notification describes a batch. Read `event_body.chargebacks[]` for the individual cases. In the example each `reason` contains display text with a numeric prefix. The example supplies no network-specific reason dictionary or case disposition. [Chargeback event payload](https://docs.nmi.com/reference/chargeback-events)
 
+## NMI Payments Sign-Up dispute notifications
+
+The `payments-signup-webhooks` profile covers two `event_type` values. `merchant.retrieval.added` announces a retrieval. Its sample contains the merchant ID and business name. `merchant.chargeback.added` reports a new chargeback and also carries a date and amount. Both event types require an explicit API profile in a lookup because the gateway webhooks use `event_type` as well. [Retrieval sample](https://docs.nmi.com/reference/sendmerchantretrievaladdedevent) · [Chargeback sample](https://docs.nmi.com/reference/sendmerchantchargebackaddedevent)
+
 ## AffiniPay / LawPay
 
 Use processor `affinipay` with the `chargeio-v1` gateway profile. Data version `0.17.0-dev.1` covers 66 `messages[].code` values, seven `messages[].sub_code` values, seven `failure_code` values, five charge `status` values, all 18 documented `avs_result` values and all eight `cvv_result` values. A completed charge may still be settling. Address and security-code results describe individual verification checks. [8am gateway reference](https://developers.8am.com/reference/api.html#gateway-messages-and-errors)

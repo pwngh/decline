@@ -425,6 +425,16 @@
         "event_type": "[a-z][a-z0-9_-]*(?:\\.[a-z][a-z0-9_-]*)+",
         "event_body.action.action_type": "[a-z][a-z0-9_]*"
       }
+    },
+    {
+      "processor": "nmi",
+      "api": "payments-signup-webhooks",
+      "fields": {
+        "event_type": 2
+      },
+      "codePatterns": {
+        "event_type": "[a-z][a-z0-9_-]*(?:\\.[a-z][a-z0-9_-]*)+"
+      }
     }
   ],
   "entries": [
@@ -53062,6 +53072,46 @@
           "url": "https://docs.nmi.com/reference/chargeback-events",
           "checkedAt": "2026-12-03",
           "quote": "chargeback.batch.complete"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "payments-signup-webhooks",
+      "field": "event_type",
+      "code": "merchant.chargeback.added",
+      "reason": "payment_disputed",
+      "errorKind": "gateway_state",
+      "baseAction": "review_dispute",
+      "processorText": "NMI Payments recorded a new chargeback for the merchant. Use the merchant, date and amount to locate the case and review the processor’s response instructions.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/sendmerchantchargebackaddedevent",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant.chargeback.added"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "payments-signup-webhooks",
+      "field": "event_type",
+      "code": "merchant.retrieval.added",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "NMI Payments recorded a retrieval for the merchant. Locate the request in the merchant’s records and check which transaction documents are needed.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.nmi.com/reference/sendmerchantretrievaladdedevent",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant.retrieval.added"
         }
       ]
     }
