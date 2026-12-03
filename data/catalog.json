@@ -52,7 +52,7 @@
       "fields": {
         "error.decline_code": 71,
         "error.type": 4,
-        "error.code": 148
+        "error.code": 161
       },
       "codePatterns": {
         "error.decline_code": "[a-z]+(?:_[a-z]+)*",
@@ -46363,6 +46363,331 @@
         {
           "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L317",
           "quote": "token_in_use",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "coupon_expired",
+      "reason": "not_permitted",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The coupon’s redemption period has ended. Verify which valid discount, if any, applies to the purchase.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#coupon-expired",
+          "quote": "coupon_expired",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L157",
+          "quote": "coupon_expired",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "customer_max_payment_methods",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The v1 Customer has reached its limit for saved payment methods. Confirm the Customer ID and review which methods are still needed before detaching any.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#customer-max-payment-methods",
+          "quote": "customer_max_payment_methods",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L158",
+          "quote": "customer_max_payment_methods",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "customer_max_subscriptions",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "This Customer has reached Stripe’s subscription limit. Review the subscriptions on that record and contact Stripe about the limit.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#customer-max-subscriptions",
+          "quote": "customer_max_subscriptions",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L159",
+          "quote": "customer_max_subscriptions",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "invoice_no_customer_line_items",
+      "reason": "record_not_found",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The selected Customer has no pending items to invoice. Verify the Customer ID and the items you intended to bill.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#invoice-no-customer-line-items",
+          "quote": "invoice_no_customer_line_items",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L209",
+          "quote": "invoice_no_customer_line_items",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "invoice_no_payment_method_types",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "Finalization is blocked because the invoice has no usable payment method type. Compare its payment settings and template with the methods enabled on the account.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#invoice-no-payment-method-types",
+          "quote": "invoice_no_payment_method_types",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L210",
+          "quote": "invoice_no_payment_method_types",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "invoice_no_subscription_line_items",
+      "reason": "record_not_found",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The selected subscription has no pending items to invoice. Check the subscription ID and which items belong to that subscription.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#invoice-no-subscription-line-items",
+          "quote": "invoice_no_subscription_line_items",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L211",
+          "quote": "invoice_no_subscription_line_items",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "invoice_not_editable",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The invoice is past the stage where Stripe accepts this edit. Review its status before placing any adjustment on a later invoice.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#invoice-not-editable",
+          "quote": "invoice_not_editable",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L212",
+          "quote": "invoice_not_editable",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "invoice_on_behalf_of_not_editable",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The invoice already has a number, which fixes its on_behalf_of value. Check the connected account recorded on the invoice.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#invoice-on-behalf-of-not-editable",
+          "quote": "invoice_on_behalf_of_not_editable",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L213",
+          "quote": "invoice_on_behalf_of_not_editable",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "invoice_payment_intent_requires_action",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The customer must take another step to pay this invoice. Use its existing PaymentIntent to present the required action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#invoice-payment-intent-requires-action",
+          "quote": "invoice_payment_intent_requires_action",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L214",
+          "quote": "invoice_payment_intent_requires_action",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "invoice_upcoming_none",
+      "reason": "record_not_found",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Stripe found no upcoming invoice to preview for this Customer. Check for an active subscription or pending invoice items on the customer record.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#invoice-upcoming-none",
+          "quote": "invoice_upcoming_none",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L215",
+          "quote": "invoice_upcoming_none",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "promotion_code_customer_missing_first_time",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "Stripe needs the Customer ID to check eligibility for this first-transaction promotion. Include the customer making the purchase.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#promotion-code-customer-missing-first-time",
+          "quote": "promotion_code_customer_missing_first_time",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/openapi/blob/19469236f0bc32ec1db6eb28f95728211ede00f4/openapi/spec3.json#L2319-L2323",
+          "quote": "https://docs.stripe.com/error-codes",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "promotion_code_customer_not_first_time",
+      "reason": "not_permitted",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The customer has prior transactions and cannot redeem this first-transaction promotion. Remove the code or offer a discount the customer qualifies for.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#promotion-code-customer-not-first-time",
+          "quote": "promotion_code_customer_not_first_time",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/openapi/blob/19469236f0bc32ec1db6eb28f95728211ede00f4/openapi/spec3.json#L2319-L2323",
+          "quote": "https://docs.stripe.com/error-codes",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "subscription_update_trial_after_billing_cycle_anchor",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The proposed billing cycle anchor falls before the trial ends. Confirm the agreed trial period and set an anchor after it.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#subscription-update-trial-after-billing-cycle-anchor",
+          "quote": "subscription_update_trial_after_billing_cycle_anchor",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L300",
+          "quote": "subscription_update_trial_after_billing_cycle_anchor",
           "checkedAt": "2026-12-03"
         }
       ]
