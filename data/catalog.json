@@ -252,7 +252,7 @@
       "processor": "quickbooks",
       "api": "payments-v4",
       "fields": {
-        "errors[].code": 8
+        "errors[].code": 19
       },
       "codePatterns": {
         "errors[].code": "PMT-[0-9]{4,5}"
@@ -39639,6 +39639,311 @@
           "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L40",
           "checkedAt": "2026-12-03",
           "quote": "PMT-2003"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-3000",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "QuickBooks could not validate the merchant account. Verify the account's Payments setup.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-3000%20%28account_error%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-3000"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=account_error",
+          "checkedAt": "2026-12-03",
+          "quote": "account_error"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L42",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-3000"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-4000",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The value identified in the error message is invalid. Check that part of the request.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-4000%20%28invalid_request%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-4000"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=invalid_request",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_request"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L45",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-4000"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-4001",
+      "reason": "record_not_found",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "QuickBooks could not find the item named in the error message. Verify the identifier in the request.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-4001%20%28invalid_request%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-4001"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=invalid_request",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_request"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L46",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-4001"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-4002",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "A required value is missing. Use the error message to identify the field.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-4002%20%28invalid_request%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-4002"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=invalid_request",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_request"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L47",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-4002"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-4009",
+      "reason": "duplicate",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "check_status_first",
+      "processorText": "The resource identified in the error already exists. Locate the existing resource before creating another.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-4009%20%28invalid_request%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-4009"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=invalid_request",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_request"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-4012",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The check void or refund failed validation. Its amount may exceed the allowed limit, or its time window may have expired. Review the original check.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-4012%20%28invalid_request%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-4012"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=invalid_request",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_request"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-5000",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The payment was declined. Review the returned message for details.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-5000%20%28transaction_declined%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-5000"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=transaction_declined",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction_declined"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L50",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-5000"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-5001",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "baseAction": "contact_customer",
+      "processorText": "The merchant cannot accept the selected payment method. Offer the customer a payment method the merchant accepts.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-5001%20%28transaction_declined%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-5001"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=transaction_declined",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction_declined"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L51",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-5001"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-5002",
+      "reason": "suspected_fraud",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "QuickBooks flagged the payment for risk and declined it. Review the returned message and transaction record.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-5002%20%28transaction_declined%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-5002"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=transaction_declined",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction_declined"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-6000",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "A temporary QuickBooks system problem prevented this request from being processed. Check the original request's status before further action.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes:~:text=PMT-6000%20%28system_error%29",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-6000"
+        },
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-types:~:text=system_error",
+          "checkedAt": "2026-12-03",
+          "quote": "system_error"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L54",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-6000"
+        }
+      ]
+    },
+    {
+      "processor": "quickbooks",
+      "api": "payments-v4",
+      "field": "errors[].code",
+      "code": "PMT-10305",
+      "reason": "record_not_found",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "inspect_response",
+      "processorText": "The supplied input matched no records. Verify the lookup parameters.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#fault-and-error-elements",
+          "checkedAt": "2026-12-03",
+          "quote": "PMT-10305"
         }
       ]
     }

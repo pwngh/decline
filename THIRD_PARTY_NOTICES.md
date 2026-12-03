@@ -59,7 +59,7 @@ John Conde’s AuthnetJSON fixtures demonstrate fields and observed code meaning
 
 ## Active Merchant
 
-[Authorize.Net integration](https://github.com/activemerchant/active_merchant)
+[Authorize.Net integration](https://github.com/activemerchant/active_merchant) · [QuickBooks Payments v4 error decoder](https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L343-L349)
 
 Copyright (c) 2005-2010 Tobias Luetke
 

@@ -73,7 +73,7 @@ def evidence(directory):
         raise ValueError("Intuit and the pinned adapter disagree on a mapped error code")
     for code, line in mapped.items():
         records[code][1].append(cite(f"{ADAPTER}#L{line}", code))
-    return {code: record for code, record in records.items() if record[0] in {"fraud_warning", "fraud_error"}}
+    return records
 
 
 def generate(directory):

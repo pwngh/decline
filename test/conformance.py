@@ -262,6 +262,25 @@ class Lookup(unittest.TestCase):
         for trigger in ("1", "13", "43", "44", "45"):
             self.assertNotIn(("refusalReasonCode", trigger), rows)
 
+    def test_quickbooks_payments_errors(self):
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == ("quickbooks", "payments-v4", "errors[].code")}
+        warnings = ("PMT-1000", "PMT-1001", "PMT-1002", "PMT-1003")
+        canceled = ("PMT-2000", "PMT-2001", "PMT-2002", "PMT-2003")
+        self.assertEqual(set(rows), set((*warnings, *canceled, "PMT-3000", "PMT-4000", "PMT-4001", "PMT-4002",
+                                         "PMT-4009", "PMT-4012", "PMT-5000", "PMT-5001", "PMT-5002", "PMT-6000", "PMT-10305")))
+        for code in warnings:
+            row = rows[code]
+            self.assertEqual((row["errorKind"], row["baseAction"]), ("gateway_state", "check_status_first"))
+            for detail in ("processed the charge", "automatic refund failed", "issue it manually", "authorization-only"):
+                self.assertIn(detail, row["processorText"])
+        for code in canceled:
+            self.assertEqual((rows[code]["reason"], rows[code]["errorKind"]), ("payment_canceled", "gateway_rejection"))
+            self.assertIn("canceled the transaction", rows[code]["processorText"])
+        self.assertEqual([rows[c]["reason"] for c in warnings],
+                         ["cvv_mismatch", "cvv_unavailable", "avs_mismatch", "avs_unavailable"])
+        self.assertTrue(all(row["rules"] == [] and row["cardStatus"] == "unknown" and "tested" not in row
+                            and "issuerCode" not in row for row in rows.values()))
+
     def test_checkout_payments(self):
         profile = ("checkout.com", "payments-201")
         rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == profile}
