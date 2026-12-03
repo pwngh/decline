@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.22.0-dev.1",
+  "dataVersion": "0.23.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -226,6 +226,16 @@
       "codePatterns": {
         "outcome": "[A-Za-z]+(?: [A-Za-z]+)*",
         "advice.code": "[0-9]{2}"
+      }
+    },
+    {
+      "processor": "plaid",
+      "api": "auth-get-2020-09-14",
+      "fields": {
+        "error_code": 8
+      },
+      "codePatterns": {
+        "error_code": "[A-Z][A-Z0-9_]{0,63}"
       }
     }
   ],
@@ -38484,6 +38494,291 @@
           "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11819",
           "quote": "30",
           "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "plaid",
+      "api": "auth-get-2020-09-14",
+      "field": "error_code",
+      "code": "ITEM_LOGIN_REQUIRED",
+      "processorText": "Ask the account holder to reopen their existing bank connection in Plaid Link update mode and complete the requested sign-in.",
+      "reason": "authentication_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "reconnect_bank",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://plaid.com/docs/errors/item/#item_login_required",
+          "checkedAt": "2026-12-03",
+          "quote": "ITEM_LOGIN_REQUIRED"
+        },
+        {
+          "url": "https://plaid.com/docs/errors/#most-common-errors",
+          "checkedAt": "2026-12-03",
+          "quote": "ITEM_LOGIN_REQUIRED"
+        },
+        {
+          "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L492",
+          "checkedAt": "2026-12-03",
+          "quote": "ITEM_LOGIN_REQUIRED"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code: string"
+        },
+        {
+          "url": "https://plaid.com/docs/link/update-mode/",
+          "checkedAt": "2026-12-03",
+          "quote": "ITEM_LOGIN_REQUIRED"
+        }
+      ]
+    },
+    {
+      "processor": "plaid",
+      "api": "auth-get-2020-09-14",
+      "field": "error_code",
+      "code": "PRODUCT_NOT_READY",
+      "processorText": "Auth data is not ready. For an account being verified with microdeposits, complete manual verification or wait for automatic verification before requesting Auth data again.",
+      "reason": "verification_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://plaid.com/docs/errors/item/#product_not_ready",
+          "checkedAt": "2026-12-03",
+          "quote": "PRODUCT_NOT_READY"
+        },
+        {
+          "url": "https://plaid.com/docs/errors/#most-common-errors",
+          "checkedAt": "2026-12-03",
+          "quote": "PRODUCT_NOT_READY"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/AssetsProductReadyWebhook.ts#L6",
+          "checkedAt": "2026-12-03",
+          "quote": "PRODUCT_NOT_READY"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code: string"
+        }
+      ]
+    },
+    {
+      "processor": "plaid",
+      "api": "auth-get-2020-09-14",
+      "field": "error_code",
+      "code": "PRODUCTS_NOT_SUPPORTED",
+      "processorText": "This connection does not support Auth as requested. Check the Item’s supported products with /item/get and the institution’s capabilities.",
+      "reason": "product_not_supported",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://plaid.com/docs/errors/item/#products_not_supported",
+          "checkedAt": "2026-12-03",
+          "quote": "PRODUCTS_NOT_SUPPORTED"
+        },
+        {
+          "url": "https://plaid.com/docs/errors/#most-common-errors",
+          "checkedAt": "2026-12-03",
+          "quote": "PRODUCTS_NOT_SUPPORTED"
+        },
+        {
+          "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L511",
+          "checkedAt": "2026-12-03",
+          "quote": "PRODUCTS_NOT_SUPPORTED"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code: string"
+        }
+      ]
+    },
+    {
+      "processor": "plaid",
+      "api": "auth-get-2020-09-14",
+      "field": "error_code",
+      "code": "NO_ACCOUNTS",
+      "processorText": "Plaid could not find an eligible open account on this connection. Check the account filters and which accounts the holder shared. If access previously worked, the holder can grant it again in Link update mode with account selection enabled.",
+      "reason": "no_eligible_account",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://plaid.com/docs/errors/item/#no_accounts",
+          "checkedAt": "2026-12-03",
+          "quote": "NO_ACCOUNTS"
+        },
+        {
+          "url": "https://plaid.com/docs/errors/#most-common-errors",
+          "checkedAt": "2026-12-03",
+          "quote": "NO_ACCOUNTS"
+        },
+        {
+          "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L498",
+          "checkedAt": "2026-12-03",
+          "quote": "NO_ACCOUNTS"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code: string"
+        }
+      ]
+    },
+    {
+      "processor": "plaid",
+      "api": "auth-get-2020-09-14",
+      "field": "error_code",
+      "code": "NO_AUTH_ACCOUNTS",
+      "processorText": "Plaid could not retrieve account details for an Auth-eligible account. Check the account filters, permissions and eligibility. If needed, offer the holder a different eligible account.",
+      "reason": "no_eligible_account",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://plaid.com/docs/errors/item/#no_auth_accounts-or-no-depository-accounts",
+          "checkedAt": "2026-12-03",
+          "quote": "NO_AUTH_ACCOUNTS"
+        },
+        {
+          "url": "https://plaid.com/docs/errors/#most-common-errors",
+          "checkedAt": "2026-12-03",
+          "quote": "NO_AUTH_ACCOUNTS"
+        },
+        {
+          "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L507",
+          "checkedAt": "2026-12-03",
+          "quote": "NO_AUTH_ACCOUNTS"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code: string"
+        }
+      ]
+    },
+    {
+      "processor": "plaid",
+      "api": "auth-get-2020-09-14",
+      "field": "error_code",
+      "code": "ACCESS_NOT_GRANTED",
+      "processorText": "Confirm whether the account holder wishes to share the account and routing numbers needed for Auth. If so, open Link update mode for their existing connection so they can grant that permission.",
+      "reason": "authorization_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://plaid.com/docs/errors/item/#access_not_granted",
+          "checkedAt": "2026-12-03",
+          "quote": "ACCESS_NOT_GRANTED"
+        },
+        {
+          "url": "https://plaid.com/docs/errors/#most-common-errors",
+          "checkedAt": "2026-12-03",
+          "quote": "ACCESS_NOT_GRANTED"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/ProductPermissionsRequiredAuthWebhook.ts#L6",
+          "checkedAt": "2026-12-03",
+          "quote": "ACCESS_NOT_GRANTED"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code: string"
+        }
+      ]
+    },
+    {
+      "processor": "plaid",
+      "api": "auth-get-2020-09-14",
+      "field": "error_code",
+      "code": "INSTITUTION_NOT_RESPONDING",
+      "processorText": "Plaid could not get a response from the institution. Check its connection status and try the Auth data request later.",
+      "reason": "institution_unavailable",
+      "errorKind": "communication_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://plaid.com/docs/errors/institution/#institution_not_responding",
+          "checkedAt": "2026-12-03",
+          "quote": "INSTITUTION_NOT_RESPONDING"
+        },
+        {
+          "url": "https://plaid.com/docs/errors/#most-common-errors",
+          "checkedAt": "2026-12-03",
+          "quote": "INSTITUTION_NOT_RESPONDING"
+        },
+        {
+          "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L517",
+          "checkedAt": "2026-12-03",
+          "quote": "INSTITUTION_NOT_RESPONDING"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code: string"
+        }
+      ]
+    },
+    {
+      "processor": "plaid",
+      "api": "auth-get-2020-09-14",
+      "field": "error_code",
+      "code": "INSTITUTION_DOWN",
+      "processorText": "The bank’s connection is down. Check the institution’s status and request Auth data again after service recovers.",
+      "reason": "institution_unavailable",
+      "errorKind": "communication_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://plaid.com/docs/errors/institution/#institution_down",
+          "checkedAt": "2026-12-03",
+          "quote": "INSTITUTION_DOWN"
+        },
+        {
+          "url": "https://plaid.com/docs/errors/#most-common-errors",
+          "checkedAt": "2026-12-03",
+          "quote": "INSTITUTION_DOWN"
+        },
+        {
+          "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L516",
+          "checkedAt": "2026-12-03",
+          "quote": "INSTITUTION_DOWN"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code: string"
         }
       ]
     }

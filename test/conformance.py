@@ -610,6 +610,13 @@ class Lookup(unittest.TestCase):
                 self.assertNotIn("tested", row)
                 self.assertNotIn("issuerCode", row)
 
+    def test_plaid_auth_applicability(self):
+        from build_plaid import applies_to_auth
+        for cell in ("Auth", "Signal, **[Auth](https://plaid.com/docs/auth/)**, Assets", "All institution-based products"):
+            self.assertTrue(applies_to_auth(cell), cell)
+        for cell in ("All institution-based products except Auth", "Income, Auth only in Link", "Identity, Invest Auth"):
+            self.assertFalse(applies_to_auth(cell), cell)
+
     def test_dwolla_ach(self):
         rows = {(k[2], k[3]): r for k, r in INDEX.items() if k[:2] == ("dwolla", "ach-transfers")}
         returns = {code: row for (field, code), row in rows.items() if field == "code"}
