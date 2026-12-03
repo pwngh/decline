@@ -48,9 +48,9 @@ PATTERNS = {
 }
 
 
-def sources(directory):
+def sources(directory, files=FILES):
     contents = {}
-    for name, (url, digest) in FILES.items():
+    for name, (url, digest) in files.items():
         if directory:
             data = (directory / name).read_bytes()
         else:

@@ -1,0 +1,16 @@
+field	code	reason	errorKind	baseAction	processorText
+status	sending to device	transaction_pending	gateway_state	check_status_first	The gateway is sending the request to the terminal. Check the same request key for progress.
+status	sent to device	transaction_pending	gateway_state	check_status_first	The gateway has sent the request to the terminal. Poll the request key for the next update.
+status	waiting for card dip	payer_action_required	gateway_state	follow_reader_prompts	The terminal is waiting for the customer to insert the chip card.
+status	changing interfaces	transaction_pending	gateway_state	follow_reader_prompts	The reader is switching payment interfaces. Follow the next prompt on the terminal.
+status	customer see phone and tap again	payer_action_required	gateway_state	follow_reader_prompts	The terminal asks the customer to check their phone and tap it again for this payment.
+status	processing payment	transaction_pending	gateway_state	check_status_first	Payment processing is underway. Check the original request for its result.
+status	completing payment	transaction_pending	gateway_state	check_status_first	The terminal is finishing the payment. Check the original request for the final result.
+status	capturing signature	payer_action_required	gateway_state	follow_reader_prompts	The terminal is collecting a signature. The gateway may already have processed the transaction.
+status	transaction complete	processing_complete	gateway_state	inspect_response	The terminal flow has finished. Read transaction.result_code for the payment outcome.
+status	signature capture error	outcome_unconfirmed	gateway_error	check_status_first	Signature collection failed. Check the transaction on the original request to see whether payment processing already occurred.
+status	canceled	payment_canceled	gateway_state	check_status_first	The payment request was canceled. Check its transaction details before starting another payment.
+status	transaction canceled	payment_canceled	gateway_state	check_status_first	The terminal reports that the transaction was canceled. Check the original transaction record.
+status	transaction failed	transaction_unsuccessful	gateway_error	check_status_first	The terminal reports a failed transaction. Inspect the original request for the processor result and error details.
+status	timeout	timeout_or_unknown	communication_error	check_status_first	The payment request timed out. Reconcile the original request before attempting another payment.
+status	error	gateway_error	gateway_error	check_status_first	The terminal flow reported an error. Inspect the original request and any transaction details for the cause.
