@@ -30,3 +30,55 @@ EXTERNAL_VENDOR_ERROR	PLAID_ERROR_PRODUCT_NOT_READY	processing_error	processor_e
 EXTERNAL_VENDOR_ERROR	PLAID_ERROR_RATE_LIMIT	limit_exceeded	processor_error	developer	unknown	check_status_first	Plaid’s request limit was reached.
 MERCHANT_SUBSCRIPTION_ERROR	MERCHANT_SUBSCRIPTION_NOT_FOUND	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The seller lacks a subscription needed for this operation.
 RATE_LIMIT_ERROR	RATE_LIMITED	limit_exceeded	gateway_error	developer	unknown	check_status_first	Square is limiting requests. Check the original result and the applicable rate-limit information.
+PAYMENT_METHOD_ERROR	ACCOUNT_UNUSABLE	not_permitted	gateway_state	merchant	unknown	inspect_response	The specified account cannot be used for transactions.
+PAYMENT_METHOD_ERROR	ADDRESS_VERIFICATION_FAILURE	avs_mismatch	issuer_decline	merchant	reverify	reverify_card	The issuer declined the payment because the billing postal code failed verification.
+PAYMENT_METHOD_ERROR	ALLOWABLE_PIN_TRIES_EXCEEDED	limit_exceeded	issuer_decline	merchant	unknown	check_status_first	The issuer’s limit on PIN attempts was reached. Check the original payment. The cardholder can contact the issuer.
+PAYMENT_METHOD_ERROR	APPLE_TTP_PIN_TOKEN	authentication_required	issuer_decline	merchant	unknown	follow_reader_prompts	On Tap to Pay on iPhone, this companion to CARD_DECLINED_VERIFICATION_REQUIRED requests a PIN. Use the on-device PIN flow.
+PAYMENT_METHOD_ERROR	BAD_EXPIRATION	invalid_card	gateway_error	merchant	reverify	reverify_card	The expiration date is missing or malformed.
+PAYMENT_METHOD_ERROR	BUYER_REFUSED_PAYMENT	payment_declined	payment_decline	merchant	unknown	check_status_first	The bank account payment was rejected or lacked authorization. Check the payment and authorization records.
+PAYMENT_METHOD_ERROR	CARDHOLDER_INSUFFICIENT_PERMISSIONS	not_permitted	issuer_decline	merchant	unknown	contact_customer	Restrictions set by the issuer prevent the cardholder from making this payment.
+PAYMENT_METHOD_ERROR	CARD_DECLINED	card_declined	payment_decline	merchant	unknown	contact_customer	Square reports a card decline without a more specific cause.
+PAYMENT_METHOD_ERROR	CARD_DECLINED_CALL_ISSUER	call_issuer	issuer_decline	merchant	unknown	check_status_first	The card decline includes an issuer referral. Check the original payment status, then ask the cardholder to contact their issuer.
+PAYMENT_METHOD_ERROR	CARD_DECLINED_VERIFICATION_REQUIRED	authentication_required	payment_decline	merchant	unknown	complete_authentication	The card decline requires additional verification. Review the payment and the verification step requested.
+PAYMENT_METHOD_ERROR	CARD_EXPIRED	expired_card	issuer_decline	merchant	retire	ask_new_card	The issuer reports that the payment card has expired.
+PAYMENT_METHOD_ERROR	CARD_NOT_SUPPORTED	not_permitted	payment_decline	merchant	unknown	contact_customer	The card is unsupported for this location or merchant category.
+PAYMENT_METHOD_ERROR	CART_INELIGIBLE_FOR_EBT	not_permitted	payment_decline	merchant	unknown	contact_customer	The cart does not qualify for an EBT payment.
+PAYMENT_METHOD_ERROR	CHIP_INSERTION_REQUIRED	authentication_required	issuer_decline	merchant	unknown	follow_reader_prompts	The issuer requires the card’s chip to be read. Follow the terminal’s insertion prompt.
+PAYMENT_METHOD_ERROR	CURRENCY_MISMATCH	invalid_request	gateway_error	developer	unknown	fix_request	The funding source and the requested payment use incompatible currencies.
+PAYMENT_METHOD_ERROR	CVV_FAILURE	cvv_mismatch	issuer_decline	merchant	reverify	reverify_card	The issuer declined the payment after the security-code check failed.
+PAYMENT_METHOD_ERROR	EXPIRATION_FAILURE	invalid_card	gateway_error	merchant	reverify	reverify_card	The submitted expiration date is invalid or indicates an expired card. Verify the date.
+PAYMENT_METHOD_ERROR	GENERIC_DECLINE	payment_declined	payment_decline	merchant	unknown	contact_customer	Square received a decline without a specific cause.
+PAYMENT_METHOD_ERROR	GIFT_CARD_AVAILABLE_AMOUNT	insufficient_funds	gateway_state	merchant	unknown	check_status_first	This companion to INSUFFICIENT_FUNDS reports the gift card’s available balance in the currency’s smallest unit. Check the original payment before collecting any balance.
+PAYMENT_METHOD_ERROR	INSUFFICIENT_FUNDS	insufficient_funds	payment_decline	merchant	unknown	contact_customer	This funding source does not have enough funds to cover the payment.
+PAYMENT_METHOD_ERROR	INSUFFICIENT_PERMISSIONS	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The seller’s Square account lacks permission to accept this payment.
+PAYMENT_METHOD_ERROR	INVALID_ACCOUNT	no_account	payment_decline	merchant	unknown	inspect_response	The issuer could not locate the referenced account.
+PAYMENT_METHOD_ERROR	INVALID_CARD	invalid_card	gateway_error	merchant	reverify	reverify_card	The card could not be validated from the submitted details.
+PAYMENT_METHOD_ERROR	INVALID_ENCRYPTED_CARD	invalid_card	gateway_error	merchant	unknown	inspect_response	The encrypted card data did not pass validation.
+PAYMENT_METHOD_ERROR	INVALID_EXPIRATION	invalid_card	gateway_error	merchant	reverify	reverify_card	The supplied card expiration is invalid. Verify the date before deciding whether the card has expired.
+PAYMENT_METHOD_ERROR	INVALID_FEES	invalid_request	gateway_error	developer	unknown	fix_request	The application fee on this payment is too high.
+PAYMENT_METHOD_ERROR	INVALID_LOCATION	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The specified payment region is unavailable for this Square account.
+PAYMENT_METHOD_ERROR	INVALID_PIN	pin_verification_failed	issuer_decline	merchant	unknown	inspect_response	The issuer rejected the PIN entered for the payment.
+PAYMENT_METHOD_ERROR	INVALID_POSTAL_CODE	invalid_request	gateway_error	developer	unknown	fix_request	The submitted postal code has an invalid format.
+PAYMENT_METHOD_ERROR	MANUALLY_ENTERED_PAYMENT_NOT_SUPPORTED	not_permitted	gateway_state	merchant	unknown	follow_reader_prompts	Manual card entry is unsupported for this payment. Follow the reader’s supported tap, insert, or swipe flow.
+PAYMENT_METHOD_ERROR	MISSING_ACCOUNT_TYPE	invalid_request	gateway_error	developer	unknown	fix_request	The payment request omitted a required account type.
+PAYMENT_METHOD_ERROR	MISSING_PIN	authentication_required	gateway_state	merchant	unknown	follow_reader_prompts	The payment requires a PIN. Use the payment device’s secure PIN flow.
+PAYMENT_METHOD_ERROR	PAN_FAILURE	invalid_card	gateway_error	merchant	reverify	reverify_card	The card number failed format or length validation.
+PAYMENT_METHOD_ERROR	PAYMENT_AMOUNT_MISMATCH	invalid_request	gateway_error	developer	unknown	fix_request	The amount submitted for the payment differs from the amount Square expected.
+PAYMENT_METHOD_ERROR	PAYMENT_LIMIT_EXCEEDED	limit_exceeded	merchant_config	merchant	unknown	fix_merchant_setup	The amount exceeds the seller’s Square processing limit.
+PAYMENT_METHOD_ERROR	READER_DECLINED	card_declined	gateway_state	merchant	unknown	check_status_first	The card reader declined the payment without giving a specific cause.
+PAYMENT_METHOD_ERROR	TEMPORARY_ERROR	gateway_error	gateway_error	merchant	unknown	check_status_first	A temporary internal error interrupted processing. Check the original operation and retain its idempotency key.
+PAYMENT_METHOD_ERROR	TRANSACTION_LIMIT	limit_exceeded	issuer_decline	merchant	unknown	contact_customer	The issuer rejected the amount as too high or too low for this funding source.
+PAYMENT_METHOD_ERROR	UNSUPPORTED_CARD_BRAND	not_permitted	payment_decline	merchant	unknown	contact_customer	The supplied card is from an issuer unsupported for this payment.
+PAYMENT_METHOD_ERROR	UNSUPPORTED_ENTRY_METHOD	not_permitted	gateway_state	merchant	unknown	follow_reader_prompts	The way the card was presented is unsupported for this payment.
+PAYMENT_METHOD_ERROR	VERIFY_AVS_FAILURE	avs_unavailable	gateway_state	merchant	unknown	inspect_response	Square could not verify the card’s billing address. Inspect the response for more detail.
+PAYMENT_METHOD_ERROR	VERIFY_CVV_FAILURE	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	Square could not verify the card security code. Inspect the response for more detail.
+PAYMENT_METHOD_ERROR	VOICE_FAILURE	call_issuer	issuer_decline	merchant	unknown	check_status_first	The issuer requires the cardholder to speak with the issuer about authorization. Check the original payment status first.
+REFUND_ERROR	CARD_MISMATCH	invalid_request	gateway_state	merchant	unknown	check_status_first	The supplied card differs from the card expected for this refund operation.
+REFUND_ERROR	INSUFFICIENT_PERMISSIONS_FOR_REFUND	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The seller’s account lacks permission for this refund.
+REFUND_ERROR	PAYMENT_NOT_REFUNDABLE	not_permitted	gateway_state	merchant	unknown	check_status_first	This payment is ineligible for a refund. Review the original payment for the applicable restriction.
+REFUND_ERROR	PAYMENT_NOT_REFUNDABLE_DUE_TO_DISPUTE	not_permitted	gateway_state	merchant	unknown	check_status_first	A dispute prevents this refund. Review the dispute and original payment with Square.
+REFUND_ERROR	REFUND_ALREADY_PENDING	refund_pending	gateway_state	merchant	unknown	check_status_first	A refund for this payment is already pending.
+REFUND_ERROR	REFUND_AMOUNT_INVALID	invalid_request	gateway_state	merchant	unknown	check_status_first	The requested refund exceeds the amount still available to refund.
+REFUND_ERROR	REFUND_DECLINED	refund_declined	issuer_decline	merchant	unknown	check_status_first	The issuer declined the refund request.
+REFUND_ERROR	REFUND_ERROR_PAYMENT_NEEDS_COMPLETION	not_permitted	gateway_state	merchant	unknown	check_status_first	The payment is authorized and still awaits completion. Review its state before acting on a refund.
+REFUND_ERROR	RESERVATION_DECLINED	refund_declined	issuer_decline	merchant	unknown	check_status_first	The card issuer declined this refund.

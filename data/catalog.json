@@ -94,7 +94,7 @@
       "processor": "square",
       "api": "v2",
       "fields": {
-        "errors[].code": 23,
+        "errors[].code": 75,
         "errors[].category": 8
       },
       "codePatterns": {
@@ -16407,6 +16407,106 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "ACCOUNT_UNUSABLE",
+      "processorText": "The specified account cannot be used for transactions.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26036-L26038",
+          "quote": "ACCOUNT_UNUSABLE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "ADDRESS_VERIFICATION_FAILURE",
+      "processorText": "The issuer declined the payment because the billing postal code failed verification.",
+      "reason": "avs_mismatch",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25931-L25933",
+          "quote": "ADDRESS_VERIFICATION_FAILURE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "ALLOWABLE_PIN_TRIES_EXCEEDED",
+      "processorText": "The issuer’s limit on PIN attempts was reached. Check the original payment. The cardholder can contact the issuer.",
+      "reason": "limit_exceeded",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26311-L26313",
+          "quote": "ALLOWABLE_PIN_TRIES_EXCEEDED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "APPLE_TTP_PIN_TOKEN",
+      "processorText": "On Tap to Pay on iPhone, this companion to CARD_DECLINED_VERIFICATION_REQUIRED requests a PIN. Use the on-device PIN flow.",
+      "reason": "authentication_required",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25871-L25873",
+          "quote": "APPLE_TTP_PIN_TOKEN",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "BAD_EXPIRATION",
+      "processorText": "The expiration date is missing or malformed.",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26301-L26303",
+          "quote": "BAD_EXPIRATION",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "BAD_GATEWAY",
       "processorText": "An upstream gateway failed to provide a usable response. Check the original operation’s status.",
       "reason": "gateway_error",
@@ -16427,6 +16527,206 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "BUYER_REFUSED_PAYMENT",
+      "processorText": "The bank account payment was rejected or lacked authorization. Check the payment and authorization records.",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26041-L26043",
+          "quote": "BUYER_REFUSED_PAYMENT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CARDHOLDER_INSUFFICIENT_PERMISSIONS",
+      "processorText": "Restrictions set by the issuer prevent the cardholder from making this payment.",
+      "reason": "not_permitted",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25956-L25958",
+          "quote": "CARDHOLDER_INSUFFICIENT_PERMISSIONS",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CARD_DECLINED",
+      "processorText": "Square reports a card decline without a more specific cause.",
+      "reason": "card_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26276-L26278",
+          "quote": "CARD_DECLINED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CARD_DECLINED_CALL_ISSUER",
+      "processorText": "The card decline includes an issuer referral. Check the original payment status, then ask the cardholder to contact their issuer.",
+      "reason": "call_issuer",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26291-L26293",
+          "quote": "CARD_DECLINED_CALL_ISSUER",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CARD_DECLINED_VERIFICATION_REQUIRED",
+      "processorText": "The card decline requires additional verification. Review the payment and the verification step requested.",
+      "reason": "authentication_required",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "complete_authentication",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26296-L26298",
+          "quote": "CARD_DECLINED_VERIFICATION_REQUIRED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CARD_EXPIRED",
+      "processorText": "The issuer reports that the payment card has expired.",
+      "reason": "expired_card",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "ask_new_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25876-L25878",
+          "quote": "CARD_EXPIRED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CARD_MISMATCH",
+      "processorText": "The supplied card differs from the card expected for this refund operation.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26216-L26218",
+          "quote": "CARD_MISMATCH",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CARD_NOT_SUPPORTED",
+      "processorText": "The card is unsupported for this location or merchant category.",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25986-L25988",
+          "quote": "CARD_NOT_SUPPORTED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CART_INELIGIBLE_FOR_EBT",
+      "processorText": "The cart does not qualify for an EBT payment.",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26326-L26328",
+          "quote": "CART_INELIGIBLE_FOR_EBT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CHIP_INSERTION_REQUIRED",
+      "processorText": "The issuer requires the card’s chip to be read. Follow the terminal’s insertion prompt.",
+      "reason": "authentication_required",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26306-L26308",
+          "quote": "CHIP_INSERTION_REQUIRED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "CLIENT_DISABLED",
       "processorText": "The API client is disabled.",
       "reason": "merchant_config",
@@ -16439,6 +16739,66 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25611-L25613",
           "quote": "CLIENT_DISABLED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CURRENCY_MISMATCH",
+      "processorText": "The funding source and the requested payment use incompatible currencies.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25941-L25943",
+          "quote": "CURRENCY_MISMATCH",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "CVV_FAILURE",
+      "processorText": "The issuer declined the payment after the security-code check failed.",
+      "reason": "cvv_mismatch",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25926-L25928",
+          "quote": "CVV_FAILURE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "EXPIRATION_FAILURE",
+      "processorText": "The submitted expiration date is invalid or indicates an expired card. Verify the date.",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25981-L25983",
+          "quote": "EXPIRATION_FAILURE",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -16487,6 +16847,106 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "GENERIC_DECLINE",
+      "processorText": "Square received a decline without a specific cause.",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25921-L25923",
+          "quote": "GENERIC_DECLINE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "GIFT_CARD_AVAILABLE_AMOUNT",
+      "processorText": "This companion to INSUFFICIENT_FUNDS reports the gift card’s available balance in the currency’s smallest unit. Check the original payment before collecting any balance.",
+      "reason": "insufficient_funds",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26031-L26033",
+          "quote": "GIFT_CARD_AVAILABLE_AMOUNT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INSUFFICIENT_FUNDS",
+      "processorText": "This funding source does not have enough funds to cover the payment.",
+      "reason": "insufficient_funds",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25946-L25948",
+          "quote": "INSUFFICIENT_FUNDS",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INSUFFICIENT_PERMISSIONS",
+      "processorText": "The seller’s Square account lacks permission to accept this payment.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25951-L25953",
+          "quote": "INSUFFICIENT_PERMISSIONS",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INSUFFICIENT_PERMISSIONS_FOR_REFUND",
+      "processorText": "The seller’s account lacks permission for this refund.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26121-L26123",
+          "quote": "INSUFFICIENT_PERMISSIONS_FOR_REFUND",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "INSUFFICIENT_SCOPES",
       "processorText": "The access token lacks a permission required by this operation.",
       "reason": "security_error",
@@ -16527,6 +16987,186 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "INVALID_ACCOUNT",
+      "processorText": "The issuer could not locate the referenced account.",
+      "reason": "no_account",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25936-L25938",
+          "quote": "INVALID_ACCOUNT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_CARD",
+      "processorText": "The card could not be validated from the submitted details.",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25911-L25913",
+          "quote": "INVALID_CARD",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_ENCRYPTED_CARD",
+      "processorText": "The encrypted card data did not pass validation.",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25906-L25908",
+          "quote": "INVALID_ENCRYPTED_CARD",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_EXPIRATION",
+      "processorText": "The supplied card expiration is invalid. Verify the date before deciding whether the card has expired.",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25881-L25883",
+          "quote": "INVALID_EXPIRATION",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_FEES",
+      "processorText": "The application fee on this payment is too high.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26016-L26018",
+          "quote": "INVALID_FEES",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_LOCATION",
+      "processorText": "The specified payment region is unavailable for this Square account.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25961-L25963",
+          "quote": "INVALID_LOCATION",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_PIN",
+      "processorText": "The issuer rejected the PIN entered for the payment.",
+      "reason": "pin_verification_failed",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25996-L25998",
+          "quote": "INVALID_PIN",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "INVALID_POSTAL_CODE",
+      "processorText": "The submitted postal code has an invalid format.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26011-L26013",
+          "quote": "INVALID_POSTAL_CODE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "MANUALLY_ENTERED_PAYMENT_NOT_SUPPORTED",
+      "processorText": "Manual card entry is unsupported for this payment. Follow the reader’s supported tap, insert, or swipe flow.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26021-L26023",
+          "quote": "MANUALLY_ENTERED_PAYMENT_NOT_SUPPORTED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "MERCHANT_SUBSCRIPTION_NOT_FOUND",
       "processorText": "The seller lacks a subscription needed for this operation.",
       "reason": "merchant_config",
@@ -16547,6 +17187,46 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "MISSING_ACCOUNT_TYPE",
+      "processorText": "The payment request omitted a required account type.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26006-L26008",
+          "quote": "MISSING_ACCOUNT_TYPE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "MISSING_PIN",
+      "processorText": "The payment requires a PIN. Use the payment device’s secure PIN flow.",
+      "reason": "authentication_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26001-L26003",
+          "quote": "MISSING_PIN",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "NOT_IMPLEMENTED",
       "processorText": "Square has not implemented the requested operation.",
       "reason": "not_permitted",
@@ -16559,6 +17239,106 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26386-L26388",
           "quote": "NOT_IMPLEMENTED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "PAN_FAILURE",
+      "processorText": "The card number failed format or length validation.",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25976-L25978",
+          "quote": "PAN_FAILURE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "PAYMENT_AMOUNT_MISMATCH",
+      "processorText": "The amount submitted for the payment differs from the amount Square expected.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25916-L25918",
+          "quote": "PAYMENT_AMOUNT_MISMATCH",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "PAYMENT_LIMIT_EXCEEDED",
+      "processorText": "The amount exceeds the seller’s Square processing limit.",
+      "reason": "limit_exceeded",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26026-L26028",
+          "quote": "PAYMENT_LIMIT_EXCEEDED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "PAYMENT_NOT_REFUNDABLE",
+      "processorText": "This payment is ineligible for a refund. Review the original payment for the applicable restriction.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26101-L26103",
+          "quote": "PAYMENT_NOT_REFUNDABLE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "PAYMENT_NOT_REFUNDABLE_DUE_TO_DISPUTE",
+      "processorText": "A dispute prevents this refund. Review the dispute and original payment with Square.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26106-L26108",
+          "quote": "PAYMENT_NOT_REFUNDABLE_DUE_TO_DISPUTE",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -16787,6 +17567,126 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "READER_DECLINED",
+      "processorText": "The card reader declined the payment without giving a specific cause.",
+      "reason": "card_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25991-L25993",
+          "quote": "READER_DECLINED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "REFUND_ALREADY_PENDING",
+      "processorText": "A refund for this payment is already pending.",
+      "reason": "refund_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26096-L26098",
+          "quote": "REFUND_ALREADY_PENDING",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "REFUND_AMOUNT_INVALID",
+      "processorText": "The requested refund exceeds the amount still available to refund.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26091-L26093",
+          "quote": "REFUND_AMOUNT_INVALID",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "REFUND_DECLINED",
+      "processorText": "The issuer declined the refund request.",
+      "reason": "refund_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26116-L26118",
+          "quote": "REFUND_DECLINED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "REFUND_ERROR_PAYMENT_NEEDS_COMPLETION",
+      "processorText": "The payment is authorized and still awaits completion. Review its state before acting on a refund.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26111-L26113",
+          "quote": "REFUND_ERROR_PAYMENT_NEEDS_COMPLETION",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "RESERVATION_DECLINED",
+      "processorText": "The card issuer declined this refund.",
+      "reason": "refund_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26316-L26318",
+          "quote": "RESERVATION_DECLINED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "SERVICE_UNAVAILABLE",
       "processorText": "The service was unavailable when Square handled the request.",
       "reason": "gateway_error",
@@ -16807,6 +17707,46 @@
       "processor": "square",
       "api": "v2",
       "field": "errors[].code",
+      "code": "TEMPORARY_ERROR",
+      "processorText": "A temporary internal error interrupted processing. Check the original operation and retain its idempotency key.",
+      "reason": "gateway_error",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26401-L26403",
+          "quote": "TEMPORARY_ERROR",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "TRANSACTION_LIMIT",
+      "processorText": "The issuer rejected the amount as too high or too low for this funding source.",
+      "reason": "limit_exceeded",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25966-L25968",
+          "quote": "TRANSACTION_LIMIT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
       "code": "UNAUTHORIZED",
       "processorText": "Square could not authorize the API request. Check the credentials for this operation.",
       "reason": "security_error",
@@ -16819,6 +17759,106 @@
         {
           "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25596-L25598",
           "quote": "UNAUTHORIZED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "UNSUPPORTED_CARD_BRAND",
+      "processorText": "The supplied card is from an issuer unsupported for this payment.",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25896-L25898",
+          "quote": "UNSUPPORTED_CARD_BRAND",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "UNSUPPORTED_ENTRY_METHOD",
+      "processorText": "The way the card was presented is unsupported for this payment.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "follow_reader_prompts",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25901-L25903",
+          "quote": "UNSUPPORTED_ENTRY_METHOD",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "VERIFY_AVS_FAILURE",
+      "processorText": "Square could not verify the card’s billing address. Inspect the response for more detail.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26286-L26288",
+          "quote": "VERIFY_AVS_FAILURE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "VERIFY_CVV_FAILURE",
+      "processorText": "Square could not verify the card security code. Inspect the response for more detail.",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L26281-L26283",
+          "quote": "VERIFY_CVV_FAILURE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "square",
+      "api": "v2",
+      "field": "errors[].code",
+      "code": "VOICE_FAILURE",
+      "processorText": "The issuer requires the cardholder to speak with the issuer about authorization. Check the original payment status first.",
+      "reason": "call_issuer",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25971-L25973",
+          "quote": "VOICE_FAILURE",
           "checkedAt": "2026-12-03"
         }
       ]
