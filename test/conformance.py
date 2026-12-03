@@ -23,7 +23,11 @@ HELD = next(entry for entry in CATALOG["entries"] if
 
 def expected(case):
     if case["status"] == 200:
-        return {**HELD, "dataVersion": VERSION}
+        key = case["input"]
+        row = next(row for row in CATALOG["entries"] if
+                   (row["processor"], row["api"], row["field"], row["code"]) ==
+                   (key["processor"], key.get("api", "json"), key["field"], key["code"]))
+        return {**row, "dataVersion": VERSION}
     if case["status"] == 404:
         return {"reason": "unknown", "code": case["input"]["code"], "dataVersion": VERSION}
     return {"error": "invalid_input"}
@@ -44,6 +48,17 @@ class Lookup(unittest.TestCase):
         self.assertTrue(HELD["sources"])
         for source in HELD["sources"]:
             self.assertTrue(all(source[key] for key in ("url", "checkedAt", "quote")))
+
+    def test_status_group(self):
+        coverage = next(p for p in CATALOG["processors"] if p["processor"] == "authorize.net" and p["api"] == "json")
+        rows = {e["code"]: e for e in CATALOG["entries"] if e["processor"] == "authorize.net"
+                and e["api"] == "json" and e["field"] == "transactionResponse.responseCode"}
+        self.assertEqual(set(rows), {"1", "2", "3", "4"})
+        self.assertEqual(len(rows), coverage["fields"]["transactionResponse.responseCode"])
+        for case in CASES:
+            if "reason" in case:
+                row = rows[case["input"]["code"]]
+                self.assertEqual((row["reason"], row["baseAction"]), (case["reason"], case["action"]))
 
     def test_clients(self):
         js = """import {lookup} from 'decline'; import {readFileSync} from 'node:fs';

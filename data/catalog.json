@@ -1,16 +1,91 @@
 {
-  "dataVersion": "0.1.0-dev.1",
+  "dataVersion": "0.2.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
       "api": "json",
       "fields": {
-        "transactionResponse.responseCode": 1,
+        "transactionResponse.responseCode": 4,
         "transactionResponse.errors[].errorCode": 0
       }
     }
   ],
   "entries": [
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.responseCode",
+      "code": "1",
+      "processorText": "The gateway approved this transaction. The transaction type determines whether capture or settlement is still pending.",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/src/Message/CIMAbstractResponse.php#L55-L59",
+          "checkedAt": "2026-12-03",
+          "quote": "1 = Approved"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sample-code-node/blob/49dc01487b6b33cbd8959e7c81a1cb8bad804469/PaymentTransactions/capture-previously-authorized-amount.js#L7-L17",
+          "checkedAt": "2026-12-03",
+          "quote": "capturePreviouslyAuthorizedAmount"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.responseCode",
+      "code": "2",
+      "processorText": "The gateway reports a decline. Check the transaction details for the specific reason.",
+      "reason": "payment_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/src/Message/CIMAbstractResponse.php#L55-L59",
+          "checkedAt": "2026-12-03",
+          "quote": "2 = Declined"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sample-code-node/blob/49dc01487b6b33cbd8959e7c81a1cb8bad804469/PaymentTransactions/charge-credit-card.js#L156-L158",
+          "checkedAt": "2026-12-03",
+          "quote": "getErrorCode()"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.responseCode",
+      "code": "3",
+      "processorText": "The gateway reports an error processing this transaction. Inspect the transaction record and its detailed error code.",
+      "reason": "gateway_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/src/Message/CIMAbstractResponse.php#L55-L59",
+          "checkedAt": "2026-12-03",
+          "quote": "3 = Error"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sample-code-node/blob/49dc01487b6b33cbd8959e7c81a1cb8bad804469/PaymentTransactions/charge-credit-card.js#L156-L158",
+          "checkedAt": "2026-12-03",
+          "quote": "getErrorCode()"
+        }
+      ]
+    },
     {
       "processor": "authorize.net",
       "api": "json",

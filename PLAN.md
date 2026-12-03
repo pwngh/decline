@@ -4,7 +4,7 @@ The first release covers Authorize.net, Nacha ACH returns, and ISO 8583 issuer r
 
 ## Implemented slice
 
-The page, HTTP API, and three offline clients share one cited lookup for Authorize.net JSON `transactionResponse.responseCode` equal to `"4"`. It returns `held_for_review` with merchant action `check_status_first`. The entry is verified against the documentation. Sandbox reproduction is pending. [Authorize.net response fields](https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code)
+The page, HTTP API, and three offline clients cover the four standard Authorize.net transaction statuses. Approval identifies the gateway response. Settlement depends on the transaction type. A decline, error, or hold directs the merchant to the transaction details. The entries have dated citations. Sandbox reproduction is pending. [Authorize.net response fields](https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code)
 
 The [shared cases](test/lookup.json) cover exact field matching, unknown codes, leading zeros, and ambiguous input.
 
