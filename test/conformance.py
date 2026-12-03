@@ -223,6 +223,17 @@ class Lookup(unittest.TestCase):
         self.assertEqual(groups["informational", "placeholder"], 1)
         self.assertEqual(gaps, ["9999"])
 
+    def test_worldpay_authorization_outcomes(self):
+        scope = ("worldpay", "access-card-payments-v7", "outcome")
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == scope}
+        self.assertEqual(set(rows), {"authorized", "Sent for Settlement", "refused"})
+        self.assertEqual(rows["authorized"]["baseAction"], "check_status_first")
+        self.assertIn("authorized amount", rows["authorized"]["processorText"])
+        self.assertEqual(rows["Sent for Settlement"]["reason"], "payment_pending")
+        self.assertEqual(rows["refused"]["reason"], "payment_declined")
+        self.assertTrue(all(row["rules"] == [] and "tested" not in row and "issuerCode" not in row
+                            for row in rows.values()))
+
     def test_adyen_payments(self):
         rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == ("adyen", "checkout-v72-payments")}
         counts = Counter(field for field, _ in rows)

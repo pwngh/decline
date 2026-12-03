@@ -1,0 +1,4 @@
+field	code	reason	errorKind	audience	cardStatus	baseAction	processorText
+outcome	authorized	approved	gateway_state	merchant	unknown	check_status_first	The card payment was authorized. Check the actual authorized amount and confirm settlement status before completing the order.
+outcome	Sent for Settlement	payment_pending	gateway_state	merchant	unknown	check_status_first	Worldpay sent the authorization for settlement. Check the latest payment status to confirm when settlement completes.
+outcome	refused	payment_declined	payment_decline	merchant	unknown	inspect_response	The authorization was refused. Read the refusal details and any scheme advice in the original response before taking further action.

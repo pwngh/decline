@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.21.0-dev.1",
+  "dataVersion": "0.22.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -214,6 +214,16 @@
       "codePatterns": {
         "status": "[a-z]+",
         "code": "R[0-9]{2}"
+      }
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "fields": {
+        "outcome": 3
+      },
+      "codePatterns": {
+        "outcome": "[A-Za-z]+(?: [A-Za-z]+)*"
       }
     }
   ],
@@ -38007,6 +38017,81 @@
           "url": "https://developer.authorize.net/api/reference/index.html#accept-suite-get-an-accept-payment-page",
           "checkedAt": "2026-12-03",
           "quote": "getHostedPaymentPageResponse"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "outcome",
+      "code": "authorized",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The card payment was authorized. Check the actual authorized amount and confirm settlement status before completing the order.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#response",
+          "quote": "authorized",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#response",
+          "quote": "authorized",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "outcome",
+      "code": "Sent for Settlement",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Worldpay sent the authorization for settlement. Check the latest payment status to confirm when settlement completes.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#response",
+          "quote": "Sent for Settlement",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#response",
+          "quote": "Sent for Settlement",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "outcome",
+      "code": "refused",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The authorization was refused. Read the refusal details and any scheme advice in the original response before taking further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#response",
+          "quote": "refused",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#response",
+          "quote": "refused",
+          "checkedAt": "2026-12-03"
         }
       ]
     }

@@ -186,3 +186,7 @@ The Checkout.com Node SDK supplies the reviewed HTTP 201 fixtures for `10000` an
 ## Dwolla ACH Transfers
 
 Dwolla’s MIT OpenAPI specification supplies the field definitions for a transfer and its failure resource. The provider’s transfer guides identify lifecycle states, common ACH returns and possible account actions. Return explanations reuse Decline’s reviewed US ACH inventory. [OpenAPI specification](https://github.com/Dwolla/dwolla-openapi/tree/607e27de881aacf06c3e3a7dd267952cc10504da) · [License](licenses/dwolla/LICENSE) · [Moov ACH](#moov-ach)
+
+## Worldpay Access Card Payments
+
+Worldpay’s v7 API reference supplies the authorization response field and outcome identifiers. Decline supplies original explanations and actions. [Card Payments v7 API](https://docs.worldpay.com/access/products/card-payments/openapi)
