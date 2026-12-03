@@ -245,6 +245,7 @@ class Lookup(unittest.TestCase):
         self.assertEqual(rows["03"]["baseAction"], "stop")
         self.assertEqual(rows["21"]["baseAction"], "stop_recurring")
         self.assertEqual(rows["22"]["baseAction"], "stop")
+        self.assertIn("Stop further attempts on this payment", rows["22"]["processorText"])
         self.assertTrue(all(row["errorKind"] == "network_advice" and row["cardStatus"] == "unknown"
                             and row["rules"] == [] and "tested" not in row and "issuerCode" not in row
                             for row in rows.values()))

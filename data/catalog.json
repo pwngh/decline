@@ -38257,7 +38257,7 @@
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "stop",
-      "processorText": "The merchant is ineligible for this installment product. Stop this attempt and review eligibility with Worldpay.",
+      "processorText": "The merchant is ineligible for this installment product. Stop further attempts on this payment. Check Mastercard installment enrollment with Worldpay for future payments.",
       "rules": [],
       "sources": [
         {

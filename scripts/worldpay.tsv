@@ -7,7 +7,7 @@ advice.code	02	network_advice	network_advice	merchant	unknown	check_status_first
 advice.code	03	not_permitted	network_advice	merchant	unknown	stop	Stop further attempts on this declined payment.
 advice.code	04	network_advice	network_advice	merchant	unknown	inspect_response	The network reported a problem with token authentication. Review the network token authentication data in the payment integration.
 advice.code	21	payment_stopped	network_advice	merchant	unknown	stop_recurring	Stop recurring or installment payments covered by this instruction. Identify the affected billing arrangement.
-advice.code	22	not_permitted	network_advice	merchant	unknown	stop	The merchant is ineligible for this installment product. Stop this attempt and review eligibility with Worldpay.
+advice.code	22	not_permitted	network_advice	merchant	unknown	stop	The merchant is ineligible for this installment product. Stop further attempts on this payment. Check Mastercard installment enrollment with Worldpay for future payments.
 advice.code	24	network_advice	network_advice	merchant	unknown	check_status_first	Worldpay lists a one-hour wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.
 advice.code	25	network_advice	network_advice	merchant	unknown	check_status_first	Worldpay lists a 24-hour wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.
 advice.code	26	network_advice	network_advice	merchant	unknown	check_status_first	Worldpay lists a two-day wait for this refusal advice. Check the original payment and confirm eligibility before considering another authorization.
