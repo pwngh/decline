@@ -1,6 +1,6 @@
 # <img src="web/wordmark.png" width="280" alt="decline">
 
-Look up Authorize.net responses, US ACH returns, and issuer responses from the iso8583tool 1987 ASCII field 39 profile. Each match includes a next step, dataset version, and dated sources. [Coverage by field](docs/coverage.md)
+Look up Authorize.net responses, Stripe card declines, US ACH returns, and issuer responses from the iso8583tool 1987 ASCII field 39 profile. Each match includes a next step, dataset version, and dated sources. [Coverage by field](docs/coverage.md)
 
 ## Try it
 
@@ -10,6 +10,7 @@ From this folder, run `npm start` with Node 22.12 or later. Open the [API explor
 curl -s http://127.0.0.1:3000/v1/authorize.net/transactionResponse.responseCode/4
 curl -s http://127.0.0.1:3000/v1/nacha/returnCode/R11
 curl -s http://127.0.0.1:3000/v1/iso8583/39/05
+curl -s http://127.0.0.1:3000/v1/stripe/error.decline_code/insufficient_funds
 ```
 
 The API returns 200 for a match, 404 with the original code for a valid miss, and 400 for invalid or ambiguous input. Input formats follow the selected field. For example, status `4` and status `04` are distinct, and an API message uses a token such as `E00007`. The coverage endpoint lists each field and its published count. [Coverage as JSON](http://127.0.0.1:3000/v1/processors)

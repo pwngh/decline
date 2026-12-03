@@ -15,7 +15,7 @@
     "processorText": { "$ref": "#/$defs/text", "description": "A paraphrase of the published meaning." },
     "reason": {
       "enum": [
-        "already_captured", "authorization_required", "expires_before_start", "transaction_unsuccessful", "invalid_request", "record_not_found",
+        "already_captured", "authentication_required", "authorization_required", "expires_before_start", "transaction_unsuccessful", "invalid_request", "record_not_found",
         "api_information", "request_ok", "request_error", "approved", "payment_declined", "insufficient_funds", "card_declined", "do_not_honor", "expired_card", "invalid_card",
         "lost_or_stolen", "suspected_fraud", "limit_exceeded", "not_permitted", "cvv_match", "cvv_not_processed", "cvv_missing", "cvv_unavailable", "cvv_mismatch",
         "cavv_not_validated", "cavv_failed", "cavv_verified", "cavv_informational",
@@ -37,7 +37,7 @@
     "baseAction": {
       "description": "Action with no context. Retry requires an applicable rule and sufficient context.",
       "enum": [
-        "await_consent", "inspect_response", "no_action", "check_status_first", "ask_new_card", "reverify_card", "ask_new_bank", "reconnect_bank",
+        "complete_authentication", "follow_reader_prompts", "await_consent", "inspect_response", "no_action", "check_status_first", "ask_new_card", "reverify_card", "ask_new_bank", "reconnect_bank",
         "contact_customer", "stop_recurring", "call_issuer", "fix_request", "fix_merchant_setup",
         "treat_as_dispute", "stop"
       ]
