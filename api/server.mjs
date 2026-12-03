@@ -37,15 +37,15 @@ const server = createServer(({ method, url }, response) => {
   }
   if (url.startsWith("/v1/")) {
     const parts = url.slice(4).split("/");
-    if (parts.length === 2 || parts.length === 3) {
-      let key;
+    if (parts.length >= 2 && parts.length <= 4) {
+      const names = parts.length === 4 ? ["processor", "api", "field", "code"] : ["processor", "field", "code"];
+      let input;
       try {
-        key = parts.map(decodeURIComponent);
+        input = Object.fromEntries(parts.map((part, i) => [names[i], decodeURIComponent(part)]));
       } catch {
         return json(response, 400, { error: "invalid_input" });
       }
-      const [processor, field, code] = key;
-      const result = lookup({ processor, field, code });
+      const result = lookup(input);
       if (result.error) return json(response, 400, result);
       return json(response, result.sources ? 200 : 404, result);
     }

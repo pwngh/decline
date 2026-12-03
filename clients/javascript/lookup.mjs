@@ -10,12 +10,12 @@ export function lookupIn(catalog, input) {
   }
 
   const { processor, field, code } = input;
-  const candidates = catalog.processors.filter(row => row.processor === processor &&
+  const candidates = catalog.processors.filter(row => row.processor === processor && Object.hasOwn(row.fields, field) &&
     (!Object.hasOwn(input, "api") || row.api === input.api));
-  const source = candidates.find(row => Object.hasOwn(row.fields, field));
-  if (!source || candidates.some(row => row.api !== source.api) || /[^\x20-\x7E]/.test(code)) {
+  if (candidates.length !== 1 || /[^\x20-\x7E]/.test(code)) {
     return { error: "invalid_input" };
   }
+  const [source] = candidates;
   const policies = source.codePatterns ?? {};
   const pattern = Object.hasOwn(policies, field) ? policies[field] : "[0-9]{1,2}";
   if (!new RegExp(`^(?:${pattern})$`, "u").test(code)) {

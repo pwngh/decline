@@ -51,7 +51,8 @@ def expected(case):
         args = case["input"]
         api = args.get("api")
         if api is None:
-            api = next(p["api"] for p in CATALOG["processors"] if p["processor"] == args["processor"])
+            api, = (p["api"] for p in CATALOG["processors"]
+                    if p["processor"] == args["processor"] and args["field"] in p["fields"])
         code = args["code"]
         key = (args["processor"], api, args["field"], code)
         return {**PUBLISHED[key], "code": code, "dataVersion": VERSION}
@@ -510,6 +511,26 @@ class Lookup(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unreachable"):
             field_count([first], "097|103")
 
+    def test_shared_field_requires_explicit_api(self):
+        profiles = [{"processor": "sample", "api": api, "fields": {"status": 1, api: 1}} for api in ("one", "two")]
+        rows = [{"processor": "sample", "api": p["api"], "field": field, "code": "01"}
+                for p in profiles for field in p["fields"]]
+        key = {"processor": "sample", "code": "01", "field": "status"}
+        inputs = [key, {**key, "api": "two"}, {**key, "field": "one"}, {**key, "api": "two", "field": "one"}]
+        invalid = {"error": "invalid_input"}
+        answers = [invalid, {**key, "api": "two", "dataVersion": "v"},
+                   {**key, "field": "one", "api": "one", "dataVersion": "v"}, invalid]
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(ROOT / "clients", root / "clients")
+            shutil.copy2(ROOT / "package.json", root)
+            (root / "data").mkdir()
+            catalog = {"dataVersion": "v", "processors": profiles, "entries": rows}
+            (root / "data/catalog.json").write_text(json.dumps(catalog))
+            for client, command in CLIENTS.items():
+                with self.subTest(client=client):
+                    self.assertEqual(client_results(command, inputs, root), answers)
+
     def test_exact_codes_override_ranges_in_all_clients(self):
         scope = {"processor": "example", "api": "v1", "field": "check"}
         range_row = {**scope, "code": "097", "reason": "general", "codeRange": {"first": "097", "last": "103"}}
@@ -778,7 +799,7 @@ print(lookup(key)['sources'][0]['quote'], lookup(key)['dataVersion'])
                 if not case.get("http", True):
                     continue
                 with self.subTest(case=case["name"]):
-                    parts = [case["input"][k] for k in ("processor", "field", "code") if k in case["input"]]
+                    parts = [case["input"][k] for k in ("processor", "api", "field", "code") if k in case["input"]]
                     path = "/v1/" + "/".join(quote(part, safe="") for part in parts)
                     try:
                         response = urlopen(url + path, timeout=5)
