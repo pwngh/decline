@@ -8,7 +8,7 @@
         "transactionResponse.responseCode": 5,
         "transactionResponse.errors[].errorCode": 16,
         "messages.resultCode": 2,
-        "messages.message[].code": 88,
+        "messages.message[].code": 94,
         "transactionResponse.messages[].code": 4,
         "transactionResponse.avsResultCode": 13,
         "transactionResponse.cvvResultCode": 5,
@@ -42270,6 +42270,266 @@
           "url": "https://developer.authorize.net/api/reference/features/customer-profiles.html",
           "checkedAt": "2026-12-03",
           "quote": "E00142"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00118",
+      "processorText": "The gateway rejected the request from an IP address outside the merchant’s permitted list. Check the integration’s outbound address against the account settings.",
+      "reason": "not_permitted",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00118",
+          "checkedAt": "2026-12-03",
+          "quote": "E00118"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1537",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00118\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-batch-statistics",
+          "checkedAt": "2026-12-03",
+          "quote": "getBatchStatisticsResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/changes.html",
+          "checkedAt": "2026-12-03",
+          "quote": "E00118"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00123",
+      "processorText": "The OAuth access token sent with the API request has expired. Obtain a current token through the merchant’s authorized OAuth flow.",
+      "reason": "authentication_required",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00123",
+          "checkedAt": "2026-12-03",
+          "quote": "E00123"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1547",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00123\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-merchant-details",
+          "checkedAt": "2026-12-03",
+          "quote": "getMerchantDetailsResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/oauth.html",
+          "checkedAt": "2026-12-03",
+          "quote": "accessToken"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00124",
+      "processorText": "The gateway could not authenticate the API request with the supplied OAuth access token. Check the token and the merchant authorization for this integration.",
+      "reason": "authentication_required",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00124",
+          "checkedAt": "2026-12-03",
+          "quote": "E00124"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1549",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00124\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-merchant-details",
+          "checkedAt": "2026-12-03",
+          "quote": "getMerchantDetailsResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/oauth.html",
+          "checkedAt": "2026-12-03",
+          "quote": "E00124"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00135",
+      "processorText": "The account cannot leave test mode because its processor information is missing. Complete the merchant’s processor setup before requesting a mode change.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00135",
+          "checkedAt": "2026-12-03",
+          "quote": "E00135"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1571",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00135\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/oauth.html",
+          "checkedAt": "2026-12-03",
+          "quote": "isTestMode"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L7646",
+          "checkedAt": "2026-12-03",
+          "quote": "updateMerchantDetailsRequest"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L7671",
+          "checkedAt": "2026-12-03",
+          "quote": "ANetApiResponse"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontrollersbase.js#L99",
+          "checkedAt": "2026-12-03",
+          "quote": "JSON.stringify"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00136",
+      "processorText": "Processor setup is still in progress, so the gateway cannot switch the merchant to live mode. Check account setup status before requesting the change again.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00136",
+          "checkedAt": "2026-12-03",
+          "quote": "E00136"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1573",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00136\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/oauth.html",
+          "checkedAt": "2026-12-03",
+          "quote": "isTestMode"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L7646",
+          "checkedAt": "2026-12-03",
+          "quote": "updateMerchantDetailsRequest"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L7671",
+          "checkedAt": "2026-12-03",
+          "quote": "ANetApiResponse"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontrollersbase.js#L99",
+          "checkedAt": "2026-12-03",
+          "quote": "JSON.stringify"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00139",
+      "processorText": "The OAuth access token lacks permission for this API method. Check the permissions granted by the merchant for the requested operation.",
+      "reason": "not_permitted",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00139",
+          "checkedAt": "2026-12-03",
+          "quote": "E00139"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1579",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00139\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-merchant-details",
+          "checkedAt": "2026-12-03",
+          "quote": "getMerchantDetailsResponse"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/oauth.html",
+          "checkedAt": "2026-12-03",
+          "quote": "accessToken"
         }
       ]
     }
