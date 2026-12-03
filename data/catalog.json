@@ -1,0 +1,40 @@
+{
+  "dataVersion": "0.1.0-dev.1",
+  "processors": [
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "fields": {
+        "transactionResponse.responseCode": 1,
+        "transactionResponse.errors[].errorCode": 0
+      }
+    }
+  ],
+  "entries": [
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.responseCode",
+      "code": "4",
+      "processorText": "Authorize.net has put the transaction on hold for review.",
+      "reason": "held_for_review",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/src/Message/CIMAbstractResponse.php#L55-L59",
+          "checkedAt": "2026-12-03",
+          "quote": "4 = Held for Review"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sample-code-node/blob/49dc01487b6b33cbd8959e7c81a1cb8bad804469/FraudManagement/get-held-transaction-list.js#L7",
+          "checkedAt": "2026-12-03",
+          "quote": "getHeldTransactionList"
+        }
+      ]
+    }
+  ]
+}

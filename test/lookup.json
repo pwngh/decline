@@ -1,0 +1,15 @@
+[
+  {"name": "held", "input": {"processor": "authorize.net", "api": "json", "field": "transactionResponse.responseCode", "code": "4"}, "status": 200},
+  {"name": "default API", "input": {"processor": "authorize.net", "field": "transactionResponse.responseCode", "code": "4"}, "status": 200},
+  {"name": "unknown code", "input": {"processor": "authorize.net", "field": "transactionResponse.responseCode", "code": "9"}, "status": 404},
+  {"name": "leading zero", "input": {"processor": "authorize.net", "field": "transactionResponse.responseCode", "code": "04"}, "status": 404},
+  {"name": "same code in another field", "input": {"processor": "authorize.net", "field": "transactionResponse.errors[].errorCode", "code": "4"}, "status": 404},
+  {"name": "missing field", "input": {"processor": "authorize.net", "code": "4"}, "status": 400},
+  {"name": "unsupported field", "input": {"processor": "authorize.net", "field": "other", "code": "4"}, "status": 400},
+  {"name": "too many digits", "input": {"processor": "authorize.net", "field": "transactionResponse.responseCode", "code": "444"}, "status": 400},
+  {"name": "non-ASCII digit", "input": {"processor": "authorize.net", "field": "transactionResponse.responseCode", "code": "４"}, "status": 400},
+  {"name": "trailing newline", "input": {"processor": "authorize.net", "field": "transactionResponse.responseCode", "code": "4\n"}, "status": 400},
+  {"name": "numeric input", "input": {"processor": "authorize.net", "field": "transactionResponse.responseCode", "code": 4}, "status": 400, "http": false},
+  {"name": "extra key", "input": {"processor": "authorize.net", "field": "transactionResponse.responseCode", "code": "4", "extra": "sample"}, "status": 400, "http": false},
+  {"name": "unsupported API", "input": {"processor": "authorize.net", "api": "xml", "field": "transactionResponse.responseCode", "code": "4"}, "status": 400, "http": false}
+]

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Decline dataset entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "processor", "api", "field", "code", "processorText", "reason", "errorKind",
+    "audience", "cardStatus", "baseAction", "rules", "sources"
+  ],
+  "properties": {
+    "processor": { "$ref": "#/$defs/text" },
+    "api": { "$ref": "#/$defs/text" },
+    "field": { "$ref": "#/$defs/text" },
+    "code": { "$ref": "#/$defs/text", "description": "Exact value, including leading zeros." },
+    "processorText": { "$ref": "#/$defs/text", "description": "A paraphrase of the published meaning." },
+    "reason": {
+      "enum": [
+        "insufficient_funds", "card_declined", "do_not_honor", "expired_card", "invalid_card",
+        "lost_or_stolen", "suspected_fraud", "limit_exceeded", "not_permitted", "cvv_mismatch",
+        "avs_mismatch", "call_issuer", "account_closed", "no_account", "invalid_account",
+        "unauthorized", "authorization_revoked", "payment_stopped", "held_for_review",
+        "duplicate", "timeout_or_unknown", "gateway_error", "merchant_config", "unknown"
+      ]
+    },
+    "errorKind": {
+      "enum": ["issuer_decline", "gateway_state", "gateway_error", "processor_error", "merchant_config", "ach_return"]
+    },
+    "audience": { "enum": ["customer", "merchant", "developer"] },
+    "cardStatus": { "enum": ["retire", "reverify", "unknown"] },
+    "issuerCode": { "$ref": "#/$defs/text" },
+    "baseAction": {
+      "description": "Action with no context. Retry requires an applicable rule and sufficient context.",
+      "enum": [
+        "check_status_first", "ask_new_card", "reverify_card", "ask_new_bank", "reconnect_bank",
+        "contact_customer", "stop_recurring", "call_issuer", "fix_request", "fix_merchant_setup",
+        "treat_as_dispute", "stop"
+      ]
+    },
+    "rules": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/ruleRef" } },
+    "sources": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/source" } },
+    "tested": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sandbox", "endpoint", "date"],
+      "properties": {
+        "sandbox": { "$ref": "#/$defs/text" },
+        "endpoint": { "$ref": "#/$defs/text" },
+        "date": { "$ref": "#/$defs/date" }
+      }
+    },
+    "effectiveFrom": { "$ref": "#/$defs/date" },
+    "effectiveTo": { "$ref": "#/$defs/date" }
+  },
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "date": { "type": "string", "format": "date" },
+    "ruleRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "effectiveFrom"],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "effectiveFrom": { "$ref": "#/$defs/date" },
+        "effectiveTo": { "$ref": "#/$defs/date" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "checkedAt", "quote"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://(?:[^/?#@\\s]*@)?(?:\\[[^\\]]+\\]|[^/?#@:\\s\\[\\]]+)(?::[0-9]+)?(?:[/?#]|$)"
+        },
+        "checkedAt": { "$ref": "#/$defs/date" },
+        "quote": { "$ref": "#/$defs/text", "description": "A short excerpt from the cited passage." }
+      }
+    }
+  }
+}

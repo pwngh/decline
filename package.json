@@ -1,0 +1,11 @@
+{
+  "name": "decline",
+  "version": "0.1.0-dev.1",
+  "private": true,
+  "exports": "./clients/javascript/index.mjs",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "start": "node api/server.mjs",
+    "test": "python3 -B test/conformance.py"
+  }
+}

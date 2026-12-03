@@ -1,0 +1,149 @@
+import { lookupIn } from "/lookup.mjs";
+
+const el = id => document.getElementById(id);
+const catalog = JSON.parse(el("catalog").textContent);
+const processor = el("processor"), field = el("field"), code = el("code");
+const copyButtons = [...document.querySelectorAll("[data-copy]")];
+const example = {processor: "authorize.net", api: "json", field: "transactionResponse.responseCode"};
+const copyText = {endpoint: "", curl: "", raw: ""};
+
+function source() {
+  return catalog.processors[processor.selectedIndex];
+}
+
+function selectField() {
+  const current = source();
+  field.replaceChildren(new Option("Choose a field", ""));
+  for (const name of Object.keys(current?.fields ?? {})) field.add(new Option(name, name));
+  field.value = Object.hasOwn(current?.fields ?? {}, example.field)
+    ? example.field : Object.keys(current?.fields ?? {})[0] ?? "";
+  suggestCodes();
+}
+
+function suggestCodes() {
+  const current = source();
+  const matches = catalog.entries.filter(row => row.processor === current?.processor && row.api === current?.api && row.field === field.value);
+  el("known-codes").replaceChildren(...matches.map(row => new Option(row.processorText, row.code)));
+}
+
+const words = value => value.replaceAll("_", " ");
+const title = value => words(value).replace(/^./, char => char.toUpperCase());
+const actions = {
+  check_status_first: "The merchant should check the transaction status before taking further action.",
+  no_action: "No corrective action is needed for this response.",
+  stop: "Stop this payment attempt."
+};
+
+function render(submitted = false) {
+  const current = source();
+  const input = {processor: current?.processor, api: current?.api, field: field.value, code: code.value};
+  const result = lookupIn(catalog, input);
+  const empty = !submitted && (!field.value || code.value === "");
+  const state = empty ? "empty" : result.error ? "invalid" : result.sources ? "match" : "unknown";
+  const hasURL = state === "match" || state === "unknown";
+  const status = {empty:"Awaiting input",invalid:"400 Bad Request",match:"200 OK",unknown:"404 Not Found"};
+  el("result").dataset.state = state;
+  el("status").textContent = status[state];
+  field.setAttribute("aria-invalid", String(!field.value && !empty));
+  code.setAttribute("aria-invalid", String(state === "invalid" && !!field.value));
+
+  el("result-title").textContent = state === "match" ? title(result.reason)
+    : state === "unknown" ? "Code not in catalog" : state === "invalid" ? "Check the request" : "Awaiting input";
+  el("summary").textContent = state === "match" ? result.processorText
+    : state === "unknown" ? `There is no entry for “${result.code}” in the selected field.`
+    : !field.value ? "Choose the field that supplied the code." : "Enter a valid code for the selected response field.";
+  el("action").textContent = state === "match" ? actions[result.baseAction] ?? title(result.baseAction)
+    : state === "unknown" ? "Check the field and exact code in the original response." : "Complete the request to see a next step.";
+
+  const sources = el("sources");
+  sources.replaceChildren();
+  for (const ref of result.sources ?? []) {
+    const link = document.createElement("a");
+    link.href = ref.url;
+    link.textContent = `“${ref.quote}”`;
+    const checked = document.createElement("time");
+    checked.dateTime = ref.checkedAt;
+    checked.textContent = `Checked ${ref.checkedAt}`;
+    const li = document.createElement("li");
+    li.append(link, " · ", checked);
+    sources.append(li);
+  }
+  if (!sources.childElementCount) {
+    const li = document.createElement("li");
+    li.textContent = state === "unknown" ? "No published source for this lookup." : "Sources appear with a match.";
+    sources.append(li);
+  }
+
+  const segment = part => encodeURIComponent(part).replaceAll("'", "%27");
+  copyText.endpoint = hasURL ? location.origin + "/v1/" + [input.processor, input.field, input.code].map(segment).join("/") : "";
+  copyText.curl = hasURL ? `curl -sS '${copyText.endpoint}'` : "";
+  copyText.raw = empty ? "" : JSON.stringify(result, null, 2);
+  el("endpoint").textContent = copyText.endpoint || "Enter a valid lookup.";
+  el("curl").textContent = copyText.curl || "Enter a valid lookup.";
+  el("raw").textContent = copyText.raw || "Awaiting input.";
+  for (const button of copyButtons) {
+    button.disabled = !copyText[button.dataset.copy];
+    button.textContent = button.dataset.label;
+  }
+  el("feedback").textContent = "";
+}
+
+function useExample(value) {
+  processor.selectedIndex = catalog.processors.findIndex(row => row.processor === example.processor && row.api === example.api);
+  selectField();
+  code.value = value;
+  render();
+}
+
+for (const button of copyButtons) {
+  button.dataset.label = button.textContent;
+  button.addEventListener("click", async () => {
+    const key = button.dataset.copy, value = copyText[key];
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      if (value !== copyText[key]) return;
+      button.textContent = "Copied";
+      el("feedback").textContent = button.getAttribute("aria-label").replace("Copy", "Copied");
+    } catch {
+      if (value !== copyText[key]) return;
+      const range = document.createRange();
+      range.selectNodeContents(el(key));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      button.textContent = "Selected";
+      el("feedback").textContent = "Text selected. Use your device’s copy command.";
+    }
+  });
+}
+
+el("version").textContent = "v" + catalog.dataVersion;
+for (const row of catalog.processors) processor.add(new Option(`${row.processor} · ${row.api.toUpperCase()}`, row.processor));
+processor.addEventListener("change", () => { selectField(); render(); });
+field.addEventListener("change", () => { suggestCodes(); render(); });
+code.addEventListener("input", () => render());
+// A text input would otherwise strip line breaks and turn a pasted value into a different code.
+function rejectMultiline(event, text) {
+  if (text && /[\r\n]/.test(text)) {
+    event.preventDefault();
+    code.value = "";
+    render(true);
+  }
+}
+code.addEventListener("paste", event => rejectMultiline(event, event.clipboardData?.getData("text/plain")));
+code.addEventListener("beforeinput", event => rejectMultiline(event, event.data ?? event.dataTransfer?.getData("text/plain")));
+el("match-example").addEventListener("click", () => useExample("4"));
+el("miss-example").addEventListener("click", () => useExample("04"));
+el("lookup").addEventListener("submit", event => {
+  event.preventDefault();
+  render(true);
+  el("result").focus();
+});
+if (catalog.processors.some(row => row.processor === example.processor && row.api === example.api)) {
+  useExample("4");
+} else {
+  selectField();
+  render();
+  el("match-example").disabled = el("miss-example").disabled = true;
+}

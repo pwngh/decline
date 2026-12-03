@@ -1,0 +1,19 @@
+# First release
+
+The first release covers Authorize.net, Nacha ACH returns, and ISO 8583 issuer responses. Stripe and NMI follow.
+
+## Implemented slice
+
+The page, HTTP API, and three offline clients share one cited lookup for Authorize.net JSON `transactionResponse.responseCode` equal to `"4"`. It returns `held_for_review` with merchant action `check_status_first`. The entry is verified against the documentation. Sandbox reproduction is pending. [Authorize.net response fields](https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code)
+
+The [shared cases](test/lookup.json) cover exact field matching, unknown codes, leading zeros, and ambiguous input.
+
+## Release sequence
+
+1. **Define the contract.** Review the [entry schema](contracts/entry.schema.json) and specify decision inputs and outputs. Identify each code by processor, API, field, and exact string. Keep gateway status, issuer response, and network advice distinct. Write shared cases for leading zeros, ambiguous fields, held transactions, partial approvals, and unknown codes.
+
+2. **Build the catalog.** Generate Authorize.net entries from its public feed. Use sources that permit reuse for ACH and issuer meanings. Give each entry a paraphrase, source URL, date checked, and short quote. Verify Visa, Mastercard, and Nacha rules by market and effective date. Record the sandbox, endpoint, and date for reproducible observations.
+
+3. **Implement decisions.** Expose lookup, code lists, decisions, vocabulary, and version over HTTP. Accept only allowlisted codes and context. Keep raw-response adapters and browser lookups local. Require sufficient context before recommending a retry. Use neutral English for customer messages.
+
+4. **Verify and release.** Bundle one dataset across JavaScript, Python, and PHP. Run the shared cases against all three clients, the API, and the page. Require identical decisions. Unknown codes return HTTP 404 with the original code and `reason: "unknown"`. Invalid input returns 400 and omits sensitive values. Publish a pinnable data version and changelog. Schedule checks that flag changed source passages for review.
