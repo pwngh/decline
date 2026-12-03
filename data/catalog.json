@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.30.0-dev.1",
+  "dataVersion": "0.31.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -8,7 +8,7 @@
         "transactionResponse.responseCode": 5,
         "transactionResponse.errors[].errorCode": 16,
         "messages.resultCode": 2,
-        "messages.message[].code": 94,
+        "messages.message[].code": 95,
         "transactionResponse.messages[].code": 4,
         "transactionResponse.avsResultCode": 13,
         "transactionResponse.cvvResultCode": 5,
@@ -47324,6 +47324,61 @@
           "url": "https://docs.stripe.com/terminal/payments/collect-card-payment?terminal-sdk-platform=server-driven#reader-timeout",
           "quote": "terminal_reader_timeout",
           "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00060",
+      "processorText": "The gateway rejected the transaction type. For a receipt request, check the original transaction’s status. A decline, void, or expiration can prevent receipt delivery.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00060",
+          "checkedAt": "2026-12-03",
+          "quote": "E00060"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1421",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00060\""
+        },
+        {
+          "url": "https://touristtown.ca/pdf/2017-02-2715382AIM_guide_XML.pdf#page=57",
+          "checkedAt": "2026-12-03",
+          "quote": "E00060 in the <code> field"
+        },
+        {
+          "url": "https://touristtown.ca/pdf/2017-02-2715382AIM_guide_XML.pdf#page=58",
+          "checkedAt": "2026-12-03",
+          "quote": "sendCustomerTransactionReceiptResponse"
+        },
+        {
+          "url": "https://api.authorize.net/xml/v1/schema/AnetApiSchema.xsd",
+          "checkedAt": "2026-12-03",
+          "quote": "sendCustomerTransactionReceiptResponse"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L7397",
+          "checkedAt": "2026-12-03",
+          "quote": "SendCustomerTransactionReceiptResponse extends ANetApiResponse"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L2210",
+          "checkedAt": "2026-12-03",
+          "quote": "obj.message.forEach"
         }
       ]
     }

@@ -1,4 +1,7 @@
 [
+  {"name":"Receipt request for an ineligible transaction","input":{"processor":"authorize.net","api":"json","field":"messages.message[].code","code":"E00060"},"status":200,"reason":"not_permitted","action":"check_status_first"},
+  {"name":"Receipt error in the Merchant Boarding message field","input":{"processor":"authorize.net","api":"merchant-boarding-xml","field":"messages/message/code","code":"E00060"},"status":404},
+  {"name":"Receipt error in the numeric transaction error field","input":{"processor":"authorize.net","api":"json","field":"transactionResponse.errors[].errorCode","code":"E00060"},"status":400},
   {"name":"Stripe recovery billing_invalid_mandate","input":{"processor":"stripe","api":"v1","field":"error.code","code":"billing_invalid_mandate"},"status":200,"reason":"authorization_required","action":"contact_customer"},
   {"name":"Stripe recovery lock_timeout","input":{"processor":"stripe","api":"v1","field":"error.code","code":"lock_timeout"},"status":200,"reason":"processing_error","action":"inspect_response"},
   {"name":"Stripe recovery rate_limit","input":{"processor":"stripe","api":"v1","field":"error.code","code":"rate_limit"},"status":200,"reason":"rate_limited","action":"inspect_response"},
