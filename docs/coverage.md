@@ -24,7 +24,7 @@ Version `0.21.0-dev.1` adds ten customer-profile errors, three subscription erro
 
 The current reporting field points to the publisher’s numeric reason list. A historical reporting parser binds the field to a 192-member enum. This release uses 182 of those assignments and ten additional reasons from the Perl AIM lookup. All 192 published reporting identifiers also appear in an independent Go wire decoder. Some meanings concern legacy integrations or specific processors. Lookup describes the recorded transaction and does not establish whether a retired integration still accepts new payments. The enum’s fallback `0` and nine assignments whose historical and current sources disagree remain unknown in reporting. [Official reporting reference](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) · [Historical reporting conversion](https://github.com/AuthorizeNet/sdk-java/blob/8ff2789a64f8e4c09f628164edacffafb6e4a116/src/main/java/net/authorize/reporting/Result.java#L195-L200) · [JSON reporting fixture](https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonReportingTest.php#L650-L655) · [Licenses and source scope](../THIRD_PARTY_NOTICES.md)
 
-The December 3, 2026 feed has 479 distinct identifiers, including one development placeholder. Of the 478 production identifiers, 266 have evidence in at least one published field and 212 await further evidence. Each column below counts distinct identifiers, once per row. The response columns cover the API envelope and transaction detail arrays. [Publisher’s code search and feed](https://developer.authorize.net/api/reference/responseCodes.html)
+The December 3, 2026 feed has 479 distinct identifiers, including one development placeholder. Of the 478 production identifiers, 266 have evidence in at least one published JSON field and 212 await further JSON-field evidence. Each column below counts distinct identifiers, once per row. The response columns cover the API envelope and transaction detail arrays. [Publisher’s code search and feed](https://developer.authorize.net/api/reference/responseCodes.html)
 
 | Feed identifiers | Response only | Reporting only | Both | Unmapped | Placeholder |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -35,6 +35,12 @@ The December 3, 2026 feed has 479 distinct identifiers, including one developmen
 Run `python3 scripts/build_authorizenet.py --check` to reproduce 236 assignments from the reviewed sources. Use `--upstream-dir PATH` with copies named as in the script for offline verification. Run `python3 scripts/audit_authorizenet.py /path/to/responseCodes.json` to reproduce the table with a local copy of the public feed, adding `--missing` for unresolved identifiers.
 
 An empty authentication-test request returned `messages.resultCode=Error` and `messages.message[].code=E00003` in the Authorize.net sandbox on December 3, 2026. Reproduce both with `python3 scripts/check_authorizenet_sandbox.py`. This check requires no account and creates no transaction.
+
+## Authorize.net PayPal Express Checkout using AIM
+
+For a historical delimited AIM response, use `authorize.net / aim-paypal-express / responseReasonCode` with the third field. Field 1 gives the overall transaction status. Field 58 holds PayPal’s raw response code. Version `0.24.0-dev.1` covers the ten `2000`–`2009` assignments in the September 2017 guide. For example, `2003` confirms that Get Details succeeded. Check the payment record separately for authorization or capture. [Response columns](https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36) · [Reason assignments](https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=40) · [AIM upgrade guide](https://developer.authorize.net/api/upgrade_guide.html)
+
+The source check reads Table 18 from the hash-verified PDF with `pypdf` (verified with version 6.16.1) and checks each identifier against a pinned Go decoder. Run `python3 -B scripts/build_aim_paypal.py --check`. For offline verification, pass `--upstream-dir DIRECTORY` containing `PayPal_NVP_guide.pdf` and `badu-errors.go`. [Independent decoder and license](../THIRD_PARTY_NOTICES.md#authorizenet-transaction-reporting)
 
 ## Nacha ACH
 

@@ -1,0 +1,11 @@
+code	reason	errorKind	audience	baseAction	processorText
+2000	payer_action_required	gateway_state	customer	await_consent	The customer must approve the payment at PayPal. Direct them to the secure acceptance URL returned for this checkout.
+2001	merchant_config	merchant_config	merchant	fix_merchant_setup	The merchant account is not configured to accept PayPal payments. Verify the account's PayPal setup.
+2002	invalid_request	gateway_error	developer	fix_request	The AIM request used an unsupported version for PayPal. The x_version field requires version 3.1 or later.
+2003	request_ok	gateway_state	merchant	inspect_response	Get Details retrieved the checkout details successfully. Check the payment transaction separately for authorization or capture.
+2004	invalid_request	gateway_error	developer	fix_request	The checkout request is missing the return URL for a customer who chooses PayPal. Supply the success URL.
+2005	invalid_request	gateway_error	developer	fix_request	The checkout request is missing the return URL for a customer who cancels at PayPal. Supply the cancel URL.
+2006	invalid_request	gateway_error	developer	fix_request	The continuation request is missing the payer ID. Use the ID returned by PayPal for this checkout or retrieve it through Get Details.
+2007	not_permitted	gateway_state	merchant	inspect_response	The processor does not support a zero-amount authorization. Check which verification operations it supports for this account.
+2008	not_permitted	gateway_state	merchant	check_status_first	An authorization-only continuation was requested after authorization and capture had succeeded. Check the original payment's status.
+2009	not_permitted	gateway_state	merchant	check_status_first	An authorization-and-capture continuation was requested after authorization only had succeeded. Check the existing authorization before choosing a follow-on operation.
