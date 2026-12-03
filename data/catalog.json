@@ -6,10 +6,10 @@
       "api": "json",
       "fields": {
         "transactionResponse.responseCode": 5,
-        "transactionResponse.errors[].errorCode": 10,
+        "transactionResponse.errors[].errorCode": 16,
         "messages.resultCode": 2,
         "messages.message[].code": 56,
-        "transactionResponse.messages[].code": 3,
+        "transactionResponse.messages[].code": 4,
         "transactionResponse.avsResultCode": 13,
         "transactionResponse.cvvResultCode": 5,
         "transactionResponse.cavvResultCode": 10,
@@ -13026,7 +13026,7 @@
       "api": "json",
       "field": "transaction.responseReasonCode",
       "code": "104",
-      "processorText": "The gateway reported that this eCheck.Net transaction was under review.",
+      "processorText": "The eCheck.Net transaction is under review after the country failed validation.",
       "reason": "held_for_review",
       "errorKind": "gateway_state",
       "audience": "merchant",
@@ -13056,7 +13056,7 @@
       "api": "json",
       "field": "transaction.responseReasonCode",
       "code": "105",
-      "processorText": "The gateway reported that this eCheck.Net transaction was under review.",
+      "processorText": "The eCheck.Net transaction is under review after the city and country failed validation.",
       "reason": "held_for_review",
       "errorKind": "gateway_state",
       "audience": "merchant",
@@ -13086,7 +13086,7 @@
       "api": "json",
       "field": "transaction.responseReasonCode",
       "code": "106",
-      "processorText": "The gateway reported that this eCheck.Net transaction was under review.",
+      "processorText": "The eCheck.Net transaction is under review after the company field failed validation.",
       "reason": "held_for_review",
       "errorKind": "gateway_state",
       "audience": "merchant",
@@ -13116,7 +13116,7 @@
       "api": "json",
       "field": "transaction.responseReasonCode",
       "code": "107",
-      "processorText": "The gateway reported that this eCheck.Net transaction was under review.",
+      "processorText": "The eCheck.Net transaction is under review after the bank account name failed validation.",
       "reason": "held_for_review",
       "errorKind": "gateway_state",
       "audience": "merchant",
@@ -13146,7 +13146,7 @@
       "api": "json",
       "field": "transaction.responseReasonCode",
       "code": "108",
-      "processorText": "The gateway reported that this eCheck.Net transaction was under review.",
+      "processorText": "The eCheck.Net transaction is under review after the submitted personal name failed validation.",
       "reason": "held_for_review",
       "errorKind": "gateway_state",
       "audience": "merchant",
@@ -13176,7 +13176,7 @@
       "api": "json",
       "field": "transaction.responseReasonCode",
       "code": "109",
-      "processorText": "The gateway reported that this eCheck.Net transaction was under review.",
+      "processorText": "The eCheck.Net transaction is under review after the submitted personal name failed validation.",
       "reason": "held_for_review",
       "errorKind": "gateway_state",
       "audience": "merchant",
@@ -13206,7 +13206,7 @@
       "api": "json",
       "field": "transaction.responseReasonCode",
       "code": "110",
-      "processorText": "The gateway reported that this eCheck.Net transaction was under review.",
+      "processorText": "The eCheck.Net transaction is under review after the characters in the bank account name failed validation.",
       "reason": "held_for_review",
       "errorKind": "gateway_state",
       "audience": "merchant",
@@ -13746,7 +13746,7 @@
       "api": "json",
       "field": "transaction.responseReasonCode",
       "code": "152",
-      "processorText": "The payment was authorized, but notification failed and the gateway reports that it will not settle.",
+      "processorText": "The payment was authorized, client notification failed and the gateway reports it will not settle. Its automatic void also failed.",
       "reason": "settlement_failure",
       "errorKind": "gateway_state",
       "audience": "merchant",
@@ -13986,7 +13986,7 @@
       "api": "json",
       "field": "transaction.responseReasonCode",
       "code": "180",
-      "processorText": "The gateway encountered a processing error. Reconcile the transaction before taking further action.",
+      "processorText": "The gateway could not interpret the processor’s response. Reconcile the original transaction.",
       "reason": "processing_error",
       "errorKind": "processor_error",
       "audience": "merchant",
@@ -14016,7 +14016,7 @@
       "api": "json",
       "field": "transaction.responseReasonCode",
       "code": "181",
-      "processorText": "The gateway encountered a processing error. Reconcile the transaction before taking further action.",
+      "processorText": "The gateway could not interpret the processor’s response, and its automatic void failed. Reconcile the original authorization.",
       "reason": "processing_error",
       "errorKind": "processor_error",
       "audience": "merchant",
@@ -15727,7 +15727,7 @@
       "field": "transaction.responseReasonCode",
       "code": "310",
       "processorText": "The referenced transaction had already been voided.",
-      "reason": "api_information",
+      "reason": "already_voided",
       "errorKind": "gateway_state",
       "audience": "merchant",
       "cardStatus": "unknown",
@@ -16138,6 +16138,216 @@
           "url": "https://developer.authorize.net/api/reference/features/errorandresponsecodes.html",
           "checkedAt": "2026-12-03",
           "quote": "E00058"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "2",
+      "processorText": "The transaction was declined. This detail gives no further cause.",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/scripts/conformance/fixtures/authorizenet.ts#L249-L254",
+          "checkedAt": "2026-12-03",
+          "quote": "errorCode: \"2\""
+        },
+        {
+          "url": "https://github.com/magento/magento2/issues/22373",
+          "checkedAt": "2026-12-03",
+          "quote": "\"errorCode\":\"2\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=2",
+          "checkedAt": "2026-12-03",
+          "quote": "2"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "19",
+      "processorText": "The gateway received no answer from the processor. Reconcile the original payment before any further action.",
+      "reason": "timeout_or_unknown",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/authorizenet.ts#L91-L96",
+          "checkedAt": "2026-12-03",
+          "quote": "\"19\""
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/authorizenet.ts#L520-L523",
+          "checkedAt": "2026-12-03",
+          "quote": "OUTCOME_UNKNOWN_REASONS.has(err.errorCode)"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=19",
+          "checkedAt": "2026-12-03",
+          "quote": "19"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "20",
+      "processorText": "The processor did not answer the gateway. The payment’s outcome needs reconciliation.",
+      "reason": "timeout_or_unknown",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/authorizenet.ts#L91-L96",
+          "checkedAt": "2026-12-03",
+          "quote": "\"20\""
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/authorizenet.ts#L520-L523",
+          "checkedAt": "2026-12-03",
+          "quote": "OUTCOME_UNKNOWN_REASONS.has(err.errorCode)"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=20",
+          "checkedAt": "2026-12-03",
+          "quote": "20"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "120",
+      "processorText": "The gateway’s automatic void failed after the original authorization timed out. Reconcile the payment with the processor.",
+      "reason": "timeout_or_unknown",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/authorizenet.ts#L91-L96",
+          "checkedAt": "2026-12-03",
+          "quote": "\"120\""
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/authorizenet.ts#L520-L523",
+          "checkedAt": "2026-12-03",
+          "quote": "OUTCOME_UNKNOWN_REASONS.has(err.errorCode)"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=120",
+          "checkedAt": "2026-12-03",
+          "quote": "120"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "121",
+      "processorText": "An automatic void failed after the original request encountered a database error. Check the original transaction.",
+      "reason": "timeout_or_unknown",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/authorizenet.ts#L91-L96",
+          "checkedAt": "2026-12-03",
+          "quote": "\"121\""
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/authorizenet.ts#L520-L523",
+          "checkedAt": "2026-12-03",
+          "quote": "OUTCOME_UNKNOWN_REASONS.has(err.errorCode)"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=121",
+          "checkedAt": "2026-12-03",
+          "quote": "121"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "122",
+      "processorText": "An automatic void failed after the original request encountered a processing error. Check the original transaction.",
+      "reason": "timeout_or_unknown",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/authorizenet.ts#L91-L96",
+          "checkedAt": "2026-12-03",
+          "quote": "\"122\""
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/authorizenet.ts#L520-L523",
+          "checkedAt": "2026-12-03",
+          "quote": "OUTCOME_UNKNOWN_REASONS.has(err.errorCode)"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=122",
+          "checkedAt": "2026-12-03",
+          "quote": "122"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.messages[].code",
+      "code": "310",
+      "processorText": "The referenced transaction was already voided. Check the original transaction’s recorded status.",
+      "reason": "already_voided",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/scripts/conformance/fixtures/authorizenet.ts#L354-L364",
+          "checkedAt": "2026-12-03",
+          "quote": "code: \"310\""
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/authorizenet.ts#L1895",
+          "checkedAt": "2026-12-03",
+          "quote": "message 310"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=310",
+          "checkedAt": "2026-12-03",
+          "quote": "310"
         }
       ]
     }

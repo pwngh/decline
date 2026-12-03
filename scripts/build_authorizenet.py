@@ -14,7 +14,10 @@ SIMPLEGEO = "simplegeo/authorize", "7135f3ccc1a9a12ea7557a7033f30bf228b99cd3"
 BADU = "badu/authorize.net", "bb8dda0e1d9156ebb77f7db414cc4036d6153e69"
 JAVA = "AuthorizeNet/sdk-java", "8ff2789a64f8e4c09f628164edacffafb6e4a116"
 PERL = "gitpan/Business-OnlinePayment-AuthorizeNet-AIM-ErrorCodes", "4bf7f9692cc249f20a55a5feeee94fc68bfe4f84"
+GOX = "gox-ai/two-minute-billing", "c5815054e22b7aece06c54795b4956b55eec45eb"
 FILES = {
+    "gox-fixtures.ts": (*GOX, "scripts/conformance/fixtures/authorizenet.ts", "b591a8285cd82b833019d5c501e8e5486a1177d4a3eed5579a518005b0f08e5d"),
+    "gox-adapter.ts": (*GOX, "src/providers/authorizenet.ts", "f26405563a09202108098789e8b9b4b37ab80802f685fb10a5f107cc8ec5897d"),
     "badu-mobile.go": (*BADU, "mobile.go", "07a9459dfe3309ebc26c0e4e0f5f97f503771f48e04bf5f67c54c37b9d0140be"),
     "badu-response.go": (*BADU, "response.go", "430c9f71d43c04012d489d00e3b425ef0cd651008c5fe25e9657f70388d8f839"),
     "badu-errors.go": (*BADU, "errors.go", "82b5bc67fe8b8b34730a79784f3dbf811eeec6c0f2122a0c3110b8f846db9118"),
@@ -24,6 +27,8 @@ FILES = {
     "simple-geo-responses.py": (*SIMPLEGEO, "authorize/responses.py", "d98cf26c42c64b8cd7119e0d88341ab249a7226f48a7d79703f5e455f84edc42"),
     "simple-geo-arb.py": (*SIMPLEGEO, "authorize/arb.py", "ac37dfec30a98d288498710494b8378e1d4dc7ec3c542058359465d99c331b0a"),
 }
+ERROR = "transactionResponse.errors[].errorCode"
+MESSAGE = "transactionResponse.messages[].code"
 REPORTING = "transaction.responseReasonCode"
 REPORTING_DOC = "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
 REPORTING_EXCLUSIONS = {"0", "32", "84", "85", "86", "87", "88", "89", "90", "185"}
@@ -141,10 +146,32 @@ def mobile_index(sources):
             for code in codes}
 
 
+def adapter_indexes(sources):
+    adapter, fixtures = sources["gox-adapter.ts"], sources["gox-fixtures.ts"]
+    if ("OUTCOME_UNKNOWN_REASONS.has(err.errorCode)" not in adapter[521]
+            or 'errors: [{ errorCode: "2"' not in fixtures[251]
+            or 'messages: [{ code: "310"' not in fixtures[362]):
+        raise ValueError("Unexpected adapter or fixture field")
+    match = re.fullmatch(r'const OUTCOME_UNKNOWN_REASONS = new Set\(\[(.+)\]\);', adapter[95])
+    if not match:
+        raise ValueError("Missing adapter outcome-unknown code set")
+    errors = {n: [cite(ref("gox-adapter.ts", "91-L96"), f'"{n}"'),
+                  cite(ref("gox-adapter.ts", "520-L523"), "OUTCOME_UNKNOWN_REASONS.has(err.errorCode)")]
+              for n in re.findall(r'"([0-9]+)"', match[1])}
+    errors["2"] = [cite(ref("gox-fixtures.ts", "249-L254"), 'errorCode: "2"'),
+                   cite("https://github.com/magento/magento2/issues/22373", '"errorCode":"2"')]
+    messages = {"310": [cite(ref("gox-fixtures.ts", "354-L364"), 'code: "310"'),
+                        cite(ref("gox-adapter.ts", 1895), "message 310")]}
+    for rows in (errors, messages):
+        for n, citations in rows.items():
+            citations.append(cite("https://developer.authorize.net/api/reference/responseCodes.html?code=" + n, n))
+    return {"error": errors, "message": messages}
+
+
 def generate(directory):
     sources = {name: read_source(name, directory) for name in FILES}
-    fields = {"mobile": ENVELOPE, "arb": ENVELOPE, "reporting": REPORTING, "reporting_perl": REPORTING}
-    evidence = {"mobile": mobile_index(sources), "arb": arb_index(sources), **reporting_indexes(sources)}
+    fields = {"error": ERROR, "message": MESSAGE, "mobile": ENVELOPE, "arb": ENVELOPE, "reporting": REPORTING, "reporting_perl": REPORTING}
+    evidence = {**adapter_indexes(sources), "mobile": mobile_index(sources), "arb": arb_index(sources), **reporting_indexes(sources)}
     entries = {}
     with (ROOT / "scripts/authorizenet_review.tsv").open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file, delimiter="\t"):
