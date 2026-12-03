@@ -52,7 +52,7 @@
       "fields": {
         "error.decline_code": 71,
         "error.type": 4,
-        "error.code": 71
+        "error.code": 82
       },
       "codePatterns": {
         "error.decline_code": "[a-z]+(?:_[a-z]+)*",
@@ -44438,6 +44438,281 @@
         {
           "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L280",
           "quote": "sepa_unsupported_account",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "financial_connections_account_inactive",
+      "reason": "account_restricted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "reconnect_bank",
+      "processorText": "The Financial Connections account is inactive, so Stripe cannot refresh its data. If updated data is needed, invite the account holder to reconnect their bank.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#financial-connections-account-inactive",
+          "quote": "financial_connections_account_inactive",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L171",
+          "quote": "financial_connections_account_inactive",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "financial_connections_no_successful_transaction_refresh",
+      "reason": "invalid_request",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "There is no completed transaction refresh to read from. Check the account’s transaction refresh status and wait for a successful refresh before fetching transactions.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#financial-connections-no-successful-transaction-refresh",
+          "quote": "financial_connections_no_successful_transaction_refresh",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L176",
+          "quote": "financial_connections_no_successful_transaction_refresh",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_method_bank_account_already_verified",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "processorText": "Stripe already has a verified bank account for this verification request. The account holder can skip the verification step.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-method-bank-account-already-verified",
+          "quote": "payment_method_bank_account_already_verified",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L241",
+          "quote": "payment_method_bank_account_already_verified",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_method_bank_account_blocked",
+      "reason": "account_restricted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "ask_new_bank",
+      "processorText": "A previous verification failure bars use of this bank account. Offer a different bank account or contact Stripe about the block.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-method-bank-account-blocked",
+          "quote": "payment_method_bank_account_blocked",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L242",
+          "quote": "payment_method_bank_account_blocked",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_method_microdeposit_failed",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The verification deposits did not reach the bank account. Ask the account holder to check the bank identifiers and account currency in the secure verification flow.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-method-microdeposit-failed",
+          "quote": "payment_method_microdeposit_failed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L249",
+          "quote": "payment_method_microdeposit_failed",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_method_microdeposit_processing_error",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Stripe encountered a processing problem while sending verification deposits. Check the bank verification status before arranging another set.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-method-microdeposit-processing-error",
+          "quote": "payment_method_microdeposit_processing_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L250",
+          "quote": "payment_method_microdeposit_processing_error",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_method_microdeposit_verification_amounts_invalid",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The verification request has the wrong number of deposit amounts. Submit the two amounts the account holder observed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-method-microdeposit-verification-amounts-invalid",
+          "quote": "payment_method_microdeposit_verification_amounts_invalid",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L251",
+          "quote": "payment_method_microdeposit_verification_amounts_invalid",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_method_microdeposit_verification_amounts_mismatch",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The submitted amounts failed the microdeposit check. Ask the account holder to read both amounts from their bank statement and enter them in the verification flow.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-method-microdeposit-verification-amounts-mismatch",
+          "quote": "payment_method_microdeposit_verification_amounts_mismatch",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L252",
+          "quote": "payment_method_microdeposit_verification_amounts_mismatch",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_method_microdeposit_verification_attempts_exceeded",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "This bank verification has used all its attempts. Stop submitting guesses and check which verification options Stripe offers for this account.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-method-microdeposit-verification-attempts-exceeded",
+          "quote": "payment_method_microdeposit_verification_attempts_exceeded",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L253",
+          "quote": "payment_method_microdeposit_verification_attempts_exceeded",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_method_microdeposit_verification_descriptor_code_mismatch",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The submitted code failed the microdeposit check. Ask the account holder to enter the code shown in the deposit’s statement description.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-method-microdeposit-verification-descriptor-code-mismatch",
+          "quote": "payment_method_microdeposit_verification_descriptor_code_mismatch",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L254",
+          "quote": "payment_method_microdeposit_verification_descriptor_code_mismatch",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_method_microdeposit_verification_timeout",
+      "reason": "timeout_or_unknown",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The time allowed to verify these microdeposits has elapsed. Check the payment method’s status before guiding the account holder through a new verification.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-method-microdeposit-verification-timeout",
+          "quote": "payment_method_microdeposit_verification_timeout",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L255",
+          "quote": "payment_method_microdeposit_verification_timeout",
           "checkedAt": "2026-12-03"
         }
       ]
