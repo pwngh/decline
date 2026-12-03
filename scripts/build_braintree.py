@@ -109,6 +109,8 @@ def build(cache):
     page = read("tx.html", cache).decode()
     refs = {}
     for field in PATTERNS:
+        if f'id="{anchor(field)}"' not in page:
+            raise ValueError(f"Missing Node transaction field binding for {field}")
         field_url = TX + "#" + anchor(field)
         if field in NUMERIC:
             name = NUMERIC[field]

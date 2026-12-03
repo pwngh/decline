@@ -125,3 +125,22 @@ Use `adyen / checkout-v72-payments` for `/payments` and `/payments/details`. Dat
 The gateway’s mapped reason can represent several underlying network responses. Test trigger numbers such as `1` and `13` are inputs to the simulator. The lookup accepts the code returned in the named field. [Test inputs and responses](https://docs.adyen.com/development-resources/testing/result-codes/)
 
 Rebuild this group with `python3 -B scripts/build_adyen.py --check`. For offline verification, supply `--upstream DIR` containing the pinned `CheckoutService-v72.json` and the reviewed `refusals.md` from Adyen’s Markdown documentation. Changes to the refusal table stop the build for review. [Source notice](../THIRD_PARTY_NOTICES.md#adyen-openapi)
+
+## Braintree Node transactions
+
+Version `0.13.0-dev.1` covers 178 field-qualified values in the Braintree server-side Node transaction object.
+
+| Transaction field | Entries |
+| --- | ---: |
+| `status` | 13 |
+| `gatewayRejectionReason` | 9 |
+| `processorResponseType` | 3 |
+| `processorResponseCode` | 116 |
+| `processorSettlementResponseCode` | 16 |
+| `avsPostalCodeResponseCode` and `avsStreetAddressResponseCode` | 6 each |
+| `avsErrorResponseCode` | 2 |
+| `cvvResponseCode` | 7 |
+
+A gateway rule can reject a transaction before or after authorization. A processor authorization can be partial, and the refund response `1005` means the refund proceeded to settlement despite an authorization decline. Check the original transaction and its settlement result before acting on either. The authorization reference also has a generic range label for 2109–2999. Individual numbers in that range return unknown. [Node transaction fields](https://developer.paypal.com/braintree/docs/reference/response/transaction/node) · [Authorization codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses) · [Settlement codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses) · [Gateway rules](https://developer.paypal.com/braintree/articles/control-panel/transactions/gateway-rejections)
+
+Run `python3 -B scripts/build_braintree.py --check` to compare the catalog with the pinned MIT Node SDK and Braintree’s public field and code references. The generator checks the digest of the table cells to flag changes in meanings or assignments. For an offline check, place the SDK’s `transaction.js` and the linked Node, authorization and settlement HTML pages in one directory as `tx.html`, `auth.html` and `settlement.html`, then pass `--upstream DIRECTORY`. Sandbox observations are pending. [SDK source and license](../THIRD_PARTY_NOTICES.md#braintree-node-sdk)

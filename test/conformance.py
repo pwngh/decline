@@ -344,6 +344,37 @@ class Lookup(unittest.TestCase):
         self.assertIn("waiting for the customer", waiting["processorText"])
         self.assertIn("queued", waiting["processorText"])
 
+    def test_braintree_transactions(self):
+        def field(name):
+            return {key[3]: row for key, row in INDEX.items() if key[:3] == ("braintree", "node", name)}
+
+        auth = field("processorResponseCode")
+        settlement = field("processorSettlementResponseCode")
+        statuses = field("status")
+        rejections = field("gatewayRejectionReason")
+        self.assertEqual(set(auth), {str(i) for i in (*range(1000, 1006), *range(2000, 2109), 3000)})
+        self.assertEqual(set(settlement), {str(i) for i in (*range(4000, 4007), *range(4018, 4027))})
+        self.assertEqual(len(statuses), 13)
+        self.assertEqual(len(rejections), 9)
+        self.assertEqual(set(field("processorResponseType")), {"approved", "soft_declined", "hard_declined"})
+        for name in ("avsStreetAddressResponseCode", "avsPostalCodeResponseCode"):
+            self.assertEqual(set(field(name)), set("MNUIAB"))
+        self.assertEqual(set(field("avsErrorResponseCode")), set("SE"))
+        self.assertEqual(set(field("cvvResponseCode")), set("MNUIABS"))
+        self.assertEqual({r["errorKind"] for r in rejections.values()}, {"gateway_rejection"})
+        self.assertIn("child", statuses["settlement_confirmed"]["processorText"])
+        self.assertIn("submitted for settlement", auth["1005"]["processorText"])
+        for code in ("2011", "2041", "2043", "2044", "2047"):
+            self.assertEqual((auth[code]["errorKind"], auth[code]["baseAction"]), ("issuer_referral", "check_status_first"))
+        for code in ("2012", "2013"):
+            self.assertEqual((auth[code]["cardStatus"], auth[code]["baseAction"]), ("unknown", "stop"))
+        self.assertEqual({code for code,r in auth.items() if r["cardStatus"] == "retire"}, {"2004", "2047", "2053", "2108"})
+        for key,row in INDEX.items():
+            if key[:2] == ("braintree", "node"):
+                self.assertEqual(row["rules"], [])
+                self.assertNotIn("tested", row)
+                self.assertNotIn("issuerCode", row)
+
     def test_de39(self):
         profile = ("iso8583", "iso8583tool-spec87ascii", "39")
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}
