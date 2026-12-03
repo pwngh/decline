@@ -113,6 +113,9 @@ def query_sources(docs):
 
 
 def gateway_webhook_sources(docs):
+    check_outcomes = {"transaction.check.status.settle": ("complete", "settle"),
+                      "transaction.check.status.return": ("failed", "check_return"),
+                      "transaction.check.status.latereturn": ("failed", "check_late_return")}
     sources = {}
     for name in ("check-status", "chargeback-events"):
         page = DOCS + name
@@ -128,8 +131,8 @@ def gateway_webhook_sources(docs):
                 action = body["action"]
                 require(body["transaction_type"] == "ck" and action["success"] == "1" and action["response_code"] == "100",
                         "Review changed check action result")
-                require(body["condition"] == ("complete" if code.endswith(".settle") else "failed"),
-                        "Review changed check condition")
+                require((body["condition"], action["action_type"]) == check_outcomes[code],
+                        "Review changed event, condition and action combination")
                 sources[GATEWAY_HOOKS, CHECK_ACTION, action["action_type"]] = [page]
             else:
                 require(body["chargebacks"] and all(item["reason"] for item in body["chargebacks"]),

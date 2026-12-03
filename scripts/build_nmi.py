@@ -59,6 +59,7 @@ def assignments(cache):
     sources["response", "1"].append((PARTIAL, "response=1"))
     sources["response_code", "100"].append((PARTIAL, "response_code=100"))
     sources["response_code", "301"][-1] = ("https://docs.nmi.com/reference/rate-limiting", "301")
+    sources["response_code", "440"].append(("https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors", "440"))
     return sources
 
 

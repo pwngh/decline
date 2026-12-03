@@ -7767,8 +7767,8 @@
       "api": "direct-post",
       "field": "response_code",
       "code": "440",
-      "processorText": "The processor reported a formatting error. Check the original transaction status, then review the request format with the processor.",
-      "reason": "invalid_request",
+      "processorText": "The Payment API lists a processor format error. NMI also documents a Nuvei decline mapped to this code. Reconcile the original transaction and read the processor response text before changing the request.",
+      "reason": "processing_error",
       "errorKind": "processor_error",
       "audience": "merchant",
       "cardStatus": "unknown",
@@ -7782,6 +7782,11 @@
         },
         {
           "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "440"
+        },
+        {
+          "url": "https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors",
           "checkedAt": "2026-12-03",
           "quote": "440"
         }

@@ -445,7 +445,7 @@
   {"name":"NMI response_code/264 is payment_declined","input":{"processor":"nmi","field":"response_code","code":"264"},"status":200,"reason":"payment_declined","action":"check_status_first"},
   {"name":"NMI status before acting on 240","input":{"processor":"nmi","field":"response_code","code":"240"},"status":200,"reason":"call_issuer","action":"check_status_first"},
   {"name":"NMI status before acting on 400","input":{"processor":"nmi","field":"response_code","code":"400"},"status":200,"reason":"processing_error","action":"check_status_first"},
-  {"name":"NMI status before acting on 440","input":{"processor":"nmi","field":"response_code","code":"440"},"status":200,"reason":"invalid_request","action":"check_status_first"},
+  {"name":"NMI status before acting on 440","input":{"processor":"nmi","field":"response_code","code":"440"},"status":200,"reason":"processing_error","action":"check_status_first"},
   {"name":"NMI response_code/300 is gateway_rejected","input":{"processor":"nmi","field":"response_code","code":"300"},"status":200,"reason":"gateway_rejected","action":"check_status_first"},
   {"name":"NMI response_code/301 is rate_limited","input":{"processor":"nmi","field":"response_code","code":"301"},"status":200,"reason":"rate_limited","action":"check_status_first"},
   {"name":"NMI response_code/420 is timeout_or_unknown","input":{"processor":"nmi","field":"response_code","code":"420"},"status":200,"reason":"timeout_or_unknown","action":"check_status_first"},
