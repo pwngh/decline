@@ -13,8 +13,9 @@ Every key combines a processor, API, field and exact code. The local [coverage e
 | `transactionResponse.errors[].errorCode` | 10 |
 | `transactionResponse.avsResultCode` | 13 |
 | `transactionResponse.cvvResultCode` | 5 |
+| `transactionResponse.cavvResultCode` | 10 |
 
-Codes 1–4 cover standard transaction statuses. Status 5 describes pending consent in the Authorize.net PayPal flow. The address and card-code verification fields describe individual checks. Each entry links to evidence for its particular field. [Standard transaction statuses](https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code) · [Source notices](../THIRD_PARTY_NOTICES.md)
+Codes 1–4 cover standard transaction statuses. Status 5 describes pending consent in the Authorize.net PayPal flow. The address, card-code and cardholder-authentication fields describe individual checks. CAVV values `5` and `6` are reserved and return unknown. Each entry links to evidence for its particular field. [Standard transaction statuses](https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code) · [Source notices](../THIRD_PARTY_NOTICES.md)
 
 The publisher’s detail feed contained 479 distinct identifiers when checked on December 3, 2026. The catalog maps 29 of them across the detail fields. Of the remainder, 449 await independent field-level evidence or a source with redistribution permission, and one is a development placeholder. Envelope, status and verification flags are counted separately. [Publisher’s code search and feed](https://developer.authorize.net/api/reference/responseCodes.html) · [Publisher’s site terms](https://www.authorize.net/about-us/terms.html)
 

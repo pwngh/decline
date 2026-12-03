@@ -1,4 +1,8 @@
 [
+  {"name":"verified authentication value","input":{"processor":"authorize.net","field":"transactionResponse.cavvResultCode","code":"2"},"status":200,"reason":"cavv_verified","action":"inspect_response"},
+  {"name":"reserved authentication value","input":{"processor":"authorize.net","field":"transactionResponse.cavvResultCode","code":"5"},"status":404},
+  {"name":"second reserved authentication value","input":{"processor":"authorize.net","field":"transactionResponse.cavvResultCode","code":"6"},"status":404},
+  {"name":"missing authentication result","input":{"processor":"authorize.net","field":"transactionResponse.cavvResultCode","code":""},"status":400},
   {"name":"card-code match is a verification flag","input":{"processor":"authorize.net","field":"transactionResponse.cvvResultCode","code":"M"},"status":200,"reason":"cvv_match","action":"inspect_response"},
   {"name":"numeric security value rejected","input":{"processor":"authorize.net","field":"transactionResponse.cvvResultCode","code":"000"},"status":400},
   {"name":"AVS match conveys only address verification","input":{"processor":"authorize.net","field":"transactionResponse.avsResultCode","code":"Y"},"status":200,"reason":"avs_match","action":"inspect_response"},

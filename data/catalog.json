@@ -11,7 +11,8 @@
         "messages.message[].code": 16,
         "transactionResponse.messages[].code": 3,
         "transactionResponse.avsResultCode": 13,
-        "transactionResponse.cvvResultCode": 5
+        "transactionResponse.cvvResultCode": 5,
+        "transactionResponse.cavvResultCode": 10
       },
       "codePatterns": {
         "messages.resultCode": "Ok|Error",
@@ -19,7 +20,8 @@
         "transactionResponse.errors[].errorCode": "[0-9]{1,4}",
         "transactionResponse.messages[].code": "[0-9]{1,4}",
         "transactionResponse.avsResultCode": "[A-Z]",
-        "transactionResponse.cvvResultCode": "[A-Z]"
+        "transactionResponse.cvvResultCode": "[A-Z]",
+        "transactionResponse.cavvResultCode": "[0-9A-Z]"
       }
     }
   ],
@@ -1251,6 +1253,256 @@
           "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L161",
           "quote": "cvvResultCode",
           "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "0",
+      "processorText": "Invalid input prevented verification of the cardholder authentication value.",
+      "reason": "cavv_not_validated",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L58",
+          "checkedAt": "2026-12-03",
+          "quote": "'0'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "1",
+      "processorText": "The cardholder authentication value failed its verification check.",
+      "reason": "cavv_failed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L59",
+          "checkedAt": "2026-12-03",
+          "quote": "'1'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "2",
+      "processorText": "The cardholder authentication value passed its verification check.",
+      "reason": "cavv_verified",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L60",
+          "checkedAt": "2026-12-03",
+          "quote": "'2'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "3",
+      "processorText": "The issuer did not complete the authentication attempt, so the value could not be checked.",
+      "reason": "cavv_not_validated",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L61",
+          "checkedAt": "2026-12-03",
+          "quote": "'3'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "4",
+      "processorText": "A problem in the issuer’s system prevented verification of the authentication value.",
+      "reason": "cavv_not_validated",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L62",
+          "checkedAt": "2026-12-03",
+          "quote": "'4'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "7",
+      "processorText": "For a U.S.-issued card with a non-U.S. acquirer, verification failed while the issuer was available.",
+      "reason": "cavv_failed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L65-L66",
+          "checkedAt": "2026-12-03",
+          "quote": "'7'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "8",
+      "processorText": "For a U.S.-issued card with a non-U.S. acquirer, verification passed while the issuer was available.",
+      "reason": "cavv_verified",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L67-L68",
+          "checkedAt": "2026-12-03",
+          "quote": "'8'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "9",
+      "processorText": "For a U.S.-issued card with a non-U.S. acquirer, verification failed while the issuer was unavailable.",
+      "reason": "cavv_failed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L69-L70",
+          "checkedAt": "2026-12-03",
+          "quote": "'9'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "A",
+      "processorText": "For a U.S.-issued card with a non-U.S. acquirer, verification passed while the issuer was unavailable.",
+      "reason": "cavv_verified",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "'A'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "B",
+      "processorText": "The authentication value passed verification. This result is informational.",
+      "reason": "cavv_informational",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L73",
+          "checkedAt": "2026-12-03",
+          "quote": "'B'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
         }
       ]
     }
