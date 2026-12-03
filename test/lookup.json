@@ -1,4 +1,12 @@
 [
+  {"name":"Stax native true serialized as a lookup token","input":{"processor":"stax","field":"success","code":"true"},"status":200,"reason":"processing_complete","action":"inspect_response"},
+  {"name":"Stax false may still be waiting","input":{"processor":"stax","field":"success","code":"false"},"status":200,"reason":"outcome_unconfirmed","action":"check_status_first"},
+  {"name":"Stax numeric success flag refused","input":{"processor":"stax","field":"success","code":"0"},"status":400},
+  {"name":"Stax queued terminal waiting message","input":{"processor":"stax","field":"message","code":"terminalservice.waiting"},"status":200,"reason":"transaction_pending","action":"check_status_first"},
+  {"name":"Stax other structured terminal message","input":{"processor":"stax","field":"message","code":"terminalservice.future"},"status":404},
+  {"name":"Stax raw gateway messages cannot be submitted","input":{"processor":"stax","field":"message","code":"Gateway Unreachable"},"status":400},
+  {"name":"Stax numeric gateway code has no established assignment","input":{"processor":"stax","field":"gateway_response_code","code":"05"},"status":400},
+  {"name":"Stax clients require text token for native boolean","input":{"processor":"stax","field":"success","code":false},"status":400,"http":false},
   {"name":"Stax transaction completed","input":{"processor":"stax","field":"status","code":"SUCCESS"},"status":200,"reason":"processing_complete","action":"inspect_response"},
   {"name":"Stax transaction failed without an issuer cause","input":{"processor":"stax","field":"status","code":"FAILED"},"status":200,"reason":"transaction_unsuccessful","action":"inspect_response"},
   {"name":"Stax unresolved transaction","input":{"processor":"stax","field":"status","code":"PENDING"},"status":200,"reason":"transaction_pending","action":"check_status_first"},

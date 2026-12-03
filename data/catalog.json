@@ -140,10 +140,14 @@
       "processor": "stax",
       "api": "stax-pay",
       "fields": {
-        "status": 3
+        "status": 3,
+        "success": 2,
+        "message": 1
       },
       "codePatterns": {
-        "status": "[A-Z]+"
+        "status": "[A-Z]+",
+        "success": "true|false",
+        "message": "terminalservice\\.[a-z]+(?:_[a-z]+)*"
       }
     }
   ],
@@ -27953,6 +27957,81 @@
         {
           "url": "https://docs.staxpayments.com/reference/charge-queue",
           "quote": "PENDING",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stax",
+      "api": "stax-pay",
+      "field": "success",
+      "code": "true",
+      "processorText": "Stax marked this transaction successful. Check its type and settlement details before fulfillment.",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/staxpayments/stax-ios-sdk/blob/2f0dd6c59f7744e69bf2005d7b097281a728af0a/fattmerchant-ios-sdk/Cardpresent/Stax/Networking/Models/StaxTransaction.swift#L53-L54",
+          "quote": "success: Bool?",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.staxpayments.com/reference/get-a-transactions-information",
+          "quote": "true",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stax",
+      "api": "stax-pay",
+      "field": "success",
+      "code": "false",
+      "processorText": "The success flag is false. A queued terminal charge can carry this flag while it is still waiting. Check the transaction status.",
+      "reason": "outcome_unconfirmed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/staxpayments/stax-ios-sdk/blob/2f0dd6c59f7744e69bf2005d7b097281a728af0a/fattmerchant-ios-sdk/Cardpresent/Stax/Networking/Models/StaxTransaction.swift#L53-L54",
+          "quote": "success: Bool?",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.staxpayments.com/reference/charge-queue",
+          "quote": "false",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stax",
+      "api": "stax-pay",
+      "field": "message",
+      "code": "terminalservice.waiting",
+      "processorText": "The charge is waiting in the terminal queue. Follow the original transaction ID to check its progress.",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/staxpayments/stax-ios-sdk/blob/2f0dd6c59f7744e69bf2005d7b097281a728af0a/fattmerchant-ios-sdk/Cardpresent/Stax/Networking/Models/StaxTransaction.swift#L56-L57",
+          "quote": "message: String?",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.staxpayments.com/reference/charge-queue",
+          "quote": "terminalservice.waiting",
           "checkedAt": "2026-12-03"
         }
       ]

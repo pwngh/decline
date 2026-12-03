@@ -13,7 +13,14 @@ REVIEW = "2026-12-03"
 DOCS = "https://docs.staxpayments.com"
 STATUS = DOCS + "/docs/payment-status"
 QUEUE = DOCS + "/reference/charge-queue"
+GET = DOCS + "/reference/get-a-transactions-information"
+REV = "2f0dd6c59f7744e69bf2005d7b097281a728af0a"
+MODEL = "fattmerchant-ios-sdk/Cardpresent/Stax/Networking/Models/StaxTransaction.swift"
+SDK = f"https://github.com/staxpayments/stax-ios-sdk/blob/{REV}/{MODEL}"
 SOURCES = {
+    "StaxTransaction.swift": (f"https://raw.githubusercontent.com/staxpayments/stax-ios-sdk/{REV}/{MODEL}",
+                              "72891258457c397302b036857c146cbe37ce6529d22ab60c0b185d6500fb0aa7"),
+    "get.md": (GET + ".md", "5e272a33483f3b3eb8ca0ceb6eafc0fc8d1d6bef7428be0e522d655d10f2f21d"),
     "payment-status.md": (STATUS + ".md", "60f0e37b62ab2c652d3d7ead5c4b4e1c7bcad871a2f57297d8b5b6a980c66643"),
     "queue.md": (QUEUE + ".md", "2bfdb37c257f7bddf6c14996ffd46733de3ba3324ce89766c94259002b0f0bbb"),
 }
@@ -52,6 +59,11 @@ def entry(field, code, row, sources):
             "baseAction": action, "rules": [], "sources": sources}
 
 
+def response_200(markdown, path, method):
+    definition = markdown.split("# OpenAPI definition", 1)[1].split("```json\n", 1)[1].split("\n```", 1)[0]
+    return json.loads(definition)["paths"][path][method]["responses"]["200"]["content"]["application/json"]
+
+
 def generate(directory):
     guide = read_source("payment-status.md", directory)
     queue = read_source("queue.md", directory)
@@ -62,7 +74,33 @@ def generate(directory):
     if sorted(codes) != sorted(STATUS_ROWS) or sorted(codes) != sorted(terminal_codes):
         raise ValueError("The two documented transaction status lists differ from the reviewed meanings.")
     rows = [entry("status", code, STATUS_ROWS[code], [cite(STATUS, code), cite(QUEUE, code)]) for code in codes]
-    scope = {**NS, "fields": {"status": len(codes)}, "codePatterns": {"status": "[A-Z]+"}}
+    model = read_source("StaxTransaction.swift", directory)
+    fields = ('public var success: Bool?', 'public var message: String?', 'case success', 'case message')
+    if not all(name in {line.strip() for line in model.splitlines()} for name in fields):
+        raise ValueError("Stax SDK transaction field bindings changed.")
+    retrieved = response_200(read_source("get.md", directory), "/transaction/{id}", "get")
+    queued = response_200(queue, "/terminal/charge/queue", "post")
+    for response in (retrieved, queued):
+        if response["schema"]["properties"]["success"]["type"] != "boolean":
+            raise ValueError("Expected a native JSON boolean in the transaction success field.")
+    examples = [json.loads(ex["value"]) for ex in queued["examples"].values()]
+    waiting = "terminalservice.waiting"
+    if not any(ex.get("success") is False and ex.get("message") == waiting for ex in examples):
+        raise ValueError("Could not corroborate the pending terminal success flag and message.")
+    rows.extend([
+        entry("success", "true", ("processing_complete", "inspect_response",
+              "Stax marked this transaction successful. Check its type and settlement details before fulfillment."),
+              [cite(SDK + "#L53-L54", "success: Bool?"), cite(GET, "true")]),
+        entry("success", "false", ("outcome_unconfirmed", "check_status_first",
+              "The success flag is false. A queued terminal charge can carry this flag while it is still waiting. Check the transaction status."),
+              [cite(SDK + "#L53-L54", "success: Bool?"), cite(QUEUE, "false")]),
+        entry("message", waiting, ("transaction_pending", "check_status_first",
+              "The charge is waiting in the terminal queue. Follow the original transaction ID to check its progress."),
+              [cite(SDK + "#L56-L57", "message: String?"), cite(QUEUE, waiting)]),
+    ])
+    scope = {**NS, "fields": {"status": len(codes), "success": 2, "message": 1},
+             "codePatterns": {"status": "[A-Z]+", "success": "true|false",
+                              "message": r"terminalservice\.[a-z]+(?:_[a-z]+)*"}}
     return {"processors": [scope], "entries": rows}
 
 

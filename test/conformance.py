@@ -322,6 +322,11 @@ class Lookup(unittest.TestCase):
             self.assertEqual((row["errorKind"], row["cardStatus"], row["rules"]), ("gateway_state", "unknown", []))
             self.assertNotIn("issuerCode", row)
 
+        unconfirmed = INDEX["stax", "stax-pay", "success", "false"]
+        waiting = INDEX["stax", "stax-pay", "message", "terminalservice.waiting"]
+        self.assertEqual((unconfirmed["reason"], waiting["reason"]), ("outcome_unconfirmed", "transaction_pending"))
+        self.assertEqual(unconfirmed["baseAction"], waiting["baseAction"])
+
     def test_de39(self):
         profile = ("iso8583", "iso8583tool-spec87ascii", "39")
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}
