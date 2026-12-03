@@ -17,7 +17,11 @@ BADU = "badu/authorize.net", "bb8dda0e1d9156ebb77f7db414cc4036d6153e69"
 JAVA = "AuthorizeNet/sdk-java", "8ff2789a64f8e4c09f628164edacffafb6e4a116"
 PERL = "gitpan/Business-OnlinePayment-AuthorizeNet-AIM-ErrorCodes", "4bf7f9692cc249f20a55a5feeee94fc68bfe4f84"
 GOX = "gox-ai/two-minute-billing", "c5815054e22b7aece06c54795b4956b55eec45eb"
+NODE = "AuthorizeNet/sdk-node", "8db0c070f2086cd5cee7e3f383e063c4c59f5b7a"
 FILES = {
+    "node-contracts.js": (*NODE, "lib/apicontracts.js", "9a645e1cd1266b8c6cef5772b0016026911087e9918399a9cd4ed148a3e97016"),
+    "node-controller.js": (*NODE, "lib/apicontrollers.js", "e4008ae20000e868719766ed07329e5df4c6a0c67a5f122105fc0f7f32d5d861"),
+    "node-transport.js": (*NODE, "lib/apicontrollersbase.js", "70def2f74fb50c71fd20e9672fe63afaba56cce25fed1e292edd0e0fab488b10"),
     "gox-fixtures.ts": (*GOX, "scripts/conformance/fixtures/authorizenet.ts", "b591a8285cd82b833019d5c501e8e5486a1177d4a3eed5579a518005b0f08e5d"),
     "gox-adapter.ts": (*GOX, "src/providers/authorizenet.ts", "f26405563a09202108098789e8b9b4b37ab80802f685fb10a5f107cc8ec5897d"),
     "badu-mobile.go": (*BADU, "mobile.go", "07a9459dfe3309ebc26c0e4e0f5f97f503771f48e04bf5f67c54c37b9d0140be"),
@@ -56,11 +60,27 @@ OPERATIONS = {
     "recurring-billing-get-a-list-of-subscriptions":
         ("ARBGetSubscriptionListResponse", "E00087"),
     "recurring-billing-update-a-subscription":
-        ("ARBUpdateSubscriptionResponse", "E00111 E00144"),
+        ("ARBUpdateSubscriptionResponse", "E00091 E00108 E00109 E00110 E00111 E00144"),
     "accept-suite-get-an-accept-payment-page":
         ("getHostedPaymentPageResponse", "E00119 E00138"),
+    "payment-transactions-charge-a-customer-profile":
+        ("createTransactionResponse", "E00090 E00091 E00092 E00093 E00095"),
+    "recurring-billing-get-subscription-status":
+        ("ARBGetSubscriptionStatusResponse", "E00059"),
+    "transaction-reporting-get-unsettled-transaction-list":
+        ("getUnsettledTransactionListResponse", "E00094"),
+    "transaction-reporting-get-account-updater-job-details":
+        ("getAUJobDetailsResponse", "E00112"),
+    "customer-profiles-create-customer-payment-profile":
+        ("createCustomerPaymentProfileResponse", "E00113 E00115 E00116 E00117 E00141"),
+    "mobile-in-app-transactions-create-a-google-pay-transaction":
+        ("createTransactionResponse", "E00142"),
+    "transaction-reporting-get-batch-statistics":
+        ("getBatchStatisticsResponse", "E00118"),
+    "transaction-reporting-get-merchant-details":
+        ("getMerchantDetailsResponse", "E00124"),
 }
-OPERATION_DIGEST = "d4a5d078c56b4af80477b5ed520d682ed0ddc34b651ce437e5c5f1cba8a08960"
+OPERATION_DIGEST = "2e465f44ef3add51f9c13623db85269731c833ddb01cc65ae7111f6e882ba846"
 
 
 def read_input(name, url, directory):
@@ -177,12 +197,21 @@ def mobile_index(sources, wire):
             for code in codes}
 
 
-def operation_index(directory, wire):
+def checked_page(directory, name, url, tokens):
+    html = read_input(name, url, directory).decode()
+    text = " ".join(unescape(re.sub(r"<[^>]+>", " ", html)).split())
+    if any(token not in text for token in tokens):
+        raise ValueError(f"Reviewed evidence changed in {name}")
+    return text
+
+
+def operation_index(directory, wire, sources):
     faq = read_input("faq.html", FAQ, directory).decode()
     if "messages.message.code - alphanumeric, in the format Ixxxxx or Exxxxx" not in faq:
         raise ValueError("The documented envelope code format changed")
     feed = json.loads(read_input("responseCodes.json", REFERENCE + "dist/json/responseCodes.json", directory))
     codes = {code for _, assigned in OPERATIONS.values() for code in assigned.split()}
+    codes.update(("E00123", "E00135", "E00136", "E00139"))
     facts = sorted((row["code"], row["text"], row["description"]) for row in feed if row["code"] in codes)
     digest = hashlib.sha256(json.dumps(facts, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
     if len(facts) != len(codes) or digest != OPERATION_DIGEST:
@@ -215,11 +244,52 @@ def operation_index(directory, wire):
             samples[kind] = unescape(match[1])
         xml = ElementTree.fromstring(samples["sample-response"])
         example = json.loads(samples["sample-json-response"])
-        if (xml.tag.rpartition("}")[2] != response_name or
-                example["messages"]["message"][0]["code"] != "I00001"):
+        messages = example["messages"]["message"]
+        if response_name == "getAUJobDetailsResponse":
+            # The published success example shows a singleton. The sandbox error returns an array.
+            code = messages["code"]
+        else:
+            code = messages[0]["code"]
+        expected_code = "E00035" if response_name == "ARBGetSubscriptionStatusResponse" else "I00001"
+        if xml.tag.rpartition("}")[2] != response_name or code != expected_code:
             raise ValueError(f"Unexpected API response example for {anchor}")
         for code in assigned.split():
             index[code].append(cite(REFERENCE + "index.html#" + anchor, response_name))
+
+    accept = REFERENCE + "features/acceptjs.html"
+    checked_page(directory, "acceptjs.html", accept, ("one-time-use token", "The nonce is valid for 15 minutes.", "dataDescriptor"))
+    for code in ("E00113", "E00115", "E00116", "E00117"):
+        index[code].append(cite(accept, "dataDescriptor"))
+    observed = ("https://community.developer.cybersource.com/t5/Integration-and-Testing/"
+                "Authorize-net-Error-when-adding-new-Customer-with-payment/m-p/71374/highlight/true")
+    index["E00116"].append(cite(observed, "E00116"))
+    profiles = REFERENCE + "features/customer-profiles.html"
+    checked_page(directory, "customer-profiles.html", profiles,
+                 ("liveMode", "E00142", "recurringBilling", "processingOptions.isSubsequentAuth", "processingOptions.isStoredCredentials"))
+    index["E00141"].append(cite(profiles, "liveMode"))
+    index["E00142"].append(cite(profiles, "E00142"))
+    changes = "https://developer.authorize.net/api/changes.html"
+    checked_page(directory, "changes.html", changes, ("whitelisting to customer profiles, recurring billing and reporting API requests", "E00118"))
+    index["E00118"].append(cite(changes, "E00118"))
+    oauth = REFERENCE + "features/oauth.html"
+    text = checked_page(directory, "oauth.html", oauth, ("<isTestMode>false</isTestMode>", "updateMerchantDetailsRequest", "merchantAuthentication"))
+    xml = re.search(r"<updateMerchantDetailsResponse\b.*?</updateMerchantDetailsResponse>", text).group()
+    ns = {"a": "AnetApi/xml/v1/schema/AnetApiSchema.xsd"}
+    if ElementTree.fromstring(xml).findtext("a:messages/a:message/a:code", namespaces=ns) != "E00124":
+        raise ValueError("The documented OAuth error moved or changed")
+    for code in ("E00123", "E00124", "E00139"):
+        index[code].append(cite(oauth, "E00124" if code == "E00124" else "accessToken"))
+
+    # The OAuth guide shows XML. The official Node client sends the same operation as JSON.
+    transport = sources["node-transport.js"]
+    if ("updateMerchantDetailsRequest" not in sources["node-contracts.js"][7645]
+            or "extends ANetApiResponse" not in sources["node-contracts.js"][7670]
+            or "extends APIOperationBase" not in sources["node-controller.js"][995]
+            or "JSON.stringify(this._request)" not in transport[98] or "JSON.stringify(response.data)" not in transport[108]):
+        raise ValueError("The merchant update JSON transport or response binding changed")
+    for code in ("E00135", "E00136"):
+        index[code].extend([cite(oauth, "isTestMode"), cite(ref("node-contracts.js", 7646), "updateMerchantDetailsRequest"),
+                            cite(ref("node-contracts.js", 7671), "ANetApiResponse"), cite(ref("node-transport.js", 99), "JSON.stringify")])
     return index
 
 
@@ -251,7 +321,7 @@ def generate(directory):
     fields = {"error": ERROR, "message": MESSAGE, "mobile": ENVELOPE, "arb": ENVELOPE,
               "operation": ENVELOPE, "reporting": REPORTING, "reporting_perl": REPORTING}
     evidence = {**adapter_indexes(sources), **reporting_indexes(sources, wire), "mobile": mobile_index(sources, wire),
-                "arb": arb_index(sources), "operation": operation_index(directory, wire)}
+                "arb": arb_index(sources), "operation": operation_index(directory, wire, sources)}
     entries = {}
     with (ROOT / "scripts/authorizenet_review.tsv").open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file, delimiter="\t"):
@@ -266,6 +336,10 @@ def generate(directory):
                     "audience": row["audience"], "cardStatus": row["cardStatus"], "baseAction": row["baseAction"],
                     "rules": [], "sources": evidence[group][code],
                 }
+    for code in ("E00059", "E00124"):
+        entries[ENVELOPE, code]["tested"] = {"sandbox": "Authorize.net sandbox",
+                                             "endpoint": "https://apitest.authorize.net/xml/v1/request.api",
+                                             "date": "2026-12-03"}
     required = {(fields[group], code) for group, mapping in evidence.items() for code in mapping}
     if set(entries) != required:
         raise ValueError("The editorial rows differ from the reviewed source inventories")
