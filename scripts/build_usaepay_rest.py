@@ -44,7 +44,7 @@ FILES = {
 PATTERNS = {
     "result_code": "[A-Z]", "status_code": "[A-Z]",
     "avs.result_code": "[A-Z]{1,3}| {3}", "cvc.result_code": "[A-Z]",
-    "error_code": "[0-9]+", "errorcode": "0|[1-9][0-9]*",
+    "error_code": "[0-9]{1,6}", "errorcode": "0|[1-9][0-9]{0,5}",
 }
 
 

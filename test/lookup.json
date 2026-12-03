@@ -1,4 +1,13 @@
 [
+  {"name":"USAePay rest-v2 error_code 6-digit boundary","input":{"processor":"usaepay","api":"rest-v2","field":"error_code","code":"900001"},"status":404},
+  {"name":"USAePay rest-v2 error_code 7-digit boundary","input":{"processor":"usaepay","api":"rest-v2","field":"error_code","code":"1234567"},"status":400},
+  {"name":"USAePay rest-v2 error_code 16-digit boundary","input":{"processor":"usaepay","api":"rest-v2","field":"error_code","code":"9999999999999999"},"status":400},
+  {"name":"USAePay rest-v2 errorcode 6-digit boundary","input":{"processor":"usaepay","api":"rest-v2","field":"errorcode","code":"900001"},"status":404},
+  {"name":"USAePay rest-v2 errorcode 7-digit boundary","input":{"processor":"usaepay","api":"rest-v2","field":"errorcode","code":"1234567"},"status":400},
+  {"name":"USAePay rest-v2 errorcode 16-digit boundary","input":{"processor":"usaepay","api":"rest-v2","field":"errorcode","code":"9999999999999999"},"status":400},
+  {"name":"USAePay payment-engine-payrequests transaction.error_code 6-digit boundary","input":{"processor":"usaepay","api":"payment-engine-payrequests","field":"transaction.error_code","code":"900001"},"status":404},
+  {"name":"USAePay payment-engine-payrequests transaction.error_code 7-digit boundary","input":{"processor":"usaepay","api":"payment-engine-payrequests","field":"transaction.error_code","code":"1234567"},"status":400},
+  {"name":"USAePay payment-engine-payrequests transaction.error_code 16-digit boundary","input":{"processor":"usaepay","api":"payment-engine-payrequests","field":"transaction.error_code","code":"9999999999999999"},"status":400},
   {"name":"J.P. Morgan reject a card-number-shaped string","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"0000000000000000"},"status":400},
   {"name":"J.P. Morgan reject customer email","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"customer@example.test"},"status":400},
   {"name":"J.P. Morgan reject freeform decline text","input":{"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"Address was invalid"},"status":400},
