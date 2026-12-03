@@ -249,6 +249,44 @@ class Lookup(unittest.TestCase):
             self.assertNotIn("issuerCode", row)
             self.assertNotEqual(row["baseAction"], "retry")
 
+    def test_paypal_orders(self):
+        scope = ("paypal", "orders-v2")
+        def field(name):
+            return {key[3]: row for key, row in INDEX.items() if key[:3] == (*scope, name)}
+
+        response, avs, cvv, advice = [field("processor_response." + name) for name in
+                                      ("response_code", "avs_code", "cvv_code", "payment_advice_code")]
+        status = field("status")
+        self.assertEqual([len(group) for group in (response, avs, cvv, advice, status)], [154, 24, 13, 15, 6])
+        self.assertEqual(set(avs), set("ABCDEFGIMNPRSUWXYZ01234") | {"Null"})
+        self.assertEqual(set(cvv), set("EIMNPSUX01234"))
+        self.assertEqual(set(status), {"CREATED", "SAVED", "APPROVED", "VOIDED", "COMPLETED", "PAYER_ACTION_REQUIRED"})
+        for group in (response, avs, cvv, advice, status):
+            for code, row in group.items():
+                self.assertEqual(row["sources"][0]["quote"], code)
+                self.assertRegex(row["sources"][0]["url"], r"/checkout_orders_v2[.]json#L[0-9]+$")
+                self.assertEqual(row["rules"], [])
+                self.assertNotIn("tested", row)
+                self.assertNotIn("issuerCode", row)
+        for code in ("0100", "9530"):
+            self.assertEqual((response[code]["errorKind"], response[code]["baseAction"]), ("issuer_referral", "check_status_first"))
+        for code in ("0800", "0960", "1000", "5200", "5920", "7600", "8100", "8110", "9100", "PPIF"):
+            self.assertEqual(response[code]["baseAction"], "check_status_first", code)
+        self.assertEqual({code for code,row in response.items() if row["cardStatus"] == "retire"}, {"5140", "5400", "9520"})
+        for group in (avs, cvv, advice, status):
+            self.assertEqual({row["cardStatus"] for row in group.values()}, {"unknown"})
+        for code in ("E", "F", "W", "X"):
+            self.assertEqual(avs[code]["reason"], "avs_ambiguous")
+            self.assertIn("American Express", avs[code]["processorText"])
+        self.assertEqual({row["errorKind"] for row in advice.values()}, {"network_advice"})
+        for code in ("02", "03"):
+            self.assertIn("Visa", advice[code]["processorText"])
+            self.assertIn("Mastercard", advice[code]["processorText"])
+        for code in ("24", "25", "26", "27", "28", "29", "30"):
+            self.assertEqual(advice[code]["baseAction"], "check_status_first")
+        self.assertIn("decline", status["COMPLETED"]["processorText"])
+        self.assertIn("capture", status["APPROVED"]["processorText"])
+
     def test_de39(self):
         profile = ("iso8583", "iso8583tool-spec87ascii", "39")
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}

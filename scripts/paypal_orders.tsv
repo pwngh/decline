@@ -157,7 +157,7 @@ processor_response.avs_code	A	avs_partial_match	gateway_state	merchant	unknown	i
 processor_response.avs_code	B	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The street address matched on the international address check. The postal code is unconfirmed.
 processor_response.avs_code	C	avs_mismatch	gateway_state	merchant	unknown	inspect_response	Neither part of the international billing address matched.
 processor_response.avs_code	D	avs_match	gateway_state	merchant	unknown	inspect_response	Both street address and postal code matched on the international check.
-processor_response.avs_code	E	avs_ambiguous	gateway_state	merchant	unknown	inspect_response	Visa, Mastercard and Discover do not allow this check for mail or telephone orders. American Express reports an incorrect name with a matching address and postal code.
+processor_response.avs_code	E	avs_ambiguous	gateway_state	merchant	unknown	inspect_response	Visa, Mastercard and Discover do not allow this check for online or telephone orders. American Express reports an incorrect name with a matching address and postal code.
 processor_response.avs_code	F	avs_ambiguous	gateway_state	merchant	unknown	inspect_response	For Visa, Mastercard and Discover this UK result confirms address and postal code. American Express reports a name mismatch with a matching address.
 processor_response.avs_code	G	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The global address check was unavailable. There is no confirmed address match.
 processor_response.avs_code	I	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The international address check was unavailable.

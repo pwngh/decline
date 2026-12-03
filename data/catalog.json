@@ -24331,7 +24331,7 @@
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "inspect_response",
-      "processorText": "Visa, Mastercard and Discover do not allow this check for mail or telephone orders. American Express reports an incorrect name with a matching address and postal code.",
+      "processorText": "Visa, Mastercard and Discover do not allow this check for online or telephone orders. American Express reports an incorrect name with a matching address and postal code.",
       "rules": [],
       "sources": [
         {
