@@ -75,16 +75,16 @@
       "api": "chargeio-v1",
       "fields": {
         "messages[].code": 47,
-        "status": 5,
         "failure_code": 1,
-        "avs_result": 1,
-        "cvv_result": 1
+        "status": 5,
+        "avs_result": 18,
+        "cvv_result": 8
       },
       "codePatterns": {
         "messages[].code": "[a-z]+(?:_[a-z]+)*",
-        "status": "[A-Z]+(?:_[A-Z]+)*",
         "failure_code": "[a-z]+(?:_[a-z]+)*",
-        "avs_result": "[A-Z]+(?:_[A-Z]+)*",
+        "status": "[A-Z]+(?:_[A-Z]+)*",
+        "avs_result": "[A-Z][A-Z0-9]*(?:_[A-Z][A-Z0-9]*)*",
         "cvv_result": "[A-Z]+(?:_[A-Z]+)*"
       }
     }
@@ -8938,6 +8938,21 @@
       "rules": [],
       "sources": [
         {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L44",
+          "checkedAt": "2026-12-03",
+          "quote": "ADDRESS_AND_POSTAL_CODE"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "ADDRESS_AND_POSTAL_CODE"
+        },
+        {
           "url": "https://github.com/affinipay/chargeio-gem/blob/18d8828db1374d765ac2eb28de88fbfdb1d72ef6/spec/integration/account_spec.rb#L22",
           "checkedAt": "2026-12-03",
           "quote": "ADDRESS_AND_POSTAL_CODE"
@@ -8958,9 +8973,744 @@
       "rules": [],
       "sources": [
         {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L25",
+          "checkedAt": "2026-12-03",
+          "quote": "MATCHED"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L170",
+          "checkedAt": "2026-12-03",
+          "quote": "cvv_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "MATCHED"
+        },
+        {
           "url": "https://github.com/affinipay/chargeio-gem/blob/18d8828db1374d765ac2eb28de88fbfdb1d72ef6/spec/integration/account_spec.rb#L21",
           "checkedAt": "2026-12-03",
           "quote": "MATCHED"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "ADDRESS",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The street address matched. This result confirms only the street address.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L36",
+          "checkedAt": "2026-12-03",
+          "quote": "ADDRESS"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "ADDRESS"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "ADDRESS_INTL",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international address check reported a match on the street address.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L37",
+          "checkedAt": "2026-12-03",
+          "quote": "ADDRESS_INTL"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "ADDRESS_INTL"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "NO_MATCH_INTL",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international check found a mismatch on both street address and postal code.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L38",
+          "checkedAt": "2026-12-03",
+          "quote": "NO_MATCH_INTL"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "NO_MATCH_INTL"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "EXACT_MATCH_INTL",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international check matched both the street address and postal code.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L39",
+          "checkedAt": "2026-12-03",
+          "quote": "EXACT_MATCH_INTL"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "EXACT_MATCH_INTL"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "AVS_ERROR_INELIGIBLE",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address check encountered an error or was ineligible. The result does not distinguish those cases.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L40",
+          "checkedAt": "2026-12-03",
+          "quote": "AVS_ERROR_INELIGIBLE"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "AVS_ERROR_INELIGIBLE"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "EXACT_MATCH_UK",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The UK check matched both the street address and postcode.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L41",
+          "checkedAt": "2026-12-03",
+          "quote": "EXACT_MATCH_UK"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "EXACT_MATCH_UK"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "NOT_SUPPORTED_INTL",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The non-US issuer does not support address verification.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L42",
+          "checkedAt": "2026-12-03",
+          "quote": "NOT_SUPPORTED_INTL"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "NOT_SUPPORTED_INTL"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "UNAVAILABLE_INTL",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international address-verification result was unavailable.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L43",
+          "checkedAt": "2026-12-03",
+          "quote": "UNAVAILABLE_INTL"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "UNAVAILABLE_INTL"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "NO_MATCH",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Neither the street address nor the postal code matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L45",
+          "checkedAt": "2026-12-03",
+          "quote": "NO_MATCH"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "NO_MATCH"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "POSTAL_CODE",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The international address check confirmed the postal code.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L46",
+          "checkedAt": "2026-12-03",
+          "quote": "POSTAL_CODE"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "POSTAL_CODE"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "RETRY",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The issuer’s address-verification service was temporarily unavailable. Check the payment outcome separately.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L47",
+          "checkedAt": "2026-12-03",
+          "quote": "RETRY"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "RETRY"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "NOT_SUPPORTED",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The US issuer does not support address verification.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L48",
+          "checkedAt": "2026-12-03",
+          "quote": "NOT_SUPPORTED"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "NOT_SUPPORTED"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "UNAVAILABLE",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway could not provide an address-verification result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L49",
+          "checkedAt": "2026-12-03",
+          "quote": "UNAVAILABLE"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "UNAVAILABLE"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "ZIP9",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address check confirmed the nine-digit US ZIP code.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L50",
+          "checkedAt": "2026-12-03",
+          "quote": "ZIP9"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "ZIP9"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "ADDRESS_AND_ZIP9",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The street address and nine-digit US ZIP code both matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L51",
+          "checkedAt": "2026-12-03",
+          "quote": "ADDRESS_AND_ZIP9"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "ADDRESS_AND_ZIP9"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "ADDRESS_AND_ZIP5",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The street address and five-digit US ZIP code both matched.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L52",
+          "checkedAt": "2026-12-03",
+          "quote": "ADDRESS_AND_ZIP5"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "ADDRESS_AND_ZIP5"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "avs_result",
+      "code": "ZIP5",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address check confirmed the five-digit US ZIP code.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L53",
+          "checkedAt": "2026-12-03",
+          "quote": "ZIP5"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L177",
+          "checkedAt": "2026-12-03",
+          "quote": "avs_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "ZIP5"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "cvv_result",
+      "code": "NOT_MATCHED",
+      "reason": "cvv_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The security code did not match during verification.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L26",
+          "checkedAt": "2026-12-03",
+          "quote": "NOT_MATCHED"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L170",
+          "checkedAt": "2026-12-03",
+          "quote": "cvv_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "NOT_MATCHED"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "cvv_result",
+      "code": "ERROR",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway received an unrecognized result from the security-code check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L27",
+          "checkedAt": "2026-12-03",
+          "quote": "ERROR"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L170",
+          "checkedAt": "2026-12-03",
+          "quote": "cvv_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "ERROR"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "cvv_result",
+      "code": "INVALID",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The verification service returned an invalid result. This flag describes the response received from that service.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L28",
+          "checkedAt": "2026-12-03",
+          "quote": "INVALID"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L170",
+          "checkedAt": "2026-12-03",
+          "quote": "cvv_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "INVALID"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "cvv_result",
+      "code": "NOT_PROCESSED",
+      "reason": "cvv_not_processed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The issuer could not process the security-code check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L29",
+          "checkedAt": "2026-12-03",
+          "quote": "NOT_PROCESSED"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L170",
+          "checkedAt": "2026-12-03",
+          "quote": "cvv_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "NOT_PROCESSED"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "cvv_result",
+      "code": "NOT_PRESENT_ON_CARD",
+      "reason": "cvv_missing",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The issuer reports that the card has no security code.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L30",
+          "checkedAt": "2026-12-03",
+          "quote": "NOT_PRESENT_ON_CARD"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L170",
+          "checkedAt": "2026-12-03",
+          "quote": "cvv_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "NOT_PRESENT_ON_CARD"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "cvv_result",
+      "code": "UNAVAILABLE",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Security-code verification was unavailable.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L31",
+          "checkedAt": "2026-12-03",
+          "quote": "UNAVAILABLE"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L170",
+          "checkedAt": "2026-12-03",
+          "quote": "cvv_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "UNAVAILABLE"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "cvv_result",
+      "code": "NO_RESPONSE",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway received no response to the security-code check.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L32",
+          "checkedAt": "2026-12-03",
+          "quote": "NO_RESPONSE"
+        },
+        {
+          "url": "https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts#L170",
+          "checkedAt": "2026-12-03",
+          "quote": "cvv_result"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#object-types-1",
+          "checkedAt": "2026-12-03",
+          "quote": "NO_RESPONSE"
         }
       ]
     }

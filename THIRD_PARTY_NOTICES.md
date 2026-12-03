@@ -130,3 +130,5 @@ The NMI Direct Post assignments are derived from CarrotCat Corp.’s Apache-2.0 
 ## AffiniPay and LawPay
 
 OpenStack Foundation’s Summit LawPay integration (Copyright 2022 OpenStack Foundation) supplies the gateway identifiers under [Apache 2.0](licenses/Apache-2.0.txt). The AffiniPay SDKs demonstrate the response fields. [Summit source](https://github.com/OpenStackweb/summit-api/tree/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways) · [Ruby MIT notice](licenses/affinipay/chargeio-gem.txt) · [PHP MIT notice](licenses/affinipay/chargeio-php.txt) · [.NET ISC notice](licenses/affinipay/chargeio-net.txt)
+
+The LawPay charge model supplies the two verification enums and their response-field bindings. [Source](https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts) · [MIT notice](licenses/affinipay/lawpay-dto.txt)

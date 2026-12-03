@@ -54,3 +54,27 @@ status	VOIDED	voided	gateway_state	merchant	unknown	no_action	The transaction wa
 status	FAILED	transaction_unsuccessful	gateway_state	merchant	unknown	inspect_response	The transaction failed. Read its failure code and message for the cause.
 avs_result	ADDRESS_AND_POSTAL_CODE	avs_match	gateway_state	merchant	unknown	inspect_response	Both the street address and the postal code matched in address verification.
 cvv_result	MATCHED	cvv_match	gateway_state	merchant	unknown	inspect_response	The card security code matched in the verification check.
+avs_result	ADDRESS	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The street address matched. This result confirms only the street address.
+avs_result	ADDRESS_INTL	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The international address check reported a match on the street address.
+avs_result	NO_MATCH_INTL	avs_mismatch	gateway_state	merchant	unknown	inspect_response	The international check found a mismatch on both street address and postal code.
+avs_result	EXACT_MATCH_INTL	avs_match	gateway_state	merchant	unknown	inspect_response	The international check matched both the street address and postal code.
+avs_result	AVS_ERROR_INELIGIBLE	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The address check encountered an error or was ineligible. The result does not distinguish those cases.
+avs_result	EXACT_MATCH_UK	avs_match	gateway_state	merchant	unknown	inspect_response	The UK check matched both the street address and postcode.
+avs_result	NOT_SUPPORTED_INTL	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The non-US issuer does not support address verification.
+avs_result	UNAVAILABLE_INTL	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The international address-verification result was unavailable.
+avs_result	NO_MATCH	avs_mismatch	gateway_state	merchant	unknown	inspect_response	Neither the street address nor the postal code matched.
+avs_result	POSTAL_CODE	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The international address check confirmed the postal code.
+avs_result	RETRY	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The issuer’s address-verification service was temporarily unavailable. Check the payment outcome separately.
+avs_result	NOT_SUPPORTED	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The US issuer does not support address verification.
+avs_result	UNAVAILABLE	avs_unavailable	gateway_state	merchant	unknown	inspect_response	The gateway could not provide an address-verification result.
+avs_result	ZIP9	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The address check confirmed the nine-digit US ZIP code.
+avs_result	ADDRESS_AND_ZIP9	avs_match	gateway_state	merchant	unknown	inspect_response	The street address and nine-digit US ZIP code both matched.
+avs_result	ADDRESS_AND_ZIP5	avs_match	gateway_state	merchant	unknown	inspect_response	The street address and five-digit US ZIP code both matched.
+avs_result	ZIP5	avs_partial_match	gateway_state	merchant	unknown	inspect_response	The address check confirmed the five-digit US ZIP code.
+cvv_result	NOT_MATCHED	cvv_mismatch	gateway_state	merchant	unknown	inspect_response	The security code did not match during verification.
+cvv_result	ERROR	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	The gateway received an unrecognized result from the security-code check.
+cvv_result	INVALID	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	The verification service returned an invalid result. This flag describes the response received from that service.
+cvv_result	NOT_PROCESSED	cvv_not_processed	gateway_state	merchant	unknown	inspect_response	The issuer could not process the security-code check.
+cvv_result	NOT_PRESENT_ON_CARD	cvv_missing	gateway_state	merchant	unknown	inspect_response	The issuer reports that the card has no security code.
+cvv_result	UNAVAILABLE	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	Security-code verification was unavailable.
+cvv_result	NO_RESPONSE	cvv_unavailable	gateway_state	merchant	unknown	inspect_response	The gateway received no response to the security-code check.
