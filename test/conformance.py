@@ -314,6 +314,25 @@ class Lookup(unittest.TestCase):
         self.assertIn("decline", status["COMPLETED"]["processorText"])
         self.assertIn("capture", status["APPROVED"]["processorText"])
 
+    def test_stax(self):
+        profile = ("stax", "stax-pay", "status")
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}
+        self.assertEqual(set(rows), {"SUCCESS", "FAILED", "PENDING"})
+        for row in rows.values():
+            self.assertEqual((row["errorKind"], row["cardStatus"], row["rules"]), ("gateway_state", "unknown", []))
+            self.assertNotIn("issuerCode", row)
+
+        unconfirmed = INDEX["stax", "stax-pay", "success", "false"]
+        waiting = INDEX["stax", "stax-pay", "message", "terminalservice.waiting"]
+        self.assertEqual((unconfirmed["reason"], waiting["reason"]), ("outcome_unconfirmed", "transaction_pending"))
+        for row in (unconfirmed, waiting):
+            self.assertEqual(row["baseAction"], "check_status_first")
+            self.assertTrue({"https://docs.staxpayments.com/reference/charge",
+                             "https://docs.staxpayments.com/reference/charge-queue"}
+                            <= {source["url"] for source in row["sources"]})
+        self.assertIn("waiting for the customer", waiting["processorText"])
+        self.assertIn("queued", waiting["processorText"])
+
     def test_de39(self):
         profile = ("iso8583", "iso8583tool-spec87ascii", "39")
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}

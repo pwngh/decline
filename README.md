@@ -11,6 +11,7 @@ curl -s http://127.0.0.1:3000/v1/authorize.net/transactionResponse.responseCode/
 curl -s http://127.0.0.1:3000/v1/nacha/returnCode/R11
 curl -s http://127.0.0.1:3000/v1/iso8583/39/05
 curl -s http://127.0.0.1:3000/v1/stripe/error.decline_code/insufficient_funds
+curl -s http://127.0.0.1:3000/v1/stax/status/PENDING
 curl -s http://127.0.0.1:3000/v1/nmi/response_code/261
 curl -s http://127.0.0.1:3000/v1/square/errors%5B%5D.code/INSUFFICIENT_FUNDS
 ```
