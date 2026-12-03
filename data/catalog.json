@@ -457,11 +457,13 @@
       "api": "online-payments-v2",
       "fields": {
         "responseStatus": 3,
-        "transactionState": 6
+        "transactionState": 6,
+        "responseCode": 19
       },
       "codePatterns": {
         "responseStatus": "[A-Z]+",
-        "transactionState": "[A-Z]+"
+        "transactionState": "[A-Z]+",
+        "responseCode": "[ -~]{2,50}"
       }
     }
   ],
@@ -54205,6 +54207,11 @@
           "url": "https://github.com/juspay/hyperswitch/blob/3b701e093eadce7241cee438b8a8ec16abe6b285/crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs#L303-L309",
           "checkedAt": "2026-12-03",
           "quote": "response_status"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "CUSTOMER_PENDING"
         }
       ]
     },
@@ -54230,6 +54237,11 @@
           "url": "https://github.com/juspay/hyperswitch/blob/3b701e093eadce7241cee438b8a8ec16abe6b285/crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs#L303-L309",
           "checkedAt": "2026-12-03",
           "quote": "response_status"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "DENIED"
         }
       ]
     },
@@ -54405,6 +54417,666 @@
           "url": "https://github.com/juspay/hyperswitch/blob/3b701e093eadce7241cee438b8a8ec16abe6b285/crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs#L291-L307",
           "checkedAt": "2026-12-03",
           "quote": "Error"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "ACCOUNT_CLOSED",
+      "reason": "account_closed",
+      "errorKind": "payment_decline",
+      "baseAction": "contact_customer",
+      "processorText": "The account used for this payment is closed. Ask the customer for another payment method.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "ACCOUNT_CLOSED"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2039"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "ACCOUNT_CLOSED"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "CALL_ISSUER_ID_REQUIRED",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "baseAction": "call_issuer",
+      "processorText": "The issuer requires an identification check. Follow the issuer referral instructions before proceeding.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "CALL_ISSUER_ID_REQUIRED"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2033"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "CALL_ISSUER_ID_REQUIRED"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "CARD_EXPIRED",
+      "reason": "expired_payment_method",
+      "errorKind": "payment_decline",
+      "baseAction": "contact_customer",
+      "processorText": "The card or payment token has expired. Ask the customer for current payment details.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "CARD_EXPIRED"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2026"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "CARD_EXPIRED"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "CARD_NOT_ACTIVE",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "baseAction": "contact_customer",
+      "processorText": "The issuer reports that the card is inactive. Ask the customer to confirm activation or choose another payment method.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "CARD_NOT_ACTIVE"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2038"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "CARD_NOT_ACTIVE"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "DECLINED",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The payment was declined. Read responseMessage for the specific reason and any instructions for this transaction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2003"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "DECLINED_AVS",
+      "reason": "avs_mismatch",
+      "errorKind": "payment_decline",
+      "baseAction": "contact_customer",
+      "processorText": "The address check caused this payment to be declined. Ask the customer to check the billing address.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED_AVS"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2031"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "DECLINED_AVS_CVV",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "baseAction": "contact_customer",
+      "processorText": "The payment was declined after the billing address and card security code checks. Ask the customer to verify both details.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED_AVS_CVV"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2032"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED_AVS_CVV"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "DECLINED_CVV",
+      "reason": "cvv_invalid",
+      "errorKind": "payment_decline",
+      "baseAction": "reverify_card",
+      "processorText": "The card security code check caused the decline. Ask the customer to verify the security code.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED_CVV"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2030"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED_CVV"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "DECLINED_DO_NOT_CONTACT_ISSUER",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "baseAction": "stop",
+      "processorText": "The issuer declined the payment and instructed the merchant to avoid contacting it about this decision.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED_DO_NOT_CONTACT_ISSUER"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2027"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED_DO_NOT_CONTACT_ISSUER"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "DECLINED_INVALID_CVV",
+      "reason": "cvv_invalid",
+      "errorKind": "issuer_decline",
+      "baseAction": "reverify_card",
+      "processorText": "The issuer rejected the security code submitted with this payment. Ask the customer to verify it.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED_INVALID_CVV"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2029"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED_INVALID_CVV"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "DECLINED_NOT_SUPPORTED",
+      "reason": "product_not_supported",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The requested payment was declined as unsupported. Check responseMessage for the payment method, currency or other restriction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED_NOT_SUPPORTED"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2034"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED_NOT_SUPPORTED"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "DECLINED_REFER_TO_ISSUER",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "baseAction": "call_issuer",
+      "processorText": "The payment was referred to the issuer. Follow up with the issuer about the decline.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED_REFER_TO_ISSUER"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2028"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED_REFER_TO_ISSUER"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "DO_NOT_HONOR",
+      "reason": "do_not_honor",
+      "errorKind": "issuer_decline",
+      "baseAction": "stop",
+      "processorText": "The issuer refused this payment without a more specific reason.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "DO_NOT_HONOR"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2037"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "DO_NOT_HONOR"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "INSUFFICIENT_FUNDS",
+      "reason": "insufficient_funds",
+      "errorKind": "issuer_decline",
+      "baseAction": "contact_customer",
+      "processorText": "The available funds were insufficient for the requested payment. Ask the customer for another payment method.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "INSUFFICIENT_FUNDS"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2025"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "INSUFFICIENT_FUNDS"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "INVALID_ACCOUNT",
+      "reason": "invalid_account",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The account supplied for this payment could not be used. Check the detailed response before requesting updated payment details.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "INVALID_ACCOUNT"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2041"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "INVALID_ACCOUNT"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "LOST_STOLEN_CARD",
+      "reason": "lost_or_stolen",
+      "errorKind": "issuer_decline",
+      "baseAction": "stop",
+      "processorText": "The issuer identifies the card as lost or stolen. Stop processing this payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "LOST_STOLEN_CARD"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2035"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "LOST_STOLEN_CARD"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "NEW_CARD_ISSUED",
+      "reason": "invalid_card",
+      "errorKind": "issuer_decline",
+      "baseAction": "contact_customer",
+      "processorText": "The issuer has replaced the card. Ask the customer for the current card details.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "NEW_CARD_ISSUED"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2040"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "NEW_CARD_ISSUED"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "PICK_UP_CARD",
+      "reason": "card_retention_requested",
+      "errorKind": "issuer_decline",
+      "baseAction": "stop",
+      "processorText": "The issuer returned a card-retention instruction. Stop this online payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "PICK_UP_CARD"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2036"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "PICK_UP_CARD"
+        }
+      ]
+    },
+    {
+      "processor": "jpmorgan",
+      "api": "online-payments-v2",
+      "field": "responseCode",
+      "code": "USE_IS_RESTRICTED",
+      "reason": "account_restricted",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "A usage restriction prevented this payment. Check responseMessage for the applicable restriction, such as a domestic-use limit.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/paymentResponse",
+          "checkedAt": "2026-12-03",
+          "quote": "responseCode"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "USE_IS_RESTRICTED"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1",
+          "checkedAt": "2026-12-03",
+          "quote": "2042"
+        },
+        {
+          "url": "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299",
+          "checkedAt": "2026-12-03",
+          "quote": "USE_IS_RESTRICTED"
         }
       ]
     }

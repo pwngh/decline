@@ -10,15 +10,24 @@ ROOT = Path(__file__).resolve().parents[1]
 SCOPE = {"processor": "jpmorgan", "api": "online-payments-v2"}
 PORTAL = "https://developer.payments.jpmorgan.com/"
 OAS = PORTAL + "api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json"
+CODES_PATH = "api/commerce/online-payments/online-payments/error-codes"
+TEST_PATH = "docs/commerce/online-payments/testing"
+TESTING = PORTAL + TEST_PATH + "#payment-response-1"
+CODES = PORTAL + CODES_PATH + "#successful-responses-200299"
+MARKDOWN = PORTAL + "api/llm-content?path=en%2F"
 REV = "3b701e093eadce7241cee438b8a8ec16abe6b285"
 TRANSFORMERS = "crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs"
 DECODER = f"https://github.com/juspay/hyperswitch/blob/{REV}/{TRANSFORMERS}"
 FILES = {
     "openapi.json": (OAS, "12efa2e84f55a856cb927e4f2de3e153c223d4504d78a387a3bcf39387395b8b"),
+    "testing.md": (MARKDOWN + TEST_PATH.replace("/", "%2F") + ".md",
+                   "932a45780ccb2364e2839ac54dbb1a0b93b61f347bd00d8ce5657f3fd6f8355a"),
+    "error-codes.md": (MARKDOWN + CODES_PATH.replace("/", "%2F") + ".md",
+                       "86e9d7ece504ff84d832c00ecd447894da196be35c009f3ec4481a1d4239a640"),
     "transformers.rs": (f"https://raw.githubusercontent.com/juspay/hyperswitch/{REV}/{TRANSFORMERS}",
                         "0dfc121c32bd3dc0cbd95430244e3096b14cf7e3a47908027ef2b676af8f798b"),
 }
-PATTERNS = {"responseStatus": "[A-Z]+", "transactionState": "[A-Z]+"}
+PATTERNS = {"responseStatus": "[A-Z]+", "transactionState": "[A-Z]+", "responseCode": "[ -~]{2,50}"}
 
 
 def source_files(directory):
@@ -48,10 +57,18 @@ def enum_evidence(files):
             or ok["schema"]["$ref"] != "#/components/schemas/paymentResponse"):
         raise ValueError("Unexpected payment operation or response schema")
     payment = schemas["paymentResponse"]
+    if (payment["properties"]["responseCode"]["$ref"] != "#/components/schemas/responseCode"
+            or "responseCode" not in payment["required"]):
+        raise ValueError("Missing responseCode on the payment response")
+    code_schema = schemas["responseCode"]
+    if (code_schema["type"] != "string" or "enum" in code_schema
+            or (code_schema["minLength"], code_schema["maxLength"]) != (2, 50)):
+        raise ValueError("Unexpected responseCode string constraints")
     evidence = {}
     for field in ("responseStatus", "transactionState"):
         ref = payment["properties"][field]["$ref"]
-        if field not in payment["required"] or ref != "#/components/schemas/" + field or schemas[field]["type"] != "string":
+        if (field not in payment["required"] or ref != "#/components/schemas/" + field
+                or schemas[field]["type"] != "string"):
             raise ValueError(f"Unexpected paymentResponse binding for {field}")
         for code in schemas[field]["enum"]:
             evidence[field, code] = [cite(OAS + ref, code)]
@@ -59,7 +76,8 @@ def enum_evidence(files):
     # The independent payment decoder treats response_status as a string. Its state type is an enum.
     decoder = files["transformers.rs"]
     model = decoder.split("pub struct JpmorganPaymentsResponse {", 1)[1].split("}", 1)[0]
-    if "transaction_state: JpmorganTransactionState," not in model or "response_status: String," not in model:
+    bindings = ("transaction_state: JpmorganTransactionState,", "response_status: String,", "response_code: String,")
+    if not all(binding in model for binding in bindings):
         raise ValueError("Unexpected payment decoder")
     state = decoder.split("pub enum JpmorganTransactionState {", 1)[1].split("}", 1)[0]
     for (field, code), citations in evidence.items():
@@ -70,12 +88,42 @@ def enum_evidence(files):
             citations.append(cite(DECODER + "#L291-L307", variant))
         else:
             citations.append(cite(DECODER + "#L303-L309", "response_status"))
+    # SUCCESS also covers partial approvals and payments awaiting the customer.
+    evidence["responseStatus", "SUCCESS"].append(cite(CODES, "CUSTOMER_PENDING"))
+    evidence["responseStatus", "DENIED"].append(cite(CODES, "DENIED"))
+    return evidence
+
+
+def markdown_table(document, caption):
+    _, table = document.split("**" + caption + "**", 1)
+    lines = table.strip().split("\n\n", 1)[0].splitlines()
+    return [[cell.strip() for cell in line.strip().strip("|").split("|")] for line in lines]
+
+
+def decline_evidence(files):
+    header, _, *cases = markdown_table(files["testing.md"], "Payments and refunds response codes — Australia")
+    if header[:4] != ["Amount", "Resource", "responseStatus", "responseCode"]:
+        raise ValueError("Unexpected Australian test matrix")
+    header, _, *codes = markdown_table(files["error-codes.md"], "HTTP 200 status codes")
+    if header != ["HTTP Status", "responseStatus", "responseCode", "responseMessage"]:
+        raise ValueError("Unexpected Online Payments response table")
+    denied = {code for http, status, code, _ in codes if (http, status) == ("200", "DENIED")}
+    if not any(row[:3] == ["200", "PENDING", "PERFORM_AUTHENTICATION"] for row in codes):
+        raise ValueError("Review the documented 3-D Secure responseStatus discrepancy")
+    evidence = {}
+    for amount, resources, status, code, _, _ in cases:
+        if "/payments" in resources.split() and status == "DENIED" and ("responseCode", code) not in evidence:
+            citations = [cite(OAS + "#/components/schemas/paymentResponse", "responseCode"),
+                         cite(TESTING, code), cite(TESTING, amount)]
+            if code in denied:
+                citations.append(cite(CODES, code))
+            evidence["responseCode", code] = citations
     return evidence
 
 
 def build(directory=None):
     files = source_files(directory)
-    evidence = enum_evidence(files)
+    evidence = {**enum_evidence(files), **decline_evidence(files)}
     entries = []
     with (ROOT / "scripts/jpmorgan.tsv").open(encoding="utf-8", newline="") as source:
         for row in csv.DictReader(source, delimiter="\t"):
