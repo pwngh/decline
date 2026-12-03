@@ -12,6 +12,8 @@ The ISO 8583 slice covers the 37 assignments in the pinned 1987 ASCII field 39 p
 
 The Stripe slice covers the card decline field in v1 API errors. It has a [reproducible inventory](docs/coverage.md#stripe-card-declines).
 
+The NMI Direct Post profile covers transaction outcomes and separate address and card-code checks. See its [field inventory](docs/coverage.md#nmi-direct-post).
+
 The [shared cases](test/lookup.json) cover exact field matching, unknown codes, leading zeros, and ambiguous input.
 
 ## Release sequence

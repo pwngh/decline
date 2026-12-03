@@ -24,7 +24,7 @@
         "return_contested", "return_requested", "routing_error", "settlement_failure", "uncollected_funds",
         "unauthorized", "authorization_revoked", "payment_stopped", "held_for_review",
         "card_retention_requested", "conditional_approval", "partial_approval",
-        "pin_verification_failed", "processing_error", "reentry_requested", "security_error", "rate_limited", "cvv_invalid",
+        "pin_verification_failed", "processing_error", "reentry_requested", "security_error", "rate_limited", "cvv_invalid", "gateway_rejected",
         "duplicate", "timeout_or_unknown", "gateway_error", "merchant_config", "unknown"
       ]
     },

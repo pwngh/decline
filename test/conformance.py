@@ -109,6 +109,25 @@ class Lookup(unittest.TestCase):
         self.assertIn("Office of Foreign Assets Control", rows["R16"]["processorText"])
         self.assertIn("before or after posting", rows["R17"]["processorText"])
 
+    def test_nmi_direct_post(self):
+        expected = {
+            "response": "1 2 3",
+            "response_code": ("100 200 201 202 203 204 220 221 222 223 224 225 226 240 "
+                              "250 251 252 253 260 261 262 263 264 300 301 400 410 411 420 421 430 440 441 460 461"),
+            "avsresponse": "0 1 2 3 4 5 6 7 8 A B C D E G I L M N O P R S U W X Y Z",
+            "cvvresponse": "M N P S U",
+        }
+        profile = {k[2:]: row for k, row in INDEX.items() if k[:2] == ("nmi", "direct-post")}
+        self.assertEqual(set(profile), {(field, code) for field, codes in expected.items() for code in codes.split()})
+        self.assertTrue(all(not row["rules"] and "issuerCode" not in row and "tested" not in row
+                            for row in profile.values()))
+        for k in (("response", "1"), ("response_code", "100")):
+            self.assertIn("partial", profile[k]["processorText"].lower())
+        self.assertIn("all recurring", profile["response_code", "261"]["processorText"])
+        self.assertIn("this transaction", profile["response_code", "262"]["processorText"])
+        self.assertIn("unavailable", profile["avsresponse", "B"]["processorText"])
+        self.assertIn("street-address-only", profile["avsresponse", "B"]["processorText"])
+
     def test_status_group(self):
         coverage = next(p for p in CATALOG["processors"] if p["processor"] == "authorize.net" and p["api"] == "json")
         rows = {e["code"]: e for e in CATALOG["entries"] if e["processor"] == "authorize.net"

@@ -1,7 +1,7 @@
 field	code	reason	kind	action	cardStatus	meaning
 response	1	approved	gateway_state	inspect_response	unknown	The gateway approved the request. A partial approval uses the same value. Compare the authorized and requested amounts and check the transaction type before fulfilling the order.
 response	2	payment_declined	gateway_state	inspect_response	unknown	The gateway reports a decline. Look up the detailed response_code to determine the reason.
-response	3	request_error	gateway_error	check_status_first	unknown	The gateway reports a request-data or system error. Check the detailed response_code and recorded transaction status.
+response	3	processing_error	gateway_error	check_status_first	unknown	The gateway reports a request-data or system error. Check the detailed response_code and recorded transaction status.
 response_code	100	approved	gateway_state	inspect_response	unknown	The gateway reports approval. Compare amount_authorized with the requested amount before treating the payment as fully covered. Approval may be partial.
 response_code	200	payment_declined	gateway_state	inspect_response	unknown	The processor declined the transaction. This code gives no further cause. Check the detailed response through the merchant portal.
 response_code	201	do_not_honor	gateway_state	contact_customer	unknown	The processor declined the payment without a more specific explanation. The cardholder can contact the issuer for details.
@@ -15,7 +15,7 @@ response_code	223	expired_card	gateway_state	ask_new_card	retire	The card has ex
 response_code	224	invalid_request	gateway_state	reverify_card	reverify	The expiration date was invalid. Have the cardholder verify the date in the secure payment form.
 response_code	225	cvv_invalid	gateway_state	reverify_card	reverify	The submitted card security code was invalid. Have the cardholder verify their details in the secure payment form.
 response_code	226	pin_verification_failed	gateway_state	contact_customer	unknown	The submitted PIN was invalid. The cardholder can check it on the payment terminal or contact their issuer.
-response_code	240	call_issuer	gateway_state	call_issuer	unknown	The response directs the cardholder to their issuer for additional information about the payment.
+response_code	240	call_issuer	gateway_state	call_issuer	unknown	The processor requests a referral to the issuing bank. Follow the acquirer’s referral procedure for this transaction.
 response_code	250	card_retention_requested	gateway_state	stop	unknown	The response carries a card pickup instruction. Stop this transaction and follow the acquirer’s handling procedure.
 response_code	251	lost_or_stolen	gateway_state	stop	retire	The card was reported lost. Stop use of this payment credential and follow the acquirer’s handling procedure.
 response_code	252	lost_or_stolen	gateway_state	stop	retire	The card was reported stolen. Stop use of this payment credential and follow the acquirer’s handling procedure.
@@ -25,7 +25,7 @@ response_code	261	payment_stopped	gateway_state	stop_recurring	unknown	The decli
 response_code	262	payment_stopped	gateway_state	stop_recurring	unknown	The decline instructs the merchant to stop the recurring program for this transaction. Identify and stop the affected program.
 response_code	263	payment_declined	gateway_state	inspect_response	unknown	The processor declined the payment and indicates updated cardholder data is available. Review the update through the acquiring channel.
 response_code	264	payment_declined	gateway_state	check_status_first	unknown	The decline includes delayed-reattempt advice. Verify transaction status, the applicable network rules and attempt history before considering another payment.
-response_code	300	payment_declined	gateway_state	inspect_response	unknown	The gateway rejected the transaction. Review the gateway response for the reason.
+response_code	300	gateway_rejected	gateway_state	inspect_response	unknown	The gateway rejected the transaction. Review the gateway response for the reason.
 response_code	301	rate_limited	gateway_error	inspect_response	unknown	The Payment API limited the request rate. Review request volume and simultaneous connections.
 response_code	400	processing_error	processor_error	check_status_first	unknown	The processor reported an error. Reconcile the transaction before deciding what to do next.
 response_code	410	merchant_config	merchant_config	fix_merchant_setup	unknown	The merchant configuration failed validation. Check the gateway and processor setup.
