@@ -38,7 +38,8 @@
         "card_retention_requested", "conditional_approval", "partial_approval",
         "pin_verification_failed", "processing_error", "reentry_requested", "security_error", "rate_limited", "cvv_invalid", "gateway_rejected",
         "duplicate", "timeout_or_unknown", "gateway_error", "merchant_config", "unknown", "payment_pending", "payment_canceled", "payment_captured", "processing_complete", "voided", "refund_declined", "refund_pending", "authentication_complete", "authentication_not_required",
-        "payment_returned", "refunded", "payment_reinitiated"
+        "payment_returned", "refunded", "payment_reinitiated",
+        "authorization_expired", "partially_refunded", "payment_accepted", "reversal_canceled"
       ]
     },
     "errorKind": {

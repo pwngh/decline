@@ -344,10 +344,12 @@
       "processor": "paypal",
       "api": "nvp-get-transaction-details",
       "fields": {
-        "ACK": 4
+        "ACK": 4,
+        "PAYMENTSTATUS": 13
       },
       "codePatterns": {
-        "ACK": "[A-Za-z]+"
+        "ACK": "[A-Za-z]+",
+        "PAYMENTSTATUS": "[A-Za-z]+(?:-[A-Za-z]+)*"
       }
     }
   ],
@@ -48641,6 +48643,341 @@
           "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#gettransactiondetails-request-fields",
           "checkedAt": "2026-12-03",
           "quote": "GetTransactionDetails"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "PAYMENTSTATUS",
+      "code": "None",
+      "reason": "outcome_unconfirmed",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "PayPal supplied no payment status for this transaction. Check the transaction record before fulfilling the order.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "None"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "None"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "PAYMENTSTATUS",
+      "code": "Canceled-Reversal",
+      "reason": "reversal_canceled",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The reversal was canceled and its funds were restored to the merchant. Reconcile the reversal and the credit against the original transaction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Canceled-Reversal"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Canceled-Reversal"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "PAYMENTSTATUS",
+      "code": "Completed",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "baseAction": "no_action",
+      "processorText": "PayPal completed the payment and credited the merchant’s PayPal balance.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Completed"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Completed"
+        },
+        {
+          "url": "https://gist.github.com/xcommerce-gists/3814391/082cafdc66c257671c9af3e194709d10f0e282e7#file-gettransactiondetails",
+          "checkedAt": "2026-12-03",
+          "quote": "Completed"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "PAYMENTSTATUS",
+      "code": "Denied",
+      "reason": "payment_declined",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The payment was denied. Review any earlier pending state and the reason code. PayPal also uses this status for regulatory denials.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Denied"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Denied"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "PAYMENTSTATUS",
+      "code": "Expired",
+      "reason": "authorization_expired",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The authorization period ended. Check the original authorization before acting on the order.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Expired"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Expired"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "PAYMENTSTATUS",
+      "code": "Failed",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The payment from the buyer’s bank account failed. Check the payment record for the available details.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Failed"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Failed"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "PAYMENTSTATUS",
+      "code": "In-Progress",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The transaction is still underway. Check it again for a final status before fulfillment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "In-Progress"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "In-Progress"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "PAYMENTSTATUS",
+      "code": "Partially-Refunded",
+      "reason": "partially_refunded",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "Only part of the payment has been refunded. Reconcile the refunded amount and the remaining balance before issuing another refund.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Partially-Refunded"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Partially-Refunded"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "PAYMENTSTATUS",
+      "code": "Pending",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The payment is pending. Read PENDINGREASON if present and confirm the updated payment status before fulfillment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Pending"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Pending"
+        },
+        {
+          "url": "https://stackoverflow.com/a/27436975",
+          "checkedAt": "2026-12-03",
+          "quote": "Pending"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "PAYMENTSTATUS",
+      "code": "Refunded",
+      "reason": "refunded",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The merchant refunded the payment. Reconcile the refund with the original transaction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Refunded"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Refunded"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "PAYMENTSTATUS",
+      "code": "Reversed",
+      "reason": "payment_returned",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The payment was reversed and funds returned to the buyer. Check REASONCODE to identify the cause.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Reversed"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Reversed"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "PAYMENTSTATUS",
+      "code": "Processed",
+      "reason": "payment_accepted",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal reports that the payment was accepted. Check for a completed payment and a corresponding credit before treating it as paid.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Processed"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Processed"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "nvp-get-transaction-details",
+      "field": "PAYMENTSTATUS",
+      "code": "Voided",
+      "reason": "voided",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The payment authorization was voided. Check the authorization record when reconciling the order.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Voided"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/get-transaction-details-soap/#paymentinfotype-fields",
+          "checkedAt": "2026-12-03",
+          "quote": "Voided"
         }
       ]
     }
