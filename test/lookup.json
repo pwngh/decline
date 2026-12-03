@@ -1,4 +1,5 @@
 [
+  {"name":"Stripe general error terminal_reader_timeout","input":{"processor":"stripe","api":"v1","field":"error.code","code":"terminal_reader_timeout"},"status":200,"reason":"timeout_or_unknown","action":"check_status_first"},
   {"name":"Stripe general error taxes_calculation_failed","input":{"processor":"stripe","api":"v1","field":"error.code","code":"taxes_calculation_failed"},"status":200,"reason":"processing_error","action":"inspect_response"},
   {"name":"Stripe general error promotion_code_customer_missing_first_time","input":{"processor":"stripe","api":"v1","field":"error.code","code":"promotion_code_customer_missing_first_time"},"status":200,"reason":"invalid_request","action":"fix_request"},
   {"name":"Stripe general error idempotency_key_in_use","input":{"processor":"stripe","api":"v1","field":"error.code","code":"idempotency_key_in_use"},"status":200,"reason":"duplicate","action":"check_status_first"},
