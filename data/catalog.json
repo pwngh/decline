@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.5.0-dev.1",
+  "dataVersion": "0.6.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -52,6 +52,22 @@
       },
       "codePatterns": {
         "error.decline_code": "[a-z]+(?:_[a-z]+)*"
+      }
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "fields": {
+        "response": 3,
+        "response_code": 35,
+        "avsresponse": 28,
+        "cvvresponse": 5
+      },
+      "codePatterns": {
+        "response": "[0-9]",
+        "response_code": "[0-9]{3}",
+        "avsresponse": "[A-Z0-9]",
+        "cvvresponse": "[A-Z]"
       }
     }
   ],
@@ -5537,6 +5553,1791 @@
           "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
           "quote": "withdrawal_count_limit_exceeded",
           "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response",
+      "code": "1",
+      "processorText": "The gateway approved the request. A partial approval uses the same value. Compare the authorized and requested amounts and check the transaction type before fulfilling the order.",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/TransactionResponse.cs#L18",
+          "checkedAt": "2026-12-03",
+          "quote": "1"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "1"
+        },
+        {
+          "url": "https://docs.nmi.com/docs/partial-approvals",
+          "checkedAt": "2026-12-03",
+          "quote": "response=1"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response",
+      "code": "2",
+      "processorText": "The gateway reports a decline. Look up the detailed response_code to determine the reason.",
+      "reason": "payment_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/TransactionResponse.cs#L20",
+          "checkedAt": "2026-12-03",
+          "quote": "2"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "2"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response",
+      "code": "3",
+      "processorText": "The gateway reports a request-data or system error. Check the detailed response_code and recorded transaction status.",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/TransactionResponse.cs#L22",
+          "checkedAt": "2026-12-03",
+          "quote": "3"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "3"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "100",
+      "processorText": "The gateway reports approval. Compare amount_authorized with the requested amount before treating the payment as fully covered. Approval may be partial.",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L9",
+          "checkedAt": "2026-12-03",
+          "quote": "100"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "100"
+        },
+        {
+          "url": "https://docs.nmi.com/docs/partial-approvals",
+          "checkedAt": "2026-12-03",
+          "quote": "response_code=100"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "200",
+      "processorText": "The processor declined the transaction. This code gives no further cause. Check the detailed response through the merchant portal.",
+      "reason": "payment_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "200"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "200"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "201",
+      "processorText": "The processor declined the payment without a more specific explanation. The cardholder can contact the issuer for details.",
+      "reason": "do_not_honor",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L13",
+          "checkedAt": "2026-12-03",
+          "quote": "201"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "201"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "202",
+      "processorText": "The available funds were insufficient for the requested payment. The customer can check their balance or select a different payment method.",
+      "reason": "insufficient_funds",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L15",
+          "checkedAt": "2026-12-03",
+          "quote": "202"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "202"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "203",
+      "processorText": "The payment exceeded an applicable limit. The code does not identify the limit or a reset time.",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L17",
+          "checkedAt": "2026-12-03",
+          "quote": "203"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "203"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "204",
+      "processorText": "The transaction was not permitted. Check the payment method and the operation requested.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L19",
+          "checkedAt": "2026-12-03",
+          "quote": "204"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "204"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "220",
+      "processorText": "The submitted payment information was incorrect. Consult the response for the affected field.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L21",
+          "checkedAt": "2026-12-03",
+          "quote": "220"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "220"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "221",
+      "processorText": "The card issuer could not be identified. Check the routing and submitted card details with the provider.",
+      "reason": "routing_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L23",
+          "checkedAt": "2026-12-03",
+          "quote": "221"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "221"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "222",
+      "processorText": "The issuer has no record of the submitted card number. Have the cardholder verify their details in the secure payment form.",
+      "reason": "invalid_card",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L25",
+          "checkedAt": "2026-12-03",
+          "quote": "222"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "222"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "223",
+      "processorText": "The card has expired. Ask the customer for a current payment method.",
+      "reason": "expired_card",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "ask_new_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L27",
+          "checkedAt": "2026-12-03",
+          "quote": "223"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "223"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "224",
+      "processorText": "The expiration date was invalid. Have the cardholder verify the date in the secure payment form.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L29",
+          "checkedAt": "2026-12-03",
+          "quote": "224"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "224"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "225",
+      "processorText": "The submitted card security code was invalid. Have the cardholder verify their details in the secure payment form.",
+      "reason": "cvv_invalid",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L31",
+          "checkedAt": "2026-12-03",
+          "quote": "225"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "225"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "226",
+      "processorText": "The submitted PIN was invalid. The cardholder can check it on the payment terminal or contact their issuer.",
+      "reason": "pin_verification_failed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L33",
+          "checkedAt": "2026-12-03",
+          "quote": "226"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "226"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "240",
+      "processorText": "The processor referred this payment to the issuing bank. Check the transaction status first, then follow your acquirer’s issuer-referral procedure.",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L35",
+          "checkedAt": "2026-12-03",
+          "quote": "240"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "240"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "250",
+      "processorText": "The response carries a card pickup instruction. Stop this transaction and follow the acquirer’s handling procedure.",
+      "reason": "card_retention_requested",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L37",
+          "checkedAt": "2026-12-03",
+          "quote": "250"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "250"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "251",
+      "processorText": "The card was reported lost. Stop use of this payment credential and follow the acquirer’s handling procedure.",
+      "reason": "lost_or_stolen",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L39",
+          "checkedAt": "2026-12-03",
+          "quote": "251"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "251"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "252",
+      "processorText": "The card was reported stolen. Stop use of this payment credential and follow the acquirer’s handling procedure.",
+      "reason": "lost_or_stolen",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L41",
+          "checkedAt": "2026-12-03",
+          "quote": "252"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "252"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "253",
+      "processorText": "The processor flagged the card for fraud. Stop this transaction and review the response through the merchant’s support channel.",
+      "reason": "suspected_fraud",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L43",
+          "checkedAt": "2026-12-03",
+          "quote": "253"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "253"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "260",
+      "processorText": "The decline has additional instructions. Review the response text in the original transaction before taking action.",
+      "reason": "payment_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L45",
+          "checkedAt": "2026-12-03",
+          "quote": "260"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "260"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "261",
+      "processorText": "The decline instructs the merchant to stop all recurring payments covered by this instruction. Check every affected recurring program.",
+      "reason": "payment_stopped",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop_recurring",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L47",
+          "checkedAt": "2026-12-03",
+          "quote": "261"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "261"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "262",
+      "processorText": "The decline instructs the merchant to stop the recurring program for this transaction. Identify and stop the affected program.",
+      "reason": "payment_stopped",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop_recurring",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L49",
+          "checkedAt": "2026-12-03",
+          "quote": "262"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "262"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "263",
+      "processorText": "The processor declined the payment and indicates updated cardholder data is available. Review the update through the acquiring channel.",
+      "reason": "payment_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L51",
+          "checkedAt": "2026-12-03",
+          "quote": "263"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "263"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "264",
+      "processorText": "The decline includes delayed-reattempt advice. Verify transaction status, the applicable network rules and attempt history before considering another payment.",
+      "reason": "payment_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L53",
+          "checkedAt": "2026-12-03",
+          "quote": "264"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "264"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "300",
+      "processorText": "The gateway rejected the transaction. Check its recorded status, then review the gateway response for the cause.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L55",
+          "checkedAt": "2026-12-03",
+          "quote": "300"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "300"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "301",
+      "processorText": "The Payment API limited the request rate. Check the recorded transaction status and allow the limit to clear before any further submission.",
+      "reason": "rate_limited",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L57",
+          "checkedAt": "2026-12-03",
+          "quote": "301"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/rate-limiting",
+          "checkedAt": "2026-12-03",
+          "quote": "301"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "400",
+      "processorText": "The processor reported an error. Reconcile the transaction before deciding what to do next.",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L59",
+          "checkedAt": "2026-12-03",
+          "quote": "400"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "400"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "410",
+      "processorText": "The merchant configuration failed validation. Check the gateway and processor setup.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L61",
+          "checkedAt": "2026-12-03",
+          "quote": "410"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "410"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "411",
+      "processorText": "The merchant account is inactive. Contact the merchant account provider to verify its status.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L63",
+          "checkedAt": "2026-12-03",
+          "quote": "411"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "411"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "420",
+      "processorText": "A communication failure interrupted the request. Reconcile the transaction with the gateway before taking further action.",
+      "reason": "timeout_or_unknown",
+      "errorKind": "communication_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L65",
+          "checkedAt": "2026-12-03",
+          "quote": "420"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "420"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "421",
+      "processorText": "Communication with the issuer failed. Check the recorded transaction outcome before taking further action.",
+      "reason": "timeout_or_unknown",
+      "errorKind": "communication_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L67",
+          "checkedAt": "2026-12-03",
+          "quote": "421"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "421"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "430",
+      "processorText": "The processor identified a duplicate submission. Locate the original payment and confirm its status.",
+      "reason": "duplicate",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L69",
+          "checkedAt": "2026-12-03",
+          "quote": "430"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "430"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "440",
+      "processorText": "The processor reported a formatting error. Check the original transaction status, then review the request format with the processor.",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L71",
+          "checkedAt": "2026-12-03",
+          "quote": "440"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "440"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "441",
+      "processorText": "The processor identified invalid transaction information. Check the submitted fields against the gateway response.",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L73",
+          "checkedAt": "2026-12-03",
+          "quote": "441"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "441"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "460",
+      "processorText": "The selected processor does not provide the requested feature. Check supported operations for that processor.",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L75",
+          "checkedAt": "2026-12-03",
+          "quote": "460"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "460"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response_code",
+      "code": "461",
+      "processorText": "The processor does not accept this type of card. Ask the customer to use a supported payment method.",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L77",
+          "checkedAt": "2026-12-03",
+          "quote": "461"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "461"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "0",
+      "processorText": "No address verification result was available for this transaction.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L131",
+          "checkedAt": "2026-12-03",
+          "quote": "0"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "0"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "1",
+      "processorText": "The five-character postal code and customer name matched. The response gives no street-address match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L111",
+          "checkedAt": "2026-12-03",
+          "quote": "1"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "1"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "2",
+      "processorText": "The street address, five-character postal code and customer name matched.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L96",
+          "checkedAt": "2026-12-03",
+          "quote": "2"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "2"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "3",
+      "processorText": "The street address and customer name matched. The response gives no postal-code match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L102",
+          "checkedAt": "2026-12-03",
+          "quote": "3"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "3"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "4",
+      "processorText": "The address check found no match for the street address, postal code or customer name.",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L117",
+          "checkedAt": "2026-12-03",
+          "quote": "4"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "4"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "5",
+      "processorText": "The five-character postal code and customer name matched. The response gives no street-address match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L112",
+          "checkedAt": "2026-12-03",
+          "quote": "5"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "5"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "6",
+      "processorText": "The street address, five-character postal code and customer name matched.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L97",
+          "checkedAt": "2026-12-03",
+          "quote": "6"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "6"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "7",
+      "processorText": "The street address and customer name matched. The response gives no postal-code match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L103",
+          "checkedAt": "2026-12-03",
+          "quote": "7"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "7"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "8",
+      "processorText": "The address check found no match for the street address, postal code or customer name.",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L118",
+          "checkedAt": "2026-12-03",
+          "quote": "8"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "8"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "A",
+      "processorText": "The street address matched. The response gives no postal-code match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L99",
+          "checkedAt": "2026-12-03",
+          "quote": "a"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "A"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "B",
+      "processorText": "NMI lists B for both a street-address-only match and an unavailable address check. Inspect the original processor details before using the result.",
+      "reason": "avs_ambiguous",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L100",
+          "checkedAt": "2026-12-03",
+          "quote": "b"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "B"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "C",
+      "processorText": "Neither the street address nor the postal code matched.",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L115",
+          "checkedAt": "2026-12-03",
+          "quote": "c"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "C"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "D",
+      "processorText": "The street address and five-character numeric postal code matched.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L93",
+          "checkedAt": "2026-12-03",
+          "quote": "d"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "D"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "E",
+      "processorText": "The address check identifies the transaction as outside the mail or telephone order category.",
+      "reason": "avs_not_applicable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L127",
+          "checkedAt": "2026-12-03",
+          "quote": "e"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "E"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "G",
+      "processorText": "Address verification was unavailable because the issuing bank outside the United States does not participate.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L122",
+          "checkedAt": "2026-12-03",
+          "quote": "g"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "G"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "I",
+      "processorText": "Address verification was unavailable because the issuing bank outside the United States does not participate.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L123",
+          "checkedAt": "2026-12-03",
+          "quote": "i"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "I"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "L",
+      "processorText": "The five-character postal code matched. The response gives no street-address match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L109",
+          "checkedAt": "2026-12-03",
+          "quote": "l"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "L"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "M",
+      "processorText": "The street address and five-character numeric postal code matched.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L94",
+          "checkedAt": "2026-12-03",
+          "quote": "m"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "M"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "N",
+      "processorText": "Neither the street address nor the postal code matched.",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L114",
+          "checkedAt": "2026-12-03",
+          "quote": "n"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "N"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "O",
+      "processorText": "No address verification result was available for this transaction.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L132",
+          "checkedAt": "2026-12-03",
+          "quote": "o"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "O"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "P",
+      "processorText": "The five-character postal code matched. The response gives no street-address match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L108",
+          "checkedAt": "2026-12-03",
+          "quote": "p"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "P"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "R",
+      "processorText": "The issuer’s address-verification system was unavailable.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L125",
+          "checkedAt": "2026-12-03",
+          "quote": "r"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "R"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "S",
+      "processorText": "The address-verification service was unsupported for this request.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L129",
+          "checkedAt": "2026-12-03",
+          "quote": "s"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "S"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "U",
+      "processorText": "Address information was unavailable for verification.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L120",
+          "checkedAt": "2026-12-03",
+          "quote": "u"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "U"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "W",
+      "processorText": "The nine-character numeric postal code matched. The response gives no street-address match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L105",
+          "checkedAt": "2026-12-03",
+          "quote": "w"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "W"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "X",
+      "processorText": "The street address and nine-character numeric postal code matched.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L90",
+          "checkedAt": "2026-12-03",
+          "quote": "x"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "X"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "Y",
+      "processorText": "The street address and five-character numeric postal code matched.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L92",
+          "checkedAt": "2026-12-03",
+          "quote": "y"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "Y"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "avsresponse",
+      "code": "Z",
+      "processorText": "The five-character postal code matched. The response gives no street-address match.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L107",
+          "checkedAt": "2026-12-03",
+          "quote": "z"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "Z"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "cvvresponse",
+      "code": "M",
+      "processorText": "The card security code matched during verification. Check the separate payment response for the transaction outcome.",
+      "reason": "cvv_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L143",
+          "checkedAt": "2026-12-03",
+          "quote": "m"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "M"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "cvvresponse",
+      "code": "N",
+      "processorText": "The card security code did not match. Have the cardholder verify their details through the secure payment form.",
+      "reason": "cvv_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L145",
+          "checkedAt": "2026-12-03",
+          "quote": "n"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "N"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "cvvresponse",
+      "code": "P",
+      "processorText": "The card security code check was not processed. Inspect the transaction response for the payment outcome.",
+      "reason": "cvv_not_processed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L147",
+          "checkedAt": "2026-12-03",
+          "quote": "p"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "P"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "cvvresponse",
+      "code": "S",
+      "processorText": "The merchant indicated that the card had no security code. The gateway supplies no verification match for this result.",
+      "reason": "cvv_missing",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L149",
+          "checkedAt": "2026-12-03",
+          "quote": "s"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "S"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "cvvresponse",
+      "code": "U",
+      "processorText": "The issuer could not support the security-code check because of its certification or key setup.",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/ResultCodes.cs#L151",
+          "checkedAt": "2026-12-03",
+          "quote": "u"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "U"
         }
       ]
     }

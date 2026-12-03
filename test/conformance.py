@@ -109,6 +109,36 @@ class Lookup(unittest.TestCase):
         self.assertIn("Office of Foreign Assets Control", rows["R16"]["processorText"])
         self.assertIn("before or after posting", rows["R17"]["processorText"])
 
+    def test_nmi_direct_post(self):
+        expected = {
+            "response": "1 2 3",
+            "response_code": ("100 200 201 202 203 204 220 221 222 223 224 225 226 240 "
+                              "250 251 252 253 260 261 262 263 264 300 301 400 410 411 420 421 430 440 441 460 461"),
+            "avsresponse": "0 1 2 3 4 5 6 7 8 A B C D E G I L M N O P R S U W X Y Z",
+            "cvvresponse": "M N P S U",
+        }
+        profile = {k[2:]: row for k, row in INDEX.items() if k[:2] == ("nmi", "direct-post")}
+        self.assertEqual(set(profile), {(field, code) for field, codes in expected.items() for code in codes.split()})
+        self.assertTrue(all(not row["rules"] and "issuerCode" not in row and "tested" not in row
+                            for row in profile.values()))
+        for k in (("response", "1"), ("response_code", "100")):
+            self.assertIn("partial", profile[k]["processorText"].lower())
+        self.assertIn("all recurring", profile["response_code", "261"]["processorText"])
+        self.assertIn("this transaction", profile["response_code", "262"]["processorText"])
+        self.assertIn("unavailable", profile["avsresponse", "B"]["processorText"])
+        self.assertIn("street-address-only", profile["avsresponse", "B"]["processorText"])
+        review_first = {"240": "issuer_referral", "300": "gateway_rejection", "301": "gateway_error",
+                        "400": "processor_error", "420": "communication_error", "421": "communication_error",
+                        "430": "processor_error", "440": "processor_error"}
+        for code, expected_kind in review_first.items():
+            row = profile["response_code", code]
+            self.assertEqual((row["errorKind"], row["baseAction"]), (expected_kind, "check_status_first"))
+        self.assertEqual(profile["response_code", "240"]["reason"], "call_issuer")
+        self.assertIn("issuer-referral procedure", profile["response_code", "240"]["processorText"])
+        self.assertIn("allow the limit to clear", profile["response_code", "301"]["processorText"])
+        self.assertEqual(profile["response_code", "430"]["reason"], "duplicate")
+        self.assertEqual(profile["response_code", "440"]["reason"], "invalid_request")
+
     def test_status_group(self):
         coverage = next(p for p in CATALOG["processors"] if p["processor"] == "authorize.net" and p["api"] == "json")
         rows = {e["code"]: e for e in CATALOG["entries"] if e["processor"] == "authorize.net"
@@ -214,6 +244,9 @@ class Lookup(unittest.TestCase):
         for tag, element, label in [("h3", "result-title", "Issuer referral"),
                                     ("button", "match-example", "Issuer referral · 01")]:
             self.assertRegex(html, rf'<{tag}\b[^>]* id="{element}"[^>]*>{re.escape(label)}</{tag}>')
+
+        self.assertRegex(html, r'<input [^>]*id="code"[^>]*aria-describedby="code-guidance code-hint"')
+        self.assertRegex(html, r'<small id="code-guidance">[^<]*card numbers, PINs, and security codes[^<]*</small>')
 
     def test_clients(self):
         js = """import {lookup} from 'decline'; import {readFileSync} from 'node:fs';

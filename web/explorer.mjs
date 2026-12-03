@@ -54,7 +54,7 @@ const actions = {
   inspect_response: "Read the detailed response to determine the outcome and next step.",
   no_action: "No corrective action is needed for this response.",
   contact_customer: "Contact the customer through your usual payment support channel.",
-  stop_recurring: "Stop debits covered by the revoked authorization.",
+  stop_recurring: "Stop recurring payments covered by this instruction.",
   treat_as_dispute: "Review the disputed debit with your bank before taking collection action.",
   stop: "Stop this payment attempt."
 };

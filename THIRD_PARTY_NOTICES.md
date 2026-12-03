@@ -122,3 +122,7 @@ The field 39 profile uses the response assignments in iso8583tool. Copyright (c)
 The card-decline inventory uses the SDK’s typed `DeclineCode` constants. [Pinned definitions](https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L325-L375) · [MIT license and copyright](licenses/stripe-go/LICENSE)
 
 Three additional documented identifiers are declared in Soenneker’s Stripe decline-code library. Kasapay’s payment-intent fixture demonstrates the wire field for `authentication_not_handled`. [Soenneker MIT license](licenses/soenneker-declinecodes/LICENSE) · [Kasapay MIT license](licenses/kasapay/LICENSE)
+
+## PaymentGatewayDotnet
+
+The NMI Direct Post assignments are derived from CarrotCat Corp.’s Apache-2.0 licensed PaymentGatewayDotnet client. Decline supplies original explanations, actions and an explicit marker for the conflicting AVS B definitions. [Pinned source](https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/tree/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet) · [License](licenses/payment-gateway-dotnet/LICENSE) · [Notice](licenses/payment-gateway-dotnet/NOTICE.txt)

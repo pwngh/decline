@@ -40,3 +40,20 @@ The 1987 ASCII profile in iso8583tool assigns 37 two-character response codes. U
 Look up `error.decline_code` on a failed Stripe v1 API request with `processor=stripe` and `api=v1`. Version `0.5.0-dev.1` covers all 50 identifiers in Stripe’s card decline table as of December 3, 2026. Stripe’s pinned Go SDK declares 47. A separate typed library declares the three additional values, `authentication_not_handled`, `incorrect_address`, and `mobile_device_authentication_required`. The card reference marks `do_not_try_again` and `try_again_later` as deprecated. The current API schema allows an open string, so an unfamiliar valid token returns unknown. `error.code`, `error.network_decline_code`, and `error.advice_code` have separate meanings. [Card decline reference](https://docs.stripe.com/declines/codes#card-decline-codes) · [SDK field bindings](https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L390-L406)
 
 Run `python3 -B scripts/build_stripe.py --check` to fetch the pinned sources, verify their digests and compare the published field with the generated inventory. For offline verification, pass `--upstream` with a directory containing the pinned `error.go` and `StripeDeclineCode.cs`. Stripe sandbox observations are pending.
+
+## NMI Direct Post
+
+The form-encoded Payment API (`/api/transact.php`) exposes four independent fields. The lookup profile is `nmi / direct-post`. Data version `0.6.0-dev.1` adds 71 exact assignments reviewed on December 3, 2026. [Direct Post field bindings](https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/PaymentApi/Response/PaymentApiResponse.cs#L110-L121) · [NMI response tables](https://docs.nmi.com/reference/response-codes)
+
+| Field | Count | String format |
+| --- | ---: | --- |
+| `response` | 3 | One digit |
+| `response_code` | 35 | Three digits |
+| `avsresponse` | 28 | One uppercase letter or digit |
+| `cvvresponse` | 5 | One uppercase letter |
+
+A successful `1` / `100` pair can represent a partial approval. Compare the authorized amount with the amount requested. Code `200` is a generic processor decline. The gateway assigns `301` to its body-level rate limit. An HTTP 429 is a separate transport status. Check the transaction status before acting on an issuer referral (`240`), gateway rejection (`300`), processor error (`400`), communication failure (`420` or `421`), duplicate (`430`) or processor format error (`440`). For `240`, follow the acquirer’s issuer-referral procedure after verifying status. Codes `261` and `262` stop all affected recurring payments and the particular program respectively. Code `264` conveys timing advice, which requires additional context before a merchant can act. [Partial approvals](https://docs.nmi.com/docs/partial-approvals) · [Payment API rate limits](https://docs.nmi.com/reference/rate-limiting) · [Detailed processing outcomes](https://docs.nmi.com/reference/response-codes)
+
+NMI lists AVS `B` twice, for an address-only match and for an unavailable address check. Its lookup therefore reports `avs_ambiguous`. The separate CVV field describes security-code verification. Neither check alone establishes whether money moved. [Payment API verification tables](https://docs.nmi.com/reference/response-codes)
+
+Run `python3 -B scripts/build_nmi.py --check` to verify this profile against the two pinned Apache-licensed client source files. Supply `--source-dir /path/to/PaymentGatewayDotnet/Shared` for offline verification. Omit `--check` to emit the generated group to standard output. Capturing a payment or chargeback in a live or sandbox account is outside this source check. [Source notices](../THIRD_PARTY_NOTICES.md#paymentgatewaydotnet)
