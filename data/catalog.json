@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.36.0-dev.1",
+  "dataVersion": "0.37.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -225,11 +225,17 @@
       "api": "access-card-payments-v7",
       "fields": {
         "outcome": 3,
-        "advice.code": 13
+        "advice.code": 13,
+        "riskFactors[].type": 3,
+        "riskFactors[].risk": 4,
+        "riskFactors[].detail": 2
       },
       "codePatterns": {
         "outcome": "[A-Za-z]+(?: [A-Za-z]+)*",
-        "advice.code": "[0-9]{2}"
+        "advice.code": "[0-9]{2}",
+        "riskFactors[].type": "[A-Za-z]+",
+        "riskFactors[].risk": "[A-Za-z]+",
+        "riskFactors[].detail": "[A-Za-z]+"
       }
     },
     {
@@ -52063,6 +52069,231 @@
           "url": "https://docs.paymentengine.io/cloud/payments/get-payrequests-key/#payment-approved-with-tokenization",
           "checkedAt": "2026-12-03",
           "quote": "\"result_code\": \"A\""
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "riskFactors[].type",
+      "code": "avs",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "This factor concerns billing address verification. Read its detail to identify the address component and its risk to see the result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#riskfactors",
+          "quote": "avs",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#riskfactors",
+          "quote": "avs",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "riskFactors[].type",
+      "code": "cvc",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "This factor concerns the card security code. Read the risk value on this item for the verification result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#riskfactors",
+          "quote": "cvc",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#riskfactors",
+          "quote": "cvc",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "riskFactors[].type",
+      "code": "riskProfile",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "This factor concerns the risk profile supplied for the authorization. Read the risk value on this item for the verification result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#riskfactors",
+          "quote": "riskProfile",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#riskfactors",
+          "quote": "riskProfile",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "riskFactors[].risk",
+      "code": "notChecked",
+      "reason": "verification_result_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "No verification result was reported for this factor. Read the factor type to identify the check and the payment outcome for the authorization decision.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#riskfactors",
+          "quote": "notChecked",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#riskfactors",
+          "quote": "notChecked",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "riskFactors[].risk",
+      "code": "notMatched",
+      "reason": "verification_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The check found a mismatch. Read the factor type and any address detail to identify what differed, then check the payment outcome.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#riskfactors",
+          "quote": "notMatched",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#riskfactors",
+          "quote": "notMatched",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "riskFactors[].risk",
+      "code": "notSupplied",
+      "reason": "verification_data_missing",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The data for this check was missing. Read the factor type and any AVS detail to identify the missing input. Read the payment outcome for the authorization decision.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#riskfactors",
+          "quote": "notSupplied",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#riskfactors",
+          "quote": "notSupplied",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "riskFactors[].risk",
+      "code": "verificationFailed",
+      "reason": "verification_failed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Verification failed for the indicated factor. Read the factor type to identify what failed and the payment outcome for the authorization decision.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#riskfactors",
+          "quote": "verificationFailed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#riskfactors",
+          "quote": "verificationFailed",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "riskFactors[].detail",
+      "code": "address",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "This address verification factor concerns the billing street address. Read the risk value on the same item to see the check result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#riskfactors",
+          "quote": "address",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#riskfactors",
+          "quote": "address",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "worldpay",
+      "api": "access-card-payments-v7",
+      "field": "riskFactors[].detail",
+      "code": "postcode",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "This address verification factor concerns the billing postal code. Read the risk value on the same item to see the check result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#riskfactors",
+          "quote": "postcode",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.worldpay.com/access/products/card-payments/repeat-payments#riskfactors",
+          "quote": "postcode",
+          "checkedAt": "2026-12-03"
         }
       ]
     }

@@ -195,6 +195,8 @@ Dwolla’s MIT OpenAPI specification supplies the field definitions for a transf
 
 ## Worldpay Access Card Payments
 
+Worldpay’s customer- and merchant-initiated authorization guides document the risk factor types, verification results and address components. The catalog uses the wire identifiers and original explanations. [Customer-initiated risk factors](https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#riskfactors) · [Merchant-initiated risk factors](https://docs.worldpay.com/access/products/card-payments/repeat-payments#riskfactors)
+
 Worldpay’s v7 API reference supplies the authorization response fields, outcome identifiers and published refusal advice. The Apache-2.0 PayPal Orders specification independently corroborates the advice identifiers. Decline supplies original explanations and actions. [Card Payments v7 API](https://docs.worldpay.com/access/products/card-payments/openapi) · [Refusal advice reference](https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes) · [PayPal enum](https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11803-L11823) · [PayPal license](licenses/paypal-openapi/LICENSE)
 
 ## Clover Ecommerce
