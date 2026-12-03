@@ -10,14 +10,16 @@
         "messages.resultCode": 2,
         "messages.message[].code": 16,
         "transactionResponse.messages[].code": 3,
-        "transactionResponse.avsResultCode": 13
+        "transactionResponse.avsResultCode": 13,
+        "transactionResponse.cvvResultCode": 5
       },
       "codePatterns": {
         "messages.resultCode": "Ok|Error",
         "messages.message[].code": "[EI][0-9]{5}",
         "transactionResponse.errors[].errorCode": "[0-9]{1,4}",
         "transactionResponse.messages[].code": "[0-9]{1,4}",
-        "transactionResponse.avsResultCode": "[A-Z]"
+        "transactionResponse.avsResultCode": "[A-Z]",
+        "transactionResponse.cvvResultCode": "[A-Z]"
       }
     }
   ],
@@ -1099,6 +1101,156 @@
           "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L160",
           "checkedAt": "2026-12-03",
           "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cvvResultCode",
+      "code": "M",
+      "processorText": "The card security code matched the value checked by the issuer.",
+      "reason": "cvv_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L10",
+          "quote": "'M'",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L846-L849",
+          "quote": "CVVResult.new(response[:card_code])",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L161",
+          "quote": "cvvResultCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cvvResultCode",
+      "code": "N",
+      "processorText": "The card security code differed from the value checked by the issuer.",
+      "reason": "cvv_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L11",
+          "quote": "'N'",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L846-L849",
+          "quote": "CVVResult.new(response[:card_code])",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L161",
+          "quote": "cvvResultCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cvvResultCode",
+      "code": "P",
+      "processorText": "The card security code check was not performed.",
+      "reason": "cvv_not_processed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L12",
+          "quote": "'P'",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L846-L849",
+          "quote": "CVVResult.new(response[:card_code])",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L161",
+          "quote": "cvvResultCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cvvResultCode",
+      "code": "S",
+      "processorText": "A security code was expected for this card, but none was indicated.",
+      "reason": "cvv_missing",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L13",
+          "quote": "'S'",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L846-L849",
+          "quote": "CVVResult.new(response[:card_code])",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L161",
+          "quote": "cvvResultCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cvvResultCode",
+      "code": "U",
+      "processorText": "The issuer could not perform the card security code check.",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L14",
+          "quote": "'U'",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L846-L849",
+          "quote": "CVVResult.new(response[:card_code])",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L161",
+          "quote": "cvvResultCode",
+          "checkedAt": "2026-12-03"
         }
       ]
     }
