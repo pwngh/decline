@@ -1,0 +1,4 @@
+field	code	reason	kind	action	cardStatus	meaning
+response	1	approved	gateway_state	inspect_response	unknown	The gateway approved the request. A partial approval uses the same value. Compare the authorized and requested amounts and check the transaction type before fulfilling the order.
+response	2	payment_declined	gateway_state	inspect_response	unknown	The gateway reports a decline. Look up the detailed response_code to determine the reason.
+response	3	request_error	gateway_error	check_status_first	unknown	The gateway reports a request-data or system error. Check the detailed response_code and recorded transaction status.

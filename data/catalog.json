@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.5.0-dev.1",
+  "dataVersion": "0.6.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -52,6 +52,16 @@
       },
       "codePatterns": {
         "error.decline_code": "[a-z]+(?:_[a-z]+)*"
+      }
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "fields": {
+        "response": 3
+      },
+      "codePatterns": {
+        "response": "[0-9]"
       }
     }
   ],
@@ -5537,6 +5547,86 @@
           "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
           "quote": "withdrawal_count_limit_exceeded",
           "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response",
+      "code": "1",
+      "processorText": "The gateway approved the request. A partial approval uses the same value. Compare the authorized and requested amounts and check the transaction type before fulfilling the order.",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/TransactionResponse.cs#L18",
+          "checkedAt": "2026-12-03",
+          "quote": "1"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "1"
+        },
+        {
+          "url": "https://docs.nmi.com/docs/partial-approvals",
+          "checkedAt": "2026-12-03",
+          "quote": "response=1"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response",
+      "code": "2",
+      "processorText": "The gateway reports a decline. Look up the detailed response_code to determine the reason.",
+      "reason": "payment_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/TransactionResponse.cs#L20",
+          "checkedAt": "2026-12-03",
+          "quote": "2"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "2"
+        }
+      ]
+    },
+    {
+      "processor": "nmi",
+      "api": "direct-post",
+      "field": "response",
+      "code": "3",
+      "processorText": "The gateway reports a request-data or system error. Check the detailed response_code and recorded transaction status.",
+      "reason": "request_error",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/Shared/TransactionResponse.cs#L22",
+          "checkedAt": "2026-12-03",
+          "quote": "3"
+        },
+        {
+          "url": "https://docs.nmi.com/reference/response-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "3"
         }
       ]
     }
