@@ -390,7 +390,7 @@
   {"name":"Stripe wrong case","input":{"processor":"stripe","field":"error.decline_code","code":"INSUFFICIENT_FUNDS"},"status":400},
   {"name":"Stripe invalid free text","input":{"processor":"stripe","field":"error.decline_code","code":"insufficient funds"},"status":400},
   {"name":"Stripe network value in decline field","input":{"processor":"stripe","field":"error.decline_code","code":"05"},"status":400},
-  {"name":"Stripe general error field","input":{"processor":"stripe","field":"error.code","code":"card_declined"},"status":400},
+  {"name":"Stripe general error field","input":{"processor":"stripe","field":"error.code","code":"card_declined"},"status":200,"reason":"card_declined","action":"inspect_response"},
   {"name":"Stripe network error field","input":{"processor":"stripe","field":"error.network_decline_code","code":"05"},"status":400},
   {"name":"Stripe advice field","input":{"processor":"stripe","field":"error.advice_code","code":"try_again_later"},"status":400},
   {"name":"Stripe authentication step skipped","input":{"processor":"stripe","api":"v1","field":"error.decline_code","code":"authentication_not_handled"},"status":200,"reason":"authentication_required","action":"complete_authentication"},

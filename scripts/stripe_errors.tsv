@@ -1,0 +1,20 @@
+code	reason	errorKind	audience	cardStatus	baseAction	processorText
+authentication_required	authentication_required	gateway_state	merchant	unknown	complete_authentication	Customer authentication is needed for this payment. Bring an off-session customer back to checkout. If checkout excludes authentication, offer another eligible card.
+authentication_failure	payment_declined	payment_decline	merchant	unknown	contact_customer	Authentication failed and the payment was declined. Ask the customer to select another payment method at checkout.
+card_decline_rate_limit_exceeded	rate_limited	gateway_rejection	merchant	unknown	stop	Repeated declines triggered a 24-hour restriction on this card. Pause attempts and ask the cardholder to check the details at checkout.
+card_declined	card_declined	payment_decline	merchant	unknown	inspect_response	Stripe reports a card decline. Read error.decline_code on the same response for a more specific reason.
+expired_card	expired_card	payment_decline	merchant	reverify	reverify_card	The submitted expiry date puts the card past its validity period. Ask the cardholder to verify the date at checkout or provide a current card.
+expired_payment_method	expired_payment_method	gateway_state	merchant	unknown	contact_customer	The payment method is past its expiry date. Ask the customer to check the date at checkout or select a current method.
+incorrect_address	avs_mismatch	gateway_rejection	merchant	reverify	reverify_card	Stripe flagged the card’s billing address as incorrect. Ask the customer to check the address the issuer has on file and enter it at checkout.
+incorrect_cvc	cvv_mismatch	gateway_rejection	merchant	reverify	reverify_card	The security code entered for this card was incorrect. Ask the cardholder to verify it in the secure card form.
+incorrect_number	invalid_card	gateway_rejection	merchant	reverify	reverify_card	Stripe flagged the entered card number as incorrect. Have the customer check the digits in the secure card form.
+incorrect_postal_code	invalid_request	gateway_rejection	merchant	unknown	contact_customer	Stripe flagged the postal code for the chosen payment method. Ask the customer to check its billing postal code at checkout.
+incorrect_zip	avs_mismatch	gateway_rejection	merchant	reverify	reverify_card	Stripe flagged the postal code entered for the card as incorrect. Ask the customer to verify the card’s billing postal code at checkout.
+insufficient_funds	insufficient_funds	payment_decline	merchant	unknown	contact_customer	The customer’s available balance falls short of the payment amount. Offer another payment method at checkout.
+invalid_card_type	product_not_supported	gateway_rejection	merchant	unknown	fix_merchant_setup	The external card is ineligible to receive payouts. Have the account holder supply an eligible non-prepaid debit card.
+invalid_cvc	cvv_invalid	gateway_rejection	merchant	reverify	reverify_card	The submitted card security code is invalid. Have the customer check the code in the secure card form.
+invalid_expiry_month	invalid_card	gateway_rejection	merchant	reverify	reverify_card	The month entered for card expiry failed validation. Have the cardholder check the month in the secure card form.
+invalid_expiry_year	invalid_card	gateway_rejection	merchant	reverify	reverify_card	The year entered for card expiry failed validation. Have the cardholder check the year in the secure card form.
+invalid_number	invalid_card	gateway_rejection	merchant	reverify	reverify_card	Stripe could not validate the supplied card number. Ask the cardholder to check it in the secure card form.
+processing_error	processing_error	processor_error	merchant	unknown	check_status_first	Card processing encountered an error. Check the original payment’s status before deciding whether another attempt is needed.
+three_d_secure_authentication_not_supported	product_not_supported	gateway_rejection	merchant	unknown	contact_customer	This card lacks support for 3D Secure 2. If the payment requires it, ask the customer to choose a compatible card at checkout.

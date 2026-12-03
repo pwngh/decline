@@ -1,7 +1,11 @@
 """Generate Stripe v1 API error fields from the pinned contract and public reference."""
 import argparse
+import csv
+import hashlib
 import json
 from pathlib import Path
+import re
+from urllib.request import urlopen
 
 from build_stripe import GO, NS, ROOT, citation, source_lines, source_url, typed_constants
 
@@ -11,6 +15,10 @@ TYPE = "error.type"
 CODE = "error.code"
 PATTERN = "[a-z]+(?:_[a-z]+)*"
 DIRECTORY = "https://docs.stripe.com/error-codes"
+DIRECTORY_DIGEST = "e3bae18df4ddb6acb4ced876f6311fe4d3c8f8564accfaf30307304177d64232"
+TERMINAL = "https://docs.stripe.com/terminal/payments/collect-card-payment?terminal-sdk-platform=server-driven"
+EXAMPLES = {"intent_invalid_state": "avoiding-double-charges", "terminal_reader_busy": "reader-busy",
+            "terminal_reader_timeout": "reader-timeout", "terminal_reader_offline": "reader-offline"}
 TYPES = {
     "api_error": ("processing_error", "processor_error", "merchant", "check_status_first",
                   "Stripe encountered a service error. Check the original request and the affected object before repeating an operation that can move money."),
@@ -37,6 +45,43 @@ def verified_contract(cache):
     return fields["properties"]
 
 
+def directory_codes(cache):
+    if cache:
+        text = (cache / "codes.md").read_text(encoding="utf-8")
+    else:
+        with urlopen(DIRECTORY + ".md", timeout=30) as response:
+            text = response.read().decode("utf-8")
+    facts = sorted(re.findall(r"^\| `([a-z0-9_]+)`[ \t]*\|[ \t]*(.*?)[ \t]*\|[ \t]*$", text, re.MULTILINE))
+    digest = hashlib.sha256(json.dumps(facts, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+    if digest != DIRECTORY_DIGEST:
+        raise ValueError("The published Stripe code identifiers or descriptions changed")
+    return {code for code, _ in facts}
+
+
+def general_codes(cache, fields, go):
+    if fields["code"]["type"] != "string" or DIRECTORY not in fields["code"]["description"]:
+        raise ValueError("Stripe error.code no longer points to the reviewed directory")
+    published = directory_codes(cache)
+    typed = typed_constants(go, r'ErrorCode\w+\s+ErrorCode\s*=\s*"([a-z0-9_]+)"')
+    with (ROOT / "scripts/stripe_errors.tsv").open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream, delimiter="\t"))
+    codes = [row["code"] for row in rows]
+    if len(codes) != len(set(codes)) or not set(codes) <= published:
+        raise ValueError("Editorial rows differ from the published Stripe error directory")
+    entries = []
+    for row in rows:
+        code = row["code"]
+        sources = [citation(DIRECTORY + "#" + code.replace("_", "-"), code)]
+        if code in typed:
+            sources.append(citation(f"{source_url(GO)}#L{typed[code]}", code))
+        else:
+            sources.append(citation(f"{source_url(SPEC)}#L2319-L2323", DIRECTORY))
+        if code in EXAMPLES:
+            sources.append(citation(f"{TERMINAL}#{EXAMPLES[code]}", code))
+        entries.append({**NS, "field": CODE, **row, "rules": [], "sources": sources})
+    return entries
+
+
 def generate(cache):
     fields = verified_contract(cache)
     go = source_lines(GO, cache)
@@ -52,7 +97,9 @@ def generate(cache):
                         "sources": [citation(f"{source_url(SPEC)}#L2390-L2395", code),
                                     citation(f"{source_url(GO)}#L{typed[code]}", code),
                                     citation("https://docs.stripe.com/api/errors", code)]})
-    return {"entries": entries, "processors": [{**NS, "fields": {TYPE: len(types)}, "codePatterns": {TYPE: PATTERN}}]}
+    codes = general_codes(cache, fields, go)
+    return {"entries": entries + codes, "processors": [{**NS, "fields": {TYPE: len(types), CODE: len(codes)},
+                                                         "codePatterns": {TYPE: PATTERN, CODE: PATTERN}}]}
 
 
 def check(catalog, generated):
@@ -70,7 +117,7 @@ def check(catalog, generated):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--upstream-dir", type=Path, help="Directory containing reviewed spec3.json and error.go")
+    parser.add_argument("--upstream-dir", type=Path, help="Directory containing reviewed codes.md, spec3.json and error.go")
     parser.add_argument("--check", action="store_true", help="Compare these fields with the bundled catalog")
     args = parser.parse_args()
     result = generate(args.upstream_dir)

@@ -51,11 +51,13 @@
       "api": "v1",
       "fields": {
         "error.decline_code": 71,
-        "error.type": 4
+        "error.type": 4,
+        "error.code": 19
       },
       "codePatterns": {
         "error.decline_code": "[a-z]+(?:_[a-z]+)*",
-        "error.type": "[a-z]+(?:_[a-z]+)*"
+        "error.type": "[a-z]+(?:_[a-z]+)*",
+        "error.code": "[a-z]+(?:_[a-z]+)*"
       }
     },
     {
@@ -42656,6 +42658,481 @@
         {
           "url": "https://docs.stripe.com/api/errors",
           "quote": "invalid_request_error",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "authentication_required",
+      "reason": "authentication_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "complete_authentication",
+      "processorText": "Customer authentication is needed for this payment. Bring an off-session customer back to checkout. If checkout excludes authentication, offer another eligible card.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#authentication-required",
+          "quote": "authentication_required",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L128",
+          "quote": "authentication_required",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "authentication_failure",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "Authentication failed and the payment was declined. Ask the customer to select another payment method at checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#authentication-failure",
+          "quote": "authentication_failure",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L127",
+          "quote": "authentication_failure",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "card_decline_rate_limit_exceeded",
+      "reason": "rate_limited",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "Repeated declines triggered a 24-hour restriction on this card. Pause attempts and ask the cardholder to check the details at checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#card-decline-rate-limit-exceeded",
+          "quote": "card_decline_rate_limit_exceeded",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L143",
+          "quote": "card_decline_rate_limit_exceeded",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "card_declined",
+      "reason": "card_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Stripe reports a card decline. Read error.decline_code on the same response for a more specific reason.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#card-declined",
+          "quote": "card_declined",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L144",
+          "quote": "card_declined",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "expired_card",
+      "reason": "expired_card",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The submitted expiry date puts the card past its validity period. Ask the cardholder to verify the date at checkout or provide a current card.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#expired-card",
+          "quote": "expired_card",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L165",
+          "quote": "expired_card",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "expired_payment_method",
+      "reason": "expired_payment_method",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The payment method is past its expiry date. Ask the customer to check the date at checkout or select a current method.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#expired-payment-method",
+          "quote": "expired_payment_method",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L166",
+          "quote": "expired_payment_method",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "incorrect_address",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "Stripe flagged the card’s billing address as incorrect. Ask the customer to check the address the issuer has on file and enter it at checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#incorrect-address",
+          "quote": "incorrect_address",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L185",
+          "quote": "incorrect_address",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "incorrect_cvc",
+      "reason": "cvv_mismatch",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The security code entered for this card was incorrect. Ask the cardholder to verify it in the secure card form.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#incorrect-cvc",
+          "quote": "incorrect_cvc",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L186",
+          "quote": "incorrect_cvc",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "incorrect_number",
+      "reason": "invalid_card",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "Stripe flagged the entered card number as incorrect. Have the customer check the digits in the secure card form.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#incorrect-number",
+          "quote": "incorrect_number",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L187",
+          "quote": "incorrect_number",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "incorrect_postal_code",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "Stripe flagged the postal code for the chosen payment method. Ask the customer to check its billing postal code at checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#incorrect-postal-code",
+          "quote": "incorrect_postal_code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L188",
+          "quote": "incorrect_postal_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "incorrect_zip",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "Stripe flagged the postal code entered for the card as incorrect. Ask the customer to verify the card’s billing postal code at checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#incorrect-zip",
+          "quote": "incorrect_zip",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L189",
+          "quote": "incorrect_zip",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "insufficient_funds",
+      "reason": "insufficient_funds",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The customer’s available balance falls short of the payment amount. Offer another payment method at checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#insufficient-funds",
+          "quote": "insufficient_funds",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L195",
+          "quote": "insufficient_funds",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "invalid_card_type",
+      "reason": "product_not_supported",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The external card is ineligible to receive payouts. Have the account holder supply an eligible non-prepaid debit card.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#invalid-card-type",
+          "quote": "invalid_card_type",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L200",
+          "quote": "invalid_card_type",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "invalid_cvc",
+      "reason": "cvv_invalid",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The submitted card security code is invalid. Have the customer check the code in the secure card form.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#invalid-cvc",
+          "quote": "invalid_cvc",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L198",
+          "quote": "invalid_cvc",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "invalid_expiry_month",
+      "reason": "invalid_card",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The month entered for card expiry failed validation. Have the cardholder check the month in the secure card form.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#invalid-expiry-month",
+          "quote": "invalid_expiry_month",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L203",
+          "quote": "invalid_expiry_month",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "invalid_expiry_year",
+      "reason": "invalid_card",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The year entered for card expiry failed validation. Have the cardholder check the year in the secure card form.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#invalid-expiry-year",
+          "quote": "invalid_expiry_year",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L204",
+          "quote": "invalid_expiry_year",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "invalid_number",
+      "reason": "invalid_card",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "Stripe could not validate the supplied card number. Ask the cardholder to check it in the secure card form.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#invalid-number",
+          "quote": "invalid_number",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L206",
+          "quote": "invalid_number",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "processing_error",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Card processing encountered an error. Check the original payment’s status before deciding whether another attempt is needed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#processing-error",
+          "quote": "processing_error",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L269",
+          "quote": "processing_error",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "three_d_secure_authentication_not_supported",
+      "reason": "product_not_supported",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "This card lacks support for 3D Secure 2. If the payment requires it, ask the customer to choose a compatible card at checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#three-d-secure-authentication-not-supported",
+          "quote": "three_d_secure_authentication_not_supported",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L313",
+          "quote": "three_d_secure_authentication_not_supported",
           "checkedAt": "2026-12-03"
         }
       ]
