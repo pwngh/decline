@@ -1,4 +1,6 @@
 [
+  {"name":"AVS match conveys only address verification","input":{"processor":"authorize.net","field":"transactionResponse.avsResultCode","code":"Y"},"status":200,"reason":"avs_match","action":"inspect_response"},
+  {"name":"unknown AVS flag","input":{"processor":"authorize.net","field":"transactionResponse.avsResultCode","code":"Q"},"status":404},
   {"name":"PayPal consent status","input":{"processor":"authorize.net","field":"transactionResponse.responseCode","code":"5"},"status":200,"reason":"authorization_required","action":"await_consent"},
   {"name":"I00001","input":{"processor":"authorize.net","field":"messages.message[].code","code":"I00001"},"status":200,"reason":"api_information","action":"no_action"},
   {"name":"I00002","input":{"processor":"authorize.net","field":"messages.message[].code","code":"I00002"},"status":200,"reason":"api_information","action":"no_action"},
