@@ -27356,7 +27356,7 @@
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "check_status_first",
-      "processorText": "The gateway could not find the transaction referenced by the operation. Verify the original reference.",
+      "processorText": "USAePay could not find the transaction referenced by the void request. Check the original transaction identifier and status.",
       "code": "00035",
       "rules": [],
       "sources": [
@@ -27585,8 +27585,8 @@
       "errorKind": "payment_decline",
       "audience": "merchant",
       "cardStatus": "unknown",
-      "baseAction": "inspect_response",
-      "processorText": "First Data returned a decline. This error gives no more specific cause.",
+      "baseAction": "stop",
+      "processorText": "First Data classified this payment as a hard decline without a more specific cause. Stop attempts on this payment.",
       "code": "10127",
       "rules": [],
       "sources": [
@@ -27646,7 +27646,7 @@
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "check_status_first",
-      "processorText": "First Data returned a card-retention instruction. Check the original transaction status.",
+      "processorText": "First Data returned a hard decline and a card pickup instruction. Check the original status, stop this attempt and follow the provider’s card-handling procedure.",
       "code": "10204",
       "rules": [],
       "sources": [
@@ -27675,8 +27675,8 @@
       "errorKind": "payment_decline",
       "audience": "merchant",
       "cardStatus": "unknown",
-      "baseAction": "inspect_response",
-      "processorText": "First Data reported a do-not-honor decline. The underlying reason is unspecified.",
+      "baseAction": "stop",
+      "processorText": "First Data classified this do-not-honor response as a hard decline. Stop attempts on this payment and give the customer a neutral message.",
       "code": "10205",
       "rules": [],
       "sources": [

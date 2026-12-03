@@ -93,6 +93,9 @@ class Lookup(unittest.TestCase):
             "UMerrorcode": 20, "UMresult": 5, "UMcvv2ResultCode": 6, "UMavsResultCode": 36})
         self.assertEqual({key for key, row in entries.items() if row["cardStatus"] != "unknown"},
                          {("UMerrorcode", "00017")})
+        for code in ("10127", "10204", "10205"):
+            self.assertIn("hard decline", entries["UMerrorcode", code]["processorText"])
+        self.assertEqual(entries["UMerrorcode", "10204"]["baseAction"], "check_status_first")
         for (field, code), row in entries.items():
             self.assertEqual(row["rules"], [])
             self.assertNotIn("tested", row)
