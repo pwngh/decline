@@ -169,13 +169,15 @@
         "status": 13,
         "gatewayRejectionReason": 9,
         "processorResponseType": 3,
-        "processorResponseCode": 116
+        "processorResponseCode": 116,
+        "processorSettlementResponseCode": 16
       },
       "codePatterns": {
         "status": "[a-z]+(?:_[a-z]+)*",
         "gatewayRejectionReason": "[a-z]+(?:_[a-z]+)*",
         "processorResponseType": "[a-z]+(?:_[a-z]+)*",
-        "processorResponseCode": "[0-9]{4}"
+        "processorResponseCode": "[0-9]{4}",
+        "processorSettlementResponseCode": "[0-9]{4}"
       }
     }
   ],
@@ -32910,6 +32912,406 @@
         {
           "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
           "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4000",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor reports that the transaction settled. Reconcile the amount against the sale or refund record.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4000",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4001",
+      "reason": "settlement_failure",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor declined settlement of the sale or refund. Review the original transaction and its settlement details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4001",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4002",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor reports that settlement is pending. Check this transaction again for its final state.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4002",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4003",
+      "reason": "already_captured",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The original transaction has already been captured in full. Reconcile the existing capture.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4003",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4004",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The original transaction has already been fully refunded. Locate the existing refund.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4004",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4005",
+      "reason": "settlement_failure",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal risk controls blocked settlement of the sale. Review the transaction with PayPal.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4005",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4006",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The requested capture exceeds the processor’s allowed amount. Check the original payment and prior captures.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4006",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4018",
+      "reason": "settlement_failure",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal returned a pending sale or refund response that Braintree cannot settle. Check the underlying payment and account settings.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4018",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4019",
+      "reason": "payment_disputed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "review_dispute",
+      "processorText": "An open PayPal dispute prevents settlement of this refund. Review the existing case through the merchant’s dispute channel.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4019",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4020",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "PayPal’s refund attempt limit for this transaction has been reached. Stop this attempt and reconcile prior refunds.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4020",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4021",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The PayPal transaction type is ineligible for this refund. Review the original payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4021",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4022",
+      "reason": "invalid_request",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal rejected the partial refund amount. Check the remaining refundable balance.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4022",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4023",
+      "reason": "merchant_config",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "A verified bank account is missing from the merchant’s PayPal account for this refund.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4023",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4024",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The PayPal refund window for the original sale has elapsed.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4024",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4025",
+      "reason": "account_restricted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The payer’s PayPal account is locked or closed and cannot be used for this transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4025",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorSettlementResponseCode",
+      "code": "4026",
+      "reason": "merchant_config",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant’s PayPal or Venmo account cannot refund more than the amount originally settled.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses",
+          "quote": "4026",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_settlement_response_code",
+          "quote": "processorSettlementResponseCode",
           "checkedAt": "2026-12-03"
         }
       ]

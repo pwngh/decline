@@ -140,3 +140,19 @@ processorResponseCode	2106	not_permitted	processor_error	merchant	unknown	inspec
 processorResponseCode	2107	account_restricted	payment_decline	merchant	unknown	contact_customer	The new card has not been activated for use. The customer can check its status with the issuer.
 processorResponseCode	2108	account_closed	payment_decline	merchant	retire	stop	The card account is closed. Stop using this card number or token for the payment.
 processorResponseCode	3000	processing_error	communication_error	merchant	unknown	check_status_first	The processor’s network was unavailable. Check whether the original transaction completed.
+processorSettlementResponseCode	4000	processing_complete	gateway_state	merchant	unknown	inspect_response	The processor reports that the transaction settled. Reconcile the amount against the sale or refund record.
+processorSettlementResponseCode	4001	settlement_failure	gateway_state	merchant	unknown	check_status_first	The processor declined settlement of the sale or refund. Review the original transaction and its settlement details.
+processorSettlementResponseCode	4002	payment_pending	gateway_state	merchant	unknown	check_status_first	The processor reports that settlement is pending. Check this transaction again for its final state.
+processorSettlementResponseCode	4003	already_captured	gateway_state	merchant	unknown	check_status_first	The original transaction has already been captured in full. Reconcile the existing capture.
+processorSettlementResponseCode	4004	duplicate	gateway_state	merchant	unknown	check_status_first	The original transaction has already been fully refunded. Locate the existing refund.
+processorSettlementResponseCode	4005	settlement_failure	gateway_state	merchant	unknown	check_status_first	PayPal risk controls blocked settlement of the sale. Review the transaction with PayPal.
+processorSettlementResponseCode	4006	limit_exceeded	gateway_state	merchant	unknown	check_status_first	The requested capture exceeds the processor’s allowed amount. Check the original payment and prior captures.
+processorSettlementResponseCode	4018	settlement_failure	gateway_state	merchant	unknown	check_status_first	PayPal returned a pending sale or refund response that Braintree cannot settle. Check the underlying payment and account settings.
+processorSettlementResponseCode	4019	payment_disputed	gateway_state	merchant	unknown	review_dispute	An open PayPal dispute prevents settlement of this refund. Review the existing case through the merchant’s dispute channel.
+processorSettlementResponseCode	4020	limit_exceeded	gateway_state	merchant	unknown	stop	PayPal’s refund attempt limit for this transaction has been reached. Stop this attempt and reconcile prior refunds.
+processorSettlementResponseCode	4021	not_permitted	gateway_state	merchant	unknown	check_status_first	The PayPal transaction type is ineligible for this refund. Review the original payment.
+processorSettlementResponseCode	4022	invalid_request	gateway_state	merchant	unknown	check_status_first	PayPal rejected the partial refund amount. Check the remaining refundable balance.
+processorSettlementResponseCode	4023	merchant_config	gateway_state	merchant	unknown	fix_merchant_setup	A verified bank account is missing from the merchant’s PayPal account for this refund.
+processorSettlementResponseCode	4024	not_permitted	gateway_state	merchant	unknown	check_status_first	The PayPal refund window for the original sale has elapsed.
+processorSettlementResponseCode	4025	account_restricted	gateway_state	merchant	unknown	contact_customer	The payer’s PayPal account is locked or closed and cannot be used for this transaction.
+processorSettlementResponseCode	4026	merchant_config	gateway_state	merchant	unknown	fix_merchant_setup	The merchant’s PayPal or Venmo account cannot refund more than the amount originally settled.
