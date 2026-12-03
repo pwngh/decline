@@ -56,13 +56,19 @@ OPERATIONS = {
     "recurring-billing-get-a-list-of-subscriptions":
         ("ARBGetSubscriptionListResponse", "E00087"),
     "recurring-billing-update-a-subscription":
-        ("ARBUpdateSubscriptionResponse", "E00111 E00144"),
+        ("ARBUpdateSubscriptionResponse", "E00091 E00108 E00109 E00110 E00111 E00144"),
     "accept-suite-get-an-accept-payment-page":
         ("getHostedPaymentPageResponse", "E00119 E00138"),
     "payment-transactions-charge-a-customer-profile":
         ("createTransactionResponse", "E00090 E00091 E00092 E00093 E00095"),
+    "recurring-billing-get-subscription-status":
+        ("ARBGetSubscriptionStatusResponse", "E00059"),
+    "transaction-reporting-get-unsettled-transaction-list":
+        ("getUnsettledTransactionListResponse", "E00094"),
+    "transaction-reporting-get-account-updater-job-details":
+        ("getAUJobDetailsResponse", "E00112"),
 }
-OPERATION_DIGEST = "32bc72bbab1cf434c75dc881b35a96b64040546ace873c05b34cb28767bcd48d"
+OPERATION_DIGEST = "59d9377d34ff0ff0471572fb346fd78604538f73a72896c45419c88ecb2c4ff8"
 
 
 def read_input(name, url, directory):
@@ -217,8 +223,14 @@ def operation_index(directory, wire):
             samples[kind] = unescape(match[1])
         xml = ElementTree.fromstring(samples["sample-response"])
         example = json.loads(samples["sample-json-response"])
-        if (xml.tag.rpartition("}")[2] != response_name or
-                example["messages"]["message"][0]["code"] != "I00001"):
+        messages = example["messages"]["message"]
+        if response_name == "getAUJobDetailsResponse":
+            # The published success example shows a singleton. The sandbox error returns an array.
+            code = messages["code"]
+        else:
+            code = messages[0]["code"]
+        expected_code = "E00035" if response_name == "ARBGetSubscriptionStatusResponse" else "I00001"
+        if xml.tag.rpartition("}")[2] != response_name or code != expected_code:
             raise ValueError(f"Unexpected API response example for {anchor}")
         for code in assigned.split():
             index[code].append(cite(REFERENCE + "index.html#" + anchor, response_name))

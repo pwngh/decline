@@ -8,7 +8,7 @@
         "transactionResponse.responseCode": 5,
         "transactionResponse.errors[].errorCode": 16,
         "messages.resultCode": 2,
-        "messages.message[].code": 76,
+        "messages.message[].code": 82,
         "transactionResponse.messages[].code": 4,
         "transactionResponse.avsResultCode": 13,
         "transactionResponse.cvvResultCode": 5,
@@ -41707,6 +41707,11 @@
           "quote": "\"E00091\""
         },
         {
+          "url": "https://developer.authorize.net/api/reference/index.html#recurring-billing-update-a-subscription",
+          "checkedAt": "2026-12-03",
+          "quote": "ARBUpdateSubscriptionResponse"
+        },
+        {
           "url": "https://developer.authorize.net/api/reference/index.html#payment-transactions-charge-a-customer-profile",
           "checkedAt": "2026-12-03",
           "quote": "createTransactionResponse"
@@ -41815,6 +41820,216 @@
           "url": "https://developer.authorize.net/api/reference/index.html#payment-transactions-charge-a-customer-profile",
           "checkedAt": "2026-12-03",
           "quote": "createTransactionResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00059",
+      "processorText": "This API method does not accept the authentication method used. Check the integration’s credentials and authentication mode for this operation.",
+      "reason": "authorization_required",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00059",
+          "checkedAt": "2026-12-03",
+          "quote": "E00059"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1419",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00059\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#recurring-billing-get-subscription-status",
+          "checkedAt": "2026-12-03",
+          "quote": "ARBGetSubscriptionStatusResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00094",
+      "processorText": "The requested page offset exceeds the supported range. Use a valid page when retrieving the list.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00094",
+          "checkedAt": "2026-12-03",
+          "quote": "E00094"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1489",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00094\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-unsettled-transaction-list",
+          "checkedAt": "2026-12-03",
+          "quote": "getUnsettledTransactionListResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00108",
+      "processorText": "A stored customer profile ID and separately supplied customer details were sent together. Use the intended customer reference or inline details.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00108",
+          "checkedAt": "2026-12-03",
+          "quote": "E00108"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1517",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00108\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#recurring-billing-update-a-subscription",
+          "checkedAt": "2026-12-03",
+          "quote": "ARBUpdateSubscriptionResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00109",
+      "processorText": "A stored customer address ID conflicts with the shipping address supplied in the request. Specify the intended address once.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00109",
+          "checkedAt": "2026-12-03",
+          "quote": "E00109"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1519",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00109\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#recurring-billing-update-a-subscription",
+          "checkedAt": "2026-12-03",
+          "quote": "ARBUpdateSubscriptionResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00110",
+      "processorText": "The request uses a customer profile without the required customer payment profile ID. Check the payment profile associated with that customer.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00110",
+          "checkedAt": "2026-12-03",
+          "quote": "E00110"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1521",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00110\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#recurring-billing-update-a-subscription",
+          "checkedAt": "2026-12-03",
+          "quote": "ARBUpdateSubscriptionResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00112",
+      "processorText": "The Account Updater report month is in the future. Request a reporting month that has already begun.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00112",
+          "checkedAt": "2026-12-03",
+          "quote": "E00112"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1525",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00112\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-account-updater-job-details",
+          "checkedAt": "2026-12-03",
+          "quote": "getAUJobDetailsResponse"
         }
       ]
     }
