@@ -1,0 +1,5 @@
+code	type	reason	errorKind	audience	baseAction	meaning
+PMT-1000	fraud_warning	cvv_mismatch	gateway_state	merchant	check_status_first	The card security code did not match.
+PMT-1001	fraud_warning	cvv_unavailable	gateway_state	merchant	check_status_first	The card security code could not be verified.
+PMT-1002	fraud_warning	avs_mismatch	gateway_state	merchant	check_status_first	The supplied address did not pass the address check.
+PMT-1003	fraud_warning	avs_unavailable	gateway_state	merchant	check_status_first	The supplied address could not be verified.
