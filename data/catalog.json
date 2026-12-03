@@ -55180,7 +55180,7 @@
       "rules": [],
       "field": "result.errors.code",
       "code": "1000.1167",
-      "reason": "payment_declined",
+      "reason": "processing_error",
       "errorKind": "issuer_decline",
       "baseAction": "inspect_response",
       "processorText": "The issuer reported a format error. Read the payment response for more detail before changing the request.",

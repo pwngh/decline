@@ -775,7 +775,7 @@
   {"name":"NMI shared webhook field requires explicit profile","input":{"processor":"nmi","field":"event_type","code":"merchant.chargeback.added"},"status":400},
   {"name":"Nuvei declined card sale","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.status","code":"declined"},"status":200,"reason":"payment_declined","action":"inspect_response"},
   {"name":"Nuvei invalid sale","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":"1000.1162"},"status":200,"reason":"payment_declined","action":"inspect_response"},
-  {"name":"Nuvei sale format error","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":"1000.1167"},"status":200,"reason":"payment_declined","action":"inspect_response"},
+  {"name":"Nuvei sale format error","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":"1000.1167"},"status":200,"reason":"processing_error","action":"inspect_response"},
   {"name":"Nuvei published unassigned status","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.status","code":"approved"},"status":404},
   {"name":"Nuvei unknown dotted detail","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":"1000.1999"},"status":404},
   {"name":"Nuvei leading zero preserved in suffix","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":"1000.01162"},"status":404},

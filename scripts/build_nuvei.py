@@ -22,9 +22,9 @@ DECLINES = "decline-statuses-with-http-status-code-200"
 GROUP = "1000-decline-statuses-with-http-status-code-200"
 CARD_TABLE = "visa-mastercard-and-amex"
 DETAILS = {
-    "1000.1162": ("Invalid transaction", "The issuer declined the sale as an invalid transaction. "
+    "1000.1162": ("Invalid transaction", "payment_declined", "The issuer declined the sale as an invalid transaction. "
                  "Review the payment details for the reason."),
-    "1000.1167": ("Format error", "The issuer reported a format error. Read the payment response "
+    "1000.1167": ("Format error", "processing_error", "The issuer reported a format error. Read the payment response "
                  "for more detail before changing the request."),
 }
 
@@ -107,13 +107,13 @@ def build(directory):
                 "processorText": "Nuvei declined the card sale. If result.errors.code is present, "
                                  "look it up for the reason.",
                 "sources": [cite(GUIDE + "#" + ENDPOINTS, "declined"), *scope_sources]}]
-    for code, (label, text) in DETAILS.items():
+    for code, (label, reason, text) in DETAILS.items():
         if [message for key, message in details if key == code] != [label]:
             raise ValueError(f"Decline assignment changed for {code}")
         scenario, = [row for row in scenarios if row[0] == label.title()]
         if len(scenario) != len(card_header) or not all(re.search(r"[0-9]{13,19}", cell) for cell in scenario[1:]):
             raise ValueError(f"Named card test scenario missing for {code}")
-        entries.append({**common, "field": CODE, "code": code, "reason": "payment_declined",
+        entries.append({**common, "field": CODE, "code": code, "reason": reason,
                         "errorKind": "issuer_decline", "baseAction": "inspect_response", "processorText": text,
                         "sources": [cite(GUIDE + "#" + GROUP, code),
                                     cite(GUIDE + "#" + DECLINES, "reached the financial institution"), cite(CARDS + "#" + CARD_TABLE, label.title()),
