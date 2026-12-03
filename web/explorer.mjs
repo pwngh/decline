@@ -6,6 +6,7 @@ const processor = el("processor"), field = el("field"), code = el("code");
 const copyButtons = [...document.querySelectorAll("[data-copy]")];
 const example = {processor: "authorize.net", api: "json", field: "transactionResponse.responseCode"};
 const copyText = {endpoint: "", curl: "", raw: ""};
+let codeIsAutomatic = true;
 
 function source() {
   return catalog.processors[processor.selectedIndex];
@@ -137,11 +138,17 @@ el("version").textContent = "v" + catalog.dataVersion;
 for (const row of catalog.processors) processor.add(new Option(`${row.processor} · ${row.api.toUpperCase()}`, row.processor));
 processor.addEventListener("change", () => {
   selectField();
-  code.value = el("match-example").dataset.code;
+  if (codeIsAutomatic || code.value === "") {
+    code.value = el("match-example").dataset.code;
+    codeIsAutomatic = true;
+  }
   render();
 });
 field.addEventListener("change", () => { suggestCodes(); render(); });
-code.addEventListener("input", () => render());
+code.addEventListener("input", () => {
+  codeIsAutomatic = false;
+  render();
+});
 // A text input would otherwise strip line breaks and turn a pasted value into a different code.
 function rejectMultiline(event, text) {
   if (text && /[\r\n]/.test(text)) {
@@ -155,6 +162,7 @@ code.addEventListener("beforeinput", event => rejectMultiline(event, event.data 
 for (const button of document.querySelectorAll(".example")) {
   button.addEventListener("click", () => {
     code.value = button.dataset.code;
+    codeIsAutomatic = false;
     render();
   });
 }
