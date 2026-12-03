@@ -48,6 +48,9 @@ const actions = {
   await_consent: "If the payer has yet to reach PayPal, direct them to the secure checkout URL from the original response. Then wait for their consent.",
   inspect_response: "Read the detailed response to determine the outcome and next step.",
   no_action: "No corrective action is needed for this response.",
+  contact_customer: "Contact the customer through your usual payment support channel.",
+  stop_recurring: "Stop debits covered by the revoked authorization.",
+  treat_as_dispute: "Review the disputed debit with your bank before taking collection action.",
   stop: "Stop this payment attempt."
 };
 
@@ -132,7 +135,11 @@ for (const button of copyButtons) {
 
 el("version").textContent = "v" + catalog.dataVersion;
 for (const row of catalog.processors) processor.add(new Option(`${row.processor} · ${row.api.toUpperCase()}`, row.processor));
-processor.addEventListener("change", () => { selectField(); render(); });
+processor.addEventListener("change", () => {
+  selectField();
+  code.value = el("match-example").dataset.code;
+  render();
+});
 field.addEventListener("change", () => { suggestCodes(); render(); });
 code.addEventListener("input", () => render());
 // A text input would otherwise strip line breaks and turn a pasted value into a different code.

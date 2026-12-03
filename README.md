@@ -1,6 +1,6 @@
 # <img src="web/wordmark.png" width="280" alt="decline">
 
-Look up field-specific Authorize.net payment statuses, API messages, and card verification results. Each match includes the next step, dataset version, and dated sources. [Coverage by field](docs/coverage.md)
+Look up Authorize.net responses and US ACH returns by their exact field and code. Each match includes a next step, dataset version, and dated sources. [Coverage by field](docs/coverage.md)
 
 ## Try it
 
@@ -8,6 +8,7 @@ From this folder, run `npm start` with Node 22.12 or later. Open the [API explor
 
 ```sh
 curl -s http://127.0.0.1:3000/v1/authorize.net/transactionResponse.responseCode/4
+curl -s http://127.0.0.1:3000/v1/nacha/returnCode/R11
 ```
 
 The API returns 200 for a match, 404 with the original code for a valid miss, and 400 for invalid or ambiguous input. Input formats follow the selected field. For example, status `4` and status `04` are distinct, and an API message uses a token such as `E00007`. The coverage endpoint lists each field and its published count. [Coverage as JSON](http://127.0.0.1:3000/v1/processors)

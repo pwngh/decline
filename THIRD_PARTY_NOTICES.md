@@ -108,3 +108,7 @@ HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
+
+## Moov ACH
+
+The ACH inventory is derived from the Apache-2.0 licensed code assignments in Moov ACH. Decline supplies its own merchant explanations and actions and excludes assignments with future effective dates. [Pinned source](https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L343) · [Moov license](licenses/moov-ach/LICENSE) · [Moov copyright and NOTICE](licenses/moov-ach/NOTICE)

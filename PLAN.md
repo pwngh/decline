@@ -6,6 +6,8 @@ The first release covers Authorize.net, Nacha ACH returns, and ISO 8583 issuer r
 
 The page, HTTP API, and three offline clients cover Authorize.net’s standard transaction statuses, PayPal consent, sourced detail codes and verification flags. See the [per-field inventory](docs/coverage.md). Approval identifies the gateway response. Settlement depends on the transaction type. A decline, error, or hold directs the merchant to the transaction details. The entries have dated citations. The sandbox reproduced two request-validation outcomes. Payment transaction sandbox cases are pending. [Authorize.net response fields](https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code)
 
+The ACH lookup includes 70 US returns with exact identifiers and authorization-dispute guidance. Its source check can be reproduced from the [coverage notes](docs/coverage.md#nacha-ach).
+
 The [shared cases](test/lookup.json) cover exact field matching, unknown codes, leading zeros, and ambiguous input.
 
 ## Release sequence
