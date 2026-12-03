@@ -1700,7 +1700,7 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00008",
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html#search=E00008",
           "quote": "E00008",
           "checkedAt": "2026-12-03"
         }
@@ -1980,7 +1980,7 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00051",
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html#search=E00051",
           "quote": "E00051",
           "checkedAt": "2026-12-03"
         }
