@@ -51437,14 +51437,19 @@
       "code": "12",
       "reason": "invalid_card",
       "errorKind": "gateway_error",
-      "audience": "customer",
+      "audience": "merchant",
       "cardStatus": "unknown",
-      "baseAction": "reverify_card",
-      "processorText": "The length of the supplied card number failed gateway validation.",
+      "baseAction": "check_status_first",
+      "processorText": "This code describes a card-number length error. USAePay also shows it on an approved transaction. Check result_code and the original authorization before asking for card details or attempting another payment.",
       "rules": [],
       "sources": [
         {
           "url": "https://gitlab.com/usaepay/sdk/java/-/blob/0dc35bf20a8d00976d3192a31948b8a7977ef870/src/test/java/usaepay/batchesbatchkeytransactionsgetTest.java#L32",
+          "checkedAt": "2026-12-03",
+          "quote": "\"12\""
+        },
+        {
+          "url": "https://help.usaepay.info/api/rest/#retrieve-transaction-detail",
           "checkedAt": "2026-12-03",
           "quote": "\"12\""
         },

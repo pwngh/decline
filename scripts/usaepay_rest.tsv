@@ -13,6 +13,7 @@ status_code	R	api_information	gateway_state	merchant	unknown	check_status_first	
 status_code	T	timeout_or_unknown	gateway_state	merchant	unknown	check_status_first	Five days passed without a processor update on the check. Reconcile its status before initiating another payment.
 status_code	M	held_for_review	gateway_state	merchant	unknown	check_status_first	The check is on hold for manager approval. Check its review status.
 status_code	H	held_for_review	gateway_state	merchant	unknown	check_status_first	The check is on hold while the processor reviews it. Check the review outcome before taking further action.
+error_code	12	invalid_card	gateway_error	merchant	unknown	check_status_first	This code describes a card-number length error. USAePay also shows it on an approved transaction. Check result_code and the original authorization before asking for card details or attempting another payment.
 error_code	10251	insufficient_funds	payment_decline	merchant	unknown	stop	First Data returned a hard decline for insufficient funds. Stop attempts on this payment.
 error_code	10257	not_permitted	payment_decline	merchant	unknown	stop	First Data returned a hard decline because this transaction was not permitted. Stop attempts on this payment.
 error_code	10262	account_restricted	payment_decline	merchant	unknown	stop	First Data reported a card restriction and classified the payment as a hard decline. Stop attempts on this payment.

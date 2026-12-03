@@ -10,7 +10,7 @@
   {"name":"USAePay REST documented unmapped AVS spaces","input":{"processor":"usaepay","field":"avs.result_code","code":"   ","api":"rest-v2"},"status":404},
   {"name":"USAePay REST undocumented two-character padding from CGI","input":{"processor":"usaepay","field":"avs.result_code","code":"XX ","api":"rest-v2"},"status":400},
   {"name":"USAePay REST missing security result","input":{"processor":"usaepay","field":"cvc.result_code","code":"","api":"rest-v2"},"status":400,"http":false},
-  {"name":"USAePay REST transaction card-number length","input":{"processor":"usaepay","field":"error_code","code":"12","api":"rest-v2"},"status":200,"reason":"invalid_card","action":"reverify_card"},
+  {"name":"USAePay REST transaction card-number length","input":{"processor":"usaepay","field":"error_code","code":"12","api":"rest-v2"},"status":200,"reason":"invalid_card","action":"check_status_first"},
   {"name":"USAePay REST does not normalize CGI padding","input":{"processor":"usaepay","field":"error_code","code":"00012","api":"rest-v2"},"status":404},
   {"name":"USAePay REST decline with insufficient funds","input":{"processor":"usaepay","field":"error_code","code":"10251","api":"rest-v2"},"status":200,"reason":"insufficient_funds","action":"stop"},
   {"name":"USAePay REST security-related decline","input":{"processor":"usaepay","field":"error_code","code":"10297","api":"rest-v2"},"status":200,"reason":"security_error","action":"stop"},

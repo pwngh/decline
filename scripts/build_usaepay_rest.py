@@ -132,10 +132,10 @@ def error_fields(files):
     if declined["error_code"] != "10127" or declined["result_code"] != "D":
         raise ValueError("Unexpected recorded decline")
     evidence["error_code", "10127"].append(github(FIXTURE, 11, '"10127"'))
-    if 'Transaction.put("error_code","12")' not in files["batch.java"]:
+    if not all(item in files["batch.java"] for item in ('Transaction.put("result_code","A")', 'Transaction.put("error_code","12")')):
         raise ValueError("Missing transaction error spelling from the Java mock")
     evidence["error_code", "12"] = [cite(GITLAB + f"java/-/blob/{JAVA_REV}/{JAVA}#L32", '"12"'),
-                                    cite(ERRORS + "#page=1", "12")]
+                                    cite(REST + "#retrieve-transaction-detail", '"12"'), cite(ERRORS + "#page=1", "12")]
     if "error_code: 20019 (int not string)" not in files["validation.md"]:
         raise ValueError("Missing integer command error")
     evidence["error_code", "20019"] = [github(PROBES, 216, "error_code: 20019"), cite(ERRORS + "#page=11", "20019")]
@@ -156,7 +156,7 @@ def assignments():
     # Both APIs refer to the same verification tables. Their wire paths and sources differ.
     aliases = {"UMavsResultCode": "avs.result_code", "UMcvv2ResultCode": "cvc.result_code"}
     shared = {("UMresult", "A"): ("result_code", "A"), ("UMresult", "V"): ("result_code", "V"),
-              ("UMerrorcode", "00012"): ("error_code", "12"), ("UMerrorcode", "10127"): ("error_code", "10127"),
+              ("UMerrorcode", "10127"): ("error_code", "10127"),
               ("UMerrorcode", "10205"): ("error_code", "10205")}
     for name in ("usaepay.tsv", "usaepay_rest.tsv"):
         with (ROOT / "scripts" / name).open(encoding="utf-8", newline="") as source:
