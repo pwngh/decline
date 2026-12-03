@@ -22,6 +22,8 @@ PATTERNS = {
     PREFIX + "response_code": "[A-Z0-9]{4}",
     PREFIX + "avs_code": "[A-Z0-9]|Null",
     PREFIX + "cvv_code": "[A-Z0-9]",
+    PREFIX + "payment_advice_code": "[0-9]{2}",
+    "status": "[A-Z]+(?:_[A-Z]+)*",
 }
 
 

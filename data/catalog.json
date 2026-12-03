@@ -108,12 +108,16 @@
       "fields": {
         "processor_response.response_code": 154,
         "processor_response.avs_code": 24,
-        "processor_response.cvv_code": 13
+        "processor_response.cvv_code": 13,
+        "processor_response.payment_advice_code": 15,
+        "status": 6
       },
       "codePatterns": {
         "processor_response.response_code": "[A-Z0-9]{4}",
         "processor_response.avs_code": "[A-Z0-9]|Null",
-        "processor_response.cvv_code": "[A-Z0-9]"
+        "processor_response.cvv_code": "[A-Z0-9]",
+        "processor_response.payment_advice_code": "[0-9]{2}",
+        "status": "[A-Z]+(?:_[A-Z]+)*"
       }
     }
   ],
@@ -25303,6 +25307,531 @@
         {
           "url": "https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/",
           "quote": "4",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "01",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "Mastercard signals that new account details are needed after an expiry, account upgrade or portfolio transfer. Obtain current details before future billing.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11807",
+          "quote": "01",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "01",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "02",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Visa indicates the cardholder stopped this individual recurring payment. Mastercard indicates insufficient funds or an exceeded limit, for which PayPal lists a 72-hour interval. Confirm the network and payment status before acting.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11808",
+          "quote": "02",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "02",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "03",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "Visa indicates the cardholder stopped recurring payments to this merchant. Mastercard indicates a fraud-related account closure. Stop this attempt and confirm the network before changing future billing.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11809",
+          "quote": "03",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "03",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "04",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Mastercard reports that the token requirements for its token type were unmet.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11810",
+          "quote": "04",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "04",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "21",
+      "reason": "authorization_revoked",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop_recurring",
+      "processorText": "Visa or Mastercard indicates cancellation of recurring payments. Stop requests within the canceled authorization’s scope.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11811",
+          "quote": "21",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "21",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "22",
+      "reason": "not_permitted",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "Mastercard reports that the merchant does not qualify for the specified product code.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11812",
+          "quote": "22",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "22",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "24",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal lists a one-hour interval for this Mastercard advice. Confirm the original outcome and applicable rules before any new submission.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11813",
+          "quote": "24",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "24",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "25",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal lists a 24-hour interval for this Mastercard advice. Confirm the original outcome and applicable rules before any new submission.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11814",
+          "quote": "25",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "25",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "26",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal lists a two-day interval for this Mastercard advice. Confirm the original outcome and applicable rules before any new submission.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11815",
+          "quote": "26",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "26",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "27",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal lists a four-day interval for this Mastercard advice. Confirm the original outcome and applicable rules before any new submission.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11816",
+          "quote": "27",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "27",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "28",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal lists a six-day interval for this Mastercard advice. Confirm the original outcome and applicable rules before any new submission.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11817",
+          "quote": "28",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "28",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "29",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal lists an eight-day interval for this Mastercard advice. Confirm the original outcome and applicable rules before any new submission.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11818",
+          "quote": "29",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "29",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "30",
+      "reason": "network_advice",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal lists a ten-day interval for this Mastercard advice. Confirm the original outcome and applicable rules before any new submission.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11819",
+          "quote": "30",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "30",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "40",
+      "reason": "api_information",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Mastercard identifies a consumer prepaid card that cannot be reloaded.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11820",
+          "quote": "40",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "40",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "processor_response.payment_advice_code",
+      "code": "43",
+      "reason": "api_information",
+      "errorKind": "network_advice",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Mastercard identifies a consumer virtual card number intended for multiple uses.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11821",
+          "quote": "43",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/purchase_unit",
+          "quote": "43",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "status",
+      "code": "CREATED",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "PayPal created the order using the submitted settings. Check the order for its next step.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L12627",
+          "quote": "CREATED",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/order",
+          "quote": "CREATED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "status",
+      "code": "SAVED",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal saved the order. It remains in progress until all purchase units have their final capture.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L12628",
+          "quote": "SAVED",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/order",
+          "quote": "SAVED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "status",
+      "code": "APPROVED",
+      "reason": "payer_approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The payer approved the order. Check its authorization or capture records before fulfilling it.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L12629",
+          "quote": "APPROVED",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/order",
+          "quote": "APPROVED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "status",
+      "code": "VOIDED",
+      "reason": "voided",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "All purchase units in this order have been voided.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L12630",
+          "quote": "VOIDED",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/order",
+          "quote": "VOIDED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "status",
+      "code": "COMPLETED",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal completed the order’s intent. Check the individual payment status before fulfillment because an authorization, capture or decline can accompany a completed order.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L12631",
+          "quote": "COMPLETED",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/order",
+          "quote": "COMPLETED",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "orders-v2",
+      "field": "status",
+      "code": "PAYER_ACTION_REQUIRED",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The payer must take another step. Use the returned payer-action link when present, or follow the payment method’s own action flow.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L12632",
+          "quote": "PAYER_ACTION_REQUIRED",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/order",
+          "quote": "PAYER_ACTION_REQUIRED",
           "checkedAt": "2026-12-03"
         }
       ]
