@@ -1,0 +1,23 @@
+field	codes	reason	errorKind	audience	cardStatus	baseAction	processorText
+result_code	D	payment_declined	payment_decline	merchant	unknown	inspect_response	USAePay declined the transaction. Check error_code and error for the gateway’s explanation.
+result_code	E	gateway_error	gateway_error	merchant	unknown	check_status_first	USAePay reported a transaction error. Check the original transaction record and its error details.
+result_code	P	partial_approval	gateway_state	merchant	unknown	check_status_first	USAePay authorized part of the requested amount. Check auth_amount on the original transaction before collecting the remainder.
+status_code	N	transaction_pending	gateway_state	merchant	unknown	check_status_first	USAePay has recorded the new transaction and has yet to process it.
+status_code	P	payment_pending	gateway_state	merchant	unknown	check_status_first	For cards the batch remains open. For checks the payment has yet to be sent to the bank. Read result_code for the outcome of the original request.
+status_code	B	payment_pending	gateway_state	merchant	unknown	check_status_first	The check was submitted for processing. The gateway’s void window has closed.
+status_code	F	api_information	gateway_state	merchant	unknown	inspect_response	The gateway marks the check as funded when the money leaves the account. Read the settlement record to confirm clearing.
+status_code	S	processing_complete	gateway_state	merchant	unknown	inspect_response	The card transaction’s batch has closed, or the check has cleared. Reconcile the settlement with the payment record.
+status_code	E	gateway_error	gateway_error	merchant	unknown	check_status_first	USAePay recorded an error in the transaction lifecycle. Inspect the transaction record and its error details.
+status_code	V	voided	gateway_state	merchant	unknown	inspect_response	The check transaction was voided. Confirm the void against the original payment.
+status_code	R	api_information	gateway_state	merchant	unknown	check_status_first	For a check, the bank returned the payment. For a card, the authorization was released. Check the payment method and transaction details.
+status_code	T	timeout_or_unknown	gateway_state	merchant	unknown	check_status_first	Five days passed without a processor update on the check. Reconcile its status before initiating another payment.
+status_code	M	held_for_review	gateway_state	merchant	unknown	check_status_first	The check is on hold for manager approval. Check its review status.
+status_code	H	held_for_review	gateway_state	merchant	unknown	check_status_first	The check is on hold while the processor reviews it. Check the review outcome before taking further action.
+error_code	10251	insufficient_funds	payment_decline	merchant	unknown	stop	First Data returned a hard decline for insufficient funds. Stop attempts on this payment.
+error_code	10257	not_permitted	payment_decline	merchant	unknown	stop	First Data returned a hard decline because this transaction was not permitted. Stop attempts on this payment.
+error_code	10262	account_restricted	payment_decline	merchant	unknown	stop	First Data reported a card restriction and classified the payment as a hard decline. Stop attempts on this payment.
+error_code	10297	security_error	payment_decline	merchant	unknown	stop	First Data classified the security-code failure as a hard decline. Stop attempts on this payment. The separate cvc.result_code describes the verification result when present.
+error_code	20019	invalid_request	gateway_error	developer	unknown	fix_request	The gateway could not recognize the transaction command. Check the command supported by the endpoint.
+errorcode	47	record_not_found	gateway_error	merchant	unknown	fix_request	The batch key does not identify a batch for this merchant. Check the key used to retrieve the batch transactions.
+errorcode	155	rate_limited	gateway_rejection	developer	unknown	inspect_response	The API rejected the request at a rate limit. Inspect the rate-limit header and slow requests to the affected endpoint.
+errorcode	156	unauthorized	merchant_config	developer	unknown	fix_merchant_setup	The endpoint’s IP access rules blocked this request. Check the originating address and the endpoint’s allowed addresses.

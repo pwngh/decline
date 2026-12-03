@@ -138,6 +138,26 @@ class Lookup(unittest.TestCase):
         for code in ("YYG", "B", "M"):
             self.assertIn("postal code could not be compared", entries["UMavsResultCode", code]["processorText"])
 
+    def test_usaepay_rest_fields(self):
+        rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == ("usaepay", "rest-v2")}
+        self.assertEqual(Counter(field for field, _ in rows), {
+            "result_code": 5, "status_code": 11, "avs.result_code": 36, "cvc.result_code": 6,
+            "error_code": 8, "errorcode": 3})
+        self.assertEqual({code for field, code in rows if field == "error_code"},
+                         {"12", "10127", "10205", "10251", "10257", "10262", "10297", "20019"})
+        self.assertIn("auth_amount", rows["result_code", "P"]["processorText"])
+        self.assertEqual(rows["result_code", "V"]["baseAction"], "complete_authentication")
+        self.assertIn("result_code", rows["status_code", "P"]["processorText"])
+        self.assertIn("authorization was released", rows["status_code", "R"]["processorText"])
+        self.assertIn("bank returned", rows["status_code", "R"]["processorText"])
+        self.assertNotEqual(rows["error_code", "10297"]["reason"], "cvv_mismatch")
+        for (field, _), row in rows.items():
+            self.assertEqual(row["cardStatus"], "unknown")
+            self.assertFalse(row["rules"])
+            self.assertNotIn("tested", row)
+            if field in ("avs.result_code", "cvc.result_code"):
+                self.assertEqual((row["audience"], row["baseAction"]), ("merchant", "inspect_response"))
+
     def test_affinipay_fields(self):
         rows = {key[2:]: entry for key, entry in INDEX.items() if key[:2] == ("affinipay", "chargeio-v1")}
         self.assertEqual(Counter(field for field, _ in rows),
