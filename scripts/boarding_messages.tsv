@@ -2,3 +2,25 @@ field	code	reason	errorKind	audience	baseAction	meaning
 messages/resultCode	Ok	request_ok	gateway_state	merchant	inspect_response	The gateway accepted the reseller request. Read the result for the boarding operation you submitted.
 messages/resultCode	Error	request_error	gateway_state	merchant	inspect_response	The boarding operation returned an error. Read each message code in the XML response for the cause.
 messages/message/code	I00001	request_ok	gateway_state	merchant	inspect_response	The requested boarding operation succeeded. Check the returned merchant record or activation details for the next step.
+messages/message/code	E00001	processing_error	gateway_error	merchant	check_status_first	The gateway encountered a problem processing the boarding request. Check whether the merchant record changed before submitting it again.
+messages/message/code	E00002	invalid_request	gateway_error	developer	fix_request	The boarding endpoint requires an XML content type. Set the request's Content-Type to text/xml or application/xml.
+messages/message/code	E00003	invalid_request	gateway_error	developer	fix_request	The gateway could not read the XML document. Check that the request is well-formed.
+messages/message/code	E00004	invalid_request	gateway_error	developer	fix_request	The root element names an unrecognized boarding operation. Check the element against the requested method.
+messages/message/code	E00005	merchant_config	merchant_config	developer	fix_merchant_setup	The request lacks a usable transaction key or API key. Check the integration's reseller credentials.
+messages/message/code	E00006	merchant_config	merchant_config	developer	fix_merchant_setup	The boarding request lacks a valid API user name. Check the login configured for the reseller integration.
+messages/message/code	E00007	merchant_config	merchant_config	developer	fix_merchant_setup	The gateway rejected the supplied credentials. Verify the API user name and its associated key.
+messages/message/code	E00008	merchant_config	merchant_config	merchant	fix_merchant_setup	The gateway account, reseller account or API user is inactive. Check the account and user status.
+messages/message/code	E00010	merchant_config	merchant_config	merchant	fix_merchant_setup	The API user lacks permission to use the boarding API. Have the account administrator check access.
+messages/message/code	E00011	not_permitted	merchant_config	merchant	fix_merchant_setup	The API user lacks permission for this particular boarding operation. Check its assigned permissions.
+messages/message/code	E00013	invalid_request	gateway_error	developer	fix_request	A request field contains an unacceptable value. Inspect the field details in the boarding response.
+messages/message/code	E00014	invalid_request	gateway_error	developer	fix_request	The boarding request omits a required field. Check the inputs for the selected operation.
+messages/message/code	E00015	invalid_request	gateway_error	developer	fix_request	A submitted value falls outside the field's allowed length. Check the length limit before resubmission.
+messages/message/code	E00016	invalid_request	gateway_error	developer	fix_request	A value has the wrong data type. Check the field type in the boarding request schema.
+messages/message/code	E00041	invalid_request	gateway_error	developer	fix_request	The operation received empty or missing values where it requires input. Populate the required boarding fields.
+messages/message/code	E00045	invalid_request	gateway_error	developer	fix_request	The request's root element uses an invalid XML namespace. Use the namespace declared for the boarding operation.
+messages/message/code	E00046	processing_error	gateway_error	merchant	check_status_first	The gateway reports a failure adding the merchant. Check the reseller's merchant records before trying to create another account.
+messages/message/code	E00047	merchant_config	merchant_config	merchant	fix_merchant_setup	The reseller account lacks Merchant Boarding API access. Check enablement with the account administrator.
+messages/message/code	E00048	invalid_request	gateway_error	developer	fix_request	The merchant setup needs a supported payment service. Specify card acceptance, eCheck service, or both as appropriate.
+messages/message/code	E00050	invalid_request	gateway_error	merchant	inspect_response	The proposed buy and sell rates failed a pricing check. Confirm the permitted relationship on the reseller's rate schedule before changing either rate.
+messages/message/code	E00065	request_error	gateway_error	merchant	inspect_response	A prerequisite for this boarding operation is unmet. Check the response details and the current step in merchant setup.
+messages/message/code	E00086	not_permitted	gateway_state	merchant	inspect_response	The merchant declined access to this resource. Respect that decision and check which resource the boarding request attempted to access.

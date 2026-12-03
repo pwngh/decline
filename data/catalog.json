@@ -287,7 +287,7 @@
       "api": "merchant-boarding-xml",
       "fields": {
         "messages/resultCode": 2,
-        "messages/message/code": 1
+        "messages/message/code": 23
       },
       "codePatterns": {
         "messages/resultCode": "Ok|Error",
@@ -40972,9 +40972,674 @@
           "quote": "I00001"
         },
         {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=I00001",
+          "checkedAt": "2026-12-03",
+          "quote": "I00001"
+        },
+        {
           "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1281",
           "checkedAt": "2026-12-03",
           "quote": "\"I00001\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00001",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway encountered a problem processing the boarding request. Check whether the merchant record changed before submitting it again.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00001"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00001",
+          "checkedAt": "2026-12-03",
+          "quote": "E00001"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1303",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00001\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00002",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The boarding endpoint requires an XML content type. Set the request's Content-Type to text/xml or application/xml.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00002"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00002",
+          "checkedAt": "2026-12-03",
+          "quote": "E00002"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1305",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00002\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00003",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The gateway could not read the XML document. Check that the request is well-formed.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00003"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00003",
+          "checkedAt": "2026-12-03",
+          "quote": "E00003"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1307",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00003\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00004",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The root element names an unrecognized boarding operation. Check the element against the requested method.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00004"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00004",
+          "checkedAt": "2026-12-03",
+          "quote": "E00004"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1309",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00004\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00005",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The request lacks a usable transaction key or API key. Check the integration's reseller credentials.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00005"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00005",
+          "checkedAt": "2026-12-03",
+          "quote": "E00005"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1311",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00005\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00006",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The boarding request lacks a valid API user name. Check the login configured for the reseller integration.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00006"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00006",
+          "checkedAt": "2026-12-03",
+          "quote": "E00006"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1313",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00006\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00007",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The gateway rejected the supplied credentials. Verify the API user name and its associated key.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00007"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00007",
+          "checkedAt": "2026-12-03",
+          "quote": "E00007"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1315",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00007\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00008",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The gateway account, reseller account or API user is inactive. Check the account and user status.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00008"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00008",
+          "checkedAt": "2026-12-03",
+          "quote": "E00008"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1317",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00008\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00010",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The API user lacks permission to use the boarding API. Have the account administrator check access.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00010"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00010",
+          "checkedAt": "2026-12-03",
+          "quote": "E00010"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1321",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00010\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00011",
+      "reason": "not_permitted",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The API user lacks permission for this particular boarding operation. Check its assigned permissions.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00011"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00011",
+          "checkedAt": "2026-12-03",
+          "quote": "E00011"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1323",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00011\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00013",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "A request field contains an unacceptable value. Inspect the field details in the boarding response.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00013"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00013",
+          "checkedAt": "2026-12-03",
+          "quote": "E00013"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1327",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00013\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00014",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The boarding request omits a required field. Check the inputs for the selected operation.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00014"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00014",
+          "checkedAt": "2026-12-03",
+          "quote": "E00014"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1329",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00014\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00015",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "A submitted value falls outside the field's allowed length. Check the length limit before resubmission.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00015"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00015",
+          "checkedAt": "2026-12-03",
+          "quote": "E00015"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1331",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00015\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00016",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "A value has the wrong data type. Check the field type in the boarding request schema.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50",
+          "checkedAt": "2026-12-03",
+          "quote": "E00016"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00016",
+          "checkedAt": "2026-12-03",
+          "quote": "E00016"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1333",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00016\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00041",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The operation received empty or missing values where it requires input. Populate the required boarding fields.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=51",
+          "checkedAt": "2026-12-03",
+          "quote": "E00041"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00041",
+          "checkedAt": "2026-12-03",
+          "quote": "E00041"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1383",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00041\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00045",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The request's root element uses an invalid XML namespace. Use the namespace declared for the boarding operation.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=51",
+          "checkedAt": "2026-12-03",
+          "quote": "E00045"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00045",
+          "checkedAt": "2026-12-03",
+          "quote": "E00045"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1391",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00045\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00046",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway reports a failure adding the merchant. Check the reseller's merchant records before trying to create another account.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=51",
+          "checkedAt": "2026-12-03",
+          "quote": "E00046"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00046",
+          "checkedAt": "2026-12-03",
+          "quote": "E00046"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1393",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00046\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00047",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The reseller account lacks Merchant Boarding API access. Check enablement with the account administrator.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=51",
+          "checkedAt": "2026-12-03",
+          "quote": "E00047"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00047",
+          "checkedAt": "2026-12-03",
+          "quote": "E00047"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1395",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00047\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00048",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The merchant setup needs a supported payment service. Specify card acceptance, eCheck service, or both as appropriate.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=51",
+          "checkedAt": "2026-12-03",
+          "quote": "E00048"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00048",
+          "checkedAt": "2026-12-03",
+          "quote": "E00048"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1397",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00048\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00050",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The proposed buy and sell rates failed a pricing check. Confirm the permitted relationship on the reseller's rate schedule before changing either rate.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=51",
+          "checkedAt": "2026-12-03",
+          "quote": "E00050"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00050",
+          "checkedAt": "2026-12-03",
+          "quote": "E00050"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1401",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00050\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00065",
+      "reason": "request_error",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "A prerequisite for this boarding operation is unmet. Check the response details and the current step in merchant setup.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=51",
+          "checkedAt": "2026-12-03",
+          "quote": "E00065"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00065",
+          "checkedAt": "2026-12-03",
+          "quote": "E00065"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1431",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00065\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "merchant-boarding-xml",
+      "field": "messages/message/code",
+      "code": "E00086",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The merchant declined access to this resource. Respect that decision and check which resource the boarding request attempted to access.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=51",
+          "checkedAt": "2026-12-03",
+          "quote": "E00086"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00086",
+          "checkedAt": "2026-12-03",
+          "quote": "E00086"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1473",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00086\""
         }
       ]
     }
