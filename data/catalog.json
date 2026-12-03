@@ -3685,7 +3685,7 @@
       "api": "iso8583tool-spec87ascii",
       "field": "39",
       "code": "10",
-      "processorText": "Only part of the requested amount was approved. Confirm the approved amount. Collecting a remainder needs separate authorization.",
+      "processorText": "Only part of the requested amount was approved. Confirm the approved amount. Charging the remainder to a card requires separate authorization.",
       "reason": "partial_approval",
       "errorKind": "network_response",
       "audience": "merchant",

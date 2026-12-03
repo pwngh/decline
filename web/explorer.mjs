@@ -34,12 +34,13 @@ function suggestCodes() {
     const button = el(id);
     button.disabled = !row;
     button.dataset.code = row?.code ?? "";
-    button.textContent = row ? title(row.reason) + " · " + row.code : "No example";
+    button.textContent = row ? reasonTitle(row.reason) + " · " + row.code : "No example";
   }
 }
 
 const words = value => value.replaceAll("_", " ");
 const title = value => words(value).replace(/^./, char => char.toUpperCase());
+const reasonTitle = reason => reason === "call_issuer" ? "Issuer referral" : title(reason);
 const actions = {
   call_issuer: "Contact the bank that issued the card.",
   check_status_first: "Check the status of the original request or transaction before taking further action.",
@@ -69,7 +70,7 @@ function render(submitted = false) {
   field.setAttribute("aria-invalid", String(!field.value && !empty));
   code.setAttribute("aria-invalid", String(state === "invalid" && !!field.value));
 
-  el("result-title").textContent = state === "match" ? title(result.reason)
+  el("result-title").textContent = state === "match" ? reasonTitle(result.reason)
     : state === "unknown" ? "Code not in catalog" : state === "invalid" ? "Check the request" : "Awaiting input";
   el("summary").textContent = state === "match" ? result.processorText
     : state === "unknown" ? `There is no entry for “${result.code}” in the selected field.`

@@ -7,6 +7,20 @@ import subprocess
 from build_de39 import FIELD, NAMESPACE, REV, ROOT, indexed_labels
 
 
+def verify_unknowns(unknown, labels):
+    overlap = unknown.intersection(labels)
+    if overlap:
+        raise ValueError(f"Unknown controls have assigned values: {sorted(overlap)}")
+
+
+def verify_message(code, parsed, labels):
+    if parsed.get("mti") != "0110" or parsed.get("fields") != {FIELD: code}:
+        raise ValueError(f"{code}: original message type or field 39 value did not round-trip")
+    expected = [{"path": FIELD, "value": code, "meaning": labels[code][1]}] if code in labels else []
+    if parsed.get("decoded", []) != expected:
+        raise ValueError(f"{code}: decoded assignment differs from pinned source")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, required=True)
@@ -21,7 +35,7 @@ def main():
     cases = json.loads((ROOT / "test/lookup.json").read_text(encoding="utf-8"))
     unknown = {c["input"]["code"] for c in cases if c["status"] == 404 and c["input"]["field"] == FIELD
                and all(c["input"].get(k) == v for k, v in NAMESPACE.items())}
-    assert unknown.isdisjoint(labels)
+    verify_unknowns(unknown, labels)
     for code in sorted(labels.keys() | unknown):
         document = json.dumps({"mti": "0110", "fields": {FIELD: code}})
         wire = subprocess.run([cli, "convert", "-", "--to", "hex", "--spec", "spec87ascii"],
@@ -29,10 +43,7 @@ def main():
         output = subprocess.run([cli, "view", "-", "--encoding", "hex", "--spec", "spec87ascii",
                                  "--filter", FIELD, "--format", "json"],
                                 input=wire, text=True, capture_output=True, check=True)
-        parsed = json.loads(output.stdout)
-        assert parsed["mti"] == "0110" and parsed["fields"] == {FIELD: code}, code
-        expected = [{"path": FIELD, "value": code, "meaning": labels[code][1]}] if code in labels else []
-        assert parsed.get("decoded", []) == expected, code
+        verify_message(code, json.loads(output.stdout), labels)
     print(f"Round-tripped {len(labels)} assigned values and {len(unknown)} unassigned controls.")
 
 

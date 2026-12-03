@@ -8,7 +8,7 @@ code	reason	action	audience	card_status	meaning
 06	processing_error	check_status_first	merchant	unknown	The response reports a processing error without a more specific cause. Reconcile the transaction status.
 07	card_retention_requested	stop	merchant	unknown	The response calls for card pickup under a special condition. Stop this transaction and consult the acquirer’s handling procedure.
 08	conditional_approval	inspect_response	merchant	unknown	Approval depends on an identification check. Follow the terminal and acquirer instructions for this transaction.
-10	partial_approval	inspect_response	merchant	unknown	Only part of the requested amount was approved. Confirm the approved amount. Collecting a remainder needs separate authorization.
+10	partial_approval	inspect_response	merchant	unknown	Only part of the requested amount was approved. Confirm the approved amount. Charging the remainder to a card requires separate authorization.
 11	approved	no_action	merchant	unknown	The response reports a VIP approval. Check the authorized amount in the payment record.
 12	invalid_request	fix_request	developer	unknown	The transaction itself failed validation. Check that the request is valid for the operation being performed.
 13	invalid_request	fix_request	merchant	unknown	The submitted amount failed validation. Check the amount in the original request.

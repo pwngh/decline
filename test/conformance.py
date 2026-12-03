@@ -1,9 +1,12 @@
 from collections import Counter
 import json
 import os
+import re
+import shutil
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from threading import Timer
 import unittest
 from urllib.error import HTTPError
@@ -136,6 +139,60 @@ class Lookup(unittest.TestCase):
             self.assertNotIn("tested", row)
             self.assertNotIn("issuerCode", row)
             self.assertNotEqual(row["baseAction"], "retry")
+
+    def test_optimized_wire_verifier(self):
+        checks = [
+            ("verify_unknowns({'01'}, {'01': (1, 'Referral')})", "Unknown controls"),
+            ("verify_message('01', {'mti':'0110', 'fields':{'39':'02'}}, {})", "did not round-trip"),
+            ("verify_message('01', {'mti':'0110', 'fields':{'39':'01'}}, {'01':(1, 'Referral')})",
+             "decoded assignment differs"),
+        ]
+        for expression, message in checks:
+            with self.subTest(check=message):
+                result = subprocess.run(
+                    [sys.executable, "-O", "-B", "-c",
+                     "from verify_de39_wire import verify_message, verify_unknowns;" + expression],
+                    cwd=ROOT / "scripts", capture_output=True, text=True, timeout=10)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+
+    def test_referral_heading_and_example(self):
+        chrome = (shutil.which("google-chrome") or shutil.which("chromium") or
+                  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+        if not Path(chrome).is_file():
+            self.skipTest("Chrome or Chromium is required to render the explorer")
+
+        # The first row supplies the example shown on initial render.
+        row = INDEX["iso8583", "iso8583tool-spec87ascii", "39", "01"]
+        profile = next(p for p in CATALOG["processors"] if p["api"] == row["api"])
+        fixture = {"dataVersion": VERSION, "entries": [row], "processors": [profile]}
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for folder in ("web", "api", "clients/javascript"):
+                shutil.copytree(ROOT / folder, root / folder)
+            shutil.copy2(ROOT / "package.json", root)
+            (root / "data").mkdir()
+            (root / "data/catalog.json").write_text(json.dumps(fixture), encoding="utf-8")
+            server = subprocess.Popen(["node", "api/server.mjs"], cwd=root, env={**os.environ, "PORT":"0"},
+                                      stdout=subprocess.PIPE, text=True)
+            timer = Timer(10, server.kill)
+            timer.start()
+            try:
+                startup = server.stdout.readline()
+                timer.cancel()
+                self.assertIn("http://127.0.0.1:", startup)
+                url = startup.strip().split()[-1]
+                html = subprocess.run([chrome, "--headless", "--disable-gpu", "--disable-background-networking",
+                                       "--no-first-run", f"--user-data-dir={root / 'chrome'}", "--dump-dom", url],
+                                      check=True, timeout=30, text=True, capture_output=True).stdout
+            finally:
+                timer.cancel()
+                server.terminate()
+                server.wait(timeout=5)
+                server.stdout.close()
+        for tag, element, label in [("h3", "result-title", "Issuer referral"),
+                                    ("button", "match-example", "Issuer referral · 01")]:
+            self.assertRegex(html, rf'<{tag}\b[^>]* id="{element}"[^>]*>{re.escape(label)}</{tag}>')
 
     def test_clients(self):
         js = """import {lookup} from 'decline'; import {readFileSync} from 'node:fs';
