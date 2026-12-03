@@ -52,7 +52,7 @@
       "fields": {
         "error.decline_code": 71,
         "error.type": 4,
-        "error.code": 35
+        "error.code": 54
       },
       "codePatterns": {
         "error.decline_code": "[a-z]+(?:_[a-z]+)*",
@@ -43533,6 +43533,486 @@
         {
           "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L163",
           "quote": "dispute_evidence_page_limit_exceeded",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "intent_invalid_state",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The requested action is unavailable in the intent’s present state. Read its current status before choosing the next action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#intent-invalid-state",
+          "quote": "intent_invalid_state",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L196",
+          "quote": "intent_invalid_state",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/terminal/payments/collect-card-payment?terminal-sdk-platform=server-driven#avoiding-double-charges",
+          "quote": "intent_invalid_state",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "intent_verification_method_missing",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The intent lacks a verification method in its payment method options. Set the option supported by the selected payment method.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#intent-verification-method-missing",
+          "quote": "intent_verification_method_missing",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L197",
+          "quote": "intent_verification_method_missing",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_intent_amount_reconfirmation_required",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "An update changed the PaymentIntent total. Show the customer the revised amount and obtain confirmation for that amount.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-intent-amount-reconfirmation-required",
+          "quote": "payment_intent_amount_reconfirmation_required",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/openapi/blob/19469236f0bc32ec1db6eb28f95728211ede00f4/openapi/spec3.json#L2319-L2323",
+          "quote": "https://docs.stripe.com/error-codes",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_intent_action_required",
+      "reason": "payer_action_required",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The selected method needs a customer step, and error_on_requires_action makes that condition an error. Handle the required action in the payment flow.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-intent-action-required",
+          "quote": "payment_intent_action_required",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L231",
+          "quote": "payment_intent_action_required",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_intent_authentication_failure",
+      "reason": "security_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "Authentication failed for the payment method on this PaymentIntent. Ask the customer to choose a replacement method at checkout.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-intent-authentication-failure",
+          "quote": "payment_intent_authentication_failure",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L232",
+          "quote": "payment_intent_authentication_failure",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_intent_automatic_tax_incomplete",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The PaymentIntent needs more customer location information to calculate automatic tax. Collect the missing location details before confirmation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-intent-automatic-tax-incomplete",
+          "quote": "payment_intent_automatic_tax_incomplete",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/openapi/blob/19469236f0bc32ec1db6eb28f95728211ede00f4/openapi/spec3.json#L2319-L2323",
+          "quote": "https://docs.stripe.com/error-codes",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_intent_incompatible_payment_method",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The supplied method’s properties conflict with the PaymentIntent’s requirements. Compare the selected method with the intent’s configuration.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-intent-incompatible-payment-method",
+          "quote": "payment_intent_incompatible_payment_method",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L233",
+          "quote": "payment_intent_incompatible_payment_method",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_intent_invalid_parameter",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The PaymentIntent operation rejected a request parameter. Use the error detail and the operation’s field definitions to correct it.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-intent-invalid-parameter",
+          "quote": "payment_intent_invalid_parameter",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L234",
+          "quote": "payment_intent_invalid_parameter",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_intent_konbini_rejected_confirmation_number",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The Konbini processor rejected the confirmation number during PaymentIntent confirmation. Have the customer check the number in the payment flow.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-intent-konbini-rejected-confirmation-number",
+          "quote": "payment_intent_konbini_rejected_confirmation_number",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L235",
+          "quote": "payment_intent_konbini_rejected_confirmation_number",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_intent_mandate_invalid",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The supplied mandate cannot authorize this PaymentIntent. Verify the mandate for the customer and selected payment method before proceeding.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-intent-mandate-invalid",
+          "quote": "payment_intent_mandate_invalid",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L236",
+          "quote": "payment_intent_mandate_invalid",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_intent_payment_attempt_expired",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The most recent attempt to pay this PaymentIntent expired. Read last_payment_error and offer a new payment method if payment is still due.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-intent-payment-attempt-expired",
+          "quote": "payment_intent_payment_attempt_expired",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L237",
+          "quote": "payment_intent_payment_attempt_expired",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_intent_payment_attempt_failed",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The latest attempt to pay this PaymentIntent failed. Check last_payment_error for the cause and offer another method if the customer still wants to pay.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-intent-payment-attempt-failed",
+          "quote": "payment_intent_payment_attempt_failed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L238",
+          "quote": "payment_intent_payment_attempt_failed",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "payment_intent_unexpected_state",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The PaymentIntent cannot accept this operation in its current state. Retrieve its status and check which action is available.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#payment-intent-unexpected-state",
+          "quote": "payment_intent_unexpected_state",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L240",
+          "quote": "payment_intent_unexpected_state",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "setup_attempt_failed",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The most recent attempt to save a payment method failed. Read last_setup_error on the SetupIntent before asking the customer for a replacement.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#setup-attempt-failed",
+          "quote": "setup_attempt_failed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L284",
+          "quote": "setup_attempt_failed",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "setup_intent_authentication_failure",
+      "reason": "security_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "Authentication failed while setting up the payment method for future use. Ask the customer to select another method for setup.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#setup-intent-authentication-failure",
+          "quote": "setup_intent_authentication_failure",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L285",
+          "quote": "setup_intent_authentication_failure",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "setup_intent_invalid_parameter",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The SetupIntent operation rejected a supplied field. Check the error detail and the parameters allowed for this setup operation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#setup-intent-invalid-parameter",
+          "quote": "setup_intent_invalid_parameter",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L286",
+          "quote": "setup_intent_invalid_parameter",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "setup_intent_mandate_invalid",
+      "reason": "invalid_request",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The supplied mandate is unusable for this SetupIntent. Review the mandate and the intended future use of the payment method.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#setup-intent-mandate-invalid",
+          "quote": "setup_intent_mandate_invalid",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L287",
+          "quote": "setup_intent_mandate_invalid",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "setup_intent_setup_attempt_expired",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The most recent attempt to save a payment method expired. Use the SetupIntent’s last_setup_error to guide collection of a new method.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#setup-intent-setup-attempt-expired",
+          "quote": "setup_intent_setup_attempt_expired",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L289",
+          "quote": "setup_intent_setup_attempt_expired",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.code",
+      "code": "setup_intent_unexpected_state",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The requested setup operation is unavailable in this SetupIntent’s present state. Retrieve its status before taking another setup action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://docs.stripe.com/error-codes#setup-intent-unexpected-state",
+          "quote": "setup_intent_unexpected_state",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L290",
+          "quote": "setup_intent_unexpected_state",
           "checkedAt": "2026-12-03"
         }
       ]
