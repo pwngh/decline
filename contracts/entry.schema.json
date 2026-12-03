@@ -27,6 +27,7 @@
     "reason": {
       "enum": [
         "already_captured", "already_voided", "authentication_required", "authorization_required", "expires_before_start", "transaction_unsuccessful", "transaction_pending", "outcome_unconfirmed", "invalid_request", "record_not_found",
+        "no_eligible_account", "product_not_supported", "verification_pending",
         "api_information", "request_ok", "request_error", "approved", "payment_declined", "insufficient_funds", "card_declined", "do_not_honor", "expired_card", "invalid_card",
         "payer_approved", "payer_action_required", "network_advice", "lost_or_stolen", "suspected_fraud", "limit_exceeded", "not_permitted", "cvv_match", "cvv_not_processed", "cvv_missing", "cvv_unavailable", "cvv_mismatch",
         "cavv_not_validated", "cavv_failed", "cavv_verified", "cavv_informational",
