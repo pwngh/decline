@@ -41,7 +41,7 @@ HEADER_ROWS = {
     "12": (257, "invalid_request", "gateway_rejection", "developer", "fix_request",
            "Portico rejected the CPC data. Check the supplementary purchase details in the request."),
     "13": (268, "invalid_request", "gateway_rejection", "developer", "fix_request",
-           "Portico rejected data in this request. Review the submitted fields for this operation."),
+           "The SecureSubmit Ruby and Node SDKs identify invalid card data for this gateway response. Check the card fields submitted for this operation."),
     "14": (278, "invalid_card", "gateway_rejection", "customer", "reverify_card",
            "The card number failed gateway validation. Ask the customer to check their payment details in the secure checkout."),
     "30": (288, "timeout_or_unknown", "communication_error", "merchant", "check_status_first",
@@ -82,10 +82,11 @@ def cite(url, token):
     return {"url": url, "checkedAt": "2026-12-03", "quote": token}
 
 
-def sdk_line(sources, name, line, token):
-    if token not in sources[name].splitlines()[line - 1]:
+def sdk_line(sources, name, line, token, end=None):
+    if not any(token in text for text in sources[name].splitlines()[line - 1:end or line]):
         raise ValueError(f"Missing {token} at {name}:{line}")
-    return cite(f"https://github.com/{SOURCES[name][0]}#L{line}", token)
+    anchor = f"#L{line}-L{end}" if end else f"#L{line}"
+    return cite(f"https://github.com/{SOURCES[name][0]}{anchor}", token)
 
 
 def entry(field, code, reason, kind, audience, action, meaning, refs):
@@ -99,11 +100,14 @@ def header_entries(sources, version):
     if header_code is None or header_code.get("type") != "xs:int" or header_code.get("minOccurs") != "1":
         raise ValueError("Expected the Portico response header to contain an xs:int GatewayRspCode")
     mappings = json.loads(sources["exceptions.json"])["exception_mappings"]
-    ruby = [c for row in mappings if row.get("category") == "gateway" for c in row["exception_codes"]]
-    node_blocks = re.findall(r'\{[^{}]*"category": "gateway"[^{}]*\}', sources["exceptions.js"])
-    node = [code for block in node_blocks for code in re.findall(r'"(-?[0-9]+)"', block)]
-    if sorted(ruby) != sorted(HEADER_ROWS.keys() - {"0"}) or sorted(node) != sorted(ruby):
-        raise ValueError("The SDK gateway exception inventories differ from the review")
+    ruby = [row for row in mappings if row.get("category") == "gateway"]
+    node = [json.loads(block) for block in re.findall(r'\{[^{}]*"category": "gateway"[^{}]*\}', sources["exceptions.js"])]
+    for table in (ruby, node):
+        if sorted(code for row in table for code in row["exception_codes"]) != sorted(HEADER_ROWS.keys() - {"0"}):
+            raise ValueError("The SDK gateway exception inventory differs from the review")
+        card_data, = [row for row in table if "13" in row["exception_codes"]]
+        if (card_data["param"], card_data["mapping_code"]) != ("card", "invalid_card_data"):
+            raise ValueError("Expected SecureSubmit to classify gateway 13 as invalid card data")
     binding = sdk_line(sources, "header.rb", 4, "GatewayRspCode")
     issuer = sdk_line(sources, "credit.js", 741, "b.RspCode")
     timeout = sdk_line(sources, "credit.js", 756, "reverseWithTransactionId")
@@ -113,6 +117,9 @@ def header_entries(sources, version):
         refs = [evidence, binding]
         if code == "0":
             refs.extend([sdk_line(sources, "credit.js", 753, "responseCode !== 0"), issuer])
+        elif code == "13":
+            refs = [sdk_line(sources, "exceptions.json", 265, "invalid_card_data", 272),
+                    sdk_line(sources, "exceptions.js", 131, "invalid_card_data", 136), binding]
         elif code == "30":
             refs.append(timeout)
         rows.append(entry(HEADER, code, *guidance, refs))

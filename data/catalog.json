@@ -40646,7 +40646,7 @@
       "api": "portico-soap-v1",
       "field": "Header.GatewayRspCode",
       "code": "13",
-      "processorText": "Portico rejected data in this request. Review the submitted fields for this operation.",
+      "processorText": "The SecureSubmit Ruby and Node SDKs identify invalid card data for this gateway response. Check the card fields submitted for this operation.",
       "reason": "invalid_request",
       "errorKind": "gateway_rejection",
       "audience": "developer",
@@ -40655,9 +40655,14 @@
       "rules": [],
       "sources": [
         {
-          "url": "https://github.com/hps/heartland-ruby/blob/fe58db2fa3c8b955b8ba6f482ce86d859475ac20/lib/hps/infrastructure/exceptions.json#L268",
+          "url": "https://github.com/hps/heartland-ruby/blob/fe58db2fa3c8b955b8ba6f482ce86d859475ac20/lib/hps/infrastructure/exceptions.json#L265-L272",
           "checkedAt": "2026-12-03",
-          "quote": "\"13\""
+          "quote": "invalid_card_data"
+        },
+        {
+          "url": "https://github.com/hps/heartland-nodejs/blob/3e9c216007d037e281a7e1c39a50aee1492460f7/lib/infrastructure/exception-mapper.js#L131-L136",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_card_data"
         },
         {
           "url": "https://github.com/hps/heartland-ruby/blob/fe58db2fa3c8b955b8ba6f482ce86d859475ac20/lib/hps/infrastructure/hps_gateway_response_validation.rb#L4",

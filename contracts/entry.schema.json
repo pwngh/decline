@@ -11,7 +11,7 @@
     "processor": { "$ref": "#/$defs/text" },
     "api": { "$ref": "#/$defs/text" },
     "field": { "$ref": "#/$defs/text" },
-    "code": { "$ref": "#/$defs/text", "description": "Exact value, including leading zeros." },
+    "code": { "$ref": "#/$defs/text", "description": "Use the exact value of a string field, including leading zeros. For a field documented as an integer, use its canonical decimal string." },
     "codeRange": {
       "description": "Inclusive bounds for equal-width ASCII decimal codes. The stored code is the first value. A lookup returns the requested value.",
       "type": "object",
