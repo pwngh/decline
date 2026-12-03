@@ -41,19 +41,39 @@ def audit(feed, catalog):
     return groups, missing
 
 
+def audit_profiles(feed, catalog, json_gaps):
+    production = {row["code"] for row in feed} - {"I99999"}
+    matched = {"json": production.difference(json_gaps)}
+    extra_fields = {"aim-paypal-express": "responseReasonCode", "merchant-boarding-xml": "messages/message/code"}
+    for api, field in extra_fields.items():
+        matched[api] = {r["code"] for r in catalog["entries"] if r["processor"] == "authorize.net"
+                        and r["api"] == api and r["field"] == field and r["code"] in production}
+    covered = set().union(*matched.values())
+    return matched, covered, [c for c in json_gaps if c not in covered]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("feed", type=Path)
     parser.add_argument("--missing", action="store_true", help="print the remaining identifiers")
+    parser.add_argument("--all-profiles", action="store_true", help="Include AIM PayPal and Merchant Boarding in the coverage total and missing list")
     args = parser.parse_args()
     try:
-        groups, missing = audit(json.loads(args.feed.read_text(encoding="utf-8-sig")),
-                                json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8")))
+        feed = json.loads(args.feed.read_text(encoding="utf-8-sig"))
+        catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
+        groups, missing = audit(feed, catalog)
     except (ValueError, OSError) as error:
         parser.exit(1, f"Cannot audit feed: {error}\n")
     dispositions = ("response_only", "reporting_only", "both", "unmapped", "placeholder")
     print("group", *dispositions, sep="\t")
     for group in ("informational", "api_error", "numeric_detail"):
         print(group, *(groups[group, key] for key in dispositions), sep="\t")
+    if args.all_profiles:
+        matched, covered, missing = audit_profiles(feed, catalog, missing)
+        print("api", "production_identifiers", sep="\t")
+        for api, codes in matched.items():
+            print(api, len(codes), sep="\t")
+        print("distinct_covered", len(covered), sep="\t")
+        print("distinct_unmapped", len(missing), sep="\t")
     if args.missing:
         print("\n".join(missing))
