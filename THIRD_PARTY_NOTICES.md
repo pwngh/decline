@@ -182,3 +182,7 @@ Copyright (c) 2010-2017 Braintree. The transaction profile uses the SDK’s stat
 ## Checkout.com Payments API
 
 The Checkout.com Node SDK supplies the reviewed HTTP 201 fixtures for `10000` and `20005`. Copyright (c) 2021–2026 Checkout.com. The AGPL-3.0-licensed two-minute-billing adapter corroborates identifiers in the decline inventory. The catalog quotes identifiers and supplies original explanations and actions. [Checkout.com SDK fixtures](https://github.com/checkout/checkout-sdk-node/blob/39ba4dd960c4014a675f4746c1d3492306680fe1/test/payments/requestPayment.js) · [SDK MIT license](licenses/checkout-sdk-node/LICENSE) · [Adapter code table](https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5185-L5300) · [Adapter license](https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/LICENSE)
+
+## Dwolla ACH Transfers
+
+Dwolla’s MIT OpenAPI specification supplies the field definitions for a transfer and its failure resource. The provider’s transfer guides identify lifecycle states, common ACH returns and possible account actions. Return explanations reuse Decline’s reviewed US ACH inventory. [OpenAPI specification](https://github.com/Dwolla/dwolla-openapi/tree/607e27de881aacf06c3e3a7dd267952cc10504da) · [License](licenses/dwolla/LICENSE) · [Moov ACH](#moov-ach)

@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.19.0-dev.1",
+  "dataVersion": "0.20.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -202,6 +202,18 @@
       "codePatterns": {
         "response_code": "[0-9][0-9A-Z]{4}",
         "status": "[A-Z][a-z]+(?: [A-Z][a-z]+)*"
+      }
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "fields": {
+        "status": 4,
+        "code": 25
+      },
+      "codePatterns": {
+        "status": "[a-z]+",
+        "code": "R[0-9]{2}"
       }
     }
   ],
@@ -36533,6 +36545,935 @@
         }
       ],
       "processorDeclineType": "soft"
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "status",
+      "code": "pending",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "processorText": "Dwolla is still processing the transfer. Check its current status before taking another action.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-lifecycle#transfer-statuses",
+          "checkedAt": "2026-12-03",
+          "quote": "pending"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/transfers/Transfer.yml#L12-L13",
+          "checkedAt": "2026-12-03",
+          "quote": "status"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "status",
+      "code": "processed",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "processorText": "For a Dwolla Wallet, the funds have cleared. For a bank destination, the expected clearing period has elapsed. The bank can still return the transfer.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-lifecycle#transfer-statuses",
+          "checkedAt": "2026-12-03",
+          "quote": "processed"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/transfers/Transfer.yml#L12-L13",
+          "checkedAt": "2026-12-03",
+          "quote": "status"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "status",
+      "code": "cancelled",
+      "reason": "payment_canceled",
+      "errorKind": "gateway_state",
+      "processorText": "Dwolla or the application cancelled the transfer. Check the original transfer when reconciling the payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-lifecycle#transfer-statuses",
+          "checkedAt": "2026-12-03",
+          "quote": "cancelled"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/transfers/Transfer.yml#L12-L13",
+          "checkedAt": "2026-12-03",
+          "quote": "status"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "status",
+      "code": "failed",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "processorText": "The bank returned this ACH transfer. Open its failure link to find the return code and affected bank account.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-lifecycle#transfer-statuses",
+          "checkedAt": "2026-12-03",
+          "quote": "failed"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/transfers/Transfer.yml#L12-L13",
+          "checkedAt": "2026-12-03",
+          "quote": "status"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R01",
+      "processorText": "The available balance was too low to cover this debit. Qualifying debits allow at most two reinitiations within 180 days of original settlement. Check authorization, entry type, dates and prior attempts.",
+      "reason": "insufficient_funds",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R01"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6",
+          "checkedAt": "2026-12-03",
+          "quote": "R01"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L344",
+          "checkedAt": "2026-12-03",
+          "quote": "R01"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R02",
+      "processorText": "The receiving bank reports that the account has been closed. Dwolla may mark the bank funding source unverified or remove the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "account_closed",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R02"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L345",
+          "checkedAt": "2026-12-03",
+          "quote": "R02"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R03",
+      "processorText": "The receiving bank could not match the supplied details to an open account. Dwolla may mark the bank funding source unverified or remove the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "no_account",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R03"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L347",
+          "checkedAt": "2026-12-03",
+          "quote": "R03"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R04",
+      "processorText": "The account number failed the receiving bank’s format checks. Dwolla may mark the bank funding source unverified or remove the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "invalid_account",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R04"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L348",
+          "checkedAt": "2026-12-03",
+          "quote": "R04"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R08",
+      "processorText": "The account holder stopped this debit. To reinitiate this debit, obtain separate authorization after the return and act within 180 days of the original settlement. Dwolla may mark the bank funding source unverified or remove the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "payment_stopped",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R08"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=7",
+          "checkedAt": "2026-12-03",
+          "quote": "R08"
+        },
+        {
+          "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6",
+          "checkedAt": "2026-12-03",
+          "quote": "R08"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L353",
+          "checkedAt": "2026-12-03",
+          "quote": "R08"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R09",
+      "processorText": "The ledger balance covered this debit, but the available balance was too low because some funds had not cleared. Qualifying debits allow at most two reinitiations within 180 days of original settlement. Check authorization, entry type, dates and prior attempts.",
+      "reason": "uncollected_funds",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R09"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://www.nacha.org/system/files/2023-08/NACHA_ISO20022_Guide_pain.002_reject%2008-09-23.pdf#page=84",
+          "checkedAt": "2026-12-03",
+          "quote": "R09"
+        },
+        {
+          "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6",
+          "checkedAt": "2026-12-03",
+          "quote": "R09"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L354",
+          "checkedAt": "2026-12-03",
+          "quote": "R09"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R12",
+      "processorText": "The receiving bank reports that the account was sold to another institution. Confirm the account transfer through your bank. Dwolla may remove the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "account_transferred",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R12"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://www.irs.gov/irm/part3/irm_03-017-277",
+          "checkedAt": "2026-12-03",
+          "quote": "R12"
+        },
+        {
+          "url": "https://www.dwolla.com/resources/ach-return-codes",
+          "checkedAt": "2026-12-03",
+          "quote": "R12"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L357",
+          "checkedAt": "2026-12-03",
+          "quote": "R12"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R13",
+      "processorText": "The routing number identifying the receiving institution or gateway is invalid for ACH. Dwolla may mark the bank funding source unverified, remove the funding source or blocklist the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "routing_error",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R13"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://www.irs.gov/irm/part3/irm_03-017-277",
+          "checkedAt": "2026-12-03",
+          "quote": "R13"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L358",
+          "checkedAt": "2026-12-03",
+          "quote": "R13"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R14",
+      "processorText": "The person appointed to receive payments for the beneficiary has died or can no longer serve in that role. Dwolla may deactivate the customer or remove the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "payee_unavailable",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R14"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L359",
+          "checkedAt": "2026-12-03",
+          "quote": "R14"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R15",
+      "processorText": "The bank reports the death of the beneficiary or account holder. Dwolla may deactivate the customer, mark the bank funding source unverified, remove the funding source or blocklist the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "payee_unavailable",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R15"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://www.irs.gov/irm/part3/irm_03-017-277",
+          "checkedAt": "2026-12-03",
+          "quote": "R15"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L360",
+          "checkedAt": "2026-12-03",
+          "quote": "R15"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R16",
+      "processorText": "The bank restricted access to the account, or returned the entry on instructions from the U.S. Office of Foreign Assets Control. Ask your bank which reason applies. Dwolla may deactivate the customer, mark the bank funding source unverified, remove the funding source or blocklist the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "account_restricted",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R16"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://www.nacha.org/rules/new-return-reason-code-sanctions-compliance-obligations",
+          "checkedAt": "2026-12-03",
+          "quote": "R16"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L361",
+          "checkedAt": "2026-12-03",
+          "quote": "R16"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R17",
+      "processorText": "The bank identified a record problem, questionable activity, or an improperly initiated reversal. The bank can flag questionable activity before or after posting. Review the return details with your bank. Dwolla may deactivate the customer, mark the bank funding source unverified, remove the funding source or blocklist the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "institution_return",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R17"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://www.nacha.org/rules/risk-management-topics-october-1-2024",
+          "checkedAt": "2026-12-03",
+          "quote": "R17"
+        },
+        {
+          "url": "https://www.nacha.org/rules/minor-topics-rule-changes",
+          "checkedAt": "2026-12-03",
+          "quote": "R17"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L362",
+          "checkedAt": "2026-12-03",
+          "quote": "R17"
+        }
+      ],
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R20",
+      "processorText": "The account does not support this type of ACH transaction. Dwolla may remove the funding source or blocklist the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "not_permitted",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R20"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L365",
+          "checkedAt": "2026-12-03",
+          "quote": "R20"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R22",
+      "processorText": "The individual identifier supplied for this entry is incorrect. Dwolla may mark the bank funding source unverified. Check the funding source and customer events for the actual changes.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R22"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L367",
+          "checkedAt": "2026-12-03",
+          "quote": "R22"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R23",
+      "processorText": "The intended recipient refused this credit. Confirm why the recipient declined it. Dwolla may mark the bank funding source unverified or remove the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "return_requested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R23"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L368",
+          "checkedAt": "2026-12-03",
+          "quote": "R23"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R05",
+      "processorText": "A debit coded for a business account reached a consumer account without the consumer’s authorization. Dwolla may deactivate the customer, mark the bank funding source unverified, remove the funding source or blocklist the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "unauthorized",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "treat_as_dispute",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#unauthorized-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R05"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L349",
+          "checkedAt": "2026-12-03",
+          "quote": "R05"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R07",
+      "processorText": "The account holder withdrew an earlier debit authorization. Stop debits covered by that authorization. Dwolla may deactivate the customer, mark the bank funding source unverified or remove the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "authorization_revoked",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop_recurring",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#unauthorized-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R07"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L352",
+          "checkedAt": "2026-12-03",
+          "quote": "R07"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R10",
+      "processorText": "The account holder disputes knowing or authorizing this debit or its originator. Stop collection of this debit and review the authorization dispute. Dwolla may suspend the customer, mark the bank funding source unverified, remove the funding source or blocklist the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "unauthorized",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "treat_as_dispute",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#unauthorized-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R10"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://www.nacha.org/rules/differentiating-unauthorized-return-reasons",
+          "checkedAt": "2026-12-03",
+          "quote": "R10"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L355",
+          "checkedAt": "2026-12-03",
+          "quote": "R10"
+        }
+      ],
+      "effectiveFrom": "2020-04-01"
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R11",
+      "processorText": "The account holder disputes how a debit was processed under an existing authorization. If the error can be corrected under the original authorization, the corrected entry must be sent within 60 days of this return’s settlement. Verify the defect, dates and authorization with your bank. Dwolla may deactivate the customer, mark the bank funding source unverified or remove the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "authorization_terms_mismatch",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "treat_as_dispute",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#unauthorized-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R11"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://www.nacha.org/rules/differentiating-unauthorized-return-reasons",
+          "checkedAt": "2026-12-03",
+          "quote": "R11"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L356",
+          "checkedAt": "2026-12-03",
+          "quote": "R11"
+        }
+      ],
+      "effectiveFrom": "2020-04-01"
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R29",
+      "processorText": "A business account holder reports that it did not authorize this debit. Dwolla may deactivate the customer, mark the bank funding source unverified, remove the funding source or blocklist the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "unauthorized",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "treat_as_dispute",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#unauthorized-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R29"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L374",
+          "checkedAt": "2026-12-03",
+          "quote": "R29"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R06",
+      "processorText": "The bank that sent the entry asked for it to be returned. Confirm the reason with that bank. Dwolla may deactivate the customer, mark the bank funding source unverified, remove the funding source or blocklist the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "return_requested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#general-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R06"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://www.nacha.org/rules/risk-management-topics-october-1-2024",
+          "checkedAt": "2026-12-03",
+          "quote": "R06"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L350",
+          "checkedAt": "2026-12-03",
+          "quote": "R06"
+        }
+      ],
+      "effectiveFrom": "2024-10-01"
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R31",
+      "processorText": "The receiving bank is returning a CCD or CTX entry under an agreement with the bank that originated it. Dwolla may deactivate the customer, mark the bank funding source unverified, remove the funding source or blocklist the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "return_requested",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#general-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R31"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L376",
+          "checkedAt": "2026-12-03",
+          "quote": "R31"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R37",
+      "processorText": "The paper check underlying an electronic check-conversion entry was also presented for payment. Dwolla may remove the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "duplicate",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#general-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R37"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L382",
+          "checkedAt": "2026-12-03",
+          "quote": "R37"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R38",
+      "processorText": "A stop order was placed on the check used to create the electronic debit. Dwolla may deactivate the customer, mark the bank funding source unverified, remove the funding source or blocklist the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "payment_stopped",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#general-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R38"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L383",
+          "checkedAt": "2026-12-03",
+          "quote": "R38"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-transfers",
+      "field": "code",
+      "code": "R51",
+      "processorText": "The check did not qualify for electronic re-presentation, or the re-presentation did not meet the applicable requirements. Dwolla may deactivate the customer, mark the bank funding source unverified, remove the funding source or blocklist the funding source. Check the funding source and customer events for the actual changes.",
+      "reason": "invalid_request",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#general-returns",
+          "checkedAt": "2026-12-03",
+          "quote": "R51"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "code"
+        },
+        {
+          "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L396",
+          "checkedAt": "2026-12-03",
+          "quote": "R51"
+        }
+      ]
     }
   ]
 }
