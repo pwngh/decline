@@ -1,6 +1,6 @@
 # <img src="web/wordmark.png" width="280" alt="decline">
 
-Look up an Authorize.net response code by its field. The catalog covers the four standard JSON transaction statuses in `transactionResponse.responseCode`: approved, declined, error, and held for review. For a hold, the merchant should check the transaction status. Each match includes the dataset version and dated sources. [Authorize.net’s guide](https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code)
+Look up field-specific Authorize.net payment statuses, API messages, and card verification results. Each match includes the next step, dataset version, and dated sources. [Coverage by field](docs/coverage.md)
 
 ## Try it
 

@@ -73,6 +73,7 @@ function render(submitted = false) {
   el("action").textContent = state === "match" ? actions[result.baseAction] ?? title(result.baseAction)
     : state === "unknown" ? "Check the field and exact code in the original response." : "Complete the request to see a next step.";
 
+  el("sandbox").textContent = result.tested ? "Tested in " + result.tested.sandbox + " on " + result.tested.date + "." : "";
   const sources = el("sources");
   sources.replaceChildren();
   for (const ref of result.sources ?? []) {

@@ -164,7 +164,12 @@
           "checkedAt": "2026-12-03",
           "quote": "case 'Error':"
         }
-      ]
+      ],
+      "tested": {
+        "sandbox": "Authorize.net sandbox",
+        "endpoint": "https://apitest.authorize.net/xml/v1/request.api",
+        "date": "2026-12-03"
+      }
     },
     {
       "processor": "authorize.net",
@@ -1589,7 +1594,12 @@
           "quote": "$response->messages->message[0]->code",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "tested": {
+        "sandbox": "Authorize.net sandbox",
+        "endpoint": "https://apitest.authorize.net/xml/v1/request.api",
+        "date": "2026-12-03"
+      }
     },
     {
       "processor": "authorize.net",

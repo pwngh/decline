@@ -20,3 +20,5 @@ Codes 1–4 cover standard transaction statuses. Status 5 describes pending cons
 The publisher’s detail feed contained 479 distinct identifiers when checked on December 3, 2026. The catalog maps 47 of them across the detail fields. Of the remainder, 431 await independent field-level evidence or a source with redistribution permission, and one is a development placeholder. Envelope, status and verification flags are counted separately. [Publisher’s code search and feed](https://developer.authorize.net/api/reference/responseCodes.html) · [Publisher’s site terms](https://www.authorize.net/about-us/terms.html)
 
 To reproduce the comparison using a local copy of the feed, run `python3 scripts/audit_authorizenet.py /path/to/responseCodes.json`. Add `--missing` to list the identifiers for further review.
+
+An empty authentication-test request returned `messages.resultCode=Error` and `messages.message[].code=E00003` in the Authorize.net sandbox on December 3, 2026. Reproduce both with `python3 scripts/check_authorizenet_sandbox.py`. This check requires no account and creates no transaction.
