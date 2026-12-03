@@ -134,7 +134,7 @@ Rebuild this group with `python3 -B scripts/build_adyen.py --check`. For offline
 
 ## Braintree Node transactions
 
-Version `0.15.0-dev.1` covers 1,069 field-qualified values in the Braintree server-side Node transaction object.
+Version `0.18.0-dev.1` adds 15 Mastercard merchant advice codes to the Braintree Node transaction profile, bringing its coverage to 1,084 field-qualified values.
 
 | Transaction field | Entries |
 | --- | ---: |
@@ -146,12 +146,15 @@ Version `0.15.0-dev.1` covers 1,069 field-qualified values in the Braintree serv
 | `avsPostalCodeResponseCode` and `avsStreetAddressResponseCode` | 6 each |
 | `avsErrorResponseCode` | 2 |
 | `cvvResponseCode` | 7 |
+| `merchantAdviceCode` | 15 |
 
 A gateway rule can reject a transaction before or after authorization. A processor authorization can be partial, and the refund response `1005` means the refund proceeded to settlement despite an authorization decline. Check the original transaction and its settlement result before acting on either. The numeric authorization result includes `processorDeclineType` when Braintree classifies it as hard or soft. This classification alone provides no retry authorization. Authorization codes 2109 through 2999 share a processor-decline meaning. Each lookup returns the submitted four digits and a citation for the inclusive range. [Node transaction fields](https://developer.paypal.com/braintree/docs/reference/response/transaction/node) · [Authorization codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses) · [Settlement codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses) · [Gateway rules](https://developer.paypal.com/braintree/articles/control-panel/transactions/gateway-rejections) · [Transaction lifecycle](https://developer.paypal.com/braintree/docs/reference/general/statuses)
 
-Future coverage includes three separate transaction fields. `networkResponseCode` supplies network detail, `merchantAdviceCode` gives supplementary guidance for recurring payments, and `achReturnCode` identifies an ACH return received by webhook. [Network response](https://developer.paypal.com/braintree/docs/reference/response/transaction/node#network_response_code) · [Merchant advice](https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code) · [ACH returns](https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code)
+The top-level `merchantAdviceCode` carries Mastercard advice. Preserve the leading zero in `01`–`04`. Code `03` stops another attempt on the declined payment, and `21` stops the recurring payment in scope. Code `02` has no specified interval. Codes `24`–`30` give waiting periods. A code alone gives no automatic retry rule. [Braintree advice table](https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes) · [Node field](https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code)
 
-Run `python3 -B scripts/build_braintree.py --check` to compare the catalog with the pinned MIT Node SDK and Braintree’s public field and code references. The generator checks the digest of the table cells to flag changes in meanings or assignments. For an offline check, place the SDK’s `transaction.js` and the Node, authorization, settlement and lifecycle HTML pages in one directory as `tx.html`, `auth.html`, `settlement.html` and `statuses.html`, then pass `--upstream DIRECTORY`. Sandbox observations are pending. [SDK source and license](../THIRD_PARTY_NOTICES.md#braintree-node-sdk)
+Future coverage includes `networkResponseCode` for network details and `achReturnCode` for ACH returns received by webhook. [Network response](https://developer.paypal.com/braintree/docs/reference/response/transaction/node#network_response_code) · [ACH returns](https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code)
+
+Run `python3 -B scripts/build_braintree.py --check` to compare the catalog with the pinned MIT Node SDK and Braintree’s public field and code references. The generator checks the digest of the table cells to flag changes in meanings or assignments. For an offline check, place the SDK’s `transaction.js` and `transaction_gateway_spec.js` in one directory with the Node, authorization, settlement, lifecycle and advice pages as `tx.html`, `auth.html`, `settlement.html`, `statuses.html` and `advice.html`, then pass `--upstream DIRECTORY`. Sandbox observations are pending. [SDK source and license](../THIRD_PARTY_NOTICES.md#braintree-node-sdk)
 
 ## Checkout.com Payments API
 

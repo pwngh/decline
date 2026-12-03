@@ -16,18 +16,25 @@ NS = {"processor": "braintree", "api": "node"}
 REV = "5a28ddb21445e36e4b5dc5bae8d6115a23553d37"
 SDK = f"https://raw.githubusercontent.com/braintree/braintree_node/{REV}/lib/braintree/transaction.js"
 BLOB = f"https://github.com/braintree/braintree_node/blob/{REV}/lib/braintree/transaction.js"
+FIXTURE = "test/integration/braintree/transaction_gateway_spec.js"
+ADVICE = "merchantAdviceCode"
 DOCS = "https://developer.paypal.com/braintree/docs/reference"
 TX = DOCS + "/response/transaction/node"
 CODES = DOCS + "/general/processor-responses/"
 URLS = {"transaction.js": SDK, "tx.html": TX, "auth.html": CODES + "authorization-responses",
-        "settlement.html": CODES + "settlement-responses", "statuses.html": DOCS + "/general/statuses"}
+        "settlement.html": CODES + "settlement-responses", "statuses.html": DOCS + "/general/statuses",
+        "advice.html": DOCS + "/general/merchant-responses/merchant-advice-codes",
+        "transaction_gateway_spec.js": f"https://raw.githubusercontent.com/braintree/braintree_node/{REV}/{FIXTURE}"}
 PATTERNS = {"status": "[a-z]+(?:_[a-z]+)*", "gatewayRejectionReason": "[a-z]+(?:_[a-z]+)*",
             "processorResponseType": "[a-z]+(?:_[a-z]+)*", "processorResponseCode": "[0-9]{4}",
             "processorSettlementResponseCode": "[0-9]{4}", "avsPostalCodeResponseCode": "[A-Z]",
-            "avsStreetAddressResponseCode": "[A-Z]", "avsErrorResponseCode": "[A-Z]", "cvvResponseCode": "[A-Z]"}
-NUMERIC = {"processorResponseCode": "auth.html", "processorSettlementResponseCode": "settlement.html"}
+            "avsStreetAddressResponseCode": "[A-Z]", "avsErrorResponseCode": "[A-Z]", "cvvResponseCode": "[A-Z]",
+            ADVICE: "[0-9]{2}"}
+NUMERIC = {"processorResponseCode": "auth.html", "processorSettlementResponseCode": "settlement.html", ADVICE: "advice.html"}
 SDK_ENUMS = {"status": "Status", "gatewayRejectionReason": "GatewayRejectionReason"}
-DIGESTS = {"transaction.js": "a46b84421e63ef01f87420de52cc222ce369183eb16510b370226a0bde222f46",
+DIGESTS = {"advice.html": "43fa74fdd77d0eadefe95cb7b8c40726475577ef2431b77fd6ce2c2d18fd875c",
+           "transaction_gateway_spec.js": "41e529df3223999e03394e1a448f170fe4b2ef2325c41579214e53c688abaf3a",
+           "transaction.js": "a46b84421e63ef01f87420de52cc222ce369183eb16510b370226a0bde222f46",
            "auth.html": "cfe9a902136c2314ae14ed12d5cce44a2a72a2e7d0b414b63c26dd2e12b4b26b", "settlement.html": "b775648066212de422de7aa19a66f3a92978a2059e9e2ae812e1ae3a906a06d6"}
 
 
@@ -75,7 +82,13 @@ def numeric_table(page, name):
     parser = Tables()
     parser.feed(page)
     # Pin the published meanings and the range label too, without bundling the table text.
-    rows = [r for r in parser.rows if re.fullmatch(r"[0-9]{4}(?:-[0-9]{4})?", r[0])]
+    if name == "advice.html":
+        header, *rows = parser.rows
+        if header != ["Merchant Advice Code", "Merchant Advice Code Text"] or any(
+                len(row) != 2 or not re.fullmatch(r"[0-9]{2}", row[0]) for row in rows):
+            raise ValueError("Unexpected Mastercard merchant advice table")
+    else:
+        rows = [r for r in parser.rows if re.fullmatch(r"[0-9]{4}(?:-[0-9]{4})?", r[0])]
     check_digest(json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode(), name)
     return rows
 
@@ -147,6 +160,12 @@ def build(cache):
         else:
             for code in transaction_list(page, field):
                 refs[field, code] = [cite(field_url, code)]
+    fixture = read("transaction_gateway_spec.js", cache)
+    check_digest(fixture, "transaction_gateway_spec.js")
+    assertion = 'assert.equal(response.transaction.merchantAdviceCode, "01");'
+    line = [s.strip() for s in fixture.decode().splitlines()].index(assertion) + 1
+    refs[ADVICE, "01"].append(cite(f"https://github.com/braintree/braintree_node/blob/{REV}/{FIXTURE}#L{line}", "01"))
+    refs[ADVICE, "41"].append(cite("https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/mastercard-rules.pdf#page=145", "41"))
     with (ROOT / "scripts/braintree.tsv").open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file, delimiter="\t"))
     if len(refs) != len(rows) or refs.keys() != {(r["field"], r["code"]) for r in rows}:
@@ -169,7 +188,7 @@ def identity(row):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--upstream", type=Path, help="Directory with transaction.js, tx.html, auth.html, settlement.html and statuses.html")
+    parser.add_argument("--upstream", type=Path, help="Directory with the SDK sources and reference pages listed in docs/coverage.md")
     parser.add_argument("--check", action="store_true", help="Verify these fields in the combined catalog")
     args = parser.parse_args()
     generated = build(args.upstream)
