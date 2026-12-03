@@ -212,6 +212,19 @@ class Lookup(unittest.TestCase):
         self.assertIn("payment details", INDEX[(*scope, "E00119")]["processorText"].lower())
         self.assertIn("payment or shipping profile", INDEX[(*scope, "E00138")]["processorText"].lower())
 
+    def test_authorizenet_boarding_coverage(self):
+        from audit_authorizenet import audit, audit_profiles
+        feed = [{"code": c} for c in ("E00003", "E00045", "2000", "2003", "I99999", "E00999")]
+        _, json_gaps = audit(feed, CATALOG)
+        profiles, covered, gaps = audit_profiles(feed, CATALOG, json_gaps)
+        self.assertEqual(profiles, {"json": {"E00003", "2000"}, "aim-paypal-express": {"2000", "2003"},
+                                    "merchant-boarding-xml": {"E00003", "E00045"}})
+        self.assertEqual(covered, {"E00003", "E00045", "2000", "2003"})
+        self.assertEqual(gaps, ["E00999"])
+        boarding = [r for r in CATALOG["entries"] if r["api"] == "merchant-boarding-xml"]
+        self.assertEqual(len(boarding), 25)
+        self.assertTrue(all(r["cardStatus"] == "unknown" and not r["rules"] and "tested" not in r for r in boarding))
+
     def test_authorizenet_feed_evidence(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         from audit_authorizenet import audit
