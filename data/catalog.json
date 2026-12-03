@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.28.0-dev.1",
+  "dataVersion": "0.29.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -8,7 +8,7 @@
         "transactionResponse.responseCode": 5,
         "transactionResponse.errors[].errorCode": 16,
         "messages.resultCode": 2,
-        "messages.message[].code": 71,
+        "messages.message[].code": 76,
         "transactionResponse.messages[].code": 4,
         "transactionResponse.avsResultCode": 13,
         "transactionResponse.cvvResultCode": 5,
@@ -41640,6 +41640,181 @@
           "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1473",
           "checkedAt": "2026-12-03",
           "quote": "\"E00086\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00090",
+      "processorText": "The request includes both a payment profile and inline payment data. Use the intended payment source on its own.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00090",
+          "checkedAt": "2026-12-03",
+          "quote": "E00090"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1481",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00090\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#payment-transactions-charge-a-customer-profile",
+          "checkedAt": "2026-12-03",
+          "quote": "createTransactionResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00091",
+      "processorText": "A saved payment profile ID and inline payment details were sent together. Choose the source to use before correcting the request.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00091",
+          "checkedAt": "2026-12-03",
+          "quote": "E00091"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1483",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00091\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#payment-transactions-charge-a-customer-profile",
+          "checkedAt": "2026-12-03",
+          "quote": "createTransactionResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00092",
+      "processorText": "The request includes a stored shipping profile ID and a new shipping address. Supply the intended shipping destination once.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00092",
+          "checkedAt": "2026-12-03",
+          "quote": "E00092"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1485",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00092\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#payment-transactions-charge-a-customer-profile",
+          "checkedAt": "2026-12-03",
+          "quote": "createTransactionResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00093",
+      "processorText": "The payment profile and the billing details supplied separately conflict. Check which billing information belongs to the intended payment source.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00093",
+          "checkedAt": "2026-12-03",
+          "quote": "E00093"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1487",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00093\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#payment-transactions-charge-a-customer-profile",
+          "checkedAt": "2026-12-03",
+          "quote": "createTransactionResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00095",
+      "processorText": "This request refers to shipping information on a customer profile without its shipping profile ID. Verify and supply the intended address identifier.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00095",
+          "checkedAt": "2026-12-03",
+          "quote": "E00095"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-03",
+          "quote": "messages.message.code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1491",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00095\""
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#payment-transactions-charge-a-customer-profile",
+          "checkedAt": "2026-12-03",
+          "quote": "createTransactionResponse"
         }
       ]
     }

@@ -215,3 +215,8 @@ operation	E00111	invalid_request	gateway_error	developer	unknown	fix_request	The
 operation	E00144	held_for_review	gateway_state	merchant	unknown	check_status_first	The latest transaction on this subscription is held for review. Review that transaction before reactivating the subscription.
 operation	E00119	invalid_request	gateway_error	developer	unknown	fix_request	The form-token request included payment details. Remove them from the request so the customer can enter them on the hosted page.
 operation	E00138	invalid_request	gateway_error	developer	unknown	fix_request	The hosted-page request included a payment or shipping profile ID. Remove those IDs from the token request. A customer profile ID is supported.
+operation	E00090	invalid_request	gateway_error	developer	unknown	fix_request	The request includes both a payment profile and inline payment data. Use the intended payment source on its own.
+operation	E00091	invalid_request	gateway_error	developer	unknown	fix_request	A saved payment profile ID and inline payment details were sent together. Choose the source to use before correcting the request.
+operation	E00092	invalid_request	gateway_error	developer	unknown	fix_request	The request includes a stored shipping profile ID and a new shipping address. Supply the intended shipping destination once.
+operation	E00093	invalid_request	gateway_error	developer	unknown	fix_request	The payment profile and the billing details supplied separately conflict. Check which billing information belongs to the intended payment source.
+operation	E00095	invalid_request	gateway_error	developer	unknown	fix_request	This request refers to shipping information on a customer profile without its shipping profile ID. Verify and supply the intended address identifier.

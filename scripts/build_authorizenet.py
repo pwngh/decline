@@ -59,8 +59,10 @@ OPERATIONS = {
         ("ARBUpdateSubscriptionResponse", "E00111 E00144"),
     "accept-suite-get-an-accept-payment-page":
         ("getHostedPaymentPageResponse", "E00119 E00138"),
+    "payment-transactions-charge-a-customer-profile":
+        ("createTransactionResponse", "E00090 E00091 E00092 E00093 E00095"),
 }
-OPERATION_DIGEST = "d4a5d078c56b4af80477b5ed520d682ed0ddc34b651ce437e5c5f1cba8a08960"
+OPERATION_DIGEST = "32bc72bbab1cf434c75dc881b35a96b64040546ace873c05b34cb28767bcd48d"
 
 
 def read_input(name, url, directory):
