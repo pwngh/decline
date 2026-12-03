@@ -514,6 +514,38 @@ class Lookup(unittest.TestCase):
             self.assertNotIn("issuerCode", row)
             self.assertNotEqual(row["baseAction"], "retry")
 
+    def test_paypal_nvp_transaction_details(self):
+        scope = ("paypal", "nvp-get-transaction-details")
+        groups = defaultdict(dict)
+        for (processor, api, field, code), row in INDEX.items():
+            if (processor, api) == scope:
+                groups[field][code] = row
+                self.assertEqual((row["cardStatus"], row["rules"]), ("unknown", []))
+                self.assertNotIn("issuerCode", row)
+                self.assertNotIn("tested", row)
+        self.assertEqual({field: len(rows) for field, rows in groups.items()},
+                         {"ACK": 4, "PAYMENTSTATUS": 13, "PENDINGREASON": 14, "REASONCODE": 16})
+        self.assertEqual({code: row["reason"] for code, row in groups["ACK"].items()},
+                         {"Success": "request_ok", "SuccessWithWarning": "request_ok",
+                          "Failure": "request_error", "FailureWithWarning": "request_error"})
+        status = groups["PAYMENTSTATUS"]
+        self.assertNotEqual(status["Processed"]["reason"], status["Completed"]["reason"])
+        self.assertNotEqual(status["Partially-Refunded"]["reason"], status["Refunded"]["reason"])
+        self.assertIn("bank account", status["Failed"]["processorText"])
+        pending = groups["PENDINGREASON"]
+        for variant, documented in (("None", "none"), ("multicurrency", "multi-currency")):
+            self.assertEqual(pending[variant]["reason"], pending[documented]["reason"])
+            self.assertNotEqual(pending[variant]["sources"][0]["url"], pending[documented]["sources"][0]["url"])
+            self.assertIn(documented, {s["quote"] for s in pending[variant]["sources"]})
+        reasons = groups["REASONCODE"]
+        for code in ("buyercomplaint", "chargeback", "unauthorized_claim", "unauthorized_spoof"):
+            self.assertEqual(reasons[code]["baseAction"], "review_dispute")
+        for code in ("chargeback_reimbursement", "chargeback_settlement", "admin_reversal", "refund"):
+            self.assertEqual(reasons[code]["baseAction"], "inspect_response")
+        for code in ("regulatory_block", "regulatory_reject", "regulatory_review_exceeding_sla"):
+            self.assertIn("denied", reasons[code]["processorText"].lower())
+        self.assertEqual(reasons["None"]["reason"], "api_information")
+
     def test_paypal_orders(self):
         scope = ("paypal", "orders-v2")
         def field(name):
