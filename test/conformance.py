@@ -124,6 +124,23 @@ class Lookup(unittest.TestCase):
 
     def test_affinipay_fields(self):
         rows = {key[2:]: entry for key, entry in INDEX.items() if key[:2] == ("affinipay", "chargeio-v1")}
+        self.assertEqual(Counter(field for field, _ in rows),
+                         {"messages[].code": 66, "failure_code": 2, "status": 5, "avs_result": 18,
+                          "cvv_result": 8, "messages[].sub_code": 7})
+        self.assertEqual({code for field, code in rows if field == "failure_code"},
+                         {"settlement_failed", "card_declined"})
+        subcodes = {code: row for (field, code), row in rows.items() if field == "messages[].sub_code"}
+        self.assertEqual(set(subcodes), {"number_out_of_range", "invalid_length", "exceeds_maximum_value",
+                                        "below_minimum_value", "not_blank", "not_null", "invalid"})
+        self.assertTrue(all(row["baseAction"] == "fix_request" and "invalid_data" in row["processorText"]
+                            and "context" in row["processorText"] for row in subcodes.values()))
+        for code in ("server_error", "version_conflict", "ach_declined_duplicate", "ach_processor_not_available",
+                     "ach_processing_error"):
+            self.assertEqual(rows["messages[].code", code]["baseAction"], "check_status_first")
+        self.assertEqual(rows["messages[].code", "ach_declined_hold"]["baseAction"], "stop")
+        self.assertIn("cancel the recurring charge", rows["messages[].code", "update_results_in_no_occurrences"]["processorText"])
+        self.assertTrue(all(row["rules"] == [] and "tested" not in row and "issuerCode" not in row
+                            for row in rows.values()))
         for field, count in (("avs_result", 18), ("cvv_result", 8)):
             checks = [row for (name, _), row in rows.items() if name == field]
             self.assertEqual(len(checks), count)

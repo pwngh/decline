@@ -14,7 +14,7 @@ The Stripe slice covers the card and local payment decline field in v1 API error
 
 The NMI Direct Post profile covers transaction outcomes and separate address and card-code checks. See its [field inventory](docs/coverage.md#nmi-direct-post).
 
-The AffiniPay / LawPay gateway profile covers [card messages, charge states and verification results](docs/coverage.md#affinipay--lawpay).
+The AffiniPay / LawPay gateway profile covers [card, eCheck and recurring messages, charge states and verification results](docs/coverage.md#affinipay--lawpay).
 
 The Square v2 profile covers the common [response error codes and categories](docs/coverage.md#square-v2-errors).
 

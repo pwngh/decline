@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.16.0-dev.1",
+  "dataVersion": "0.17.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",

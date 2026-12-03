@@ -133,6 +133,8 @@ OpenStack Foundation’s Summit LawPay integration (Copyright 2022 OpenStack Fou
 
 The LawPay charge model supplies the two verification enums and their response-field bindings. [Source](https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts) · [MIT notice](licenses/affinipay/lawpay-dto.txt)
 
+The 8am reference supplies the additional gateway message codes, validation subcodes and stored decline example. Decline uses the identifiers and writes its own explanations. [Gateway messages](https://developers.8am.com/reference/api.html#gateway-messages-and-errors) · [Validation subcodes](https://developers.8am.com/reference/api.html#invalid_data) · [Stored charge example](https://developers.8am.com/reference/api.html#recurring_chargeoccurrencefailed)
+
 ## Authorize.net subscription messages
 
 The simplegeo/authorize ARB implementation is MIT-licensed by adroll.com and Valentino Volonghi (2008–2009). Its subscription-specific lookup identifies the message codes. AuthnetJSON provides a JSON response fixture. The catalog supplies its own explanations. [Pinned subscription map](https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/responses.py) · [MIT notice](licenses/simplegeo-authorize/LICENSE)
