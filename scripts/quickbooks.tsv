@@ -1,0 +1,20 @@
+code	type	reason	errorKind	audience	baseAction	meaning
+PMT-1000	fraud_warning	cvv_mismatch	gateway_state	merchant	check_status_first	The card security code did not match.
+PMT-1001	fraud_warning	cvv_unavailable	gateway_state	merchant	check_status_first	The card security code could not be verified.
+PMT-1002	fraud_warning	avs_mismatch	gateway_state	merchant	check_status_first	The supplied address did not pass the address check.
+PMT-1003	fraud_warning	avs_unavailable	gateway_state	merchant	check_status_first	The supplied address could not be verified.
+PMT-2000	fraud_error	payment_canceled	gateway_rejection	merchant	inspect_response	The card security code did not match.
+PMT-2001	fraud_error	payment_canceled	gateway_rejection	merchant	inspect_response	The card security code check was unavailable.
+PMT-2002	fraud_error	payment_canceled	gateway_rejection	merchant	inspect_response	The supplied address did not pass the address check.
+PMT-2003	fraud_error	payment_canceled	gateway_rejection	merchant	inspect_response	Address information was unavailable for verification.
+PMT-3000	account_error	merchant_config	merchant_config	merchant	fix_merchant_setup	QuickBooks could not validate the merchant account. Verify the account's Payments setup.
+PMT-4000	invalid_request	invalid_request	gateway_error	developer	fix_request	The value identified in the error message is invalid. Check that part of the request.
+PMT-4001	invalid_request	record_not_found	gateway_error	developer	fix_request	QuickBooks could not find the item named in the error message. Verify the identifier in the request.
+PMT-4002	invalid_request	invalid_request	gateway_error	developer	fix_request	A required value is missing. Use the error message to identify the field.
+PMT-4009	invalid_request	duplicate	gateway_error	developer	check_status_first	The resource identified in the error already exists. Locate the existing resource before creating another.
+PMT-4012	invalid_request	invalid_request	gateway_error	merchant	inspect_response	The check void or refund failed validation. Its amount may exceed the allowed limit, or its time window may have expired. Review the original check.
+PMT-5000	transaction_declined	payment_declined	payment_decline	merchant	inspect_response	The payment was declined. Review the returned message for details.
+PMT-5001	transaction_declined	not_permitted	payment_decline	merchant	contact_customer	The merchant cannot accept the selected payment method. Offer the customer a payment method the merchant accepts.
+PMT-5002	transaction_declined	suspected_fraud	payment_decline	merchant	inspect_response	QuickBooks flagged the payment for risk and declined it. Review the returned message and transaction record.
+PMT-6000	system_error	processing_error	gateway_error	merchant	check_status_first	A temporary QuickBooks system problem prevented this request from being processed. Check the original request's status before further action.
+PMT-10305	SERVER	record_not_found	gateway_error	developer	inspect_response	The supplied input matched no records. Verify the lookup parameters.
