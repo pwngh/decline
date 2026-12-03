@@ -1,0 +1,26 @@
+field	code	reason	errorKind	audience	cardStatus	baseAction	processorText
+status	authorization_expired	transaction_unsuccessful	gateway_state	merchant	unknown	check_status_first	The authorization expired before capture. Review the original transaction.
+status	authorizing	payment_pending	gateway_state	merchant	unknown	check_status_first	Authorization is still in progress. Check the transaction before taking another payment action.
+status	authorized	approved	gateway_state	merchant	unknown	check_status_first	The processor authorized the transaction. Check capture and settlement separately.
+status	gateway_rejected	gateway_rejected	gateway_state	merchant	unknown	inspect_response	Braintree rejected the transaction under its gateway rules. Read the gateway rejection reason and check the original authorization.
+status	failed	transaction_unsuccessful	gateway_state	merchant	unknown	check_status_first	Braintree reports that the transaction failed. Check the processor details and original payment.
+status	processor_declined	payment_declined	gateway_state	merchant	unknown	inspect_response	The processor declined the transaction at authorization. Inspect its processor response code.
+status	settled	processing_complete	gateway_state	merchant	unknown	inspect_response	The transaction settled. Check the transaction type and amount when reconciling the payment.
+status	settling	payment_pending	gateway_state	merchant	unknown	check_status_first	Settlement is in progress. Check the original transaction for its final result.
+status	settlement_confirmed	api_information	gateway_state	merchant	unknown	check_status_first	This parent authorization had a partial capture. Its child transactions enter settlement separately. Reconcile those child transactions.
+status	settlement_declined	settlement_failure	gateway_state	merchant	unknown	check_status_first	The processor declined settlement. Inspect the settlement response code on this transaction.
+status	settlement_pending	payment_pending	gateway_state	merchant	unknown	check_status_first	Settlement remains pending. Review the payment method and any child transactions for the settlement outcome.
+status	submitted_for_settlement	payment_pending	gateway_state	merchant	unknown	check_status_first	The transaction was submitted for settlement and awaits processing.
+status	voided	voided	gateway_state	merchant	unknown	check_status_first	Braintree reports that the transaction was voided. Check the original transaction and any remaining authorization hold.
+gatewayRejectionReason	application_incomplete	merchant_config	gateway_rejection	merchant	unknown	fix_merchant_setup	Braintree rejected the request because the merchant application is incomplete. Review the account’s processing eligibility.
+gatewayRejectionReason	avs	gateway_rejected	gateway_rejection	merchant	unknown	inspect_response	The address result triggered a gateway rule. Read the postal and street verification results to find what triggered it.
+gatewayRejectionReason	avs_and_cvv	gateway_rejected	gateway_rejection	merchant	unknown	inspect_response	Address and card security checks triggered the gateway’s rejection rules. Review the individual results.
+gatewayRejectionReason	cvv	gateway_rejected	gateway_rejection	merchant	unknown	inspect_response	The card security check triggered a gateway rejection rule. Inspect its separate verification result.
+gatewayRejectionReason	duplicate	duplicate	gateway_rejection	merchant	unknown	check_status_first	Braintree’s duplicate check blocked this request. Locate the earlier payment and verify its outcome.
+gatewayRejectionReason	fraud	suspected_fraud	gateway_rejection	merchant	unknown	stop	Braintree’s fraud controls blocked this attempt. Review the gateway’s risk information and use a neutral customer message.
+gatewayRejectionReason	risk_threshold	gateway_rejected	gateway_rejection	merchant	unknown	stop	Braintree rejected the request under a configured risk threshold. Review the transaction and threshold settings.
+gatewayRejectionReason	three_d_secure	gateway_rejected	gateway_rejection	merchant	unknown	inspect_response	The gateway rejected the transaction under the merchant’s 3D Secure rules. Inspect the authentication result.
+gatewayRejectionReason	token_issuance	gateway_rejected	gateway_rejection	merchant	unknown	inspect_response	The gateway rejected the transaction during token issuance. Inspect the gateway details for the underlying issue.
+processorResponseType	approved	approved	gateway_state	merchant	unknown	check_status_first	The processor classified the authorization response as approved. Read the specific code and settlement status.
+processorResponseType	hard_declined	payment_declined	gateway_state	merchant	unknown	stop	The processor classified this as a hard decline. Stop this attempt and inspect its specific authorization response.
+processorResponseType	soft_declined	payment_declined	gateway_state	merchant	unknown	check_status_first	The processor classified this as a soft decline. Check the original transaction and specific response before considering any further action.

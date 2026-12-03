@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.14.0-dev.1",
+  "dataVersion": "0.13.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -160,6 +160,20 @@
       "codePatterns": {
         "resultCode": "[A-Za-z]+",
         "refusalReasonCode": "[0-9]{1,2}"
+      }
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "fields": {
+        "status": 13,
+        "gatewayRejectionReason": 9,
+        "processorResponseType": 3
+      },
+      "codePatterns": {
+        "status": "[a-z]+(?:_[a-z]+)*",
+        "gatewayRejectionReason": "[a-z]+(?:_[a-z]+)*",
+        "processorResponseType": "[a-z]+(?:_[a-z]+)*"
       }
     }
   ],
@@ -29384,6 +29398,616 @@
         {
           "url": "https://github.com/Adyen/adyen-openapi/blob/7280e1fdc07c5a2464fe0b268f893df8afaa410c/json/CheckoutService-v72.json#L12984",
           "quote": "refusalReasonCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "status",
+      "code": "authorization_expired",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The authorization expired before capture. Review the original transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L116",
+          "quote": "authorization_expired",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
+          "quote": "status",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "status",
+      "code": "authorizing",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Authorization is still in progress. Check the transaction before taking another payment action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L117",
+          "quote": "authorizing",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
+          "quote": "status",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "status",
+      "code": "authorized",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor authorized the transaction. Check capture and settlement separately.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L118",
+          "quote": "authorized",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
+          "quote": "status",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "status",
+      "code": "gateway_rejected",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Braintree rejected the transaction under its gateway rules. Read the gateway rejection reason and check the original authorization.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L119",
+          "quote": "gateway_rejected",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
+          "quote": "status",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "status",
+      "code": "failed",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Braintree reports that the transaction failed. Check the processor details and original payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L120",
+          "quote": "failed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
+          "quote": "status",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "status",
+      "code": "processor_declined",
+      "reason": "payment_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The processor declined the transaction at authorization. Inspect its processor response code.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L121",
+          "quote": "processor_declined",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
+          "quote": "status",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "status",
+      "code": "settled",
+      "reason": "processing_complete",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The transaction settled. Check the transaction type and amount when reconciling the payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L122",
+          "quote": "settled",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
+          "quote": "status",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "status",
+      "code": "settling",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Settlement is in progress. Check the original transaction for its final result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L123",
+          "quote": "settling",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
+          "quote": "status",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "status",
+      "code": "settlement_confirmed",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "This parent authorization had a partial capture. Its child transactions enter settlement separately. Reconcile those child transactions.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L124",
+          "quote": "settlement_confirmed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
+          "quote": "status",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "status",
+      "code": "settlement_declined",
+      "reason": "settlement_failure",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor declined settlement. Inspect the settlement response code on this transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L125",
+          "quote": "settlement_declined",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
+          "quote": "status",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "status",
+      "code": "settlement_pending",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Settlement remains pending. Review the payment method and any child transactions for the settlement outcome.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L126",
+          "quote": "settlement_pending",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
+          "quote": "status",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "status",
+      "code": "submitted_for_settlement",
+      "reason": "payment_pending",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The transaction was submitted for settlement and awaits processing.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L127",
+          "quote": "submitted_for_settlement",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
+          "quote": "status",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "status",
+      "code": "voided",
+      "reason": "voided",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Braintree reports that the transaction was voided. Check the original transaction and any remaining authorization hold.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L128",
+          "quote": "voided",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
+          "quote": "status",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "gatewayRejectionReason",
+      "code": "application_incomplete",
+      "reason": "merchant_config",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "Braintree rejected the request because the merchant application is incomplete. Review the account’s processing eligibility.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L89",
+          "quote": "application_incomplete",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#gateway_rejection_reason",
+          "quote": "gatewayRejectionReason",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "gatewayRejectionReason",
+      "code": "avs",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The address result triggered a gateway rule. Read the postal and street verification results to find what triggered it.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L90",
+          "quote": "avs",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#gateway_rejection_reason",
+          "quote": "gatewayRejectionReason",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "gatewayRejectionReason",
+      "code": "avs_and_cvv",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "Address and card security checks triggered the gateway’s rejection rules. Review the individual results.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L92",
+          "quote": "avs_and_cvv",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#gateway_rejection_reason",
+          "quote": "gatewayRejectionReason",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "gatewayRejectionReason",
+      "code": "cvv",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The card security check triggered a gateway rejection rule. Inspect its separate verification result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L91",
+          "quote": "cvv",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#gateway_rejection_reason",
+          "quote": "gatewayRejectionReason",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "gatewayRejectionReason",
+      "code": "duplicate",
+      "reason": "duplicate",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Braintree’s duplicate check blocked this request. Locate the earlier payment and verify its outcome.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L93",
+          "quote": "duplicate",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#gateway_rejection_reason",
+          "quote": "gatewayRejectionReason",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "gatewayRejectionReason",
+      "code": "fraud",
+      "reason": "suspected_fraud",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "Braintree’s fraud controls blocked this attempt. Review the gateway’s risk information and use a neutral customer message.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L94",
+          "quote": "fraud",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#gateway_rejection_reason",
+          "quote": "gatewayRejectionReason",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "gatewayRejectionReason",
+      "code": "risk_threshold",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "Braintree rejected the request under a configured risk threshold. Review the transaction and threshold settings.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L95",
+          "quote": "risk_threshold",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#gateway_rejection_reason",
+          "quote": "gatewayRejectionReason",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "gatewayRejectionReason",
+      "code": "three_d_secure",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway rejected the transaction under the merchant’s 3D Secure rules. Inspect the authentication result.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L96",
+          "quote": "three_d_secure",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#gateway_rejection_reason",
+          "quote": "gatewayRejectionReason",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "gatewayRejectionReason",
+      "code": "token_issuance",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway rejected the transaction during token issuance. Inspect the gateway details for the underlying issue.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L97",
+          "quote": "token_issuance",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#gateway_rejection_reason",
+          "quote": "gatewayRejectionReason",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseType",
+      "code": "approved",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor classified the authorization response as approved. Read the specific code and settlement status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_type",
+          "quote": "approved",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseType",
+      "code": "hard_declined",
+      "reason": "payment_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The processor classified this as a hard decline. Stop this attempt and inspect its specific authorization response.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_type",
+          "quote": "hard_declined",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseType",
+      "code": "soft_declined",
+      "reason": "payment_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor classified this as a soft decline. Check the original transaction and specific response before considering any further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_type",
+          "quote": "soft_declined",
           "checkedAt": "2026-12-03"
         }
       ]
