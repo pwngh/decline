@@ -55140,15 +55140,20 @@
       "rules": [],
       "field": "result.errors.code",
       "code": "1000.1162",
-      "reason": "invalid_request",
-      "errorKind": "payment_decline",
+      "reason": "payment_declined",
+      "errorKind": "issuer_decline",
       "baseAction": "inspect_response",
-      "processorText": "Nuvei reports that the requested sale was invalid. Review the transaction details to identify the problem.",
+      "processorText": "The issuer declined the sale as an invalid transaction. Review the payment details for the reason.",
       "sources": [
         {
           "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#1000-decline-statuses-with-http-status-code-200",
           "checkedAt": "2026-12-03",
           "quote": "1000.1162"
+        },
+        {
+          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#decline-statuses-with-http-status-code-200",
+          "checkedAt": "2026-12-03",
+          "quote": "reached the financial institution"
         },
         {
           "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/testing-cards/#visa-mastercard-and-amex",
@@ -55175,15 +55180,20 @@
       "rules": [],
       "field": "result.errors.code",
       "code": "1000.1167",
-      "reason": "invalid_request",
-      "errorKind": "payment_decline",
-      "baseAction": "fix_request",
-      "processorText": "Nuvei reports a formatting problem with the sale. Check the submitted values against the payment request format.",
+      "reason": "payment_declined",
+      "errorKind": "issuer_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The issuer reported a format error. Read the payment response for more detail before changing the request.",
       "sources": [
         {
           "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#1000-decline-statuses-with-http-status-code-200",
           "checkedAt": "2026-12-03",
           "quote": "1000.1167"
+        },
+        {
+          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#decline-statuses-with-http-status-code-200",
+          "checkedAt": "2026-12-03",
+          "quote": "reached the financial institution"
         },
         {
           "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/testing-cards/#visa-mastercard-and-amex",

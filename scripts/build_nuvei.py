@@ -18,13 +18,14 @@ GUIDE = REST + "integration/response-handling/"
 CARDS = REST + "integration/testing-cards/"
 SALE_REQUEST = "example-post-payments-non-3ds-request"
 ENDPOINTS = "payment-endpoints-extended-status-values"
+DECLINES = "decline-statuses-with-http-status-code-200"
 GROUP = "1000-decline-statuses-with-http-status-code-200"
 CARD_TABLE = "visa-mastercard-and-amex"
 DETAILS = {
-    "1000.1162": ("Invalid transaction", "Nuvei reports that the requested sale was invalid. "
-                 "Review the transaction details to identify the problem.", "inspect_response"),
-    "1000.1167": ("Format error", "Nuvei reports a formatting problem with the sale. "
-                 "Check the submitted values against the payment request format.", "fix_request"),
+    "1000.1162": ("Invalid transaction", "The issuer declined the sale as an invalid transaction. "
+                 "Review the payment details for the reason."),
+    "1000.1167": ("Format error", "The issuer reported a format error. Read the payment response "
+                 "for more detail before changing the request."),
 }
 
 
@@ -88,6 +89,9 @@ def build(directory):
     statuses, = [values.split(", ") for path, values in tables(guide, ENDPOINTS) if path == "POST /payments"]
     if "declined" not in statuses:
         raise ValueError("Declined status missing from the payment endpoint guide")
+    scope_text = " ".join(plain(section(guide, DECLINES)).split())
+    if "correct and successfully reached the financial institution" not in scope_text:
+        raise ValueError("Review the scope of the issuer decline table")
     header, *details = tables(guide, GROUP)
     if header != ["Decline Status Code", "Decline Status Message"]:
         raise ValueError("Unexpected columns in Nuvei's 1000 decline table")
@@ -103,15 +107,16 @@ def build(directory):
                 "processorText": "Nuvei declined the card sale. If result.errors.code is present, "
                                  "look it up for the reason.",
                 "sources": [cite(GUIDE + "#" + ENDPOINTS, "declined"), *scope_sources]}]
-    for code, (label, text, action) in DETAILS.items():
+    for code, (label, text) in DETAILS.items():
         if [message for key, message in details if key == code] != [label]:
             raise ValueError(f"Decline assignment changed for {code}")
         scenario, = [row for row in scenarios if row[0] == label.title()]
         if len(scenario) != len(card_header) or not all(re.search(r"[0-9]{13,19}", cell) for cell in scenario[1:]):
             raise ValueError(f"Named card test scenario missing for {code}")
-        entries.append({**common, "field": CODE, "code": code, "reason": "invalid_request",
-                        "errorKind": "payment_decline", "baseAction": action, "processorText": text,
-                        "sources": [cite(GUIDE + "#" + GROUP, code), cite(CARDS + "#" + CARD_TABLE, label.title()),
+        entries.append({**common, "field": CODE, "code": code, "reason": "payment_declined",
+                        "errorKind": "issuer_decline", "baseAction": "inspect_response", "processorText": text,
+                        "sources": [cite(GUIDE + "#" + GROUP, code),
+                                    cite(GUIDE + "#" + DECLINES, "reached the financial institution"), cite(CARDS + "#" + CARD_TABLE, label.title()),
                                     *scope_sources]})
     return {"processors": [{**SCOPE, "fields": {STATUS: 1, CODE: len(DETAILS)},
                             "codePatterns": {STATUS: pattern, CODE: "[0-9]{4}[.][0-9]{4,6}"}}], "entries": entries}
