@@ -77,7 +77,7 @@
       "api": "chargeio-v1",
       "fields": {
         "messages[].code": 66,
-        "failure_code": 2,
+        "failure_code": 7,
         "status": 5,
         "avs_result": 18,
         "cvv_result": 8,
@@ -11370,6 +11370,131 @@
           "url": "https://developers.8am.com/reference/api.html#invalid_data",
           "checkedAt": "2026-12-03",
           "quote": "invalid"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "failure_code",
+      "code": "ach_not_authorized",
+      "reason": "unauthorized",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "treat_as_dispute",
+      "processorText": "The account holder reported that this eCheck was unauthorized. Treat it as a dispute and review the failed charge and its authorization with your bank.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_not_authorized",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_not_authorized"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#charge",
+          "checkedAt": "2026-12-03",
+          "quote": "failure_code"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "failure_code",
+      "code": "ach_authorization_revoked",
+      "reason": "authorization_revoked",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The account holder withdrew authorization for this eCheck. Stop this payment and verify the scope of the withdrawn authorization before taking further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_authorization_revoked",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_authorization_revoked"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#charge",
+          "checkedAt": "2026-12-03",
+          "quote": "failure_code"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "failure_code",
+      "code": "ach_payment_stopped",
+      "reason": "payment_stopped",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "processorText": "The account holder stopped payment on this eCheck and the gateway marked the charge failed. Review the stop instruction with your bank before taking further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_payment_stopped",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_payment_stopped"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#charge",
+          "checkedAt": "2026-12-03",
+          "quote": "failure_code"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "failure_code",
+      "code": "ach_payment_refused",
+      "reason": "payment_declined",
+      "errorKind": "ach_return",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The account holder refused the eCheck and the gateway marked the charge failed. Reconcile the charge and confirm the reason before taking collection action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_payment_refused",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_payment_refused"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#charge",
+          "checkedAt": "2026-12-03",
+          "quote": "failure_code"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "failure_code",
+      "code": "ach_deferred_refund_rejected_charge_failed",
+      "reason": "refund_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The deferred eCheck refund failed because the original charge did not settle. Reconcile the charge and refund before taking further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#ach_deferred_refund_rejected_charge_failed",
+          "checkedAt": "2026-12-03",
+          "quote": "ach_deferred_refund_rejected_charge_failed"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#refund",
+          "checkedAt": "2026-12-03",
+          "quote": "failure_code"
         }
       ]
     },

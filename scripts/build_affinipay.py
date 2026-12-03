@@ -1,4 +1,4 @@
-"""Reproduce AffiniPay gateway fields from pinned code and reviewed API examples."""
+"""Reproduce AffiniPay gateway fields from pinned code and reviewed API documentation."""
 import argparse
 import csv
 import hashlib
@@ -18,7 +18,7 @@ CHARGE_DTO = ("mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf8
               "src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts")
 DTO_DIGEST = "26ffdb69f99894e35d64df198d5c3e52988f86f4ec0da73d776fea629798db92"
 DOCS = "https://developers.8am.com/reference/api.html#"
-DOCS_DIGEST = "f37b06095f9b3d5daf8e004acd4e72370223406ed0674d9eea08064608aa3cc0"
+DOCS_DIGEST = "50daee0a51662cf05db7dbfc4e3520018743ee7b2baefc41438f6935c7876998"
 MESSAGE = "messages[].code"
 SUB_CODE = "messages[].sub_code"
 STORED_DECLINE = "recurring_chargeoccurrencefailed"
@@ -29,6 +29,13 @@ DOCUMENTED_MESSAGES = (
     "ach_limit_exceeded", "ach_invalid_merchant_configuration", "ach_processor_not_available", "ach_processing_error",
     "no_occurrences_for_schedule", "first_occurrence_due_immediately", "update_results_in_no_occurrences",
 )
+STORED_ECHECK_FAILURES = {
+    "ach_not_authorized": "charge",
+    "ach_authorization_revoked": "charge",
+    "ach_payment_stopped": "charge",
+    "ach_payment_refused": "charge",
+    "ach_deferred_refund_rejected_charge_failed": "refund",
+}
 FILES = {
     "LawPayGeneralMessages.php": "2998813d40f2fc507789cdbd3a7721a46d5d7757daad38edbb100e36774b87ad",
     "LawPayCardValidationMessages.php": "c4db2a34ec853d124992d4eed7089ca20f56ac0e104e2791d25321af651413ba",
@@ -57,34 +64,46 @@ def read_source(blob, digest, cache):
     return raw.decode().splitlines()
 
 
-def published_examples(cache):
+def normalized_prose(markup):
+    return " ".join(unescape(re.sub(r"<[^>]+>", " ", markup)).split())
+
+
+def published_evidence(cache):
     if cache:
         document = (cache / "docs.html").read_text(encoding="utf-8")
     else:
         with urlopen(DOCS.removesuffix("#"), timeout=20) as response:
             document = response.read().decode("utf-8")
     headings = list(re.finditer(r'<h[1-4]\b[^>]*\bid="([^"]+)"[^>]*>', document))
-    anchors = (*DOCUMENTED_MESSAGES, "invalid_data", STORED_DECLINE)
+    record_types = set(STORED_ECHECK_FAILURES.values())
+    anchors = {*DOCUMENTED_MESSAGES, "invalid_data", STORED_DECLINE, *STORED_ECHECK_FAILURES, *record_types}
     samples = {}
     for heading, next_heading in zip(headings, headings[1:]):
         name = heading[1]
         if name not in anchors:
             continue
         section = document[heading.end():next_heading.start()]
+        if name in record_types:
+            fields = re.findall(r"<tr><td>failure_code</td>.*?</tr>", section, re.S)
+            field, = fields
+            samples[name] = {"prose": normalized_prose(field), "references": re.findall(r'href="([^"]+)"', field)}
+            continue
         prose, _, pre = section.partition("<pre>")
+        samples[name] = {"prose": normalized_prose(prose)}
+        if name in STORED_ECHECK_FAILURES:
+            continue
         example, _, _ = pre.partition("</pre>")
-        prose_text = unescape(re.sub(r"<[^>]+>", " ", prose))
         example_text = unescape(re.sub(r"<[^>]+>", "", example))
         # The recurring rejection examples use a standalone ellipsis for omitted fields.
         example_text = re.sub(r"(?m)^[ \t]*\.\.\.[ \t]*\n", "", example_text)
-        samples[name] = {"prose": " ".join(prose_text.split()), "example": json.loads(example_text)}
+        samples[name]["example"] = json.loads(example_text)
         if name == "invalid_data":
             samples[name]["subcodes"] = re.findall(r"<li><b>([a-z_]+)</b>", prose)
     return samples
 
 
 def documented_keys(cache):
-    samples = published_examples(cache)
+    samples = published_evidence(cache)
     normalized = json.dumps(samples, sort_keys=True).encode("utf-8")
     if hashlib.sha256(normalized).hexdigest() != DOCS_DIGEST:
         raise ValueError("The reviewed AffiniPay API examples or descriptions changed")
@@ -116,6 +135,10 @@ def documented_keys(cache):
         citation(DOCS + STORED_DECLINE, "card_declined"),
         citation(f"https://github.com/{NET}#L28-L29", 'JsonProperty("failure_code")'),
     ]
+    for code, record in STORED_ECHECK_FAILURES.items():
+        if samples[record]["references"] != ["#gateway-messages-and-errors"]:
+            raise ValueError(f"{record} failure_code no longer references the gateway codes")
+        keys["failure_code", code] = [citation(DOCS + code, code), citation(DOCS + record, "failure_code")]
     return keys
 
 

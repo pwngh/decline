@@ -125,10 +125,21 @@ class Lookup(unittest.TestCase):
     def test_affinipay_fields(self):
         rows = {key[2:]: entry for key, entry in INDEX.items() if key[:2] == ("affinipay", "chargeio-v1")}
         self.assertEqual(Counter(field for field, _ in rows),
-                         {"messages[].code": 66, "failure_code": 2, "status": 5, "avs_result": 18,
+                         {"messages[].code": 66, "failure_code": 7, "status": 5, "avs_result": 18,
                           "cvv_result": 8, "messages[].sub_code": 7})
+        echeck_failures = {"ach_not_authorized": ("charge", "treat_as_dispute"),
+                           "ach_authorization_revoked": ("charge", "stop"),
+                           "ach_payment_stopped": ("charge", "stop"),
+                           "ach_payment_refused": ("charge", "check_status_first"),
+                           "ach_deferred_refund_rejected_charge_failed": ("refund", "check_status_first")}
         self.assertEqual({code for field, code in rows if field == "failure_code"},
-                         {"settlement_failed", "card_declined"})
+                         {"settlement_failed", "card_declined", *echeck_failures})
+        for code, (record, action) in echeck_failures.items():
+            self.assertNotIn(("messages[].code", code), rows)
+            stored = rows["failure_code", code]
+            self.assertEqual(stored["baseAction"], action)
+            self.assertIn((f"https://developers.8am.com/reference/api.html#{record}", "failure_code"),
+                          {(source["url"], source["quote"]) for source in stored["sources"]})
         subcodes = {code: row for (field, code), row in rows.items() if field == "messages[].sub_code"}
         self.assertEqual(set(subcodes), {"number_out_of_range", "invalid_length", "exceeds_maximum_value",
                                         "below_minimum_value", "not_blank", "not_null", "invalid"})

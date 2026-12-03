@@ -133,7 +133,7 @@ OpenStack Foundation’s Summit LawPay integration (Copyright 2022 OpenStack Fou
 
 The LawPay charge model supplies the two verification enums and their response-field bindings. [Source](https://github.com/mariano9478/payment-service/blob/ec87c2174b18fc43d8617cbe5f18ccf83f6bc282/src/infrastructure/providers/payment/implementations/LawPay/dto/charge.dto.ts) · [MIT notice](licenses/affinipay/lawpay-dto.txt)
 
-The 8am reference supplies the additional gateway message codes, validation subcodes and stored decline example. Decline uses the identifiers and writes its own explanations. [Gateway messages](https://developers.8am.com/reference/api.html#gateway-messages-and-errors) · [Validation subcodes](https://developers.8am.com/reference/api.html#invalid_data) · [Stored charge example](https://developers.8am.com/reference/api.html#recurring_chargeoccurrencefailed)
+The 8am reference supplies the additional gateway message codes, validation subcodes and stored failure assignments. Decline uses the identifiers and writes its own explanations. [Gateway messages](https://developers.8am.com/reference/api.html#gateway-messages-and-errors) · [Validation subcodes](https://developers.8am.com/reference/api.html#invalid_data) · [Stored charge example](https://developers.8am.com/reference/api.html#recurring_chargeoccurrencefailed) · [Charge fields](https://developers.8am.com/reference/api.html#charge) · [Refund fields](https://developers.8am.com/reference/api.html#refund)
 
 ## Authorize.net subscription messages
 
