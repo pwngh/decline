@@ -57,7 +57,7 @@ class Lookup(unittest.TestCase):
         self.assertEqual(len(rows), coverage["fields"]["transactionResponse.responseCode"])
         for case in CASES:
             if "reason" in case:
-                row = rows[case["input"]["code"]]
+                row = expected(case)
                 self.assertEqual((row["reason"], row["baseAction"]), (case["reason"], case["action"]))
 
     def test_clients(self):

@@ -30,6 +30,7 @@ const words = value => value.replaceAll("_", " ");
 const title = value => words(value).replace(/^./, char => char.toUpperCase());
 const actions = {
   check_status_first: "The merchant should check the transaction status before taking further action.",
+  inspect_response: "Read the detailed response to determine the outcome and next step.",
   no_action: "No corrective action is needed for this response.",
   stop: "Stop this payment attempt."
 };

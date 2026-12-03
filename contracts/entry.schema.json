@@ -15,7 +15,7 @@
     "processorText": { "$ref": "#/$defs/text", "description": "A paraphrase of the published meaning." },
     "reason": {
       "enum": [
-        "approved", "payment_declined", "insufficient_funds", "card_declined", "do_not_honor", "expired_card", "invalid_card",
+        "request_ok", "request_error", "approved", "payment_declined", "insufficient_funds", "card_declined", "do_not_honor", "expired_card", "invalid_card",
         "lost_or_stolen", "suspected_fraud", "limit_exceeded", "not_permitted", "cvv_mismatch",
         "avs_mismatch", "call_issuer", "account_closed", "no_account", "invalid_account",
         "unauthorized", "authorization_revoked", "payment_stopped", "held_for_review",
@@ -31,7 +31,7 @@
     "baseAction": {
       "description": "Action with no context. Retry requires an applicable rule and sufficient context.",
       "enum": [
-        "no_action", "check_status_first", "ask_new_card", "reverify_card", "ask_new_bank", "reconnect_bank",
+        "inspect_response", "no_action", "check_status_first", "ask_new_card", "reverify_card", "ask_new_bank", "reconnect_bank",
         "contact_customer", "stop_recurring", "call_issuer", "fix_request", "fix_merchant_setup",
         "treat_as_dispute", "stop"
       ]
