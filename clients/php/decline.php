@@ -24,31 +24,51 @@ function lookup($input = null): array
     if ($input instanceof \stdClass) {
         $input = get_object_vars($input);
     }
-    if (!is_array($input) || array_diff(array_keys($input), ['processor', 'api', 'field', 'code'])) {
+    if (!is_array($input) || !isset($input['processor'], $input['field'], $input['code']) ||
+        array_diff(array_keys($input), ['processor', 'api', 'field', 'code'])) {
         return ['error' => 'invalid_input'];
     }
+    foreach ($input as $value) {
+        if (!is_string($value) || $value === '' || strlen($value) > 128) {
+            return ['error' => 'invalid_input'];
+        }
+    }
 
-    $processor = $input['processor'] ?? null;
-    $api = array_key_exists('api', $input) ? $input['api'] : 'json';
-    $field = $input['field'] ?? null;
-    $code = $input['code'] ?? null;
-    if (!is_string($field) || !is_string($code) || !preg_match('/\A[0-9]{1,2}\z/', $code)) {
+    ['processor' => $processor, 'field' => $field, 'code' => $code] = $input;
+    if (preg_match('/[^!-~]/', $code)) {
         return ['error' => 'invalid_input'];
     }
 
     $catalog = catalog();
-    foreach ($catalog->processors as $source) {
-        if ($source->processor !== $processor || $source->api !== $api || !property_exists($source->fields, $field)) {
+    $api = null;
+    $source = null;
+    foreach ($catalog->processors as $row) {
+        if ($row->processor !== $processor || (isset($input['api']) && $row->api !== $input['api'])) {
             continue;
         }
-        foreach ($catalog->entries as $row) {
-            if ($row->processor === $processor && $row->api === $api && $row->field === $field && $row->code === $code) {
-                return catalogValue($row) + ['dataVersion' => $catalog->dataVersion];
-            }
+        if ($api !== null && $api !== $row->api) {
+            return ['error' => 'invalid_input'];
         }
-        return ['reason' => 'unknown', 'code' => $code, 'dataVersion' => $catalog->dataVersion];
+        $api = $row->api;
+        if (property_exists($row->fields, $field)) {
+            $source = $row;
+        }
     }
-    return ['error' => 'invalid_input'];
+    if ($source === null) {
+        return ['error' => 'invalid_input'];
+    }
+    $pattern = $source->codePatterns->{$field} ?? '[0-9]{1,2}';
+    // A nonprinting delimiter leaves punctuation in the catalog pattern intact.
+    if (!preg_match("\x1f\\A(?:{$pattern})\\z\x1f", $code)) {
+        return ['error' => 'invalid_input'];
+    }
+
+    foreach ($catalog->entries as $row) {
+        if ($row->processor === $processor && $row->api === $api && $row->field === $field && $row->code === $code) {
+            return catalogValue($row) + ['dataVersion' => $catalog->dataVersion];
+        }
+    }
+    return ['reason' => 'unknown', 'code' => $code, 'dataVersion' => $catalog->dataVersion];
 }
 
 /** @internal Preserve JSON objects that PHP would otherwise encode as lists. */

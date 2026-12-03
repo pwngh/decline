@@ -69,6 +69,8 @@ button:disabled { cursor: default; opacity: .63; }
 .next-step h4 { color: var(--teal); }
 .next-step p { margin-top: .18rem; }
 .sources-block { padding-top: .75rem; border-top: 1px solid var(--line); }
+#sandbox { font-size: .88rem; color: var(--teal); }
+#sandbox:not(:empty) { margin-top: .35rem; }
 #sources { margin-top: .35rem; list-style: none; padding: 0; font-size: .88rem; overflow-wrap: anywhere; }
 #sources li + li { margin-top: .35rem; }
 #sources small, #sources time { color: var(--muted); }

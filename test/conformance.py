@@ -1,3 +1,4 @@
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -13,9 +14,21 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "clients/python"))
 from decline import lookup
 
-CASES = json.loads((ROOT / "test/lookup.json").read_text(encoding="utf-8"))
+VECTORS = json.loads((ROOT / "test/lookup.json").read_text(encoding="utf-8"))
 CATALOG = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
 VERSION = CATALOG["dataVersion"]
+
+
+def identity(row):
+    return tuple(row[k] for k in ("processor", "api", "field", "code"))
+
+
+INDEX = {identity(row): row for row in CATALOG["entries"]}
+CASES = VECTORS + [
+    {"name": "/".join(key), "input": dict(zip(("processor", "api", "field", "code"), key)), "status": 200}
+    for key in INDEX
+]
+
 HELD = next(entry for entry in CATALOG["entries"] if
             (entry["processor"], entry["api"], entry["field"], entry["code"]) ==
             ("authorize.net", "json", "transactionResponse.responseCode", "4"))
@@ -23,7 +36,12 @@ HELD = next(entry for entry in CATALOG["entries"] if
 
 def expected(case):
     if case["status"] == 200:
-        return {**HELD, "dataVersion": VERSION}
+        args = case["input"]
+        api = args.get("api")
+        if api is None:
+            api = next(p["api"] for p in CATALOG["processors"] if p["processor"] == args["processor"])
+        row = INDEX[args["processor"], api, args["field"], args["code"]]
+        return {**row, "dataVersion": VERSION}
     if case["status"] == 404:
         return {"reason": "unknown", "code": case["input"]["code"], "dataVersion": VERSION}
     return {"error": "invalid_input"}
@@ -44,6 +62,37 @@ class Lookup(unittest.TestCase):
         self.assertTrue(HELD["sources"])
         for source in HELD["sources"]:
             self.assertTrue(all(source[key] for key in ("url", "checkedAt", "quote")))
+
+    def test_inventory(self):
+        entries = CATALOG["entries"]
+        self.assertEqual(len(INDEX), len(entries), "duplicate catalog keys")
+        schema = json.loads((ROOT / "contracts/entry.schema.json").read_text())
+        props = schema["properties"]
+        counts = Counter(key[:3] for key in INDEX)
+        for source in CATALOG["processors"]:
+            for field, count in source["fields"].items():
+                self.assertEqual(counts.pop((source["processor"], source["api"], field), 0), count)
+        self.assertFalse(counts, "entries missing from the processor index")
+        for row in entries:
+            with self.subTest(entry=identity(row)):
+                self.assertTrue(set(schema["required"]) <= row.keys() <= props.keys())
+                for field in ("reason", "errorKind", "audience", "cardStatus", "baseAction"):
+                    self.assertIn(row[field], props[field]["enum"])
+                self.assertTrue(row["sources"])
+                for citation in row["sources"]:
+                    self.assertTrue(citation["url"].startswith("https://") and citation["quote"].strip())
+                    self.assertRegex(citation["checkedAt"], r"^\d{4}-\d{2}-\d{2}$")
+
+    def test_status_group(self):
+        coverage = next(p for p in CATALOG["processors"] if p["processor"] == "authorize.net" and p["api"] == "json")
+        rows = {e["code"]: e for e in CATALOG["entries"] if e["processor"] == "authorize.net"
+                and e["api"] == "json" and e["field"] == "transactionResponse.responseCode"}
+        self.assertEqual(set(rows), {"1", "2", "3", "4", "5"})
+        self.assertEqual(len(rows), coverage["fields"]["transactionResponse.responseCode"])
+        for case in VECTORS:
+            if "reason" in case:
+                row = expected(case)
+                self.assertEqual((row["reason"], row["baseAction"]), (case["reason"], case["action"]))
 
     def test_clients(self):
         js = """import {lookup} from 'decline'; import {readFileSync} from 'node:fs';

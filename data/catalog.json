@@ -1,16 +1,106 @@
 {
-  "dataVersion": "0.1.0-dev.1",
+  "dataVersion": "0.2.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
       "api": "json",
       "fields": {
-        "transactionResponse.responseCode": 1,
-        "transactionResponse.errors[].errorCode": 0
+        "transactionResponse.responseCode": 5,
+        "transactionResponse.errors[].errorCode": 10,
+        "messages.resultCode": 2,
+        "messages.message[].code": 34,
+        "transactionResponse.messages[].code": 3,
+        "transactionResponse.avsResultCode": 13,
+        "transactionResponse.cvvResultCode": 5,
+        "transactionResponse.cavvResultCode": 10
+      },
+      "codePatterns": {
+        "messages.resultCode": "Ok|Error",
+        "messages.message[].code": "[EI][0-9]{5}",
+        "transactionResponse.errors[].errorCode": "[0-9]{1,4}",
+        "transactionResponse.messages[].code": "[0-9]{1,4}",
+        "transactionResponse.avsResultCode": "[A-Z]",
+        "transactionResponse.cvvResultCode": "[A-Z]",
+        "transactionResponse.cavvResultCode": "[0-9A-Z]"
       }
     }
   ],
   "entries": [
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.responseCode",
+      "code": "1",
+      "processorText": "The gateway approved this transaction. The transaction type determines whether capture or settlement is still pending.",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/src/Message/CIMAbstractResponse.php#L55-L59",
+          "checkedAt": "2026-12-03",
+          "quote": "1 = Approved"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sample-code-node/blob/49dc01487b6b33cbd8959e7c81a1cb8bad804469/PaymentTransactions/capture-previously-authorized-amount.js#L7-L17",
+          "checkedAt": "2026-12-03",
+          "quote": "capturePreviouslyAuthorizedAmount"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.responseCode",
+      "code": "2",
+      "processorText": "The gateway reports a decline. Check the transaction details for the specific reason.",
+      "reason": "payment_declined",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/src/Message/CIMAbstractResponse.php#L55-L59",
+          "checkedAt": "2026-12-03",
+          "quote": "2 = Declined"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sample-code-node/blob/49dc01487b6b33cbd8959e7c81a1cb8bad804469/PaymentTransactions/charge-credit-card.js#L156-L158",
+          "checkedAt": "2026-12-03",
+          "quote": "getErrorCode()"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.responseCode",
+      "code": "3",
+      "processorText": "The gateway reports an error processing this transaction. Inspect the transaction record and its detailed error code.",
+      "reason": "gateway_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/src/Message/CIMAbstractResponse.php#L55-L59",
+          "checkedAt": "2026-12-03",
+          "quote": "3 = Error"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sample-code-node/blob/49dc01487b6b33cbd8959e7c81a1cb8bad804469/PaymentTransactions/charge-credit-card.js#L156-L158",
+          "checkedAt": "2026-12-03",
+          "quote": "getErrorCode()"
+        }
+      ]
+    },
     {
       "processor": "authorize.net",
       "api": "json",
@@ -33,6 +123,1866 @@
           "url": "https://github.com/AuthorizeNet/sample-code-node/blob/49dc01487b6b33cbd8959e7c81a1cb8bad804469/FraudManagement/get-held-transaction-list.js#L7",
           "checkedAt": "2026-12-03",
           "quote": "getHeldTransactionList"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.resultCode",
+      "code": "Ok",
+      "processorText": "Authorize.net handled the API request. For a payment request, read the separate transaction result to determine the outcome.",
+      "reason": "request_ok",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/src/Message/CIMAbstractResponse.php#L60-L69",
+          "checkedAt": "2026-12-03",
+          "quote": "case 'Ok':"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.resultCode",
+      "code": "Error",
+      "processorText": "Authorize.net returned an API error. Read the accompanying message code and, when present, the transaction result.",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/src/Message/CIMAbstractResponse.php#L60-L69",
+          "checkedAt": "2026-12-03",
+          "quote": "case 'Error':"
+        }
+      ],
+      "tested": {
+        "sandbox": "Authorize.net sandbox",
+        "endpoint": "https://apitest.authorize.net/xml/v1/request.api",
+        "date": "2026-12-03"
+      }
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "I00001",
+      "processorText": "The gateway handled the API request successfully. Read the transaction status for a payment outcome.",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/AuthorizeNet/accept-sdk-android/blob/bee4342a3f4291abaf96ebaa9db98b7145df7d03/src/main/java/net/authorize/acceptsdk/parser/AcceptSDKParser.java#L155-L171",
+          "quote": "I00001",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "I00002",
+      "processorText": "The subscription was already canceled when the gateway reported its status.",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L350-L378",
+          "quote": "I00002",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "I00004",
+      "processorText": "The query completed and returned no matching records.",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonReportingTest.php#L400-L427",
+          "quote": "I00004",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00001",
+      "processorText": "The gateway could not finish processing the request. The specific failure is in the accompanying details.",
+      "reason": "gateway_error",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L1264-L1272",
+          "quote": "E00001",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00007",
+      "processorText": "The gateway rejected the credentials supplied by the integration.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/AIMAuthorizeInvalid.txt#L10-L14",
+          "quote": "E00007",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00012",
+      "processorText": "An existing recurring subscription matches the one being created. Look up that subscription before making another request.",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L134-L142",
+          "quote": "E00012",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00015",
+      "processorText": "A submitted field has a length outside the gateway’s accepted range. Inspect the field identified in the response.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/unit/gateways/authorize_net_test.rb#L2437-L2441",
+          "quote": "E00015",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00017",
+      "processorText": "The subscription start date precedes the request date.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L195-L203",
+          "quote": "E00017",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00018",
+      "processorText": "The submitted card expires before the subscription is scheduled to begin.",
+      "reason": "expires_before_start",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "ask_new_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/remote/gateways/remote_authorize_net_arb_test.rb#L43-L51",
+          "quote": "E00018",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00027",
+      "processorText": "The transaction request did not complete successfully. Inspect the detailed transaction result to determine what happened.",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonResponseTest.php#L83-L91",
+          "quote": "E00027",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00037",
+      "processorText": "The gateway cannot apply the requested subscription change. Check the subscription’s current state.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonArbTest.php#L447-L455",
+          "quote": "E00037",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00039",
+      "processorText": "The requested record duplicates one already on the account. Look up the existing record before creating another.",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/AuthorizeNet/sample-code-csharp/blob/5749d805e288cedf7c16034fa802fca259650797/CustomerProfiles/CreateCustomerPaymentProfile.cs#L73-L79",
+          "quote": "E00039",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L167-L175",
+          "quote": "E00039",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00040",
+      "processorText": "The gateway could not locate the referenced record. Verify the identifier in the request.",
+      "reason": "record_not_found",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L394-L402",
+          "quote": "E00040",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00041",
+      "processorText": "One or more required fields are empty. Check the values in the API request.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/CIMCreateCardFailure.txt#L10-L14",
+          "quote": "E00041",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00042",
+      "processorText": "The customer profile has reached its allowed number of payment profiles.",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/CIMCreatePaymentProfileFailureMaxProfileLimit.txt#L10-L14",
+          "quote": "E00042",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00114",
+      "processorText": "The gateway rejected the one-time payment token supplied by the integration.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/AIMAuthorizeInvalidOTSToken.txt#L10-L14",
+          "quote": "E00114",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "5",
+      "processorText": "The submitted transaction amount failed validation.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/AIMAuthorizeFailure.txt#L10-L14",
+          "quote": "5",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "6",
+      "processorText": "The submitted card number failed validation.",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/unit/gateways/authorize_net_test.rb#L1901-L1905",
+          "quote": "6",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "11",
+      "processorText": "The gateway detected a duplicate transaction submission. Locate the first attempt and check its state.",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonResponseTest.php#L590-L598",
+          "quote": "11",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "16",
+      "processorText": "The gateway could not locate the transaction referenced by the request.",
+      "reason": "record_not_found",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L745-L753",
+          "quote": "16",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "27",
+      "processorText": "The billing address failed the gateway’s address verification check.",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "reverify_card",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/unit/gateways/authorize_net_test.rb#L1839-L1871",
+          "quote": "27",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L38-L43",
+          "quote": "incorrect_address",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "54",
+      "processorText": "The original transaction is ineligible for the requested refund. Inspect its state before taking further action.",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimPaypalTest.php#L694-L702",
+          "quote": "54",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "55",
+      "processorText": "This refund would bring the total refunded above the amount of the original debit.",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/unit/gateways/authorize_net_test.rb#L2247-L2251",
+          "quote": "55",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "155",
+      "processorText": "The processor cannot accept payment data through the submission method used.",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/unit/gateways/authorize_net_test.rb#L2712-L2716",
+          "quote": "155",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "289",
+      "processorText": "For this card type, the processor does not support authorization with a zero amount.",
+      "reason": "not_permitted",
+      "errorKind": "processor_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/unit/gateways/authorize_net_test.rb#L2823-L2827",
+          "quote": "289",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "2001",
+      "processorText": "The merchant’s gateway configuration does not accept PayPal payments.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimPaypalTest.php#L573-L581",
+          "quote": "2001",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.messages[].code",
+      "code": "1",
+      "processorText": "The gateway reports approval of the requested transaction.",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonResponseTest.php#L287-L295",
+          "quote": "1",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.messages[].code",
+      "code": "311",
+      "processorText": "The original transaction has already been captured. Inspect its current status.",
+      "reason": "already_captured",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/test/unit/gateways/authorize_net_test.rb#L2146-L2150",
+          "quote": "311",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.messages[].code",
+      "code": "2000",
+      "processorText": "The PayPal flow is waiting for the payer’s consent. The original response supplies the secure PayPal redirect URL for this step.",
+      "reason": "authorization_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "await_consent",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimPaypalTest.php#L198-L206",
+          "quote": "2000",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/paypal.html",
+          "checkedAt": "2026-12-03",
+          "quote": "a secure URL with a token appended to it"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.responseCode",
+      "code": "5",
+      "processorText": "In the Authorize.net PayPal flow, this status means the payer still needs to approve the payment. The original response supplies the secure PayPal redirect URL for this step.",
+      "reason": "authorization_required",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "await_consent",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimPaypalTest.php#L225-L235",
+          "checkedAt": "2026-12-03",
+          "quote": "STATUS_PAYPAL_NEED_CONSENT"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/src/Authnetjson/AuthnetJsonResponse.php#L90-L95",
+          "checkedAt": "2026-12-03",
+          "quote": "STATUS_PAYPAL_NEED_CONSENT = 5"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/paypal.html",
+          "checkedAt": "2026-12-03",
+          "quote": "a secure URL with a token appended to it"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.avsResultCode",
+      "code": "A",
+      "processorText": "The billing street address matched. The first five ZIP digits differed.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L23",
+          "checkedAt": "2026-12-03",
+          "quote": "'A'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L160",
+          "checkedAt": "2026-12-03",
+          "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.avsResultCode",
+      "code": "B",
+      "processorText": "AVS could not verify the complete address from the information available.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L24",
+          "checkedAt": "2026-12-03",
+          "quote": "'B'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L160",
+          "checkedAt": "2026-12-03",
+          "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.avsResultCode",
+      "code": "E",
+      "processorText": "An error interrupted the address check.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L25",
+          "checkedAt": "2026-12-03",
+          "quote": "'E'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L160",
+          "checkedAt": "2026-12-03",
+          "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.avsResultCode",
+      "code": "G",
+      "processorText": "AVS identified a non-U.S. issuer and supplied no address match result.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L26",
+          "checkedAt": "2026-12-03",
+          "quote": "'G'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L160",
+          "checkedAt": "2026-12-03",
+          "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.avsResultCode",
+      "code": "N",
+      "processorText": "Both the street address and the first five ZIP digits differed from the billing record.",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L27",
+          "checkedAt": "2026-12-03",
+          "quote": "'N'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L160",
+          "checkedAt": "2026-12-03",
+          "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.avsResultCode",
+      "code": "P",
+      "processorText": "Address verification did not apply to this transaction.",
+      "reason": "avs_not_applicable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L28",
+          "checkedAt": "2026-12-03",
+          "quote": "'P'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L516-L519",
+          "checkedAt": "2026-12-03",
+          "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.avsResultCode",
+      "code": "R",
+      "processorText": "The address verification service was temporarily unavailable.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L29",
+          "checkedAt": "2026-12-03",
+          "quote": "'R'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L160",
+          "checkedAt": "2026-12-03",
+          "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.avsResultCode",
+      "code": "S",
+      "processorText": "The card issuer does not support address verification.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L30",
+          "checkedAt": "2026-12-03",
+          "quote": "'S'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L160",
+          "checkedAt": "2026-12-03",
+          "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.avsResultCode",
+      "code": "U",
+      "processorText": "Billing address information for this card was unavailable for comparison.",
+      "reason": "avs_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L31",
+          "checkedAt": "2026-12-03",
+          "quote": "'U'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L160",
+          "checkedAt": "2026-12-03",
+          "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.avsResultCode",
+      "code": "W",
+      "processorText": "All nine ZIP digits matched. The billing street address differed.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L32",
+          "checkedAt": "2026-12-03",
+          "quote": "'W'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L160",
+          "checkedAt": "2026-12-03",
+          "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.avsResultCode",
+      "code": "X",
+      "processorText": "The street address and all nine ZIP digits matched the billing record.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L33",
+          "checkedAt": "2026-12-03",
+          "quote": "'X'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L160",
+          "checkedAt": "2026-12-03",
+          "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.avsResultCode",
+      "code": "Y",
+      "processorText": "The street address and the first five ZIP digits matched the billing record.",
+      "reason": "avs_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L34",
+          "checkedAt": "2026-12-03",
+          "quote": "'Y'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L160",
+          "checkedAt": "2026-12-03",
+          "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.avsResultCode",
+      "code": "Z",
+      "processorText": "The first five ZIP digits matched. The billing street address differed.",
+      "reason": "avs_partial_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L35",
+          "checkedAt": "2026-12-03",
+          "quote": "'Z'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L160",
+          "checkedAt": "2026-12-03",
+          "quote": "avsResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cvvResultCode",
+      "code": "M",
+      "processorText": "The card security code matched the value checked by the issuer.",
+      "reason": "cvv_match",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L10",
+          "quote": "'M'",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L846-L849",
+          "quote": "CVVResult.new(response[:card_code])",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L161",
+          "quote": "cvvResultCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cvvResultCode",
+      "code": "N",
+      "processorText": "The card security code differed from the value checked by the issuer.",
+      "reason": "cvv_mismatch",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L11",
+          "quote": "'N'",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L846-L849",
+          "quote": "CVVResult.new(response[:card_code])",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L161",
+          "quote": "cvvResultCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cvvResultCode",
+      "code": "P",
+      "processorText": "The card security code check was not performed.",
+      "reason": "cvv_not_processed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L12",
+          "quote": "'P'",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L846-L849",
+          "quote": "CVVResult.new(response[:card_code])",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L161",
+          "quote": "cvvResultCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cvvResultCode",
+      "code": "S",
+      "processorText": "A security code was expected for this card, but none was indicated.",
+      "reason": "cvv_missing",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L13",
+          "quote": "'S'",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L846-L849",
+          "quote": "CVVResult.new(response[:card_code])",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L161",
+          "quote": "cvvResultCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cvvResultCode",
+      "code": "U",
+      "processorText": "The issuer could not perform the card security code check.",
+      "reason": "cvv_unavailable",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L14",
+          "quote": "'U'",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L846-L849",
+          "quote": "CVVResult.new(response[:card_code])",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L161",
+          "quote": "cvvResultCode",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "0",
+      "processorText": "Invalid input prevented verification of the cardholder authentication value.",
+      "reason": "cavv_not_validated",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L58",
+          "checkedAt": "2026-12-03",
+          "quote": "'0'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "1",
+      "processorText": "The cardholder authentication value failed its verification check.",
+      "reason": "cavv_failed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L59",
+          "checkedAt": "2026-12-03",
+          "quote": "'1'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "2",
+      "processorText": "The cardholder authentication value passed its verification check.",
+      "reason": "cavv_verified",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L60",
+          "checkedAt": "2026-12-03",
+          "quote": "'2'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "3",
+      "processorText": "The issuer did not complete the authentication attempt, so the value could not be checked.",
+      "reason": "cavv_not_validated",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L61",
+          "checkedAt": "2026-12-03",
+          "quote": "'3'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "4",
+      "processorText": "A problem in the issuer’s system prevented verification of the authentication value.",
+      "reason": "cavv_not_validated",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L62",
+          "checkedAt": "2026-12-03",
+          "quote": "'4'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "7",
+      "processorText": "For a U.S.-issued card with a non-U.S. acquirer, verification failed while the issuer was available.",
+      "reason": "cavv_failed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L65-L66",
+          "checkedAt": "2026-12-03",
+          "quote": "'7'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "8",
+      "processorText": "For a U.S.-issued card with a non-U.S. acquirer, verification passed while the issuer was available.",
+      "reason": "cavv_verified",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L67-L68",
+          "checkedAt": "2026-12-03",
+          "quote": "'8'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "9",
+      "processorText": "For a U.S.-issued card with a non-U.S. acquirer, verification failed while the issuer was unavailable.",
+      "reason": "cavv_failed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L69-L70",
+          "checkedAt": "2026-12-03",
+          "quote": "'9'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "A",
+      "processorText": "For a U.S.-issued card with a non-U.S. acquirer, verification passed while the issuer was unavailable.",
+      "reason": "cavv_verified",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L71-L72",
+          "checkedAt": "2026-12-03",
+          "quote": "'A'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.cavvResultCode",
+      "code": "B",
+      "processorText": "The authentication value passed verification. The processor reports this as informational and assigns no liability shift to this result.",
+      "reason": "cavv_informational",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L73",
+          "checkedAt": "2026-12-03",
+          "quote": "'B'"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
+          "checkedAt": "2026-12-03",
+          "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "I00003",
+      "processorText": "The requested record had already been removed.",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L79",
+          "quote": "I00003",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L112",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00002",
+      "processorText": "The gateway does not accept the media type declared for this request. JSON requests use application/json.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L81",
+          "quote": "E00002",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00003",
+      "processorText": "The gateway could not parse the request against its XML schema. For a JSON request, check the field structure and order.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L82",
+          "quote": "E00003",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "tested": {
+        "sandbox": "Authorize.net sandbox",
+        "endpoint": "https://apitest.authorize.net/xml/v1/request.api",
+        "date": "2026-12-03"
+      }
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00004",
+      "processorText": "The operation named at the top of the request does not identify an API method.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L83",
+          "quote": "E00004",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00005",
+      "processorText": "Merchant authentication requires a valid transaction key or API key for this call.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L84-L85",
+          "quote": "E00005",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00006",
+      "processorText": "Merchant authentication requires a valid API login name.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L86",
+          "quote": "E00006",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00008",
+      "processorText": "Authentication failed because the gateway account, reseller account, or API user is inactive.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L89-L90",
+          "quote": "E00008",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html#search=E00008",
+          "quote": "E00008",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00009",
+      "processorText": "The requested operation is unavailable while the gateway account is in test mode.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L91-L92",
+          "quote": "E00009",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00010",
+      "processorText": "The API user lacks the access needed to authenticate for this call.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L93-L94",
+          "quote": "E00010",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00011",
+      "processorText": "The API user lacks permission to invoke the selected operation.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L95",
+          "quote": "E00011",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00013",
+      "processorText": "The gateway rejected a submitted field value. Check the accompanying detail for the field.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L96",
+          "quote": "E00013",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00014",
+      "processorText": "The request omits a field the operation requires.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L97",
+          "quote": "E00014",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00016",
+      "processorText": "A field uses a different data type than the operation expects.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L99",
+          "quote": "E00016",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00019",
+      "processorText": "The subscription request is missing required tax or driver identification information.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L100-L101",
+          "quote": "E00019",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00029",
+      "processorText": "The request to create a subscription or payment profile is missing its payment details.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L103",
+          "quote": "E00029",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00043",
+      "processorText": "The customer profile has reached its shipping address limit.",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L109-L110",
+          "quote": "E00043",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00044",
+      "processorText": "This merchant account lacks access to Customer Information Manager.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L111",
+          "quote": "E00044",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00051",
+      "processorText": "An identifier in this request does not match the original transaction. Check any supplied customer profile, payment profile, and shipping address IDs.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L113-L114",
+          "quote": "E00051",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html#search=E00051",
+          "quote": "E00051",
+          "checkedAt": "2026-12-03"
         }
       ]
     }

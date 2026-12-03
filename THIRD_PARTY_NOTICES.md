@@ -25,11 +25,13 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## Authorize.Net sample code
+## Authorize.Net samples and Accept Android SDK
 
-[Transaction examples](https://github.com/AuthorizeNet/sample-code-node/tree/49dc01487b6b33cbd8959e7c81a1cb8bad804469)
+[Accept Android response parser](https://github.com/AuthorizeNet/accept-sdk-android/tree/bee4342a3f4291abaf96ebaa9db98b7145df7d03) · [Profile examples](https://github.com/AuthorizeNet/sample-code-csharp/tree/5749d805e288cedf7c16034fa802fca259650797) · [Transaction examples](https://github.com/AuthorizeNet/sample-code-node/tree/49dc01487b6b33cbd8959e7c81a1cb8bad804469)
 
 The MIT License (MIT)
+
+Copyright (c) 2015 Authorize.Net
 
 Copyright (c) 2016 Authorize.Net
 
@@ -50,3 +52,59 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## AuthnetJSON
+
+John Conde’s AuthnetJSON fixtures demonstrate fields and observed code meanings. The catalog uses its own explanations. [Source](https://github.com/stymiee/authnetjson/tree/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e) · [Apache License 2.0](licenses/Apache-2.0.txt)
+
+## Active Merchant
+
+[Authorize.Net integration](https://github.com/activemerchant/active_merchant)
+
+Copyright (c) 2005-2010 Tobias Luetke
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Django Authorize.Net
+
+[Result definitions](https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py)
+
+Copyright (c) 2009 Andrii Kurinnyi
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
