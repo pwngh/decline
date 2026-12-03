@@ -48,6 +48,7 @@ const actions = {
   check_status_first: "Check the status of the original request or transaction before taking further action.",
   fix_merchant_setup: "Check the merchant integration and configuration.",
   fix_request: "Correct the indicated issue in the request.",
+  ask_new_bank: "Ask the customer to choose a different bank account in the secure payment flow.",
   ask_new_card: "Ask the customer for an up-to-date payment card.",
   reverify_card: "Ask the customer to verify the card details through the secure payment form.",
   await_consent: "If the payer has yet to reach PayPal, direct them to the secure checkout URL from the original response. Then wait for their consent.",
@@ -55,6 +56,7 @@ const actions = {
   no_action: "No corrective action is needed for this response.",
   contact_customer: "Contact the customer through your usual payment support channel.",
   stop_recurring: "Stop recurring payments covered by this instruction.",
+  review_dispute: "Review the case with the payment provider and follow its dispute process.",
   treat_as_dispute: "Review the disputed debit with your bank before taking collection action.",
   stop: "Stop this payment attempt."
 };

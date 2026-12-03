@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.9.0-dev.1",
+  "dataVersion": "0.10.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -50,7 +50,7 @@
       "processor": "stripe",
       "api": "v1",
       "fields": {
-        "error.decline_code": 50
+        "error.decline_code": 71
       },
       "codePatterns": {
         "error.decline_code": "[a-z]+(?:_[a-z]+)*"
@@ -4862,6 +4862,31 @@
       "processor": "stripe",
       "api": "v1",
       "field": "error.decline_code",
+      "code": "card_already_activated",
+      "processorText": "The card was already activated. Check its activation status before making another activation request.",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L354",
+          "quote": "card_already_activated",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "card_already_activated",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
       "code": "card_not_supported",
       "processorText": "This card cannot be used for the type of purchase requested.",
       "reason": "not_permitted",
@@ -4912,6 +4937,86 @@
       "processor": "stripe",
       "api": "v1",
       "field": "error.decline_code",
+      "code": "code_expired",
+      "processorText": "The BLIK checkout code is no longer usable. The customer needs a fresh code in the payment flow.",
+      "reason": "authorization_required",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L355",
+          "quote": "code_expired",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "code_expired",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "code_invalid",
+      "processorText": "The BLIK authorization code supplied through checkout is invalid.",
+      "reason": "invalid_request",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L356",
+          "quote": "code_invalid",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stripe/stripe-ios/blob/21ef7b5a65ef6838feefe6972cd96fc3ef3cb345/CHANGELOG.md#L35",
+          "quote": "code_invalid",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "code_invalid",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "compliance_violation",
+      "processorText": "The provider blocked the payment under its terms, program rules or applicable law. Review the provider’s notice.",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L99",
+          "quote": "compliance_violation",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "compliance_violation",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
       "code": "currency_not_supported",
       "processorText": "The selected payment method does not support the requested currency.",
       "reason": "not_permitted",
@@ -4934,6 +5039,31 @@
         {
           "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
           "quote": "currency_not_supported",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "customer_declined",
+      "processorText": "The customer declined to complete this payment.",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L350",
+          "quote": "customer_declined",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "customer_declined",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -5044,6 +5174,31 @@
         {
           "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
           "quote": "expired_card",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "expired_payment_information",
+      "processorText": "The underlying payment instrument has expired. Ask for current payment details through the provider.",
+      "reason": "expired_payment_method",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L119",
+          "quote": "expired_payment_information",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "expired_payment_information",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -5312,6 +5467,106 @@
       "processor": "stripe",
       "api": "v1",
       "field": "error.decline_code",
+      "code": "invalid_authorization",
+      "processorText": "The provider says authorization is invalid or has been withdrawn. Stop using this authorization.",
+      "reason": "authorization_required",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L154",
+          "quote": "invalid_authorization",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "invalid_authorization",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "invalid_billing_agreement",
+      "processorText": "The billing agreement for this payment method is invalid.",
+      "reason": "authorization_required",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L159",
+          "quote": "invalid_billing_agreement",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "invalid_billing_agreement",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "invalid_business_account",
+      "processorText": "The business account cannot send or receive funds because it is deactivated.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L164",
+          "quote": "invalid_business_account",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "invalid_business_account",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "invalid_customer_account",
+      "processorText": "The provider cannot take payment from the customer’s account. The customer can review that account with the provider.",
+      "reason": "invalid_account",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L169",
+          "quote": "invalid_customer_account",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "invalid_customer_account",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
       "code": "invalid_cvc",
       "processorText": "The security code supplied for this payment was rejected.",
       "reason": "cvv_mismatch",
@@ -5412,6 +5667,31 @@
       "processor": "stripe",
       "api": "v1",
       "field": "error.decline_code",
+      "code": "invalid_payment_information",
+      "processorText": "The information supplied for the payment method is invalid.",
+      "reason": "invalid_request",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L194",
+          "quote": "invalid_payment_information",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "invalid_payment_information",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
       "code": "invalid_pin",
       "processorText": "The PIN was rejected. Keep PIN handling in the payment terminal.",
       "reason": "pin_verification_failed",
@@ -5429,6 +5709,31 @@
         {
           "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
           "quote": "invalid_pin",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "invalid_track_data",
+      "processorText": "The provider rejected the card’s track data. Ask the customer to check the card with their issuer.",
+      "reason": "invalid_card",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L365",
+          "quote": "invalid_track_data",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "invalid_track_data",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -5462,6 +5767,31 @@
       "processor": "stripe",
       "api": "v1",
       "field": "error.decline_code",
+      "code": "klarna_payment_declined",
+      "processorText": "Klarna checkout did not produce a payment. If a Charge exists, its outcome reason distinguishes a decline, cancellation or expiry. Otherwise check the original payment or checkout status.",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L366",
+          "quote": "klarna_payment_declined",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "klarna_payment_declined",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
       "code": "lost_card",
       "processorText": "The card has been reported lost. Give the customer a neutral payment-failure message.",
       "reason": "lost_or_stolen",
@@ -5479,6 +5809,31 @@
         {
           "url": "https://docs.stripe.com/declines/codes#card-decline-codes",
           "quote": "lost_card",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "lost_or_stolen_card",
+      "processorText": "The provider reports a lost or stolen card behind this payment method. Give the customer a neutral message and ask them to update their payment method with the provider.",
+      "reason": "lost_or_stolen",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L383",
+          "quote": "lost_or_stolen_card",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "lost_or_stolen_card",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -5662,6 +6017,156 @@
       "processor": "stripe",
       "api": "v1",
       "field": "error.decline_code",
+      "code": "partner_action_not_supported",
+      "processorText": "The payment provider does not support the requested operation.",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L370",
+          "quote": "partner_action_not_supported",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "partner_action_not_supported",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "partner_generic_decline",
+      "processorText": "The payment provider declined this attempt without a more specific explanation.",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L244",
+          "quote": "partner_generic_decline",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "partner_generic_decline",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "partner_high_risk_customer",
+      "processorText": "The provider blocked the payment after its customer risk assessment. Give the customer a neutral payment-failure message.",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "stop",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L249",
+          "quote": "partner_high_risk_customer",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "partner_high_risk_customer",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "partner_payment_not_found",
+      "processorText": "The provider cannot locate the referenced payment. Reconcile the original payment reference and status.",
+      "reason": "record_not_found",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L254",
+          "quote": "partner_payment_not_found",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "partner_payment_not_found",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "payment_disputed",
+      "processorText": "A dispute is open for this payment. Check the case with the payment provider.",
+      "reason": "payment_disputed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "review_dispute",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L259",
+          "quote": "payment_disputed",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "payment_disputed",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "payment_limit_exceeded",
+      "processorText": "The order exceeds a limit on the customer’s payment account.",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L264",
+          "quote": "payment_limit_exceeded",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "payment_limit_exceeded",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
       "code": "pickup_card",
       "processorText": "This card cannot be used for the payment. The cardholder can talk to their issuer.",
       "reason": "not_permitted",
@@ -5734,6 +6239,31 @@
         {
           "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
           "quote": "processing_error",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "stripe",
+      "api": "v1",
+      "field": "error.decline_code",
+      "code": "recurring_not_supported_by_bank",
+      "processorText": "The customer’s bank does not support recurring payments through this method. Ask the customer to choose a bank that supports recurring payments.",
+      "reason": "not_permitted",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "ask_new_bank",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/soenneker/soenneker.stripe.enums.declinecodes/blob/ebfa89445fe250104cfb0f0553f1cfd195a9a709/src/Soenneker.Stripe.Enums.DeclineCodes/StripeDeclineCode.cs#L279",
+          "quote": "recurring_not_supported_by_bank",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://docs.stripe.com/declines/codes#lpm-decline-codes",
+          "quote": "recurring_not_supported_by_bank",
           "checkedAt": "2026-12-03"
         }
       ]

@@ -223,10 +223,10 @@ class Lookup(unittest.TestCase):
             self.assertIn(fact, gift_card)
         self.assertIn("token in this error’s detail", codes["APPLE_TTP_PIN_TOKEN"]["processorText"])
 
-    def test_stripe_card_declines(self):
+    def test_stripe_declines(self):
         profile = ("stripe", "v1", "error.decline_code")
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}
-        self.assertEqual(len(rows), 50)
+        self.assertEqual(len(rows), 71)
         self.assertEqual({code for code, row in rows.items() if row["cardStatus"] == "retire"},
                          {"lost_card", "stolen_card"})
         self.assertEqual((rows["expired_card"]["cardStatus"], rows["expired_card"]["baseAction"]),
@@ -240,6 +240,11 @@ class Lookup(unittest.TestCase):
             self.assertEqual(rows[code]["errorKind"], "payment_decline")
         for code in ("revocation_of_authorization", "revocation_of_all_authorizations", "stop_payment_order"):
             self.assertEqual((rows[code]["reason"], rows[code]["baseAction"]), ("card_declined", "stop"))
+        self.assertEqual((rows["lost_or_stolen_card"]["cardStatus"], rows["lost_or_stolen_card"]["baseAction"]),
+                         ("unknown", "contact_customer"))
+        for code in ("partner_high_risk_customer", "payment_disputed", "invalid_business_account"):
+            self.assertEqual(rows[code]["audience"], "merchant")
+            self.assertNotEqual(rows[code]["errorKind"], "issuer_decline")
         for row in rows.values():
             self.assertNotIn("issuerCode", row)
             self.assertNotEqual(row["baseAction"], "retry")

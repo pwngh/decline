@@ -49,3 +49,24 @@ withdrawal_count_limit_exceeded	limit_exceeded	issuer_decline	merchant	unknown	c
 authentication_not_handled	authentication_required	payment_decline	merchant	unknown	complete_authentication	Authentication was required, and the payment stopped before it was completed. Check the PaymentIntent and handle the required action with the customer present.
 incorrect_address	avs_mismatch	issuer_decline	merchant	reverify	reverify_card	The billing address supplied for this payment failed verification.
 mobile_device_authentication_required	authentication_required	issuer_decline	merchant	unknown	follow_reader_prompts	Ask the customer to authenticate on the mobile device, then tap that device again when the reader prompts for this payment.
+compliance_violation	not_permitted	payment_decline	merchant	unknown	stop	The provider blocked the payment under its terms, program rules or applicable law. Review the provider’s notice.
+expired_payment_information	expired_payment_method	payment_decline	merchant	unknown	contact_customer	The underlying payment instrument has expired. Ask for current payment details through the provider.
+invalid_authorization	authorization_required	payment_decline	merchant	unknown	stop	The provider says authorization is invalid or has been withdrawn. Stop using this authorization.
+invalid_billing_agreement	authorization_required	payment_decline	merchant	unknown	stop	The billing agreement for this payment method is invalid.
+invalid_business_account	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The business account cannot send or receive funds because it is deactivated.
+invalid_customer_account	invalid_account	payment_decline	merchant	unknown	contact_customer	The provider cannot take payment from the customer’s account. The customer can review that account with the provider.
+invalid_payment_information	invalid_request	payment_decline	merchant	unknown	contact_customer	The information supplied for the payment method is invalid.
+partner_generic_decline	payment_declined	payment_decline	merchant	unknown	contact_customer	The payment provider declined this attempt without a more specific explanation.
+partner_high_risk_customer	not_permitted	payment_decline	merchant	unknown	stop	The provider blocked the payment after its customer risk assessment. Give the customer a neutral payment-failure message.
+partner_payment_not_found	record_not_found	payment_decline	merchant	unknown	check_status_first	The provider cannot locate the referenced payment. Reconcile the original payment reference and status.
+payment_disputed	payment_disputed	gateway_state	merchant	unknown	review_dispute	A dispute is open for this payment. Check the case with the payment provider.
+payment_limit_exceeded	limit_exceeded	payment_decline	merchant	unknown	contact_customer	The order exceeds a limit on the customer’s payment account.
+recurring_not_supported_by_bank	not_permitted	payment_decline	merchant	unknown	ask_new_bank	The customer’s bank does not support recurring payments through this method. Ask the customer to choose a bank that supports recurring payments.
+card_already_activated	api_information	gateway_state	merchant	unknown	check_status_first	The card was already activated. Check its activation status before making another activation request.
+code_expired	authorization_required	payment_decline	merchant	unknown	contact_customer	The BLIK checkout code is no longer usable. The customer needs a fresh code in the payment flow.
+code_invalid	invalid_request	payment_decline	merchant	unknown	contact_customer	The BLIK authorization code supplied through checkout is invalid.
+customer_declined	payment_declined	payment_decline	merchant	unknown	stop	The customer declined to complete this payment.
+invalid_track_data	invalid_card	payment_decline	merchant	unknown	contact_customer	The provider rejected the card’s track data. Ask the customer to check the card with their issuer.
+klarna_payment_declined	transaction_unsuccessful	gateway_state	merchant	unknown	check_status_first	Klarna checkout did not produce a payment. If a Charge exists, its outcome reason distinguishes a decline, cancellation or expiry. Otherwise check the original payment or checkout status.
+lost_or_stolen_card	lost_or_stolen	payment_decline	merchant	unknown	contact_customer	The provider reports a lost or stolen card behind this payment method. Give the customer a neutral message and ask them to update their payment method with the provider.
+partner_action_not_supported	not_permitted	payment_decline	merchant	unknown	stop	The payment provider does not support the requested operation.

@@ -10,7 +10,7 @@ The ACH lookup includes 70 US returns with exact identifiers and authorization-d
 
 The ISO 8583 slice covers the 37 assignments in the pinned 1987 ASCII field 39 profile. Its generator and wire tests are [reproducible](docs/iso8583.md).
 
-The Stripe slice covers the card decline field in v1 API errors. It has a [reproducible inventory](docs/coverage.md#stripe-card-declines).
+The Stripe slice covers the card and local payment decline field in v1 API errors. It has a [reproducible inventory](docs/coverage.md#stripe-decline-codes).
 
 The NMI Direct Post profile covers transaction outcomes and separate address and card-code checks. See its [field inventory](docs/coverage.md#nmi-direct-post).
 
