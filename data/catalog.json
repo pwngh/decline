@@ -447,7 +447,7 @@
       },
       "codePatterns": {
         "ssl_result": "[0-9]",
-        "ssl_result_message": "(?!.*[0-9]{5})[A-Za-z][A-Za-z0-9 .-]{0,39}",
+        "ssl_result_message": "[A-Za-z][A-Za-z .-]{0,39}|DECLINE CVV2|DECLINED T4|DECLINED-HELP 9999|INVLD TERM ID [12]",
         "ssl_issuer_response": "[0-9A-Z]{2}",
         "errorCode": "[0-9]{1,4}"
       }

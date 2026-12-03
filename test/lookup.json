@@ -1,4 +1,7 @@
 [
+  {"name":"Elavon card message retains a documented unassigned message","input":{"processor":"elavon","api":"converge-xml-v1","field":"ssl_result_message","code":"DECLINED-HELP 9999"},"status":404},
+  {"name":"Elavon card message rejects labeled numeric input","input":{"processor":"elavon","api":"converge-xml-v1","field":"ssl_result_message","code":"CVV 888"},"status":400},
+  {"name":"Elavon card message rejects grouped digits","input":{"processor":"elavon","api":"converge-xml-v1","field":"ssl_result_message","code":"CARD 9999-9999 9999-9999"},"status":400},
   {"name":"Elavon zero needs a result message","input":{"processor":"elavon","api":"converge-xml-v1","field":"ssl_result","code":"0"},"status":200,"reason":"api_information","action":"check_status_first"},
   {"name":"Elavon unsuccessful authorization","input":{"processor":"elavon","api":"converge-xml-v1","field":"ssl_result","code":"1"},"status":200,"reason":"transaction_unsuccessful","action":"inspect_response"},
   {"name":"Elavon approved sale","input":{"processor":"elavon","api":"converge-xml-v1","field":"ssl_result_message","code":"APPROVAL"},"status":200,"reason":"approved","action":"check_status_first"},
