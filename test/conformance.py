@@ -427,13 +427,38 @@ class Lookup(unittest.TestCase):
         self.assertEqual({r["errorKind"] for r in rejections.values()}, {"gateway_rejection"})
         self.assertIn("child", statuses["settlement_confirmed"]["processorText"])
         self.assertIn("submitted for settlement", auth["1005"]["processorText"])
-        for code in ("2011", "2041", "2043", "2044", "2047"):
+        self.assertEqual(auth["2031"]["baseAction"], "fix_merchant_setup")
+        self.assertEqual(auth["2031"]["audience"], "merchant")
+        self.assertIn("zero-dollar", auth["2031"]["processorText"])
+        self.assertIn("Retry All Failed $0", auth["2031"]["processorText"])
+        self.assertEqual((auth["2047"]["reason"], auth["2047"]["cardStatus"], auth["2047"]["baseAction"]),
+                         ("card_retention_requested", "retire", "ask_new_card"))
+        self.assertIn("lost or stolen", auth["2047"]["processorText"])
+        self.assertIn("online payment", auth["2047"]["processorText"])
+        stored = [*auth.values(), generic]
+        self.assertEqual(Counter(r["processorDeclineType"] for r in stored if "processorDeclineType" in r),
+                         {"hard": 83, "soft": 28})
+        self.assertEqual({r["code"] for r in stored if "processorDeclineType" not in r},
+                         {"1000", "1001", "1002", "1003", "1004", "1005"})
+        self.assertEqual(generic["processorDeclineType"], "soft")
+        self.assertEqual(auth["2031"]["processorDeclineType"], "hard")
+        for code, row in statuses.items():
+            self.assertIn("/braintree_node/blob/", row["sources"][0]["url"])
+            if code == "authorizing":
+                self.assertEqual(len(row["sources"]), 1)
+            else:
+                self.assertEqual(row["sources"][1]["url"], "https://developer.paypal.com/braintree/docs/reference/general/statuses#"
+                                 + code.replace("_", "-"))
+        self.assertIn("sending the transaction to the processor", statuses["failed"]["processorText"])
+        for code in ("2011", "2041", "2043", "2044"):
             self.assertEqual((auth[code]["errorKind"], auth[code]["baseAction"]), ("issuer_referral", "check_status_first"))
         for code in ("2012", "2013"):
             self.assertEqual((auth[code]["cardStatus"], auth[code]["baseAction"]), ("unknown", "stop"))
         self.assertEqual({code for code,r in auth.items() if r["cardStatus"] == "retire"}, {"2004", "2047", "2053", "2108"})
         for key,row in INDEX.items():
             if key[:2] == ("braintree", "node"):
+                if key[2] != "processorResponseCode":
+                    self.assertNotIn("processorDeclineType", row)
                 self.assertEqual(row["rules"], [])
                 self.assertNotIn("tested", row)
                 self.assertNotIn("issuerCode", row)
@@ -474,15 +499,14 @@ class Lookup(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message, result.stderr)
 
-    def test_referral_heading_and_example(self):
+    def render_example(self, row):
         chrome = (shutil.which("google-chrome") or shutil.which("chromium") or
                   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
         if not Path(chrome).is_file():
             self.skipTest("Chrome or Chromium is required to render the explorer")
 
-        # The first row supplies the example shown on initial render.
-        row = INDEX["iso8583", "iso8583tool-spec87ascii", "39", "01"]
-        profile = next(p for p in CATALOG["processors"] if p["api"] == row["api"])
+        scope = next(p for p in CATALOG["processors"] if (p["processor"], p["api"]) == (row["processor"], row["api"]))
+        profile = {**scope, "fields": {row["field"]: 1}}
         fixture = {"dataVersion": VERSION, "entries": [row], "processors": [profile]}
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -508,6 +532,17 @@ class Lookup(unittest.TestCase):
                 server.terminate()
                 server.wait(timeout=5)
                 server.stdout.close()
+        return html
+
+    def test_processor_decline_classification_heading(self):
+        prefix = ("braintree", "node", "processorResponseCode")
+        for code, label in (("2031", "Hard decline"), ("2001", "Soft decline")):
+            with self.subTest(code=code):
+                html = self.render_example(INDEX[prefix + (code,)])
+                self.assertRegex(html, rf'<h3 [^>]*id="result-title"[^>]*>[^<]* · {label}</h3>')
+
+    def test_referral_heading_and_example(self):
+        html = self.render_example(INDEX["iso8583", "iso8583tool-spec87ascii", "39", "01"])
         for tag, element, label in [("h3", "result-title", "Issuer referral"),
                                     ("button", "match-example", "Issuer referral · 01")]:
             self.assertRegex(html, rf'<{tag}\b[^>]* id="{element}"[^>]*>{re.escape(label)}</{tag}>')

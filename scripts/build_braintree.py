@@ -20,7 +20,7 @@ DOCS = "https://developer.paypal.com/braintree/docs/reference"
 TX = DOCS + "/response/transaction/node"
 CODES = DOCS + "/general/processor-responses/"
 URLS = {"transaction.js": SDK, "tx.html": TX, "auth.html": CODES + "authorization-responses",
-        "settlement.html": CODES + "settlement-responses"}
+        "settlement.html": CODES + "settlement-responses", "statuses.html": DOCS + "/general/statuses"}
 PATTERNS = {"status": "[a-z]+(?:_[a-z]+)*", "gatewayRejectionReason": "[a-z]+(?:_[a-z]+)*",
             "processorResponseType": "[a-z]+(?:_[a-z]+)*", "processorResponseCode": "[0-9]{4}",
             "processorSettlementResponseCode": "[0-9]{4}", "avsPostalCodeResponseCode": "[A-Z]",
@@ -77,7 +77,7 @@ def numeric_table(page, name):
     # Pin the published meanings and the range label too, without bundling the table text.
     rows = [r for r in parser.rows if re.fullmatch(r"[0-9]{4}(?:-[0-9]{4})?", r[0])]
     check_digest(json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode(), name)
-    return [r[0] for r in rows]
+    return rows
 
 
 def cite(url, quote):
@@ -110,16 +110,25 @@ def build(cache):
     check_digest(sdk, "transaction.js")
     lines = sdk.decode().splitlines()
     page = read("tx.html", cache).decode()
+    statuses = read("statuses.html", cache).decode()
+    headings = dict(re.findall(r'<h3\b[^>]*\bid="([^"]+)"[^>]*>\s*<span>([^<]+)</span>', statuses))
     refs = {}
     ranges = {}
+    decline_types = {}
     for field in PATTERNS:
         if f'id="{anchor(field)}"' not in page:
             raise ValueError(f"Missing Node transaction field binding for {field}")
         field_url = TX + "#" + anchor(field)
         if field in NUMERIC:
             name = NUMERIC[field]
-            for label in numeric_table(read(name, cache).decode(), name):
+            for cells in numeric_table(read(name, cache).decode(), name):
+                label = cells[0]
                 code, separator, last = label.partition("-")
+                if field == "processorResponseCode" and len(cells) == 4:
+                    classification = cells[3].lower()
+                    if classification not in {"hard", "soft"}:
+                        raise ValueError(f"Unknown Braintree decline type for {label}: {classification}")
+                    decline_types[code] = classification
                 if separator:
                     ranges[field, code] = {"first": code, "last": last}
                 refs[field, code] = [cite(URLS[name], label), cite(field_url, field)]
@@ -128,7 +137,13 @@ def build(cache):
             if field == "gatewayRejectionReason" and values.keys() != set(transaction_list(page, field)):
                 raise ValueError("Braintree's gateway-rejection constants and public Node reference disagree")
             for code, source in values.items():
-                refs[field, code] = [source, cite(field_url, field)]
+                if field == "status":
+                    refs[field, code] = [source]
+                    if code != "authorizing":
+                        section = code.replace("_", "-")
+                        refs[field, code].append(cite(URLS["statuses.html"] + "#" + section, headings[section]))
+                else:
+                    refs[field, code] = [source, cite(field_url, field)]
         else:
             for code in transaction_list(page, field):
                 refs[field, code] = [cite(field_url, code)]
@@ -138,6 +153,8 @@ def build(cache):
         raise ValueError("The reviewed Braintree assignments differ from the published source")
     entries = [{**NS, **r, "rules": [], "sources": refs[r["field"], r["code"]]} for r in rows]
     for row in entries:
+        if row["field"] == "processorResponseCode" and row["code"] in decline_types:
+            row["processorDeclineType"] = decline_types[row["code"]]
         bounds = ranges.get(identity(row))
         if bounds:
             row["codeRange"] = bounds
@@ -152,7 +169,7 @@ def identity(row):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--upstream", type=Path, help="Directory with transaction.js, tx.html, auth.html and settlement.html")
+    parser.add_argument("--upstream", type=Path, help="Directory with transaction.js, tx.html, auth.html, settlement.html and statuses.html")
     parser.add_argument("--check", action="store_true", help="Verify these fields in the combined catalog")
     args = parser.parse_args()
     generated = build(args.upstream)

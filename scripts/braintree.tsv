@@ -3,7 +3,7 @@ status	authorization_expired	transaction_unsuccessful	gateway_state	merchant	unk
 status	authorizing	payment_pending	gateway_state	merchant	unknown	check_status_first	Authorization is still in progress. Check the transaction before taking another payment action.
 status	authorized	approved	gateway_state	merchant	unknown	check_status_first	The processor authorized the transaction. Check capture and settlement separately.
 status	gateway_rejected	gateway_rejected	gateway_state	merchant	unknown	inspect_response	Braintree rejected the transaction under its gateway rules. Read the gateway rejection reason and check the original authorization.
-status	failed	transaction_unsuccessful	gateway_state	merchant	unknown	check_status_first	Braintree reports that the transaction failed. Check the processor details and original payment.
+status	failed	transaction_unsuccessful	gateway_state	merchant	unknown	check_status_first	Braintree encountered an error while sending the transaction to the processor. Check the original payment before acting.
 status	processor_declined	payment_declined	gateway_state	merchant	unknown	inspect_response	The processor declined the transaction at authorization. Inspect its processor response code.
 status	settled	processing_complete	gateway_state	merchant	unknown	inspect_response	The transaction settled. Check the transaction type and amount when reconciling the payment.
 status	settling	payment_pending	gateway_state	merchant	unknown	check_status_first	Settlement is in progress. Check the original transaction for its final result.
@@ -61,7 +61,7 @@ processorResponseCode	2027	invalid_request	processor_error	merchant	unknown	insp
 processorResponseCode	2028	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The processor flagged a setup problem with the merchant account hierarchy.
 processorResponseCode	2029	invalid_card	processor_error	merchant	unknown	contact_customer	The processor flagged a problem with the submitted card. Have the customer check their payment method.
 processorResponseCode	2030	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The processor flagged the terminal setup for this transaction.
-processorResponseCode	2031	security_error	processor_error	merchant	unknown	check_status_first	An encryption problem interrupted processing. Check the transaction and merchant configuration.
+processorResponseCode	2031	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The issuing bank does not support zero-dollar card verification. Review Braintree’s “Retry All Failed $0” verification setting for the merchant account.
 processorResponseCode	2032	not_permitted	processor_error	developer	unknown	fix_request	The processor does not permit the surcharge on this request.
 processorResponseCode	2033	processing_error	processor_error	merchant	unknown	check_status_first	The processor reported inconsistent data during a communication error. Reconcile the original transaction.
 processorResponseCode	2034	transaction_unsuccessful	gateway_state	merchant	unknown	check_status_first	An error prevented the intended transaction from completing. Check the original transaction before acting.
@@ -77,7 +77,7 @@ processorResponseCode	2043	call_issuer	issuer_referral	merchant	unknown	check_st
 processorResponseCode	2044	call_issuer	issuer_referral	merchant	unknown	check_status_first	The issuer declined the payment and requests contact. Check the original transaction, then have the customer contact their bank.
 processorResponseCode	2045	merchant_config	merchant_config	developer	unknown	fix_merchant_setup	The processor rejected the merchant number. Review the account setup with Braintree.
 processorResponseCode	2046	payment_declined	payment_decline	merchant	unknown	contact_customer	The payment was declined without a specific cause. For a card, the customer can contact the issuer. For PayPal, they can contact PayPal.
-processorResponseCode	2047	card_retention_requested	issuer_referral	merchant	retire	check_status_first	The card was reported lost or stolen and the issuer requests contact. Check the payment and follow your provider’s card-handling procedure.
+processorResponseCode	2047	card_retention_requested	issuer_referral	merchant	retire	ask_new_card	The card was reported lost or stolen, and the issuer requested retention. For an online payment, ask the customer for another payment method.
 processorResponseCode	2048	invalid_request	processor_error	developer	unknown	fix_request	The transaction amount is invalid. Verify the amount for this operation.
 processorResponseCode	2049	invalid_request	processor_error	developer	unknown	fix_request	The processor flagged the submitted stock-keeping unit identifier.
 processorResponseCode	2050	invalid_request	processor_error	merchant	unknown	inspect_response	The processor rejected the credit plan supplied for the transaction.

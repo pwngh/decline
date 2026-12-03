@@ -92,7 +92,8 @@ function render(submitted = false) {
   field.setAttribute("aria-invalid", String(!field.value && !empty));
   code.setAttribute("aria-invalid", String(state === "invalid" && !!field.value));
 
-  el("result-title").textContent = state === "match" ? reasonTitle(result.reason)
+  const declineType = result.processorDeclineType ? ` · ${title(result.processorDeclineType)} decline` : "";
+  el("result-title").textContent = state === "match" ? reasonTitle(result.reason) + declineType
     : state === "unknown" ? "Code not in catalog" : state === "invalid" ? "Check the request" : "Awaiting input";
   el("summary").textContent = state === "match" ? result.processorText
     : state === "unknown" ? `There is no entry for “${result.code}” in the selected field.`

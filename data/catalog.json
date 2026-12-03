@@ -29433,8 +29433,8 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
-          "quote": "status",
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/statuses#authorization-expired",
+          "quote": "Authorization expired",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -29455,11 +29455,6 @@
         {
           "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L117",
           "quote": "authorizing",
-          "checkedAt": "2026-12-03"
-        },
-        {
-          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
-          "quote": "status",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -29483,8 +29478,8 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
-          "quote": "status",
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/statuses#authorized",
+          "quote": "Authorized",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -29508,8 +29503,8 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
-          "quote": "status",
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/statuses#gateway-rejected",
+          "quote": "Gateway rejected",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -29524,7 +29519,7 @@
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "check_status_first",
-      "processorText": "Braintree reports that the transaction failed. Check the processor details and original payment.",
+      "processorText": "Braintree encountered an error while sending the transaction to the processor. Check the original payment before acting.",
       "rules": [],
       "sources": [
         {
@@ -29533,8 +29528,8 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
-          "quote": "status",
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/statuses#failed",
+          "quote": "Failed",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -29558,8 +29553,8 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
-          "quote": "status",
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/statuses#processor-declined",
+          "quote": "Processor declined",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -29583,8 +29578,8 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
-          "quote": "status",
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/statuses#settled",
+          "quote": "Settled",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -29608,8 +29603,8 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
-          "quote": "status",
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/statuses#settling",
+          "quote": "Settling",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -29633,8 +29628,8 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
-          "quote": "status",
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/statuses#settlement-confirmed",
+          "quote": "Settlement confirmed",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -29658,8 +29653,8 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
-          "quote": "status",
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/statuses#settlement-declined",
+          "quote": "Settlement declined",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -29683,8 +29678,8 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
-          "quote": "status",
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/statuses#settlement-pending",
+          "quote": "Settlement pending",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -29708,8 +29703,8 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
-          "quote": "status",
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/statuses#submitted-for-settlement",
+          "quote": "Submitted for settlement",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -29733,8 +29728,8 @@
           "checkedAt": "2026-12-03"
         },
         {
-          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#status",
-          "quote": "status",
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/statuses#voided",
+          "quote": "Voided",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -30197,7 +30192,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -30222,7 +30218,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -30247,7 +30244,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -30272,7 +30270,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -30297,7 +30296,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30322,7 +30322,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30347,7 +30348,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30372,7 +30374,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30397,7 +30400,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30422,7 +30426,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30447,7 +30452,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30472,7 +30478,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30497,7 +30504,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30522,7 +30530,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30547,7 +30556,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30572,7 +30582,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30597,7 +30608,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -30622,7 +30634,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30647,7 +30660,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30672,7 +30686,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30697,7 +30712,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30722,7 +30738,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30747,7 +30764,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30772,7 +30790,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30797,7 +30816,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30822,7 +30842,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -30847,7 +30868,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -30872,7 +30894,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30897,7 +30920,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30922,7 +30946,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30947,19 +30972,20 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
       "api": "node",
       "field": "processorResponseCode",
       "code": "2031",
-      "reason": "security_error",
-      "errorKind": "processor_error",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
       "audience": "merchant",
       "cardStatus": "unknown",
-      "baseAction": "check_status_first",
-      "processorText": "An encryption problem interrupted processing. Check the transaction and merchant configuration.",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The issuing bank does not support zero-dollar card verification. Review Braintree’s “Retry All Failed $0” verification setting for the merchant account.",
       "rules": [],
       "sources": [
         {
@@ -30972,7 +30998,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -30997,7 +31024,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31022,7 +31050,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31047,7 +31076,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -31072,7 +31102,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -31097,7 +31128,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31122,7 +31154,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31147,7 +31180,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -31172,7 +31206,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31197,7 +31232,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -31222,7 +31258,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31247,7 +31284,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -31272,7 +31310,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31297,7 +31336,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31322,7 +31362,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31347,7 +31388,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -31358,8 +31400,8 @@
       "errorKind": "issuer_referral",
       "audience": "merchant",
       "cardStatus": "retire",
-      "baseAction": "check_status_first",
-      "processorText": "The card was reported lost or stolen and the issuer requests contact. Check the payment and follow your provider’s card-handling procedure.",
+      "baseAction": "ask_new_card",
+      "processorText": "The card was reported lost or stolen, and the issuer requested retention. For an online payment, ask the customer for another payment method.",
       "rules": [],
       "sources": [
         {
@@ -31372,7 +31414,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31397,7 +31440,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -31422,7 +31466,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31447,7 +31492,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31472,7 +31518,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31497,7 +31544,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31522,7 +31570,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31547,7 +31596,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31572,7 +31622,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31597,7 +31648,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31622,7 +31674,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -31647,7 +31700,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31672,7 +31726,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31697,7 +31752,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31722,7 +31778,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31747,7 +31804,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -31772,7 +31830,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31797,7 +31856,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31822,7 +31882,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31847,7 +31908,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31872,7 +31934,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31897,7 +31960,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31922,7 +31986,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31947,7 +32012,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31972,7 +32038,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -31997,7 +32064,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32022,7 +32090,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32047,7 +32116,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32072,7 +32142,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32097,7 +32168,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32122,7 +32194,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32147,7 +32220,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -32172,7 +32246,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32197,7 +32272,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -32222,7 +32298,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32247,7 +32324,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32272,7 +32350,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32297,7 +32376,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32322,7 +32402,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32347,7 +32428,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32372,7 +32454,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32397,7 +32480,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32422,7 +32506,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32447,7 +32532,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32472,7 +32558,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32497,7 +32584,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -32522,7 +32610,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32547,7 +32636,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32572,7 +32662,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32597,7 +32688,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32622,7 +32714,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32647,7 +32740,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32672,7 +32766,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -32697,7 +32792,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32722,7 +32818,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -32747,7 +32844,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -32772,7 +32870,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -32797,7 +32896,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -32822,7 +32922,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -32847,7 +32948,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",
@@ -32872,7 +32974,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32897,7 +33000,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "hard"
     },
     {
       "processor": "braintree",
@@ -32923,6 +33027,7 @@
           "checkedAt": "2026-12-03"
         }
       ],
+      "processorDeclineType": "soft",
       "codeRange": {
         "first": "2109",
         "last": "2999"
@@ -32951,7 +33056,8 @@
           "quote": "processorResponseCode",
           "checkedAt": "2026-12-03"
         }
-      ]
+      ],
+      "processorDeclineType": "soft"
     },
     {
       "processor": "braintree",

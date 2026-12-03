@@ -295,6 +295,8 @@
   {"name":"Braintree authorization 1004","input":{"processor":"braintree","api":"node","field":"processorResponseCode","code":"1004"},"status":200,"reason":"partial_approval","action":"check_status_first"},
   {"name":"Braintree authorization 1005","input":{"processor":"braintree","api":"node","field":"processorResponseCode","code":"1005"},"status":200,"reason":"payment_pending","action":"check_status_first"},
   {"name":"Braintree authorization 2011","input":{"processor":"braintree","api":"node","field":"processorResponseCode","code":"2011"},"status":200,"reason":"call_issuer","action":"check_status_first"},
+  {"name":"Braintree zero-dollar verification setup","input":{"processor":"braintree","api":"node","field":"processorResponseCode","code":"2031"},"status":200,"reason":"merchant_config","action":"fix_merchant_setup"},
+  {"name":"Braintree online pickup response","input":{"processor":"braintree","api":"node","field":"processorResponseCode","code":"2047"},"status":200,"reason":"card_retention_requested","action":"ask_new_card"},
   {"name":"Braintree authorization 2016","input":{"processor":"braintree","api":"node","field":"processorResponseCode","code":"2016"},"status":200,"reason":"duplicate","action":"check_status_first"},
   {"name":"Braintree authorization 2017","input":{"processor":"braintree","api":"node","field":"processorResponseCode","code":"2017"},"status":200,"reason":"payment_stopped","action":"stop"},
   {"name":"Braintree authorization 2018","input":{"processor":"braintree","api":"node","field":"processorResponseCode","code":"2018"},"status":200,"reason":"authorization_revoked","action":"stop_recurring"},
