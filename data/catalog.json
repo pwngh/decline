@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.6.0-dev.1",
+  "dataVersion": "0.7.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -68,6 +68,16 @@
         "response_code": "[0-9]{3}",
         "avsresponse": "[A-Z0-9]",
         "cvvresponse": "[A-Z]"
+      }
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "fields": {
+        "messages[].code": 47
+      },
+      "codePatterns": {
+        "messages[].code": "[a-z]+(?:_[a-z]+)*"
       }
     }
   ],
@@ -7338,6 +7348,1416 @@
           "url": "https://docs.nmi.com/reference/response-codes",
           "checkedAt": "2026-12-03",
           "quote": "U"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "not_authorized",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The credentials do not grant access to this operation or resource. Check the account, credentials, and permissions.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L22",
+          "checkedAt": "2026-12-03",
+          "quote": "not_authorized"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#not_authorized",
+          "checkedAt": "2026-12-03",
+          "quote": "not_authorized"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "malformed_request",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The gateway could not parse the JSON request body.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L24",
+          "checkedAt": "2026-12-03",
+          "quote": "malformed_request"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#malformed_request",
+          "checkedAt": "2026-12-03",
+          "quote": "malformed_request"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "invalid_request",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The gateway rejected the request itself. Check the HTTP method, endpoint, and request format.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L25",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_request"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#invalid_request",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_request"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "no_content",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "This operation needs a JSON body, and the request did not include one.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L26",
+          "checkedAt": "2026-12-03",
+          "quote": "no_content"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#no_content",
+          "checkedAt": "2026-12-03",
+          "quote": "no_content"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "invalid_data",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The request data failed validation. If the gateway identifies a field in the message context, check that field first.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L27",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_data"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#invalid_data",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_data"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "invalid_data_encryption",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The gateway could not decrypt a value supplied by the integration.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L28",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_data_encryption"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#invalid_data_encryption",
+          "checkedAt": "2026-12-03",
+          "quote": "invalid_data_encryption"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "resource_not_found",
+      "reason": "record_not_found",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The gateway could not find the referenced resource.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L29",
+          "checkedAt": "2026-12-03",
+          "quote": "resource_not_found"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#resource_not_found",
+          "checkedAt": "2026-12-03",
+          "quote": "resource_not_found"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "unavailable_for_current_status",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The resource is in a state that prevents this operation. Check its current status.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L30",
+          "checkedAt": "2026-12-03",
+          "quote": "unavailable_for_current_status"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#unavailable_for_current_status",
+          "checkedAt": "2026-12-03",
+          "quote": "unavailable_for_current_status"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "no_account_specified",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "This operation requires a merchant account identifier, and the request omitted it.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L31",
+          "checkedAt": "2026-12-03",
+          "quote": "no_account_specified"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#no_account_specified",
+          "checkedAt": "2026-12-03",
+          "quote": "no_account_specified"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "merchant_not_active",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant is inactive. Review its status with the gateway.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L32",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant_not_active"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#merchant_not_active",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant_not_active"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "unavailable_for_merchant_status",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant’s current status prevents this operation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L33",
+          "checkedAt": "2026-12-03",
+          "quote": "unavailable_for_merchant_status"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#unavailable_for_merchant_status",
+          "checkedAt": "2026-12-03",
+          "quote": "unavailable_for_merchant_status"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "account_not_active",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The selected merchant account is inactive.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L34",
+          "checkedAt": "2026-12-03",
+          "quote": "account_not_active"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#account_not_active",
+          "checkedAt": "2026-12-03",
+          "quote": "account_not_active"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "unavailable_for_merchant_mode",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The credentials and target resource are in incompatible test or live modes.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L35",
+          "checkedAt": "2026-12-03",
+          "quote": "unavailable_for_merchant_mode"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#unavailable_for_merchant_mode",
+          "checkedAt": "2026-12-03",
+          "quote": "unavailable_for_merchant_mode"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "unavailable_for_merchant_policy",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "A policy on the merchant account prevents this operation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L36",
+          "checkedAt": "2026-12-03",
+          "quote": "unavailable_for_merchant_policy"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#unavailable_for_merchant_policy",
+          "checkedAt": "2026-12-03",
+          "quote": "unavailable_for_merchant_policy"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "no_payment_method",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "This payment request is missing its payment method.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L37",
+          "checkedAt": "2026-12-03",
+          "quote": "no_payment_method"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#no_payment_method",
+          "checkedAt": "2026-12-03",
+          "quote": "no_payment_method"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "no_account_for_payment_method",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant has no account configured for this payment method.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L38",
+          "checkedAt": "2026-12-03",
+          "quote": "no_account_for_payment_method"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#no_account_for_payment_method",
+          "checkedAt": "2026-12-03",
+          "quote": "no_account_for_payment_method"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "incorrect_payment_type",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The supplied payment details are incompatible with the account selected for the transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L39",
+          "checkedAt": "2026-12-03",
+          "quote": "incorrect_payment_type"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#incorrect_payment_type",
+          "checkedAt": "2026-12-03",
+          "quote": "incorrect_payment_type"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "payment_method_expired",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The payment object has expired. Ask the customer to update their saved payment details securely.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L40",
+          "checkedAt": "2026-12-03",
+          "quote": "payment_method_expired"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#payment_method_expired",
+          "checkedAt": "2026-12-03",
+          "quote": "payment_method_expired"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "search_failed",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The gateway could not perform the search with the supplied parameters.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayGeneralMessages.php#L41",
+          "checkedAt": "2026-12-03",
+          "quote": "search_failed"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#search_failed",
+          "checkedAt": "2026-12-03",
+          "quote": "search_failed"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_number_invalid",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The card number failed validation by the gateway or processor.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardValidationMessages.php#L23",
+          "checkedAt": "2026-12-03",
+          "quote": "card_number_invalid"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_number_invalid",
+          "checkedAt": "2026-12-03",
+          "quote": "card_number_invalid"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_number_incorrect",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "reverify",
+      "baseAction": "fix_request",
+      "processorText": "The submitted card number is inconsistent with the card type specified in the request.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardValidationMessages.php#L24",
+          "checkedAt": "2026-12-03",
+          "quote": "card_number_incorrect"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_number_incorrect",
+          "checkedAt": "2026-12-03",
+          "quote": "card_number_incorrect"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_expired",
+      "reason": "expired_card",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "ask_new_card",
+      "processorText": "The payment card has expired. Ask the cardholder to provide a current card.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardValidationMessages.php#L25",
+          "checkedAt": "2026-12-03",
+          "quote": "card_expired"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_expired",
+          "checkedAt": "2026-12-03",
+          "quote": "card_expired"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_cvv_incorrect",
+      "reason": "cvv_mismatch",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The card security code failed verification. Use the secure payment form to check the card details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardValidationMessages.php#L26",
+          "checkedAt": "2026-12-03",
+          "quote": "card_cvv_incorrect"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_cvv_incorrect",
+          "checkedAt": "2026-12-03",
+          "quote": "card_cvv_incorrect"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_avs_rejected",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "reverify",
+      "baseAction": "reverify_card",
+      "processorText": "The address check did not meet the merchant account’s acceptance policy.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardValidationMessages.php#L27",
+          "checkedAt": "2026-12-03",
+          "quote": "card_avs_rejected"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_avs_rejected",
+          "checkedAt": "2026-12-03",
+          "quote": "card_avs_rejected"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "no_card_details_or_token_present",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The payment request needs card details or a payment token. Neither was available to the gateway.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L23",
+          "checkedAt": "2026-12-03",
+          "quote": "no_card_details_or_token_present"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#no_card_details_or_token_present",
+          "checkedAt": "2026-12-03",
+          "quote": "no_card_details_or_token_present"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "not_valid_for_transaction_status",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The transaction’s current state prevents the requested operation.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L24",
+          "checkedAt": "2026-12-03",
+          "quote": "not_valid_for_transaction_status"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#not_valid_for_transaction_status",
+          "checkedAt": "2026-12-03",
+          "quote": "not_valid_for_transaction_status"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "unavailable_due_to_capture_in_process",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "Capture activity is already in progress on this merchant account. Check the pending work before taking further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L25",
+          "checkedAt": "2026-12-03",
+          "quote": "unavailable_due_to_capture_in_process"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#unavailable_due_to_capture_in_process",
+          "checkedAt": "2026-12-03",
+          "quote": "unavailable_due_to_capture_in_process"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "exceeds_authorized_amount",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The requested capture is larger than the original authorization. Reconcile the authorized amount.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L26",
+          "checkedAt": "2026-12-03",
+          "quote": "exceeds_authorized_amount"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#exceeds_authorized_amount",
+          "checkedAt": "2026-12-03",
+          "quote": "exceeds_authorized_amount"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "refund_exceeds_transaction",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "This refund or credit exceeds the amount remaining after earlier refunds and credits.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L27",
+          "checkedAt": "2026-12-03",
+          "quote": "refund_exceeds_transaction"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#refund_exceeds_transaction",
+          "checkedAt": "2026-12-03",
+          "quote": "refund_exceeds_transaction"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "currency_mismatch",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "processorText": "The currency of the refund or credit differs from that of the original charge.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L28",
+          "checkedAt": "2026-12-03",
+          "quote": "currency_mismatch"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#currency_mismatch",
+          "checkedAt": "2026-12-03",
+          "quote": "currency_mismatch"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "unsupported_currency",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The selected merchant account cannot accept the requested currency.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L29",
+          "checkedAt": "2026-12-03",
+          "quote": "unsupported_currency"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#unsupported_currency",
+          "checkedAt": "2026-12-03",
+          "quote": "unsupported_currency"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_declined",
+      "reason": "card_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway or payment processor declined the card. This code alone does not identify a specific issuer reason.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L30",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_declined",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_declined_processing_error",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor declined the card operation after a processing error. Check the original transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L31",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined_processing_error"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_declined_processing_error",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined_processing_error"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_declined_insufficient_funds",
+      "reason": "insufficient_funds",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The available funds did not cover the requested payment.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L32",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined_insufficient_funds"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_declined_insufficient_funds",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined_insufficient_funds"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_declined_limit_exceeded",
+      "reason": "limit_exceeded",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The card payment exceeded a spending limit reported by the processor.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L33",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined_limit_exceeded"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_declined_limit_exceeded",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined_limit_exceeded"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_declined_refer_to_issuer",
+      "reason": "call_issuer",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The processor returned an issuer referral. Check the original transaction status first.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L34",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined_refer_to_issuer"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_declined_refer_to_issuer",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined_refer_to_issuer"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_declined_hold",
+      "reason": "card_retention_requested",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "retire",
+      "baseAction": "stop",
+      "processorText": "The processor requested that the card be held. Stop using this credential and consult the acquirer’s handling procedure.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L35",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined_hold"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_declined_hold",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined_hold"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_declined_no_account",
+      "reason": "no_account",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The processor could not find an account linked to the submitted card.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L36",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined_no_account"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_declined_no_account",
+          "checkedAt": "2026-12-03",
+          "quote": "card_declined_no_account"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_type_not_accepted",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant account does not accept this type of card.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L37",
+          "checkedAt": "2026-12-03",
+          "quote": "card_type_not_accepted"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_type_not_accepted",
+          "checkedAt": "2026-12-03",
+          "quote": "card_type_not_accepted"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "merchant_trans_max_amount_exceeded",
+      "reason": "limit_exceeded",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The payment exceeds the merchant account’s limit for one transaction.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L38",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant_trans_max_amount_exceeded"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#merchant_trans_max_amount_exceeded",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant_trans_max_amount_exceeded"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "merchant_trans_daily_count_exceeded",
+      "reason": "limit_exceeded",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant account’s daily transaction count limit would be exceeded.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L39",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant_trans_daily_count_exceeded"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#merchant_trans_daily_count_exceeded",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant_trans_daily_count_exceeded"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "merchant_trans_daily_amount_exceeded",
+      "reason": "limit_exceeded",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "This payment would exceed the merchant account’s daily transaction amount limit.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L40",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant_trans_daily_amount_exceeded"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#merchant_trans_daily_amount_exceeded",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant_trans_daily_amount_exceeded"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "merchant_trans_monthly_count_exceeded",
+      "reason": "limit_exceeded",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant account’s monthly transaction count limit would be exceeded.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L41",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant_trans_monthly_count_exceeded"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#merchant_trans_monthly_count_exceeded",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant_trans_monthly_count_exceeded"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "merchant_trans_monthly_amount_exceeded",
+      "reason": "limit_exceeded",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "This payment would exceed the merchant account’s monthly transaction amount limit.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L42",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant_trans_monthly_amount_exceeded"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#merchant_trans_monthly_amount_exceeded",
+          "checkedAt": "2026-12-03",
+          "quote": "merchant_trans_monthly_amount_exceeded"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_processor_not_available",
+      "reason": "gateway_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The card processor was unavailable. Check the original transaction’s status with the gateway.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L43",
+          "checkedAt": "2026-12-03",
+          "quote": "card_processor_not_available"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_processor_not_available",
+          "checkedAt": "2026-12-03",
+          "quote": "card_processor_not_available"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "card_processing_error",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway reports an error processing the card operation. Reconcile the transaction before taking further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L44",
+          "checkedAt": "2026-12-03",
+          "quote": "card_processing_error"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#card_processing_error",
+          "checkedAt": "2026-12-03",
+          "quote": "card_processing_error"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-v1",
+      "field": "messages[].code",
+      "code": "settlement_failed",
+      "reason": "settlement_failure",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "processorText": "The transaction failed during settlement. Review the settlement record before taking any further action.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/LawPayCardProcessingMessages.php#L45",
+          "checkedAt": "2026-12-03",
+          "quote": "settlement_failed"
+        },
+        {
+          "url": "https://github.com/affinipay/chargeio-php/blob/082b5f997dcb09dd92ce8b42ef5db7ad12bdde03/lib/ChargeIO/ApiError.php#L10-L16",
+          "checkedAt": "2026-12-03",
+          "quote": "$message['code']"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#settlement_failed",
+          "checkedAt": "2026-12-03",
+          "quote": "settlement_failed"
         }
       ]
     }
