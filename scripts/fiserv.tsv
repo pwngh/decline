@@ -1,0 +1,20 @@
+field	code	reason	errorKind	baseAction	processorText
+transactionResult	CREATED	transaction_pending	gateway_state	check_status_first	Fiserv created a transaction record. Keep the order open and check that transaction for its financial outcome.
+transactionResult	APPROVED	approved	gateway_state	inspect_response	The requested operation succeeded. For a sale, check the amount approved and the capture state before marking the order paid.
+transactionResult	DECLINED	payment_declined	payment_decline	inspect_response	The payment was declined. Review the processor details returned with this attempt to identify the reason.
+transactionResult	FAILED	gateway_rejected	gateway_rejection	inspect_response	The gateway rejected the operation. Use its error details and trace identifier to investigate.
+transactionResult	WAITING	transaction_pending	gateway_state	check_status_first	The operation is still open. Follow any required next step in the response and check the existing transaction for the result.
+transactionResult	PARTIAL	partial_approval	gateway_state	check_status_first	Only part of the amount was approved. Compare the approved amount with the order total before handling the outstanding balance.
+transactionResult	FRAUD	suspected_fraud	gateway_rejection	stop	Fiserv blocked this attempt under a fraud rule. Stop the payment and follow the merchant's fraud review procedure.
+transactionState	AUTHORIZED	approved	gateway_state	check_status_first	The payment has an authorization. Capture and settlement are outstanding. Check the capture status before marking the order paid.
+transactionState	CAPTURED	payment_captured	gateway_state	inspect_response	The gateway recorded capture. Use the settlement record to reconcile funding.
+transactionState	DECLINED	payment_declined	payment_decline	inspect_response	The payment is in a declined state. Check the gateway and processor details for the source of the refusal.
+transactionState	CHECKED	api_information	gateway_state	no_action	Fiserv instructs merchants to ignore this marker. Read the operation result before updating the order.
+transactionState	COMPLETED_GET	request_ok	gateway_state	inspect_response	The gateway retrieved the transaction details. Read the returned payment result before updating the order.
+transactionState	INITIALIZED	api_information	gateway_state	no_action	Fiserv instructs merchants to ignore this marker. Read the operation result before updating the order.
+transactionState	PENDING	api_information	gateway_state	no_action	Fiserv instructs merchants to ignore this state. Use the operation result to decide whether the payment is still pending.
+transactionState	READY	api_information	gateway_state	no_action	Fiserv instructs merchants to ignore this marker. Read the operation result before updating the order.
+transactionState	TEMPLATE	api_information	gateway_state	check_status_first	Fiserv created a payment URL. Check for a completed payment before fulfilling the order.
+transactionState	SETTLED	processing_complete	gateway_state	inspect_response	The transaction reached settlement. Match it to the order in the merchant's reconciliation records.
+transactionState	VOIDED	voided	gateway_state	inspect_response	The gateway reversed the transaction. Reconcile the reversal against the original payment.
+transactionState	WAITING	transaction_pending	gateway_state	check_status_first	The transaction is awaiting a result. Check the same transaction for an update before taking a payment action.
