@@ -316,6 +316,20 @@ class Lookup(unittest.TestCase):
                             and row["rules"] == [] and "tested" not in row and "issuerCode" not in row
                             for row in rows.values()))
 
+    def test_worldpay_risk_factors(self):
+        fields = {"riskFactors[].type": {"avs", "cvc", "riskProfile"},
+                  "riskFactors[].risk": {"notChecked", "notMatched", "notSupplied", "verificationFailed"},
+                  "riskFactors[].detail": {"address", "postcode"}}
+        for field, codes in fields.items():
+            scope = ("worldpay", "access-card-payments-v7", field)
+            rows = {key[3]: row for key, row in INDEX.items() if key[:3] == scope}
+            self.assertEqual(set(rows), codes)
+            for row in rows.values():
+                self.assertEqual((row["errorKind"], row["cardStatus"], row["baseAction"], row["rules"]),
+                                 ("gateway_state", "unknown", "inspect_response", []))
+                self.assertNotIn("issuerCode", row)
+                self.assertNotIn("tested", row)
+
     def test_adyen_payments(self):
         rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == ("adyen", "checkout-v72-payments")}
         counts = Counter(field for field, _ in rows)

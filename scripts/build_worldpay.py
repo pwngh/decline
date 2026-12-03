@@ -21,10 +21,13 @@ ADVICE_URL = DOCS + "products/reference/refusal-response"
 ADVICE_HEADING = "refusal-advice-codes"
 ADVICE_TABLE_SHA = "f4b460021f136bf95ecdcd535f74899e90d68cd86ffa12de4c2d5decd760a498"
 ADVICE_CONTEXT_SHA = "39a6f338358ffc36fa02be699ea550c15e4d9bd7209432bed1646b1b4841913f"
+RISK_GUIDE_SHA = "a7f4918a9061d9afc498d1ebd28f1e5c180839af776e156d944684da953c0543"
 PAYPAL_REV = "90e8041ffe02d80c452d2b476bedd59a8d219bdc"
 PAYPAL_SHA = "14db0b9e0d7440e38595b823724599edc7ab8b7a2b41ac442463e81b7d477fd6"
 PAYPAL_PATH = "openapi/checkout_orders_v2.json"
-PATTERNS = {"outcome": "[A-Za-z]+(?: [A-Za-z]+)*", ADVICE: "[0-9]{2}"}
+RISK_FIELDS = {key: f"riskFactors[].{key}" for key in ("type", "risk", "detail")}
+PATTERNS = {"outcome": "[A-Za-z]+(?: [A-Za-z]+)*", ADVICE: "[0-9]{2}",
+            **{field: "[A-Za-z]+" for field in RISK_FIELDS.values()}}
 OPERATIONS = (
     ("customerInitiatedTransactions", "authorize", "", "authorize-a-payment"),
     ("merchantInitiatedTransactions", "recurring", "_mit", "repeat-payments"),
@@ -89,6 +92,39 @@ def normalize_text(markup):
     return " ".join(unescape(re.sub(r"<[^>]+>", " ", markup)).split())
 
 
+def risk_factor_rows(cache, schemas):
+    guides = []
+    for _, _, suffix, guide in OPERATIONS:
+        for name in OUTCOMES.values():
+            branch = schemas[name + suffix]
+            if (branch["properties"]["riskFactors"] != {"$ref": REF + "riskFactors"}
+                    or "riskFactors" in branch["required"]):
+                raise ValueError(f"Unexpected riskFactors binding on {name + suffix}")
+        url = DOCS + "products/card-payments/" + guide
+        document = read_source(cache, guide + ".html", url).decode("utf-8")
+        heading = document.index('<div id="riskfactors"')
+        start = document.index("</h4>", heading) + len("</h4>")
+        end = document.index("</table>", start) + len("</table>")
+        section = normalize_text(document[start:end])
+        if hashlib.sha256(section.encode()).hexdigest() != RISK_GUIDE_SHA:
+            raise ValueError(f"The Worldpay risk factor table or scope changed for {guide}")
+        guides.append(url + "#riskfactors")
+
+    array = schemas["riskFactors"]
+    item = array["items"]
+    if (array["type"] != "array" or item["type"] != "object" or set(item["required"]) != {"type", "risk"}
+            or set(item["properties"]) != set(RISK_FIELDS)):
+        raise ValueError("Unexpected Worldpay risk factor structure")
+    rows = {}
+    for key, field in RISK_FIELDS.items():
+        prop = item["properties"][key]
+        if prop["type"] != "string" or not prop["enum"]:
+            raise ValueError(f"Expected a Worldpay string enum for {field}")
+        for code in prop["enum"]:
+            rows[field, code] = [cite(url, code) for url in guides]
+    return rows
+
+
 def published_advice(cache):
     document = read_source(cache, "refusal-response.html", ADVICE_URL).decode("utf-8")
     heading = document.index(f'<div id="{ADVICE_HEADING}"')
@@ -145,6 +181,7 @@ def source_rows(cache):
         ("outcome", code): [cite(f"{DOCS}products/card-payments/{guide}#response", code) for guide in responses]
         for code in OUTCOMES
     }
+    rows.update(risk_factor_rows(cache, schemas))
     paypal = paypal_advice_lines(cache)
     paypal_blob = f"https://github.com/paypal/paypal-rest-api-specifications/blob/{PAYPAL_REV}/{PAYPAL_PATH}"
     for code in published_advice(cache):
@@ -176,7 +213,7 @@ def build(cache):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--upstream", type=Path, help="Read card-payments-v7.json, refusal-response.html and checkout_orders_v2.json from this directory")
+    parser.add_argument("--upstream", type=Path, help="Read the reviewed Worldpay and PayPal sources listed in docs/coverage.md from this directory")
     parser.add_argument("--check", action="store_true", help="Compare the generated profile with the catalog")
     args = parser.parse_args()
     expected = build(args.upstream)
