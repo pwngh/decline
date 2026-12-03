@@ -1,4 +1,4 @@
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 import os
 import re
@@ -16,6 +16,8 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "clients/python"))
 from decline import lookup
+sys.path.insert(0, str(ROOT / "scripts"))
+from catalog_ranges import field_count
 
 VECTORS = json.loads((ROOT / "test/lookup.json").read_text(encoding="utf-8"))
 CATALOG = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
@@ -26,7 +28,8 @@ def identity(row):
     return tuple(row[k] for k in ("processor", "api", "field", "code"))
 
 
-INDEX = {identity(row): row for row in CATALOG["entries"]}
+INDEX = {identity(row): row for row in CATALOG["entries"] if "codeRange" not in row}
+RANGES = [row for row in CATALOG["entries"] if "codeRange" in row]
 CASES = VECTORS + [
     {"name": "/".join(key), "input": dict(zip(("processor", "api", "field", "code"), key)), "status": 200}
     for key in INDEX
@@ -43,8 +46,14 @@ def expected(case):
         api = args.get("api")
         if api is None:
             api = next(p["api"] for p in CATALOG["processors"] if p["processor"] == args["processor"])
-        row = INDEX[args["processor"], api, args["field"], args["code"]]
-        return {**row, "dataVersion": VERSION}
+        code = args["code"]
+        key = (args["processor"], api, args["field"], code)
+        row = INDEX.get(key)
+        if row is None:
+            row = next(r for r in RANGES if identity(r)[:3] == key[:3]
+                       and re.fullmatch("[0-9]+", code) and len(code) == len(r["codeRange"]["first"])
+                       and r["codeRange"]["first"] <= code <= r["codeRange"]["last"])
+        return {**row, "code": code, "dataVersion": VERSION}
     if case["status"] == 404:
         return {"reason": "unknown", "code": case["input"]["code"], "dataVersion": VERSION}
     return {"error": "invalid_input"}
@@ -68,14 +77,17 @@ class Lookup(unittest.TestCase):
 
     def test_inventory(self):
         entries = CATALOG["entries"]
-        self.assertEqual(len(INDEX), len(entries), "duplicate catalog keys")
         schema = json.loads((ROOT / "contracts/entry.schema.json").read_text())
         props = schema["properties"]
-        counts = Counter(key[:3] for key in INDEX)
+        grouped = defaultdict(list)
+        for row in entries:
+            grouped[identity(row)[:3]].append(row)
         for source in CATALOG["processors"]:
             for field, count in source["fields"].items():
-                self.assertEqual(counts.pop((source["processor"], source["api"], field), 0), count)
-        self.assertFalse(counts, "entries missing from the processor index")
+                pattern = source.get("codePatterns", {}).get(field, "[0-9]{1,2}")
+                group = grouped.pop((source["processor"], source["api"], field), [])
+                self.assertEqual(field_count(group, pattern), count)
+        self.assertFalse(grouped, "entries missing from the processor index")
         for row in entries:
             with self.subTest(entry=identity(row)):
                 self.assertTrue(set(schema["required"]) <= row.keys() <= props.keys())
@@ -344,6 +356,53 @@ class Lookup(unittest.TestCase):
         self.assertIn("waiting for the customer", waiting["processorText"])
         self.assertIn("queued", waiting["processorText"])
 
+    def test_range_validation(self):
+        first = {"code": "097", "codeRange": {"first": "097", "last": "103"}}
+        self.assertEqual(field_count([first, {"code": "097"}, {"code": "100"}], "[0-9]{3}"), 7)
+        self.assertEqual(field_count([first, {"code": "97"}], "[0-9]{2,3}"), 8)
+        for bounds in ({"first": "98", "last": "103"}, {"first": "097", "last": "10"},
+                       {"first": "097", "last": "096"}, {"first": "097", "last": "10A"},
+                       {"first": "097", "last": "１０３"}, {"first": "096", "last": "103"},
+                       {"first": "097", "last": None}, {"first": "097"}):
+            with self.subTest(bounds=bounds), self.assertRaises(ValueError):
+                field_count([{"code": "097", "codeRange": bounds}], "[0-9]{3}")
+        with self.assertRaisesRegex(ValueError, "Overlapping"):
+            field_count([first, {"code": "103", "codeRange": {"first": "103", "last": "109"}}], "[0-9]{3}")
+        with self.assertRaisesRegex(ValueError, "unreachable"):
+            field_count([first], "097|103")
+
+    def test_exact_codes_override_ranges_in_all_clients(self):
+        scope = {"processor": "example", "api": "v1", "field": "check"}
+        range_row = {**scope, "code": "097", "reason": "general", "codeRange": {"first": "097", "last": "103"}}
+        rows = [range_row, {**scope, "code": "097", "reason": "specific"}, {**scope, "code": "100", "reason": "specific"}]
+        profile = {"processor": "example", "api": "v1", "fields": {"check": 7}, "codePatterns": {"check": "[0-9A-Z]{1,5}"}}
+        codes = ["097", "098", "100", "103", "0A0", "97", "0100", "104"]
+        inputs = [{**scope, "code": c} for c in codes]
+        answers = ["specific", "general", "specific", "general", "unknown", "unknown", "unknown", "unknown"]
+        commands = [
+            ["node", "--input-type=module", "-e", "import {lookup} from './clients/javascript/index.mjs';"
+             "import fs from 'node:fs'; console.log(JSON.stringify(JSON.parse(fs.readFileSync(0)).map(lookup)))"],
+            [sys.executable, "-B", "-c", "import json,sys; sys.path.insert(0,'clients/python'); from decline import lookup;"
+             "print(json.dumps(list(map(lookup,json.load(sys.stdin)))))"],
+            ["php", "-r", r"""require 'clients/php/decline.php';
+             echo json_encode(array_map('Decline\lookup', json_decode(stream_get_contents(STDIN), true)));"""],
+        ]
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(ROOT / "clients", root / "clients")
+            (root / "data").mkdir()
+            for records in (rows, list(reversed(rows))):
+                (root / "data/catalog.json").write_text(json.dumps({"dataVersion": "test", "entries": records,
+                                                                    "processors": [profile]}))
+                for command in commands:
+                    with self.subTest(client=command[0], range_first=records[0] is range_row):
+                        result = subprocess.run(command, cwd=root, input=json.dumps(inputs),
+                                                capture_output=True, text=True, check=True, timeout=10)
+                        parsed = json.loads(result.stdout)
+                        self.assertEqual([r["reason"] for r in parsed], answers)
+                        self.assertEqual([r["code"] for r in parsed], codes)
+                        self.assertEqual(["codeRange" in r for r in parsed], [a == "general" for a in answers])
+
     def test_braintree_transactions(self):
         def field(name):
             return {key[3]: row for key, row in INDEX.items() if key[:3] == ("braintree", "node", name)}
@@ -354,6 +413,10 @@ class Lookup(unittest.TestCase):
         rejections = field("gatewayRejectionReason")
         self.assertEqual(set(auth), {str(i) for i in (*range(1000, 1006), *range(2000, 2109), 3000)})
         self.assertEqual(set(settlement), {str(i) for i in (*range(4000, 4007), *range(4018, 4027))})
+        generic = next(r for r in RANGES if identity(r)[:3] == ("braintree", "node", "processorResponseCode"))
+        self.assertEqual((generic["code"], generic["codeRange"]), ("2109", {"first": "2109", "last": "2999"}))
+        self.assertEqual(generic["sources"][0]["quote"], "2109-2999")
+        self.assertEqual(generic["rules"], [])
         self.assertEqual(len(statuses), 13)
         self.assertEqual(len(rejections), 9)
         self.assertEqual(set(field("processorResponseType")), {"approved", "soft_declined", "hard_declined"})

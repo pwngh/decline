@@ -63,10 +63,27 @@ function lookup($input = null): array
         return ['error' => 'invalid_input'];
     }
 
+    $entry = null;
     foreach ($catalog->entries as $row) {
-        if ($row->processor === $processor && $row->api === $api && $row->field === $field && $row->code === $code) {
-            return catalogValue($row) + ['dataVersion' => $catalog->dataVersion];
+        if ($row->processor !== $processor || $row->api !== $api || $row->field !== $field) {
+            continue;
         }
+        if (isset($row->codeRange)) {
+            $bounds = $row->codeRange;
+            if (preg_match('/^[0-9]+$/D', $code) && strlen($code) === strlen($bounds->first)
+                && strcmp($code, $bounds->first) >= 0 && strcmp($code, $bounds->last) <= 0) {
+                $entry = $row;
+            }
+        } elseif ($row->code === $code) {
+            $entry = $row;
+            break;
+        }
+    }
+    if ($entry !== null) {
+        $result = catalogValue($entry);
+        $result['code'] = $code;
+        $result['dataVersion'] = $catalog->dataVersion;
+        return $result;
     }
     return ['reason' => 'unknown', 'code' => $code, 'dataVersion' => $catalog->dataVersion];
 }

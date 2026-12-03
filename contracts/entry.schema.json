@@ -12,6 +12,16 @@
     "api": { "$ref": "#/$defs/text" },
     "field": { "$ref": "#/$defs/text" },
     "code": { "$ref": "#/$defs/text", "description": "Exact value, including leading zeros." },
+    "codeRange": {
+      "description": "Inclusive bounds for equal-width ASCII decimal codes. The stored code is the first value. A lookup returns the requested value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["first", "last"],
+      "properties": {
+        "first": { "$ref": "#/$defs/decimalCode" },
+        "last": { "$ref": "#/$defs/decimalCode" }
+      }
+    },
     "processorText": { "$ref": "#/$defs/text", "description": "A paraphrase of the published meaning." },
     "reason": {
       "enum": [
@@ -58,6 +68,7 @@
     "effectiveTo": { "$ref": "#/$defs/date" }
   },
   "$defs": {
+    "decimalCode": { "type": "string", "not": { "pattern": "[^0-9]" }, "minLength": 1, "maxLength": 128 },
     "text": { "type": "string", "pattern": "\\S" },
     "date": { "type": "string", "format": "date" },
     "ruleRef": {

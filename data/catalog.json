@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.13.0-dev.1",
+  "dataVersion": "0.15.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -169,7 +169,7 @@
         "status": 13,
         "gatewayRejectionReason": 9,
         "processorResponseType": 3,
-        "processorResponseCode": 116,
+        "processorResponseCode": 1007,
         "processorSettlementResponseCode": 16,
         "avsPostalCodeResponseCode": 6,
         "avsStreetAddressResponseCode": 6,
@@ -32898,6 +32898,35 @@
           "checkedAt": "2026-12-03"
         }
       ]
+    },
+    {
+      "processor": "braintree",
+      "api": "node",
+      "field": "processorResponseCode",
+      "code": "2109",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "contact_customer",
+      "processorText": "The processor reports a general decline. The customer can contact their bank for details.",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses",
+          "quote": "2109-2999",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#processor_response_code",
+          "quote": "processorResponseCode",
+          "checkedAt": "2026-12-03"
+        }
+      ],
+      "codeRange": {
+        "first": "2109",
+        "last": "2999"
+      }
     },
     {
       "processor": "braintree",

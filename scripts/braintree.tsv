@@ -139,6 +139,7 @@ processorResponseCode	2105	invalid_card	processor_error	merchant	reverify	reveri
 processorResponseCode	2106	not_permitted	processor_error	merchant	unknown	inspect_response	The processor declined under a policy restriction. Check the original response for the applicable restriction.
 processorResponseCode	2107	account_restricted	payment_decline	merchant	unknown	contact_customer	The new card has not been activated for use. The customer can check its status with the issuer.
 processorResponseCode	2108	account_closed	payment_decline	merchant	retire	stop	The card account is closed. Stop using this card number or token for the payment.
+processorResponseCode	2109	payment_declined	payment_decline	merchant	unknown	contact_customer	The processor reports a general decline. The customer can contact their bank for details.
 processorResponseCode	3000	processing_error	communication_error	merchant	unknown	check_status_first	The processor’s network was unavailable. Check whether the original transaction completed.
 processorSettlementResponseCode	4000	processing_complete	gateway_state	merchant	unknown	inspect_response	The processor reports that the transaction settled. Reconcile the amount against the sale or refund record.
 processorSettlementResponseCode	4001	settlement_failure	gateway_state	merchant	unknown	check_status_first	The processor declined settlement of the sale or refund. Review the original transaction and its settlement details.

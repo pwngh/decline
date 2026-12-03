@@ -7,7 +7,9 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
+
+from catalog_ranges import field_count
 
 ROOT = Path(__file__).resolve().parents[1]
 NS = {"processor": "braintree", "api": "node"}
@@ -32,7 +34,8 @@ DIGESTS = {"transaction.js": "a46b84421e63ef01f87420de52cc222ce369183eb16510b370
 def read(name, cache):
     if cache:
         return (cache / name).read_bytes()
-    with urlopen(URLS[name], timeout=30) as source:
+    request = Request(URLS[name], headers={"User-Agent": "Decline-Catalog-Source-Check/1.0"})
+    with urlopen(request, timeout=30) as source:
         return source.read()
 
 
@@ -74,7 +77,7 @@ def numeric_table(page, name):
     # Pin the published meanings and the range label too, without bundling the table text.
     rows = [r for r in parser.rows if re.fullmatch(r"[0-9]{4}(?:-[0-9]{4})?", r[0])]
     check_digest(json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode(), name)
-    return [r[0] for r in rows if r[0].isdigit()]
+    return [r[0] for r in rows]
 
 
 def cite(url, quote):
@@ -108,14 +111,18 @@ def build(cache):
     lines = sdk.decode().splitlines()
     page = read("tx.html", cache).decode()
     refs = {}
+    ranges = {}
     for field in PATTERNS:
         if f'id="{anchor(field)}"' not in page:
             raise ValueError(f"Missing Node transaction field binding for {field}")
         field_url = TX + "#" + anchor(field)
         if field in NUMERIC:
             name = NUMERIC[field]
-            for code in numeric_table(read(name, cache).decode(), name):
-                refs[field, code] = [cite(URLS[name], code), cite(field_url, field)]
+            for label in numeric_table(read(name, cache).decode(), name):
+                code, separator, last = label.partition("-")
+                if separator:
+                    ranges[field, code] = {"first": code, "last": last}
+                refs[field, code] = [cite(URLS[name], label), cite(field_url, field)]
         elif field in SDK_ENUMS:
             values = sdk_enum(lines, SDK_ENUMS[field])
             if field == "gatewayRejectionReason" and values.keys() != set(transaction_list(page, field)):
@@ -130,7 +137,12 @@ def build(cache):
     if len(refs) != len(rows) or refs.keys() != {(r["field"], r["code"]) for r in rows}:
         raise ValueError("The reviewed Braintree assignments differ from the published source")
     entries = [{**NS, **r, "rules": [], "sources": refs[r["field"], r["code"]]} for r in rows]
-    counts = {f: sum(1 for field, _ in refs if field == f) for f in PATTERNS}
+    for row in entries:
+        bounds = ranges.get(identity(row))
+        if bounds:
+            row["codeRange"] = bounds
+    counts = {field: field_count((row for row in entries if row["field"] == field), pattern)
+              for field, pattern in PATTERNS.items()}
     return {"processors": [{**NS, "fields": counts, "codePatterns": PATTERNS}], "entries": entries}
 
 
@@ -156,7 +168,7 @@ def main():
     published = [r for r in catalog["entries"] if all(r[k] == v for k,v in NS.items()) and r["field"] in PATTERNS]
     if sorted(published, key=identity) != sorted(generated["entries"], key=identity):
         raise SystemExit("Braintree transaction entries differ from the reviewed build")
-    print(f"Verified {len(published)} Braintree transaction assignments.")
+    print(f"Verified {sum(scope['fields'].values())} Braintree transaction codes in {len(published)} records.")
 
 
 if __name__ == "__main__":
