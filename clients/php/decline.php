@@ -3,20 +3,29 @@ declare(strict_types=1);
 
 namespace Decline;
 
-/** @internal */
-function catalog(): \stdClass
+/** @internal Only internal readers share parsed objects. */
+function catalog(bool $shared = false): \stdClass
 {
     $source = file_get_contents(dirname(__DIR__, 2) . '/data/catalog.json');
     if ($source === false) {
         throw new \RuntimeException('Cannot read the decline catalog.');
     }
 
-    return json_decode($source, false, 512, JSON_THROW_ON_ERROR);
+    static $previous, $parsed;
+    if ($shared && $source === $previous) {
+        return $parsed;
+    }
+    $catalog = json_decode($source, false, 512, JSON_THROW_ON_ERROR);
+    if ($shared) {
+        $previous = $source;
+        $parsed = $catalog;
+    }
+    return $catalog;
 }
 
 function processors(): array
 {
-    return catalogValue(catalog()->processors);
+    return catalogValue(catalog(true)->processors);
 }
 
 function lookup($input = null): array
@@ -39,7 +48,7 @@ function lookup($input = null): array
         return ['error' => 'invalid_input'];
     }
 
-    $catalog = catalog();
+    $catalog = catalog(true);
     $api = null;
     $source = null;
     foreach ($catalog->processors as $row) {

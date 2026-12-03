@@ -14,8 +14,6 @@ from urllib.parse import quote
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "clients/python"))
-from decline import lookup
 sys.path.insert(0, str(ROOT / "scripts"))
 from catalog_ranges import field_count
 
@@ -30,9 +28,17 @@ def identity(row):
 
 INDEX = {identity(row): row for row in CATALOG["entries"] if "codeRange" not in row}
 RANGES = [row for row in CATALOG["entries"] if "codeRange" in row]
+PUBLISHED = INDEX.copy()
+for row in RANGES:
+    scope = identity(row)[:3]
+    bounds = row["codeRange"]
+    for number in range(int(bounds["first"]), int(bounds["last"]) + 1):
+        key = (*scope, str(number).zfill(len(bounds["first"])))
+        PUBLISHED.setdefault(key, row)
+
 CASES = VECTORS + [
     {"name": "/".join(key), "input": dict(zip(("processor", "api", "field", "code"), key)), "status": 200}
-    for key in INDEX
+    for key in PUBLISHED
 ]
 
 HELD = next(entry for entry in CATALOG["entries"] if
@@ -48,19 +54,27 @@ def expected(case):
             api = next(p["api"] for p in CATALOG["processors"] if p["processor"] == args["processor"])
         code = args["code"]
         key = (args["processor"], api, args["field"], code)
-        row = INDEX.get(key)
-        if row is None:
-            row = next(r for r in RANGES if identity(r)[:3] == key[:3]
-                       and re.fullmatch("[0-9]+", code) and len(code) == len(r["codeRange"]["first"])
-                       and r["codeRange"]["first"] <= code <= r["codeRange"]["last"])
-        return {**row, "code": code, "dataVersion": VERSION}
+        return {**PUBLISHED[key], "code": code, "dataVersion": VERSION}
     if case["status"] == 404:
         return {"reason": "unknown", "code": case["input"]["code"], "dataVersion": VERSION}
     return {"error": "invalid_input"}
 
 
-def client_results(command):
-    result = subprocess.run(command, cwd=ROOT, input=json.dumps([c["input"] for c in CASES]),
+CLIENTS = {
+    "JavaScript": ["node", "--input-type=module", "-e",
+                   "import {lookup} from 'decline'; import {readFileSync} from 'node:fs';"
+                   "console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map(lookup)));"],
+    "Python": [sys.executable, "-B", "-c",
+               "import json,sys; sys.path.insert(0,'clients/python'); from decline import lookup;"
+               "print(json.dumps(list(map(lookup,json.load(sys.stdin)))))"],
+    "PHP": ["php", "-r", r"""require 'clients/php/decline.php';
+            $inputs = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
+            echo json_encode(array_map('Decline\lookup', $inputs), JSON_THROW_ON_ERROR);"""],
+}
+
+
+def client_results(command, inputs, root):
+    result = subprocess.run(command, cwd=root, input=json.dumps(inputs),
                             text=True, capture_output=True, timeout=10)
     if result.returncode:
         raise RuntimeError(result.stderr)
@@ -82,6 +96,7 @@ class Lookup(unittest.TestCase):
         grouped = defaultdict(list)
         for row in entries:
             grouped[identity(row)[:3]].append(row)
+        self.assertEqual(len(PUBLISHED), sum(sum(p["fields"].values()) for p in CATALOG["processors"]))
         for source in CATALOG["processors"]:
             for field, count in source["fields"].items():
                 pattern = source.get("codePatterns", {}).get(field, "[0-9]{1,2}")
@@ -419,26 +434,17 @@ class Lookup(unittest.TestCase):
         codes = ["097", "098", "100", "103", "0A0", "97", "0100", "104"]
         inputs = [{**scope, "code": c} for c in codes]
         answers = ["specific", "general", "specific", "general", "unknown", "unknown", "unknown", "unknown"]
-        commands = [
-            ["node", "--input-type=module", "-e", "import {lookup} from './clients/javascript/index.mjs';"
-             "import fs from 'node:fs'; console.log(JSON.stringify(JSON.parse(fs.readFileSync(0)).map(lookup)))"],
-            [sys.executable, "-B", "-c", "import json,sys; sys.path.insert(0,'clients/python'); from decline import lookup;"
-             "print(json.dumps(list(map(lookup,json.load(sys.stdin)))))"],
-            ["php", "-r", r"""require 'clients/php/decline.php';
-             echo json_encode(array_map('Decline\lookup', json_decode(stream_get_contents(STDIN), true)));"""],
-        ]
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             shutil.copytree(ROOT / "clients", root / "clients")
+            shutil.copy2(ROOT / "package.json", root)
             (root / "data").mkdir()
             for records in (rows, list(reversed(rows))):
                 (root / "data/catalog.json").write_text(json.dumps({"dataVersion": "test", "entries": records,
                                                                     "processors": [profile]}))
-                for command in commands:
+                for command in CLIENTS.values():
                     with self.subTest(client=command[0], range_first=records[0] is range_row):
-                        result = subprocess.run(command, cwd=root, input=json.dumps(inputs),
-                                                capture_output=True, text=True, check=True, timeout=10)
-                        parsed = json.loads(result.stdout)
+                        parsed = client_results(command, inputs, root)
                         self.assertEqual([r["reason"] for r in parsed], answers)
                         self.assertEqual([r["code"] for r in parsed], codes)
                         self.assertEqual(["codeRange" in r for r in parsed], [a == "general" for a in answers])
@@ -590,21 +596,55 @@ class Lookup(unittest.TestCase):
         self.assertRegex(html, r'<input [^>]*id="code"[^>]*aria-describedby="code-guidance code-hint"')
         self.assertRegex(html, r'<small id="code-guidance">[^<]*card numbers, PINs, and security codes[^<]*</small>')
 
-    def test_clients(self):
-        js = """import {lookup} from 'decline'; import {readFileSync} from 'node:fs';
-            console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map(lookup)));"""
+    def test_offline_catalog_refresh_and_isolation(self):
+        key = {"processor": "test", "field": "0", "code": "1"}
+        profile = {"processor": "test", "api": "v1", "fields": {"0": 1}}
+        row = {**key, "api": "v1", "sources": [{"quote": "old"}]}
+        fixture = json.dumps({"dataVersion": "old", "processors": [profile], "entries": [row]})
+        python = """import json, os, sys
+sys.path.insert(0, 'clients/python')
+from decline import lookup, processors
+key = json.load(sys.stdin)
+lookup(key)['sources'][0]['quote'] = 'changed'
+del processors()[0]['fields']['0']
+print(lookup(key)['sources'][0]['quote'])
+os.replace('data/next.json', 'data/catalog.json')
+print(lookup(key)['sources'][0]['quote'], lookup(key)['dataVersion'])
+"""
         php = r"""require 'clients/php/decline.php';
-            $inputs = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
-            echo json_encode(array_map('Decline\lookup', $inputs), JSON_THROW_ON_ERROR);"""
-        for client, results in [
-            ("JavaScript", client_results(["node", "--input-type=module", "-e", js])),
-            ("Python", [lookup(c["input"]) for c in CASES]),
-            ("PHP", client_results(["php", "-r", php])),
-        ]:
-            self.assertEqual(len(results), len(CASES))
-            for case, result in zip(CASES, results):
-                with self.subTest(client=client, case=case["name"]):
-                    self.assertEqual(result, expected(case))
+        $key = json_decode(stream_get_contents(STDIN), true);
+        $row = Decline\lookup($key);
+        $row['sources'][0]['quote'] = 'changed';
+        $profiles = Decline\processors();
+        unset($profiles[0]['fields']->{'0'});
+        Decline\catalog()->entries[0]->sources[0]->quote = 'changed';
+        echo Decline\lookup($key)['sources'][0]['quote'], PHP_EOL;
+        rename('data/next.json', 'data/catalog.json');
+        $updated = Decline\lookup($key);
+        echo $updated['sources'][0]['quote'], ' ', $updated['dataVersion'], PHP_EOL;"""
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(ROOT / "clients", root / "clients")
+            (root / "data").mkdir()
+            for command in ([sys.executable, "-B", "-c", python], ["php", "-r", php]):
+                with self.subTest(client=command[0]):
+                    for name, text in (("catalog", fixture), ("next", fixture.replace('"old"', '"new"'))):
+                        path = root / "data" / (name + ".json")
+                        path.write_text(text, encoding="utf-8")
+                        os.utime(path, (1000, 1000))
+                    result = subprocess.run(command, cwd=root, input=json.dumps(key), text=True,
+                                            capture_output=True, check=True, timeout=10)
+                    self.assertEqual(result.stdout.splitlines(), ["old", "new new"])
+
+    def test_clients(self):
+        inputs = [case["input"] for case in CASES]
+        for client, command in CLIENTS.items():
+            with self.subTest(client=client):
+                results = client_results(command, inputs, ROOT)
+                self.assertEqual(len(results), len(CASES))
+                for case, result in zip(CASES, results):
+                    with self.subTest(case=case["name"]):
+                        self.assertEqual(result, expected(case))
 
     def test_http(self):
         server = subprocess.Popen(["node", "api/server.mjs"], cwd=ROOT, env={**os.environ, "PORT": "0"},
