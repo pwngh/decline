@@ -74,7 +74,10 @@ def arb_index(sources):
             index[code] = [cite(ref("simple-geo-responses.py", line + 1), code),
                            cite(ref("simple-geo-arb.py", "29-L42"), "resp.arb_map"),
                            cite(ARB_FIXTURE, "message")]
-    return index
+    existing = {f"E{n:05}" for n in (*range(1, 20), 27, 29, 37)}
+    if len(index) != 37 or not existing <= index.keys():
+        raise ValueError("Unexpected ARB registry inventory")
+    return {code: citations for code, citations in index.items() if code not in existing}
 
 
 def wire_index(source):
@@ -186,9 +189,9 @@ def generate(directory):
                     "audience": row["audience"], "cardStatus": row["cardStatus"], "baseAction": row["baseAction"],
                     "rules": [], "sources": evidence[group][code],
                 }
-    reporting = {code for field, code in entries if field == REPORTING}
-    if reporting != evidence["reporting"].keys() | evidence["reporting_perl"].keys():
-        raise ValueError("The editorial rows differ from the reviewed numeric reporting inventory")
+    required = {(fields[group], code) for group, mapping in evidence.items() for code in mapping}
+    if set(entries) != required:
+        raise ValueError("The editorial rows differ from the reviewed source inventories")
     return entries
 
 

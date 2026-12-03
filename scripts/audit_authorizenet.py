@@ -19,16 +19,21 @@ def audit(feed, catalog):
         raise ValueError("an upstream row has a missing or unsupported code identifier")
     if len(set(identifiers)) != len(identifiers):
         raise ValueError("upstream contains duplicate code identifiers")
-    mapped = {row["code"] for row in catalog["entries"] if row["processor"] == "authorize.net"
-              and row["api"] == "json" and row["field"] in DETAIL_FIELDS}
+    rows = [row for row in catalog["entries"] if row["processor"] == "authorize.net" and row["api"] == "json"]
+    details = {row["code"] for row in rows if row["field"] in DETAIL_FIELDS}
+    reports = {row["code"] for row in rows if row["field"] == "transaction.responseReasonCode"}
     groups = Counter()
     missing = []
     for code in identifiers:
         group = {"I": "informational", "E": "api_error"}.get(code[0], "numeric_detail")
         if code == "I99999":  # The publisher identifies this as a development placeholder.
             disposition = "placeholder"
-        elif code in mapped:
-            disposition = "mapped"
+        elif code in details and code in reports:
+            disposition = "both"
+        elif code in details:
+            disposition = "response_only"
+        elif code in reports:
+            disposition = "reporting_only"
         else:
             disposition = "unmapped"
             missing.append(code)
@@ -46,8 +51,9 @@ if __name__ == "__main__":
                                 json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8")))
     except (ValueError, OSError) as error:
         parser.exit(1, f"Cannot audit feed: {error}\n")
-    print("group\tmapped\tunmapped\tplaceholder")
+    dispositions = ("response_only", "reporting_only", "both", "unmapped", "placeholder")
+    print("group", *dispositions, sep="\t")
     for group in ("informational", "api_error", "numeric_detail"):
-        print(group, *(groups[group, key] for key in ("mapped", "unmapped", "placeholder")), sep="\t")
+        print(group, *(groups[group, key] for key in dispositions), sep="\t")
     if args.missing:
         print("\n".join(missing))
