@@ -488,7 +488,10 @@ class Lookup(unittest.TestCase):
         self.assertIn("issuer-referral procedure", profile["response_code", "240"]["processorText"])
         self.assertIn("allow the limit to clear", profile["response_code", "301"]["processorText"])
         self.assertEqual(profile["response_code", "430"]["reason"], "duplicate")
-        self.assertEqual(profile["response_code", "440"]["reason"], "invalid_request")
+        processor_error = profile["response_code", "440"]
+        self.assertEqual(processor_error["reason"], "processing_error")
+        for cause in ("format error", "Nuvei decline"):
+            self.assertIn(cause, processor_error["processorText"])
 
     def test_status_group(self):
         coverage = next(p for p in CATALOG["processors"] if p["processor"] == "authorize.net" and p["api"] == "json")

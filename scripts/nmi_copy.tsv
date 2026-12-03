@@ -33,7 +33,7 @@ response_code	411	merchant_config	merchant_config	fix_merchant_setup	unknown	The
 response_code	420	timeout_or_unknown	communication_error	check_status_first	unknown	A communication failure interrupted the request. Reconcile the transaction with the gateway before taking further action.
 response_code	421	timeout_or_unknown	communication_error	check_status_first	unknown	Communication with the issuer failed. Check the recorded transaction outcome before taking further action.
 response_code	430	duplicate	processor_error	check_status_first	unknown	The processor identified a duplicate submission. Locate the original payment and confirm its status.
-response_code	440	invalid_request	processor_error	check_status_first	unknown	The processor reported a formatting error. Check the original transaction status, then review the request format with the processor.
+response_code	440	processing_error	processor_error	check_status_first	unknown	The Payment API lists a processor format error. NMI also documents a Nuvei decline mapped to this code. Reconcile the original transaction and read the processor response text before changing the request.
 response_code	441	invalid_request	processor_error	fix_request	unknown	The processor identified invalid transaction information. Check the submitted fields against the gateway response.
 response_code	460	not_permitted	processor_error	inspect_response	unknown	The selected processor does not provide the requested feature. Check supported operations for that processor.
 response_code	461	not_permitted	processor_error	contact_customer	unknown	The processor does not accept this type of card. Ask the customer to use a supported payment method.
