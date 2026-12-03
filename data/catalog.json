@@ -1501,7 +1501,7 @@
       "api": "json",
       "field": "transactionResponse.cavvResultCode",
       "code": "B",
-      "processorText": "The authentication value passed verification. This result is informational.",
+      "processorText": "The authentication value passed verification. The processor reports this as informational and assigns no liability shift to this result.",
       "reason": "cavv_informational",
       "errorKind": "gateway_state",
       "audience": "merchant",
@@ -1681,7 +1681,7 @@
       "api": "json",
       "field": "messages.message[].code",
       "code": "E00008",
-      "processorText": "Authentication failed because the gateway account or API user is inactive.",
+      "processorText": "Authentication failed because the gateway account, reseller account, or API user is inactive.",
       "reason": "merchant_config",
       "errorKind": "merchant_config",
       "audience": "merchant",
@@ -1697,6 +1697,11 @@
         {
           "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
           "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00008",
+          "quote": "E00008",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -1956,7 +1961,7 @@
       "api": "json",
       "field": "messages.message[].code",
       "code": "E00051",
-      "processorText": "The payment profile in this request differs from the profile used for the original transaction.",
+      "processorText": "An identifier in this request does not match the original transaction. Check any supplied customer profile, payment profile, and shipping address IDs.",
       "reason": "invalid_request",
       "errorKind": "gateway_error",
       "audience": "developer",
@@ -1972,6 +1977,11 @@
         {
           "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
           "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/responseCodes.html?code=E00051",
+          "quote": "E00051",
           "checkedAt": "2026-12-03"
         }
       ]
