@@ -72,11 +72,14 @@ def card_present(directory):
 def sim_hosted(directory):
     pdf = pinned("SIM_guide.pdf", SIM_GUIDE, "f426630ab9c01dc7ede2a46e4204b17a206e4cb658cd391d8eed599003acf294", directory)
     pages = PdfReader(BytesIO(pdf)).pages
-    if ("SIM Relay Response" not in pages[75].extract_text()
+    field_table = pages[67].extract_text()
+    if ("Table 17 Fields in the Payment Gateway Response" not in field_table
+            or "x_response_reason_code" not in "".join(field_table.split())
+            or "SIM Relay Response" not in pages[75].extract_text()
             or "Table 20 Response Reason Codes" not in pages[87].extract_text()
             or not re.search(r"x_response_reason_code +1\|1", pages[88].extract_text())):
         raise ValueError("Unexpected SIM relay field or response reason table")
-    return pdf_rows(pages, SIM_GUIDE, {88: ("312", "313")}, cite(f"{SIM_GUIDE}#page=89", "x_response_reason_code"))
+    return pdf_rows(pages, SIM_GUIDE, {88: ("312", "313")}, cite(f"{SIM_GUIDE}#page=68", "x_response_reason_code"))
 
 
 def in_person(directory):
