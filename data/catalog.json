@@ -8,7 +8,7 @@
         "transactionResponse.responseCode": 5,
         "transactionResponse.errors[].errorCode": 10,
         "messages.resultCode": 2,
-        "messages.message[].code": 16,
+        "messages.message[].code": 34,
         "transactionResponse.messages[].code": 3,
         "transactionResponse.avsResultCode": 13,
         "transactionResponse.cvvResultCode": 5,
@@ -1513,6 +1513,456 @@
           "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimTest.php#L157-L162",
           "checkedAt": "2026-12-03",
           "quote": "cavvResultCode"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "I00003",
+      "processorText": "The requested record had already been removed.",
+      "reason": "api_information",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "no_action",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L79",
+          "quote": "I00003",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L112",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00002",
+      "processorText": "The gateway does not accept the media type declared for this request. JSON requests use application/json.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L81",
+          "quote": "E00002",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00003",
+      "processorText": "The gateway could not parse the request against its XML schema. For a JSON request, check the field structure and order.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L82",
+          "quote": "E00003",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00004",
+      "processorText": "The operation named at the top of the request does not identify an API method.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L83",
+          "quote": "E00004",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00005",
+      "processorText": "Merchant authentication requires a valid transaction key or API key for this call.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L84-L85",
+          "quote": "E00005",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00006",
+      "processorText": "Merchant authentication requires a valid API login name.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L86",
+          "quote": "E00006",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00008",
+      "processorText": "Authentication failed because the gateway account or API user is inactive.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L89-L90",
+          "quote": "E00008",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00009",
+      "processorText": "The requested operation is unavailable while the gateway account is in test mode.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L91-L92",
+          "quote": "E00009",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00010",
+      "processorText": "The API user lacks the access needed to authenticate for this call.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L93-L94",
+          "quote": "E00010",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00011",
+      "processorText": "The API user lacks permission to invoke the selected operation.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L95",
+          "quote": "E00011",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00013",
+      "processorText": "The gateway rejected a submitted field value. Check the accompanying detail for the field.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L96",
+          "quote": "E00013",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00014",
+      "processorText": "The request omits a field the operation requires.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L97",
+          "quote": "E00014",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00016",
+      "processorText": "A field uses a different data type than the operation expects.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L99",
+          "quote": "E00016",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00019",
+      "processorText": "The subscription request is missing required tax or driver identification information.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L100-L101",
+          "quote": "E00019",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00029",
+      "processorText": "The request to create a subscription or payment profile is missing its payment details.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L103",
+          "quote": "E00029",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00043",
+      "processorText": "The customer profile has reached its shipping address limit.",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L109-L110",
+          "quote": "E00043",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00044",
+      "processorText": "This merchant account lacks access to Customer Information Manager.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L111",
+          "quote": "E00044",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "messages.message[].code",
+      "code": "E00051",
+      "processorText": "The payment profile in this request differs from the profile used for the original transaction.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L113-L114",
+          "quote": "E00051",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonCimTest.php#L187-L188",
+          "quote": "$response->messages->message[0]->code",
+          "checkedAt": "2026-12-03"
         }
       ]
     }
