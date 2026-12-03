@@ -1,0 +1,25 @@
+# <img src="web/wordmark.png" width="280" alt="decline">
+
+Look up an Authorize.net response code by its field. The first entry covers JSON `transactionResponse.responseCode` equal to `"4"`. The transaction is held for review, and the merchant should check its status. Each match includes the dataset version and dated sources. [Authorize.net’s guide](https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code)
+
+## Try it
+
+From this folder, run `npm start` with Node 22.12 or later. Open the [API explorer](http://127.0.0.1:3000). It opens on a working example. Edit the code or response field to update the result in your browser. Copy the request URL, cURL command, or response JSON directly from the page.
+
+```sh
+curl -s http://127.0.0.1:3000/v1/authorize.net/transactionResponse.responseCode/4
+```
+
+The API returns 200 for a match, 404 with the original code for a valid miss, and 400 for invalid or ambiguous input. This slice accepts exact strings of one or two ASCII digits. Try `04` or switch to `transactionResponse.errors[].errorCode` to see an unmapped value. [Coverage as JSON](http://127.0.0.1:3000/v1/processors)
+
+## Use offline
+
+Each client reads the bundled [catalog](data/catalog.json). Run an example from this folder.
+
+```sh
+node --input-type=module -e 'import { lookup } from "decline"; console.log(lookup({processor:"authorize.net",field:"transactionResponse.responseCode",code:"4"}).reason)'
+PYTHONPATH=clients/python python3 -B -c 'from decline import lookup; print(lookup(dict(processor="authorize.net", field="transactionResponse.responseCode", code="4"))["reason"])'
+php -r 'require "clients/php/decline.php"; echo Decline\lookup(["processor"=>"authorize.net","field"=>"transactionResponse.responseCode","code"=>"4"])["reason"], PHP_EOL;'
+```
+
+Each prints `held_for_review`. Run `npm test` with Node, Python 3, and PHP installed to check the [shared cases](test/lookup.json) against the API and three clients. See the [entry schema](contracts/entry.schema.json) and [release plan](PLAN.md) for the data contract and remaining work.

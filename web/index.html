@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment code lookup · decline</title>
+  <link rel="icon" href="/icon.png" type="image/png">
+  <link rel="stylesheet" href="/explorer.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div class="brand"><img src="/wordmark.png" alt="decline" width="124" height="30"><span class="product-name">API explorer</span></div>
+      <nav aria-label="API resources"><span id="version" class="version"></span><a href="/v1/processors">Processor coverage</a></nav>
+    </header>
+    <main>
+      <div class="intro">
+        <h1>Payment code lookup</h1>
+        <p>Change the field or code to see what happened and what to do next. Lookups run in your browser.</p>
+      </div>
+      <noscript><p>Enable JavaScript for interactive lookup. The <a href="/v1/processors">coverage endpoint</a> lists the available fields.</p></noscript>
+      <div class="workspace">
+        <section class="panel request" aria-labelledby="request-title">
+          <div class="panel-head"><h2 id="request-title">Request</h2><span class="tag">GET</span></div>
+          <form class="panel-content" id="lookup" method="dialog" autocomplete="off" novalidate>
+            <label class="field"><span>Processor and API</span><select id="processor"></select></label>
+            <label class="field"><span>Response field</span><select id="field"></select></label>
+            <label class="field"><span>Response code</span><input id="code" list="known-codes" spellcheck="false" aria-describedby="code-hint"></label>
+            <datalist id="known-codes"></datalist>
+            <div class="examples"><span id="code-hint">Try an example</span><button type="button" class="example" id="match-example">Held for review · 4</button><button type="button" class="example" id="miss-example">Unknown · 04</button></div>
+            <div class="form-actions"><button type="submit" class="jump">View response →</button></div>
+          </form>
+        </section>
+        <section class="panel response" id="result" tabindex="-1" aria-labelledby="response-title" data-state="empty">
+          <div class="panel-head"><h2 id="response-title">Response</h2><span id="status" class="status">Ready</span></div>
+          <div class="panel-content">
+            <h3 id="result-title" aria-live="polite">Awaiting input</h3>
+            <p id="summary"></p>
+            <div class="next-step"><h4>Next step</h4><p id="action">Enter a code to see its next step.</p></div>
+            <div class="sources-block"><h4>Sources</h4><ul id="sources"><li>Sources appear with a match.</li></ul></div>
+          </div>
+        </section>
+        <section class="panel http" aria-labelledby="http-title">
+          <div class="panel-head"><h2 id="http-title">HTTP request</h2></div>
+          <div class="panel-content">
+            <div class="snippet"><div class="snippet-head"><h3>Request URL</h3><button class="copy" data-copy="endpoint" aria-label="Copy request URL" disabled>Copy URL</button></div><pre id="endpoint">Enter a valid lookup.</pre></div>
+            <div class="snippet"><div class="snippet-head"><h3>cURL</h3><button class="copy" data-copy="curl" aria-label="Copy cURL command" disabled>Copy cURL</button></div><pre id="curl">Enter a valid lookup.</pre></div>
+          </div>
+        </section>
+        <section class="panel body" aria-labelledby="json-title">
+          <div class="panel-head"><h2 id="json-title">Response JSON</h2><button class="copy" data-copy="raw" aria-label="Copy response JSON" disabled>Copy JSON</button></div>
+          <div class="panel-content"><pre class="raw" id="raw">Awaiting input.</pre></div>
+        </section>
+      </div>
+      <p id="feedback" class="sr-only" role="status"></p>
+    </main>
+  </div>
+  <script type="application/json" id="catalog">__CATALOG_JSON__</script>
+  <script type="module" src="/explorer.mjs"></script>
+</body>
+</html>

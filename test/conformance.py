@@ -1,0 +1,100 @@
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from threading import Timer
+import unittest
+from urllib.error import HTTPError
+from urllib.parse import quote
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "clients/python"))
+from decline import lookup
+
+CASES = json.loads((ROOT / "test/lookup.json").read_text(encoding="utf-8"))
+CATALOG = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
+VERSION = CATALOG["dataVersion"]
+HELD = next(entry for entry in CATALOG["entries"] if
+            (entry["processor"], entry["api"], entry["field"], entry["code"]) ==
+            ("authorize.net", "json", "transactionResponse.responseCode", "4"))
+
+
+def expected(case):
+    if case["status"] == 200:
+        return {**HELD, "dataVersion": VERSION}
+    if case["status"] == 404:
+        return {"reason": "unknown", "code": case["input"]["code"], "dataVersion": VERSION}
+    return {"error": "invalid_input"}
+
+
+def client_results(command):
+    result = subprocess.run(command, cwd=ROOT, input=json.dumps([c["input"] for c in CASES]),
+                            text=True, capture_output=True, timeout=10)
+    if result.returncode:
+        raise RuntimeError(result.stderr)
+    return json.loads(result.stdout)
+
+
+class Lookup(unittest.TestCase):
+    def test_catalog(self):
+        self.assertEqual((HELD["reason"], HELD["baseAction"], HELD["audience"]),
+                         ("held_for_review", "check_status_first", "merchant"))
+        self.assertTrue(HELD["sources"])
+        for source in HELD["sources"]:
+            self.assertTrue(all(source[key] for key in ("url", "checkedAt", "quote")))
+
+    def test_clients(self):
+        js = """import {lookup} from 'decline'; import {readFileSync} from 'node:fs';
+            console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map(lookup)));"""
+        php = r"""require 'clients/php/decline.php';
+            $inputs = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
+            echo json_encode(array_map('Decline\lookup', $inputs), JSON_THROW_ON_ERROR);"""
+        for client, results in [
+            ("JavaScript", client_results(["node", "--input-type=module", "-e", js])),
+            ("Python", [lookup(c["input"]) for c in CASES]),
+            ("PHP", client_results(["php", "-r", php])),
+        ]:
+            self.assertEqual(len(results), len(CASES))
+            for case, result in zip(CASES, results):
+                with self.subTest(client=client, case=case["name"]):
+                    self.assertEqual(result, expected(case))
+
+    def test_http(self):
+        server = subprocess.Popen(["node", "api/server.mjs"], cwd=ROOT, env={**os.environ, "PORT": "0"},
+                                  stdout=subprocess.PIPE, text=True)
+        startup_timeout = Timer(10, server.kill)
+        startup_timeout.start()
+        try:
+            startup = server.stdout.readline()
+            startup_timeout.cancel()
+            self.assertIn("http://127.0.0.1:", startup, "API did not report a local address")
+            url = startup.strip().split()[-1]
+            for case in CASES:
+                if not case.get("http", True):
+                    continue
+                with self.subTest(case=case["name"]):
+                    parts = [case["input"][k] for k in ("processor", "field", "code") if k in case["input"]]
+                    path = "/v1/" + "/".join(quote(part, safe="") for part in parts)
+                    try:
+                        response = urlopen(url + path, timeout=5)
+                    except HTTPError as error:
+                        response = error
+                    with response:
+                        self.assertEqual(response.status, case["status"])
+                        self.assertEqual(json.load(response), expected(case))
+            with self.assertRaises(HTTPError) as caught:
+                urlopen(url + "/v1/processors?extra=sample", timeout=5)
+            with caught.exception as error:
+                self.assertEqual(error.code, 400)
+                self.assertNotIn("sample", error.read().decode())
+        finally:
+            startup_timeout.cancel()
+            server.terminate()
+            server.wait(timeout=5)
+            server.stdout.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
