@@ -189,4 +189,4 @@ Dwolla’s MIT OpenAPI specification supplies the field definitions for a transf
 
 ## Worldpay Access Card Payments
 
-Worldpay’s v7 API reference supplies the authorization response field and outcome identifiers. Decline supplies original explanations and actions. [Card Payments v7 API](https://docs.worldpay.com/access/products/card-payments/openapi)
+Worldpay’s v7 API reference supplies the authorization response fields, outcome identifiers and published refusal advice. The Apache-2.0 PayPal Orders specification independently corroborates the advice identifiers. Decline supplies original explanations and actions. [Card Payments v7 API](https://docs.worldpay.com/access/products/card-payments/openapi) · [Refusal advice reference](https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes) · [PayPal enum](https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11803-L11823) · [PayPal license](licenses/paypal-openapi/LICENSE)
