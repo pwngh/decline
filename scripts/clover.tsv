@@ -1,0 +1,19 @@
+field	code	reason	errorKind	audience	baseAction	processorText
+error.code	amount_too_large	limit_exceeded	gateway_rejection	merchant	inspect_response	The charge amount exceeds Clover’s permitted maximum. Verify the intended total and applicable limit before collecting payment.
+error.code	card_declined	card_declined	payment_decline	merchant	inspect_response	The gateway declined the supplied payment source. Check the optional issuer detail in the original response, if present.
+error.code	card_on_file_missing	record_not_found	gateway_rejection	merchant	contact_customer	The customer has no saved payment source for this charge. Ask the customer to provide an authorized payment method through your secure payment flow.
+error.code	email_invalid	invalid_request	gateway_rejection	developer	fix_request	The email address on the request is invalid. Check the submitted email and correct it.
+error.code	invalid_charge_amount	limit_exceeded	gateway_rejection	merchant	inspect_response	The amount on the charge exceeds Clover’s allowed amount. Verify the amount sent, its units, and the applicable payment limit.
+error.code	invalid_tax_amount	invalid_request	gateway_rejection	developer	fix_request	Clover rejected the tax amount. Check tax_amount and verify that the authorized total includes any applicable tax.
+error.code	invalid_tip_amount	invalid_request	gateway_rejection	developer	fix_request	Clover rejected the tip amount. Check tip_amount against the tip the customer authorized and verify the total.
+error.code	processing_error	processing_error	gateway_error	merchant	check_status_first	Clover could not process the request as submitted. Reconcile the status of the original charge before collecting payment again.
+error.code	rate_limit	rate_limited	gateway_rejection	developer	inspect_response	The integration sent too many requests. Pause submissions and check Clover’s applicable limit and any rate-limit information returned.
+error.code	resource_missing	record_not_found	gateway_rejection	developer	fix_request	Clover could not find an object referenced by the request. Verify the identifier against the correct merchant and environment.
+error.code	token_already_used	duplicate	gateway_rejection	merchant	check_status_first	The single-use payment token was already used. Check the earlier payment before requesting a fresh token for this charge.
+error.type	api_connection_error	outcome_unconfirmed	communication_error	developer	check_status_first	A connection problem affected the API request. Confirm the original charge status using the integration’s record of that attempt.
+error.type	api_error	gateway_error	gateway_error	developer	check_status_first	Clover reported a general API error. Review the returned details and check the original charge status before another payment attempt.
+error.type	authentication_error	merchant_config	merchant_config	developer	fix_merchant_setup	Clover reported API authentication trouble. Verify the credential and environment configured for this merchant.
+error.type	card_error	request_error	gateway_state	merchant	inspect_response	Clover reported a card-related error. Use the code and details from the original response to identify the issue.
+error.type	idempotency_error	request_error	gateway_state	developer	check_status_first	Clover reported a problem with request idempotency. Check the original charge status and compare the key and request details with any earlier attempt.
+error.type	invalid_request_error	invalid_request	gateway_rejection	developer	fix_request	Clover categorized the API request as invalid. Inspect the error details and check any parameter named in the response.
+error.type	rate_limit_error	rate_limited	gateway_rejection	developer	inspect_response	Clover categorized the failure as a rate-limit error. Pause submissions and review the applicable limit and any timing information returned.
