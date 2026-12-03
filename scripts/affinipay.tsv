@@ -1,0 +1,56 @@
+field	code	reason	errorKind	audience	cardStatus	baseAction	processorText
+messages[].code	not_authorized	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The credentials do not grant access to this operation or resource. Check the account, credentials, and permissions.
+messages[].code	malformed_request	invalid_request	gateway_error	developer	unknown	fix_request	The gateway could not parse the JSON request body.
+messages[].code	invalid_request	invalid_request	gateway_error	developer	unknown	fix_request	The gateway rejected the request itself. Check the HTTP method, endpoint, and request format.
+messages[].code	no_content	invalid_request	gateway_error	developer	unknown	fix_request	This operation needs a JSON body, and the request did not include one.
+messages[].code	invalid_data	invalid_request	gateway_error	developer	unknown	fix_request	The request data failed validation. If the gateway identifies a field in the message context, check that field first.
+messages[].code	invalid_data_encryption	invalid_request	gateway_error	developer	unknown	fix_request	The gateway could not decrypt a value supplied by the integration.
+messages[].code	resource_not_found	record_not_found	gateway_error	developer	unknown	fix_request	The gateway could not find the referenced resource.
+messages[].code	unavailable_for_current_status	not_permitted	gateway_state	merchant	unknown	check_status_first	The resource is in a state that prevents this operation. Check its current status.
+messages[].code	no_account_specified	invalid_request	gateway_error	developer	unknown	fix_request	This operation requires a merchant account identifier, and the request omitted it.
+messages[].code	merchant_not_active	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The merchant is inactive. Review its status with the gateway.
+messages[].code	unavailable_for_merchant_status	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The merchant’s current status prevents this operation.
+messages[].code	account_not_active	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The selected merchant account is inactive.
+messages[].code	unavailable_for_merchant_mode	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The credentials and target resource are in incompatible test or live modes.
+messages[].code	unavailable_for_merchant_policy	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	A policy on the merchant account prevents this operation.
+messages[].code	no_payment_method	invalid_request	gateway_error	developer	unknown	fix_request	This payment request is missing its payment method.
+messages[].code	no_account_for_payment_method	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The merchant has no account configured for this payment method.
+messages[].code	incorrect_payment_type	invalid_request	gateway_error	developer	unknown	fix_request	The supplied payment details are incompatible with the account selected for the transaction.
+messages[].code	payment_method_expired	not_permitted	gateway_state	merchant	unknown	contact_customer	The payment object has expired. Ask the customer to update their saved payment details securely.
+messages[].code	search_failed	invalid_request	gateway_error	developer	unknown	fix_request	The gateway could not perform the search with the supplied parameters.
+messages[].code	card_number_invalid	invalid_card	gateway_error	merchant	reverify	reverify_card	The card number failed validation by the gateway or processor.
+messages[].code	card_number_incorrect	invalid_card	gateway_error	developer	reverify	fix_request	The submitted card number is inconsistent with the card type specified in the request.
+messages[].code	card_expired	expired_card	payment_decline	merchant	retire	ask_new_card	The payment card has expired. Ask the cardholder to provide a current card.
+messages[].code	card_cvv_incorrect	cvv_mismatch	gateway_error	merchant	reverify	reverify_card	The card security code failed verification. Use the secure payment form to check the card details.
+messages[].code	card_avs_rejected	avs_mismatch	gateway_error	merchant	reverify	reverify_card	The address check did not meet the merchant account’s acceptance policy.
+messages[].code	no_card_details_or_token_present	invalid_request	gateway_error	developer	unknown	fix_request	The payment request needs card details or a payment token. Neither was available to the gateway.
+messages[].code	not_valid_for_transaction_status	not_permitted	gateway_state	merchant	unknown	check_status_first	The transaction’s current state prevents the requested operation.
+messages[].code	unavailable_due_to_capture_in_process	not_permitted	gateway_state	merchant	unknown	check_status_first	Capture activity is already in progress on this merchant account. Check the pending work before taking further action.
+messages[].code	exceeds_authorized_amount	limit_exceeded	gateway_state	merchant	unknown	check_status_first	The requested capture is larger than the original authorization. Reconcile the authorized amount.
+messages[].code	refund_exceeds_transaction	limit_exceeded	gateway_state	merchant	unknown	check_status_first	This refund or credit exceeds the amount remaining after earlier refunds and credits.
+messages[].code	currency_mismatch	invalid_request	gateway_error	developer	unknown	fix_request	The currency of the refund or credit differs from that of the original charge.
+messages[].code	unsupported_currency	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The selected merchant account cannot accept the requested currency.
+messages[].code	card_declined	card_declined	payment_decline	merchant	unknown	inspect_response	The gateway or payment processor declined the card. This code alone does not identify a specific issuer reason.
+messages[].code	card_declined_processing_error	processing_error	processor_error	merchant	unknown	check_status_first	The processor declined the card operation after a processing error. Check the original transaction.
+messages[].code	card_declined_insufficient_funds	insufficient_funds	issuer_decline	merchant	unknown	contact_customer	The available funds did not cover the requested payment.
+messages[].code	card_declined_limit_exceeded	limit_exceeded	issuer_decline	merchant	unknown	contact_customer	The card payment exceeded a spending limit reported by the processor.
+messages[].code	card_declined_refer_to_issuer	call_issuer	issuer_decline	merchant	unknown	check_status_first	The processor returned an issuer referral. Check the original transaction status first.
+messages[].code	card_declined_hold	card_retention_requested	issuer_decline	merchant	retire	stop	The processor requested that the card be held. Stop using this credential and consult the acquirer’s handling procedure.
+messages[].code	card_declined_no_account	no_account	issuer_decline	merchant	unknown	contact_customer	The processor could not find an account linked to the submitted card.
+messages[].code	card_type_not_accepted	merchant_config	merchant_config	merchant	unknown	fix_merchant_setup	The merchant account does not accept this type of card.
+messages[].code	merchant_trans_max_amount_exceeded	limit_exceeded	merchant_config	merchant	unknown	fix_merchant_setup	The payment exceeds the merchant account’s limit for one transaction.
+messages[].code	merchant_trans_daily_count_exceeded	limit_exceeded	merchant_config	merchant	unknown	fix_merchant_setup	The merchant account’s daily transaction count limit would be exceeded.
+messages[].code	merchant_trans_daily_amount_exceeded	limit_exceeded	merchant_config	merchant	unknown	fix_merchant_setup	This payment would exceed the merchant account’s daily transaction amount limit.
+messages[].code	merchant_trans_monthly_count_exceeded	limit_exceeded	merchant_config	merchant	unknown	fix_merchant_setup	The merchant account’s monthly transaction count limit would be exceeded.
+messages[].code	merchant_trans_monthly_amount_exceeded	limit_exceeded	merchant_config	merchant	unknown	fix_merchant_setup	This payment would exceed the merchant account’s monthly transaction amount limit.
+messages[].code	card_processor_not_available	gateway_error	processor_error	merchant	unknown	check_status_first	The card processor was unavailable. Check the original transaction’s status with the gateway.
+messages[].code	card_processing_error	processing_error	processor_error	merchant	unknown	check_status_first	The gateway reports an error processing the card operation. Reconcile the transaction before taking further action.
+messages[].code	settlement_failed	settlement_failure	processor_error	merchant	unknown	check_status_first	The transaction failed during settlement. Review the settlement record before taking any further action.
+failure_code	settlement_failed	settlement_failure	processor_error	merchant	unknown	check_status_first	The transaction failed during settlement. Review the settlement record before taking any further action.
+status	PENDING	payment_pending	gateway_state	merchant	unknown	check_status_first	The gateway is waiting for the processor to confirm creation of the transaction.
+status	AUTHORIZED	approved	gateway_state	merchant	unknown	inspect_response	The payment has an authorization. Check the transaction’s capture and settlement records for its later status.
+status	COMPLETED	processing_complete	gateway_state	merchant	unknown	no_action	Gateway processing is complete. Settlement may still be underway, depending on the account and payment type.
+status	VOIDED	voided	gateway_state	merchant	unknown	no_action	The transaction was voided.
+status	FAILED	transaction_unsuccessful	gateway_state	merchant	unknown	inspect_response	The transaction failed. Read its failure code and message for the cause.
+avs_result	ADDRESS_AND_POSTAL_CODE	avs_match	gateway_state	merchant	unknown	inspect_response	Both the street address and the postal code matched in address verification.
+cvv_result	MATCHED	cvv_match	gateway_state	merchant	unknown	inspect_response	The card security code matched in the verification check.

@@ -126,3 +126,7 @@ Three additional documented identifiers are declared in Soenneker’s Stripe dec
 ## PaymentGatewayDotnet
 
 The NMI Direct Post assignments are derived from CarrotCat Corp.’s Apache-2.0 licensed PaymentGatewayDotnet client. Decline supplies original explanations, actions and an explicit marker for the conflicting AVS B definitions. [Pinned source](https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/tree/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet) · [License](licenses/payment-gateway-dotnet/LICENSE) · [Notice](licenses/payment-gateway-dotnet/NOTICE.txt)
+
+## AffiniPay and LawPay
+
+OpenStack Foundation’s Summit LawPay integration (Copyright 2022 OpenStack Foundation) supplies the gateway identifiers under [Apache 2.0](licenses/Apache-2.0.txt). The AffiniPay SDKs demonstrate the response fields. [Summit source](https://github.com/OpenStackweb/summit-api/tree/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways) · [Ruby MIT notice](licenses/affinipay/chargeio-gem.txt) · [PHP MIT notice](licenses/affinipay/chargeio-php.txt) · [.NET ISC notice](licenses/affinipay/chargeio-net.txt)

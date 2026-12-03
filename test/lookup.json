@@ -1,4 +1,12 @@
 [
+  {"name":"AffiniPay generic decline","input":{"processor":"affinipay","api":"chargeio-v1","field":"messages[].code","code":"card_declined"},"status":200,"reason":"card_declined","action":"inspect_response"},
+  {"name":"AffiniPay capture exceeds authorization","input":{"processor":"affinipay","api":"chargeio-v1","field":"messages[].code","code":"exceeds_authorized_amount"},"status":200,"reason":"limit_exceeded","action":"check_status_first"},
+  {"name":"AffiniPay completed gateway processing","input":{"processor":"affinipay","api":"chargeio-v1","field":"status","code":"COMPLETED"},"status":200,"reason":"processing_complete","action":"no_action"},
+  {"name":"AffiniPay reported settlement failure","input":{"processor":"affinipay","api":"chargeio-v1","field":"failure_code","code":"settlement_failed"},"status":200,"reason":"settlement_failure","action":"check_status_first"},
+  {"name":"AffiniPay settlement failure API message","input":{"processor":"affinipay","api":"chargeio-v1","field":"messages[].code","code":"settlement_failed"},"status":200,"reason":"settlement_failure","action":"check_status_first"},
+  {"name":"AffiniPay failed state in wrong field","input":{"processor":"affinipay","api":"chargeio-v1","field":"cvv_result","code":"FAILED"},"status":404},
+  {"name":"AffiniPay security-code result requires token","input":{"processor":"affinipay","api":"chargeio-v1","field":"cvv_result","code":"123"},"status":400},
+  {"name":"AffiniPay country restriction absent from direct responses","input":{"processor":"affinipay","api":"chargeio-v1","field":"messages[].code","code":"not_authorized_country_denied"},"status":404},
   {"name":"verified authentication value","input":{"processor":"authorize.net","field":"transactionResponse.cavvResultCode","code":"2"},"status":200,"reason":"cavv_verified","action":"inspect_response"},
   {"name":"reserved authentication value","input":{"processor":"authorize.net","field":"transactionResponse.cavvResultCode","code":"5"},"status":404},
   {"name":"second reserved authentication value","input":{"processor":"authorize.net","field":"transactionResponse.cavvResultCode","code":"6"},"status":404},
