@@ -1,4 +1,4 @@
-"""Reproduce the selected Elavon Converge XML credit-card sale assignments."""
+"""Reproduce the Elavon Converge XML card-sale response profile."""
 import argparse
 import csv
 import hashlib
@@ -13,6 +13,7 @@ SCOPE = {"processor": "elavon", "api": "converge-xml-v1"}
 PORTAL = "https://developer.elavon.com/products/xml-api/v1/"
 API = PORTAL + "api-reference#tag/Process-Transaction-Online"
 SALE = "https://developer-uat.elavon.com/products/converge/v1/ccsale"
+CARD_MESSAGES = "https://developer-uat.elavon.com/products/converge/v1/credit-card-codes"
 CMS = "https://content.usbank.com/content/developer-portal-solutions/en-us/elavon/products/xml-api/v1/"
 SPEC = "https://content.usbank.com/content/dam/developer-portal-solutions/en-us/elavon/media/files/products/converge/converge_19.yaml"
 AM = "activemerchant/active_merchant"
@@ -25,11 +26,17 @@ RAW = "https://raw.githubusercontent.com/"
 INPUTS = {
     "converge_19.yaml": (SPEC, "32710df34dd296fd9989aa26492afef399c7b5c34bb5bd8d4d6bdde9be563f20"),
     "ccsale.html": (SALE, "810202aaf1254bba5c06136e3db75270731f94a0bd19f914235f6b1a4ea12574"),
+    "credit-card-codes.html": (CARD_MESSAGES, "b6dae1465c72cfb272626e61c07368a776ba972238e5c31aa890c474c781f2eb"),
     "response-codes.json": (CMS + "response-codes.cfdata.json", "d14efd30ab70537e1b634dca61412152a54b3d4b329a58c254adb4c07668d610"),
     "error-codes.json": (CMS + "error-codes.cfdata.json", "31e209d7e56f2c5176b95735cef62f41d24ed2f0dd94e238db69d0e551bbdfc9"),
     "3d-secure-2.json": (CMS + "3d-secure-2.cfdata.json", "212197d3bd9434f19a805f5a96815fe0e80940162af6a8d6d7ae6c30e9c87bb8"),
     "elavon_test.rb": (RAW + f"{AM}/{AM_REV}/{AM_PATH}", "9a727d710fbd770eeee8f9396fb4e533492d2910057c4b453dfbb9bed72af798"),
     "ConvergePurchaseDeclinedResponse.txt": (RAW + f"{OMNI}/{OMNI_REV}/{OMNI_PATH}", "863ca3211a1e848534d7c3a08b6f6a3b16debb9e638cc936728fe2202ca9909f"),
+}
+# Definitions in the shared Credit card table that describe a different operation.
+NON_SALE_MESSAGES = {
+    "CANNOT CONVERT", "DECLINED T4", "DUP CHECK NBR", "INVLD R/T NBR", "MICR ERROR", "TOO MANY CHECKS",
+    "INVLD VOID DATA", "SUCCESS", "ERROR",
 }
 PATTERNS = {
     "ssl_result": "[0-9]",
@@ -47,14 +54,14 @@ def read_sources(directory):
         else:
             with urlopen(url, timeout=30) as response:
                 data = response.read()
-        if name == "ccsale.html":
-            # The public page wrapper changes with each portal build. Pin the operation text.
+        if name.endswith(".html"):
+            # The public page wrapper changes with each portal build. Pin the documentation body.
             payload = re.search(rb'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', data, re.S)
             if not payload:
-                raise ValueError("Missing Converge sale documentation")
+                raise ValueError(f"Missing Converge documentation in {name}")
             page = json.loads(payload[1])["props"]["pageProps"]["pageData"]
             if not page:
-                raise ValueError("Converge sale documentation is unavailable")
+                raise ValueError(f"Converge documentation is unavailable in {name}")
             data = page["genericSection"]["body"].encode()
         if hashlib.sha256(data).hexdigest() != digest:
             raise ValueError(f"Source digest changed for {name}")
@@ -67,8 +74,8 @@ def cite(url, quote):
     return {"url": url, "checkedAt": "2026-12-03", "quote": quote}
 
 
-def table(body, title):
-    section = body.split("## " + title, 1)[1].split("\n## ", 1)[0]
+def table(body, title=None):
+    section = body.split("## " + title, 1)[1].split("\n## ", 1)[0] if title else body
     return [[cell.strip() for cell in line.strip("|").split("|")] for line in section.splitlines()
             if line.startswith("|") and line.strip("|").strip()]
 
@@ -102,7 +109,13 @@ def evidence(files):
     credit = PORTAL + "response-codes#credit-card"
     errors = PORTAL + "error-codes"
     sources = {}
-    for _, token, _ in table(files["response-codes.json"], "Credit card")[2:]:
+    card_table = table(files["response-codes.json"], "Credit card")
+    if card_table != table(files["credit-card-codes.html"]) or card_table[0] != ["Code", "Message", "Definition"]:
+        raise ValueError("The sale field reference and XML Credit card table disagree")
+    messages = [token for _, token, _ in card_table[2:]]
+    if len(messages) != 35 or len(set(messages)) != 35 or not NON_SALE_MESSAGES <= set(messages):
+        raise ValueError("Review the Credit card message inventory and sale exclusions")
+    for token in set(messages) - NON_SALE_MESSAGES:
         sources[message, token] = [cite(credit, token), cite(SALE + "#response", message)]
     for token, _ in table(files["error-codes.json"], "Potential issuer response codes")[2:]:
         sources[issuer, token] = [cite(errors + "#potential-issuer-response-codes", token),
@@ -162,8 +175,11 @@ def build(directory=None):
                 raise ValueError(f"Duplicate or unsupported assignment {key}")
             rows[key] = {**SCOPE, **row, "audience": "merchant", "cardStatus": "unknown",
                          "rules": [], "sources": sources[key]}
+    message_keys = {key for key in sources if key[0] == "ssl_result_message"}
+    if message_keys != {key for key in rows if key[0] == "ssl_result_message"}:
+        raise ValueError("Card-sale message assignments do not match the source inventory")
     counts = {field: sum(key[0] == field for key in rows) for field in PATTERNS}
-    if list(counts.values()) != [2, 12, 15, 10]:
+    if list(counts.values()) != [2, 27, 15, 10]:
         raise ValueError(f"Unexpected Converge counts: {counts}")
     return {"processors": [{**SCOPE, "fields": counts, "codePatterns": PATTERNS}],
             "entries": [rows[key] for key in sorted(rows)]}
@@ -184,7 +200,7 @@ if __name__ == "__main__":
                     actual.sort(key=lambda row: (row["field"], row["code"]))
                 if actual != values:
                     raise ValueError(f"Bundled Elavon {key} differ from the reviewed assignments")
-            print("Verified 39 Elavon Converge XML card-sale assignments.")
+            print("Verified 54 Elavon Converge XML card-sale assignments.")
         else:
             print(json.dumps(expected, ensure_ascii=False, indent=2))
     except (OSError, ValueError, KeyError, IndexError) as exc:

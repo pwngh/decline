@@ -117,7 +117,7 @@ class Lookup(unittest.TestCase):
     def test_elavon_card_sale_scope(self):
         rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == ("elavon", "converge-xml-v1")}
         self.assertEqual(Counter(field for field, _ in rows), {
-            "ssl_result": 2, "ssl_result_message": 12, "ssl_issuer_response": 15, "errorCode": 10})
+            "ssl_result": 2, "ssl_result_message": 27, "ssl_issuer_response": 15, "errorCode": 10})
         self.assertNotIn(("ssl_issuer_response", "11"), rows)
         for row in rows.values():
             self.assertFalse(row["rules"])
