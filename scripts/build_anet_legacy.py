@@ -16,16 +16,19 @@ CP = "card-present-nvp"
 SIM = "sim-hosted"
 EMV = "in-person-emv"
 ADC = "adc-relay-v3"
+ARB = "arb-xml-2007-02"
 FIELDS = {
     CP: ("Reason Code", "[0-9]{1,3}"),
     SIM: ("x_response_reason_code", "[0-9]{1,3}"),
     EMV: ("Response Reason Code", "[0-9]{3}"),
     ADC: ("x_response_reason_code", "[0-9]{1,2}"),
+    ARB: ("messages/message/code", "[EI][0-9]{5}"),
 }
 EMV_SDKS = (
     ("android", "ccfc0757450eae6e4387bb0b461595e8f09650a2", "8ccbcf5bf323509cf588405869f643bf6501c7f153880fbc787820b4dd629c8d"),
     ("ios", "4e79ad2435f2605dd6e43e307aeabde9296b577d", "28900bb99544e945b8d486861bbf228e7a4311095966f720e305608eaa18de8c"),
 )
+ARB_GUIDE = "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf"
 ADC_GUIDE = "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf"
 SIM_GUIDE = "https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf"
 CP_GUIDE = "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf"
@@ -95,6 +98,20 @@ def adc_relay(directory):
     return sources
 
 
+def arb_duration(directory):
+    pdf = pinned("ARB_2007_guide.pdf", ARB_GUIDE, "0fa332cbdc674321b4b512aaed5cb3c33d0f9ae1f7fa4ea676eb4601b2a1b983", directory)
+    pages = PdfReader(BytesIO(pdf)).pages
+    schedule, error, table, reasons = [" ".join(pages[i].extract_text().split()) for i in (8, 16, 17, 18)]
+    if ("payment schedule and total occurrences may not exceed three years" not in schedule
+            or '<ErrorResponse xmlns="AnetApi/xml/v1/schema/AnetApiSchema.xsd">' not in error
+            or "<messages> <resultCode>Error</resultCode> <message> <code>E00003</code>" not in error
+            or "Error Codes The following table lists the common error codes" not in table
+            or "E00023 The subscription duration cannot exceed three years." not in reasons):
+        raise ValueError("Review the February 2007 ARB schedule, XML error response and common error table")
+    return {"E00023": [cite(f"{ARB_GUIDE}#page=19", "E00023"), cite(f"{ARB_GUIDE}#page=17", "<message>"),
+                       cite(f"{ARB_GUIDE}#page=9", "total occurrences")]}
+
+
 def sim_hosted(directory):
     pdf = pinned("SIM_guide.pdf", SIM_GUIDE, "f426630ab9c01dc7ede2a46e4204b17a206e4cb658cd391d8eed599003acf294", directory)
     pages = PdfReader(BytesIO(pdf)).pages
@@ -133,7 +150,7 @@ def in_person(directory):
 
 def generate(directory):
     sources = {CP: card_present(directory), SIM: sim_hosted(directory), EMV: in_person(directory),
-               ADC: adc_relay(directory)}
+               ADC: adc_relay(directory), ARB: arb_duration(directory)}
     decoder = wire_index(read_source("badu-errors.go", directory))
     with (ROOT / "scripts/anet_legacy.tsv").open(encoding="utf-8", newline="") as src:
         reviewed = list(csv.DictReader(src, delimiter="\t"))

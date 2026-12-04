@@ -52,3 +52,4 @@ adc-relay-v3	31	merchant_config	merchant_config	merchant	fix_merchant_setup	The 
 adc-relay-v3	33	invalid_request	gateway_error	developer	fix_request	The merchant configured a field as required and the request left it empty. Read the returned field name and check the integration’s request.
 adc-relay-v3	34	merchant_config	merchant_config	merchant	fix_merchant_setup	The VITAL processing account identifiers were invalid. Confirm the configured account with the merchant service provider.
 adc-relay-v3	35	processing_error	processor_error	merchant	check_status_first	The processor reported a general error. Check the original transaction and contact the merchant service provider with its reference.
+arb-xml-2007-02	E00023	invalid_request	gateway_error	developer	fix_request	The February 2007 ARB interface rejected a subscription schedule that ran more than three years from its start date. For that interface, adjust the interval or total number of payments.
