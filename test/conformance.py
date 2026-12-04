@@ -687,6 +687,16 @@ class Lookup(unittest.TestCase):
             self.assertIn(detail, rows["0"]["processorText"])
         self.assertNotIn("-12", rows)
 
+    def test_payflow_gateway_states(self):
+        scope = ("paypal", "payflow-gateway", "TRANSSTATE")
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == scope}
+        self.assertEqual(set(rows), set("0 1 3 4 6 7 8 9 10 11 12 14 15 16 106 206 1003 1006".split()))
+        self.assertIn("approved void", rows["0"]["processorText"])
+        for detail in ("awaiting review", "immediate response", "ORIGRESULT"):
+            self.assertIn(detail, rows["1"]["processorText"])
+        self.assertTrue(all(r["errorKind"] == "gateway_state" and r["cardStatus"] == "unknown" and
+                            not r["rules"] and "tested" not in r for r in rows.values()))
+
     def test_paypal_orders(self):
         scope = ("paypal", "orders-v2")
         def field(name):
@@ -972,9 +982,16 @@ class Lookup(unittest.TestCase):
                 timer.cancel()
                 self.assertIn("http://127.0.0.1:", startup)
                 url = startup.strip().split()[-1]
-                html = subprocess.run([chrome, "--headless", "--disable-gpu", "--disable-background-networking",
-                                       "--no-first-run", f"--user-data-dir={root / 'chrome'}", "--dump-dom", url],
-                                      check=True, timeout=30, text=True, capture_output=True).stdout
+                browser = [chrome, "--headless", "--disable-gpu", "--disable-background-networking",
+                           "--no-first-run", "--timeout=10000", "--dump-dom"]
+                for launch in range(2):
+                    try:
+                        html = subprocess.run([*browser, f"--user-data-dir={root}/chrome-{launch}", url],
+                                              check=True, timeout=30, text=True, capture_output=True).stdout
+                        break
+                    except subprocess.TimeoutExpired:
+                        if launch == 1:
+                            raise
             finally:
                 timer.cancel()
                 server.terminate()

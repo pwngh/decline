@@ -1,4 +1,4 @@
-"""Rebuild the Payflow gateway transaction RESULT assignments."""
+"""Rebuild the Payflow gateway RESULT and TRANSSTATE assignments."""
 import argparse
 import csv
 import hashlib
@@ -12,6 +12,9 @@ SCOPE = {"processor": "paypal", "api": "payflow-gateway"}
 GUIDE = "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses"
 INQUIRIES = "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/submit-transactions/#submit-inquiry-transactions"
 SECTION = "result-values-and-respmsg-text"
+HISTORICAL = "https://www.paypalobjects.com/en_US/pdf/WPPPF_Guide.pdf"
+HISTORICAL_DIGEST = "131e84f50835de3083f7de528a9e939608041dcae4213eeaf621a5cee4188d99"
+STATE_DIGEST = "6d0ddcad97ab3f1f79849b535a2b0d04914090659526a3650dbcc9e3834f62fd"
 SDK = "paypal/payflow-gateway"
 REV = "7759272f9ee4b1ee53c5a0e691275bfef151b762"
 MODEL = "dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs"
@@ -50,6 +53,39 @@ def cite(url, quote):
     return {"url": url, "quote": quote, "checkedAt": "2026-12-03"}
 
 
+def states(guide, directory):
+    field, = [line for line in guide.splitlines() if re.match(r"\| `TRANSSTATE`\s*\|", line)]
+    if hashlib.sha256(" ".join(field.split()).encode()).hexdigest() != STATE_DIGEST:
+        raise ValueError("Review changes to the Payflow TRANSSTATE field")
+    codes = set(re.findall(r"- `([0-9]+)` =", field))
+    void_example = re.search(r"`TRANSSTATE` will become ([0-9]+)\.", field)
+    if not void_example:
+        raise ValueError("The Payflow void example has changed")
+    codes.add(void_example[1])
+    guide_pdf = read(directory, "WPPPF_Guide.pdf", HISTORICAL)
+    if hashlib.sha256(guide_pdf).hexdigest() != HISTORICAL_DIGEST:
+        raise ValueError("Review the historical Payflow void example in Table A.2")
+    codes.add("1006")
+
+    with (ROOT / "scripts/payflow_states.tsv").open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file, delimiter="\t"))
+    if len(rows) != len(codes) or {row["code"] for row in rows} != codes:
+        raise ValueError("Payflow editorial rows differ from the reviewed transaction states")
+    binding = cite(f"https://github.com/{SDK}/blob/{REV}/{MODEL}#L625-L635", "TRANSSTATE")
+    entries = []
+    for row in rows:
+        code = row["code"]
+        if code == "1006":
+            sources = [cite(HISTORICAL + "#page=91", code), cite(GUIDE + "/#credit-card-transaction-responses", "over 1000"), binding]
+        else:
+            sources = [cite(GUIDE + "/#credit-card-transaction-responses", code), binding]
+        if code == "1":
+            sources.append(cite(INQUIRIES, "ORIGRESULT"))
+        entries.append({**SCOPE, "field": "TRANSSTATE", **row, "errorKind": "gateway_state",
+                        "audience": "merchant", "cardStatus": "unknown", "rules": [], "sources": sources})
+    return entries
+
+
 def build(directory=None):
     guide = read(directory, "responses.md", GUIDE + ".md").decode()
     codes = server_results(guide)
@@ -72,13 +108,15 @@ def build(directory=None):
             sources.append(cite(INQUIRIES, "ORIGRESULT"))
         entries.append({**SCOPE, "field": "RESULT", **row, "audience": "merchant",
                         "cardStatus": "unknown", "rules": [], "sources": sources})
-    return {"processors": [{**SCOPE, "fields": {"RESULT": len(entries)}, "codePatterns": {"RESULT": "[0-9]{1,4}"}}],
-            "entries": entries}
+    state_entries = states(guide, directory)
+    fields = {"RESULT": len(entries), "TRANSSTATE": len(state_entries)}
+    return {"processors": [{**SCOPE, "fields": fields, "codePatterns": dict.fromkeys(fields, "[0-9]{1,4}")}],
+            "entries": entries + state_entries}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--upstream", type=Path, help="Read responses.md and TransactionResponse.cs from DIRECTORY")
+    parser.add_argument("--upstream", type=Path, help="Read responses.md, TransactionResponse.cs and WPPPF_Guide.pdf from DIRECTORY")
     parser.add_argument("--check", action="store_true", help="Compare generated assignments with the published profile")
     args = parser.parse_args()
     try:
@@ -89,7 +127,7 @@ if __name__ == "__main__":
                 actual = [row for row in catalog[key] if all(row.get(k) == v for k, v in SCOPE.items())]
                 if actual != group:
                     raise ValueError(f"The Payflow {key} differ from the reviewed build")
-            print(f"Verified {len(generated['entries'])} Payflow gateway RESULT assignments.")
+            print(f"Verified {len(generated['entries'])} Payflow gateway assignments.")
         else:
             print(json.dumps(generated, ensure_ascii=False, indent=2))
     except (OSError, ValueError, IndexError) as error:
