@@ -82,6 +82,10 @@ OPERATIONS = {
     "transaction-reporting-get-merchant-details":
         ("getMerchantDetailsResponse", "E00124"),
 }
+APPLE_PAY_GUIDE = "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395"
+GOOGLE_PAY_GUIDE = "https://support.authorize.net/knowledgebase/article/KA-05458/en-us"
+# bksi's CC BY-SA 4.0 Apple Pay authorization example, https://stackoverflow.com/revisions/59221441/1.
+APPLE_PAY_REVISION = "5ADF4397-DBBF-40C9-92FC-69829D484326"
 OPERATION_DIGEST = "c6ec428cac4ec675899a168764e91690f6d7aa24b3c1ed2a9d9de9a91a05120b"
 
 
@@ -207,8 +211,47 @@ def checked_page(directory, name, url, tokens):
     return text
 
 
+def verify_apple_pay_fields(directory):
+    if directory:
+        fields = json.loads((directory / "apple-pay-153-fields.json").read_bytes())
+    else:
+        # The published request and response stay in memory.
+        url = f"https://api.stackexchange.com/2.3/revisions/{APPLE_PAY_REVISION}?site=stackoverflow&filter=withbody"
+        report = json.loads(read_input("apple-pay-revision", url, None))["items"][0]
+        request, _, remainder = unescape(report["body"]).partition("Response:")
+        response_block = re.search(r"<pre><code>(.*?)</code></pre>", remainder, re.DOTALL)
+        if (report["post_id"] != 59221441 or '"dataDescriptor":"COMMON.APPLE.INAPP.PAYMENT"' not in request
+                or '"transactionType":"authOnlyTransaction"' not in request or not response_block):
+            raise ValueError("The reviewed Apple Pay request and response example changed")
+        response = json.loads(response_block[1])
+        transaction = response["transactionResponse"]
+        fields = {"revision": report["revision_guid"], "transactionResponse.responseCode": transaction["responseCode"],
+                  ERROR: [e["errorCode"] for e in transaction["errors"]],
+                  ENVELOPE: [m["code"] for m in response["messages"]["message"]]}
+    expected = {"revision": APPLE_PAY_REVISION, "transactionResponse.responseCode": "3",
+                ERROR: ["153"], ENVELOPE: ["E00027"]}
+    if fields != expected:
+        raise ValueError("The reviewed Apple Pay transaction error moved or changed")
+
+
+def payment_data_error(directory, wire, contracts):
+    message = "153 There was an error processing the payment data."
+    checked_page(directory, "apple-pay-reasons.html", APPLE_PAY_GUIDE, ("Apple Pay Specific Reason Response Codes", message))
+    checked_page(directory, "google-pay-reasons.html", GOOGLE_PAY_GUIDE, ("Google Pay specific Reason Response Codes", message))
+    verify_apple_pay_fields(directory)
+    if ("new TransactionResponse.Errors.Error(item)" not in contracts[4174]
+            or "this.setErrorCode(obj.errorCode)" not in contracts[4425]):
+        raise ValueError("The SDK transaction error array binding changed")
+    return [cite(APPLE_PAY_GUIDE, "153"), cite(GOOGLE_PAY_GUIDE, "153"), cite(FAQ, "transactionResponse.errors.errorCode"),
+            cite(ref("node-contracts.js", "4173-L4176"), "TransactionResponse.Errors.Error"),
+            cite(ref("node-contracts.js", 4426), "this.setErrorCode(obj.errorCode)"),
+            cite(ref("badu-errors.go", wire["153"]), '"153"')]
+
+
 def operation_index(directory, wire, sources):
     faq = read_input("faq.html", FAQ, directory).decode()
+    if "transactionResponse.errors.errorCode - numeric" not in faq:
+        raise ValueError("The documented numeric transaction error field changed")
     if "messages.message.code - alphanumeric, in the format Ixxxxx or Exxxxx" not in faq:
         raise ValueError("The documented envelope code format changed")
     feed = json.loads(read_input("responseCodes.json", REFERENCE + "dist/json/responseCodes.json", directory))
@@ -343,6 +386,7 @@ def generate(directory):
               "operation": ENVELOPE, "reporting": REPORTING, "reporting_perl": REPORTING}
     evidence = {**adapter_indexes(sources), **reporting_indexes(sources, wire), "mobile": mobile_index(sources, wire),
                 "arb": arb_index(sources), "operation": operation_index(directory, wire, sources)}
+    evidence["error"]["153"] = payment_data_error(directory, wire, sources["node-contracts.js"])
     entries = {}
     with (ROOT / "scripts/authorizenet_review.tsv").open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file, delimiter="\t"):

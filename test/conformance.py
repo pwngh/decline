@@ -276,6 +276,15 @@ class Lookup(unittest.TestCase):
         self.assertIn("payment details", INDEX[(*scope, "E00119")]["processorText"].lower())
         self.assertIn("payment or shipping profile", INDEX[(*scope, "E00138")]["processorText"].lower())
 
+    def test_authorizenet_payment_data_error(self):
+        row = INDEX[("authorize.net", "json", "transactionResponse.errors[].errorCode", "153")]
+        self.assertEqual((row["audience"], row["cardStatus"], row["baseAction"]), ("merchant", "unknown", "inspect_response"))
+        self.assertNotRegex(row["processorText"].lower(), r"apple pay|google pay")
+        self.assertNotIn("tested", row)
+        urls = {source["url"] for source in row["sources"]}
+        self.assertIn("https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395", urls)
+        self.assertIn("https://support.authorize.net/knowledgebase/article/KA-05458/en-us", urls)
+
     def test_authorizenet_combined_coverage(self):
         from audit_authorizenet import audit, audit_profiles
         feed = [{"code": c} for c in ("E00003", "E00045", "2000", "2003", "84", "312", "355", "I99999", "E00999")]
