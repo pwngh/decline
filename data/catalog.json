@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.62.0-dev.1",
+  "dataVersion": "0.63.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -13,7 +13,8 @@
         "transactionResponse.avsResultCode": 13,
         "transactionResponse.cvvResultCode": 5,
         "transactionResponse.cavvResultCode": 10,
-        "transaction.responseReasonCode": 192
+        "transaction.responseReasonCode": 192,
+        "transaction.transactionStatus": 19
       },
       "codePatterns": {
         "messages.resultCode": "Ok|Error",
@@ -23,7 +24,8 @@
         "transactionResponse.avsResultCode": "[A-Z]",
         "transactionResponse.cvvResultCode": "[A-Z]",
         "transactionResponse.cavvResultCode": "[0-9A-Z]",
-        "transaction.responseReasonCode": "[0-9]{1,4}"
+        "transaction.responseReasonCode": "[0-9]{1,4}",
+        "transaction.transactionStatus": "[A-Za-z]+"
       }
     },
     {
@@ -65985,6 +65987,571 @@
           "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1356",
           "quote": "PROCCVV2",
           "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "authorizedPendingCapture",
+      "reason": "approved",
+      "baseAction": "check_status_first",
+      "processorText": "The authorization succeeded and capture is still pending. Check the original authorization and its capturable amount.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "authorizedPendingCapture"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Authorized/Pending Capture"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "capturedPendingSettlement",
+      "reason": "payment_captured",
+      "baseAction": "check_status_first",
+      "processorText": "The transaction was captured and is awaiting settlement. Check the original transaction for its settlement outcome.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "capturedPendingSettlement"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Captured/Pending Settlement"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "communicationError",
+      "reason": "outcome_unconfirmed",
+      "baseAction": "check_status_first",
+      "processorText": "Transaction reporting shows a communication error. Check the original transaction and any settlement record to confirm the outcome.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "communicationError"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Comm Error"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "refundSettledSuccessfully",
+      "reason": "refunded",
+      "baseAction": "inspect_response",
+      "processorText": "The refund settled. Reconcile the refund amount with the original charge.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "refundSettledSuccessfully"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "refundPendingSettlement",
+      "reason": "refund_pending",
+      "baseAction": "check_status_first",
+      "processorText": "The refund was submitted and is awaiting settlement. Follow the existing refund for its settlement result.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "refundPendingSettlement"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Refund/Pending Settlement, Credit/Pending Settlement"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "approvedReview",
+      "reason": "transaction_pending",
+      "baseAction": "check_status_first",
+      "processorText": "The eCheck passed review and is awaiting processing. Check the existing eCheck for its processing outcome.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "approvedReview"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Approved Review"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "declined",
+      "reason": "payment_declined",
+      "baseAction": "inspect_response",
+      "processorText": "The processor declined the transaction. Review the reported responseReasonCode for the specific reason.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "declined"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Declined"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "couldNotVoid",
+      "reason": "transaction_unsuccessful",
+      "baseAction": "check_status_first",
+      "processorText": "The void attempt encountered a processing error. Check the original transaction and its batch to determine its current state.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "couldNotVoid"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Could Not Void"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "expired",
+      "reason": "transaction_unsuccessful",
+      "baseAction": "inspect_response",
+      "processorText": "The transaction expired. Check whether an authorization went uncaptured or a held fraud-review transaction reached its review deadline.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "expired"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Expired"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "generalError",
+      "reason": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "Transaction reporting shows a general error. Inspect the reported responseReasonCode and reconcile the original transaction to establish its outcome.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "generalError"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "General Error"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "failedReview",
+      "reason": "transaction_unsuccessful",
+      "baseAction": "inspect_response",
+      "processorText": "The eCheck failed review before processing. Open the original eCheck to inspect the review result.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "failedReview"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Failed Review"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "settledSuccessfully",
+      "reason": "processing_complete",
+      "baseAction": "inspect_response",
+      "processorText": "Settlement succeeded for the reported transaction. Reconcile the settled amount with the original transaction and batch.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "settledSuccessfully"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Settled Successfully"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "settlementError",
+      "reason": "settlement_failure",
+      "baseAction": "inspect_response",
+      "processorText": "Transaction reporting shows a settlement error. Check the batch and processor records to determine the cause and which transactions were affected.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "settlementError"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Settlement Error"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "underReview",
+      "reason": "held_for_review",
+      "baseAction": "check_status_first",
+      "processorText": "The eCheck is under review before submission for processing. Check the existing eCheck for the review decision.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "underReview"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Under Review"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "voided",
+      "reason": "voided",
+      "baseAction": "inspect_response",
+      "processorText": "The transaction was voided and will be left out of settlement. Reconcile the void with the original transaction record.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "voided"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Voided"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "FDSPendingReview",
+      "reason": "held_for_review",
+      "baseAction": "check_status_first",
+      "processorText": "An Advanced Fraud Detection Suite filter held the transaction for review before authorization. Review the triggered filters in the Merchant Interface.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "FDSPendingReview"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "FDS - Pending Review"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "FDSAuthorizedPendingReview",
+      "reason": "held_for_review",
+      "baseAction": "check_status_first",
+      "processorText": "The processor authorized the transaction and an Advanced Fraud Detection Suite filter held it for review. Review the triggered filters in the Merchant Interface.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "FDSAuthorizedPendingReview"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "FDS - Authorized/Pending Review"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "returnedItem",
+      "reason": "payment_returned",
+      "baseAction": "inspect_response",
+      "processorText": "The eCheck was returned. Check the original eCheck and its return details to reconcile the payment.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "returnedItem"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Return Item"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transaction.transactionStatus",
+      "code": "pendingFinalSettlement",
+      "reason": "transaction_pending",
+      "baseAction": "check_status_first",
+      "processorText": "Final settlement is pending for the international processor connection. Check settlement records for the confirmed outcome.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details",
+          "checkedAt": "2026-12-04",
+          "quote": "pendingFinalSettlement"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionStatus"
+        },
+        {
+          "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+          "checkedAt": "2026-12-04",
+          "quote": "Pending Final Settlement"
         }
       ]
     }
