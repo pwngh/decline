@@ -6,7 +6,13 @@ from copy import deepcopy
 from functools import lru_cache
 from pathlib import Path
 
-_CATALOG = Path(__file__).resolve().parents[2] / "data" / "catalog.json"
+_HERE = Path(__file__).resolve().parent
+if __name__ == __package__:  # Installed as decline/__init__.py.
+    _CATALOG = _HERE / "catalog.json"
+    _OPERATIONS = _HERE / "operations.json"
+else:  # A checkout shares these resources with the other clients.
+    _CATALOG = _HERE.parents[1] / "data" / "catalog.json"
+    _OPERATIONS = _HERE.parent / "operations.json"
 _REQUIRED_FIELDS = frozenset({"processor", "field", "code"})
 _ALLOWED_FIELDS = _REQUIRED_FIELDS | {"api"}
 
@@ -106,6 +112,6 @@ def __getattr__(name):
     else:
         from _decline_responses import response_helpers
 
-    helpers = response_helpers(lookup)
+    helpers = response_helpers(lookup, _OPERATIONS)
     globals()["decline"] = helpers
     return helpers
