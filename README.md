@@ -1,8 +1,6 @@
-# <img src="web/wordmark.png" width="280" alt="decline">
+# <img src="docs/wordmark.png" width="280" alt="decline">
 
 Tell a hold from a decline. Read a payment response locally and get its meaning, a suggested next step, and dated sources.
-
-![API Explorer showing a held Authorize.net payment and its sources](docs/explorer.png)
 
 ## Read a payment response
 
@@ -36,9 +34,15 @@ lookup({
 });
 ```
 
-## Try it locally
+## Local HTTP API
 
-From a clone, run `npm start` with Node 22.12+. In the [API Explorer](http://127.0.0.1:3000/), try `4` and `04`, then copy the request or response. HTTP returns `200` for a match, `404` for unknown, and `400` for invalid input.
+From a clone, run `npm start` with Node 22.12+, then look up a code by its exact field.
+
+```sh
+curl http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4
+```
+
+The API returns `200` for a match, `404` for an unknown code, and `400` for invalid input.
 
 ## Coverage
 

@@ -1,20 +1,6 @@
-import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { lookup } from "decline";
 import catalog from "../data/catalog.json" with { type: "json" };
-
-const assets = new Map();
-for (const [path, file, type] of [
-  ["/lookup.mjs", "../clients/javascript/lookup.mjs", "text/javascript; charset=utf-8"],
-  ["/explorer.mjs", "../web/explorer.mjs", "text/javascript; charset=utf-8"],
-  ["/explorer.css", "../web/explorer.css", "text/css; charset=utf-8"],
-  ["/icon.png", "../web/icon.png", "image/png"],
-  ["/wordmark.png", "../web/wordmark.png", "image/png"],
-]) {
-  assets.set(path, { type, body: await readFile(new URL(file, import.meta.url)) });
-}
-const template = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
-const page = template.replace("__CATALOG_JSON__", () => JSON.stringify(catalog).replaceAll("<", "\\u003c"));
 
 function json(response, status, body) {
   response.writeHead(status, {
@@ -50,18 +36,9 @@ const server = createServer(({ method, url }, response) => {
       return json(response, result.sources ? 200 : 404, result);
     }
   }
-  const asset = assets.get(url);
-  if (asset) {
-    response.writeHead(200, { "Content-Type": asset.type });
-    return response.end(asset.body);
-  }
-  if (url === "/") {
-    response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    return response.end(page);
-  }
   return json(response, 404, { error: "route_not_found" });
 });
 
 server.listen(Number(process.env.PORT ?? 3000), "127.0.0.1", () => {
-  console.log(`Local preview at http://127.0.0.1:${server.address().port}`);
+  console.log(`Local API at http://127.0.0.1:${server.address().port}`);
 });
