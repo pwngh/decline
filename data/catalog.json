@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.54.0-dev.1",
+  "dataVersion": "0.55.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -544,7 +544,7 @@
       "processor": "authorize.net",
       "api": "arb-xml-2007-02",
       "fields": {
-        "messages/message/code": 1
+        "messages/message/code": 38
       },
       "codePatterns": {
         "messages/message/code": "[EI][0-9]{5}"
@@ -62866,6 +62866,1121 @@
           "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1347",
           "checkedAt": "2026-12-03",
           "quote": "\"E00023\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00001",
+      "reason": "gateway_error",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway encountered an internal error while processing the subscription request. Check whether the requested change took effect before sending it again.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00001"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1303",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00001\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00002",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The gateway rejected the request’s media type. Send the subscription XML with a Content-Type of text/xml or application/xml.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00002"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1305",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00002\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00003",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The gateway could not parse the subscription XML. Check the document’s syntax and the element structure before resubmitting it.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00003"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1307",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00003\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00004",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The root XML element names an unsupported ARB method. Use the request element for the subscription operation you intend to call.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00004"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1309",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00004\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00005",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchantAuthentication element is missing a valid transactionKey. Check the transaction key configured for the merchant.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00005"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1311",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00005\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00006",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchantAuthentication element is missing a valid name. Check the API login name configured for the merchant.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00006"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1313",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00006\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00007",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "developer",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The login name and transaction key did not authenticate the merchant. Check the credential pair for this gateway account.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00007"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1315",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00007\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00008",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The gateway could not authenticate an inactive account or user. Check the account and API user status.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00008"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1317",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00008\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00009",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "This ARB method cannot run while the gateway account is in test mode. Check the account mode and intended environment.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00009"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1319",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00009\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00010",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The user lacks permission to access the API. Check the permissions assigned to the API user.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00010"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1321",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00010\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00011",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The user lacks permission to call this ARB method. Check the API user’s access to the requested operation.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00011"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1323",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00011\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00012",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway found a matching subscription that had already been submitted. Locate the existing subscription before creating another.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00012"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1325",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00012\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00013",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "A value in the subscription request is invalid. Check the field identified by the gateway against the requested method.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00013"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1327",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00013\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00014",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The subscription request omits a required field. Supply the missing element for the requested method.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00014"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1329",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00014\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00015",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "A submitted value has an invalid length. Check the allowed length for the affected XML element.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00015"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1331",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00015\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00016",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "A submitted value has the wrong data type. Use the format required by that XML element.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00016"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1333",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00016\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00017",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The subscription start date precedes the submission date. Choose a start date on or after the day the request is submitted.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00017"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1335",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00017\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00018",
+      "reason": "expires_before_start",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "ask_new_card",
+      "processorText": "The card expires before the subscription begins. Ask for a card that will be valid on the scheduled start date.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00018"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1337",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00018\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00019",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The subscription requires customer identification. Supply the tax ID or the required driver’s license details through the payment integration.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00019"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1339",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00019\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00020",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant account lacks eCheck.Net subscription processing. Check whether recurring bank payments are enabled for this account.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00020"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1341",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00020\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00021",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant account lacks card subscription processing. Check whether recurring card payments are enabled for this account.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18",
+          "checkedAt": "2026-12-03",
+          "quote": "E00021"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "for credit card subscriptions."
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1343",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00021\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00022",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The payment interval falls outside the February 2007 ARB limits. Set the interval to 7–365 days or 1–12 months.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00022"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1345",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00022\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00024",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "A trial amount was supplied without a positive trial payment count. Provide trialOccurrences when scheduling trial payments.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00024"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1349",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00024\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00025",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "Automated Recurring Billing is unavailable on the gateway account. Check the merchant’s ARB enrollment.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00025"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1351",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00025\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00026",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The trial settings are incomplete. A subscription with a trial needs both its trial amount and its number of trial payments.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00026"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1353",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00026\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00027",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway received no approval for the test transaction associated with this subscription request. Inspect the response before submitting another request.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00027"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1355",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00027\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00028",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The trial payment count must be smaller than the total payment count. Adjust the subscription schedule.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00028"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1357",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00028\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00029",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The request to create a subscription is missing its payment information. Include the payment details required for that subscription.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00029"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1359",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00029\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00030",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The request to create a subscription omits paymentSchedule. Provide its billing schedule.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00030"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1361",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00030\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00031",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The request to create a subscription has no payment amount. Supply the amount for the recurring payment.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00031"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1363",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00031\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00032",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The request to create a subscription has no startDate. Include the first scheduled payment date.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00032"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1365",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00032\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00033",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The update attempts to change a subscription’s original start date. Omit that change from the update.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00033"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1367",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00033\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00034",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The update attempts to change the interval of an existing subscription. Keep the interval established at creation.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00034"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1369",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00034\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00035",
+      "reason": "record_not_found",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The merchant’s account has no subscription with the supplied identifier. Check the subscription ID and merchant account.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00035"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1371",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00035\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00036",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "This update switches the subscription between card and eCheck.Net payments. The February 2007 interface keeps the original payment type.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00036"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1373",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00036\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00037",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The requested update applies to an expired, canceled, or terminated subscription. Check the subscription status before making further changes.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00037"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1375",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00037\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00038",
+      "reason": "not_permitted",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The requested cancellation applies to an expired or terminated subscription. Check its recorded status.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00038"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1377",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00038\""
         }
       ]
     }
