@@ -175,6 +175,8 @@ Active Merchant’s MIT-licensed transaction adapter and Ilan Cohen’s MIT-lice
 
 AO Industries’ ao-payments-usaepay 2.0.0 associates verification identifiers with the exact CGI response fields. Its source header grants LGPL-3.0-or-later. The catalog includes independently written descriptions. USAePay’s Transaction API reference documents the operation results and verification meanings. [Release source and grant](https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/src/main/java/com/aoapps/payments/usaepay/USAePay.java#L1-L21) · [LGPL terms](https://github.com/ao-apps/ao-payments-usaepay/blob/3fbf66ac57643bbf574e88d0a79a9396646e431e/LICENSE.txt) · [Field definitions](https://help.usaepay.com/developer/transaction-api/#cgi-result-variables)
 
+USAePay’s PHP SDK 1.7.1, copyright 2001–2015 USAePay, supplies the public property name and four locally assigned identifiers. The catalog links to the implementation and provides original explanations. [SDK source](https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L1-L16) · [PHP SDK documentation](https://help.usaepay.info/developer/sdks/php/)
+
 ## Stax iOS SDK
 
 Stax’s Apache-2.0 iOS SDK defines the transaction’s `success` and `message` properties. The catalog cites their field names and uses original descriptions. [Pinned SDK model](https://github.com/staxpayments/stax-ios-sdk/blob/2f0dd6c59f7744e69bf2005d7b097281a728af0a/fattmerchant-ios-sdk/Cardpresent/Stax/Networking/Models/StaxTransaction.swift#L53-L57) · [SDK license](https://github.com/staxpayments/stax-ios-sdk/blob/2f0dd6c59f7744e69bf2005d7b097281a728af0a/LICENSE) · [Apache License 2.0](licenses/Apache-2.0.txt)

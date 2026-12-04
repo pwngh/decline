@@ -44,7 +44,7 @@
       ]
     },
     "errorKind": {
-      "enum": ["network_response", "network_advice", "payment_decline", "issuer_decline", "gateway_state", "gateway_error", "processor_error", "merchant_config", "ach_return", "issuer_referral", "gateway_rejection", "communication_error"]
+      "enum": ["network_response", "network_advice", "payment_decline", "issuer_decline", "gateway_state", "gateway_error", "processor_error", "merchant_config", "client_diagnostic", "ach_return", "issuer_referral", "gateway_rejection", "communication_error"]
     },
     "audience": { "enum": ["customer", "merchant", "developer"] },
     "cardStatus": { "enum": ["retire", "reverify", "unknown"] },

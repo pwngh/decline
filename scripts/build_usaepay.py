@@ -1,4 +1,4 @@
-"""Reproduce the USAePay CGI Transaction API profile from pinned public sources."""
+"""Reproduce USAePay CGI or PHP SDK assignments from pinned public sources."""
 import argparse
 import csv
 import hashlib
@@ -33,9 +33,9 @@ FILES = {
 }
 
 
-def sources(cache):
+def sources(cache, files=FILES):
     result = {}
-    for name, (base, digest) in FILES.items():
+    for name, (base, digest) in files.items():
         if cache:
             data = (cache / name).read_bytes()
         else:
@@ -153,17 +153,57 @@ def build(cache=None):
             "entries": [entries[key] for key in sorted(entries)]}
 
 
+PHP_SCOPE = {"processor": "usaepay", "api": "php-sdk-1.7.1"}
+PHP_BASE = "usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/"
+PHP_FILES = {"usaepay.php": (PHP_BASE, "10dcb6e0217cea177ac1aefbcde3a6efb5aaa8b8c91239a50ee92104028d83bf")}
+PHP_CODES = {
+    "10129": (412, "invalid_request", "fix_request",
+              "The PHP SDK stopped before submission because required transaction data was missing or invalid. Read error and correct the request."),
+    "10130": (1190, "merchant_config", "fix_merchant_setup",
+              "The PHP SDK could not select a usable HTTPS transport. Check its transport setting and the PHP HTTPS support."),
+    "10131": (1204, "merchant_config", "fix_merchant_setup",
+              "The PHP SDK could not initialize its cURL transport. Check the PHP runtime and its cURL setup."),
+    "10132": (520, "api_information", "check_status_first",
+              "The PHP SDK could not open the connection, received an empty or unreadable reply, or received a response without UMerrorcode. Check resultcode first. Even an approval can carry this fallback. If the outcome is unclear, check the original transaction before submitting again."),
+}
+
+
+def build_php(cache):
+    lines = sources(cache, PHP_FILES)["usaepay.php"]
+    url = f"https://github.com/{PHP_BASE}usaepay.php"
+
+    def ref(line, quote, end=None):
+        if quote not in "\n".join(lines[line - 1:end or line]):
+            raise ValueError(f"Unexpected SDK source at line {line}")
+        anchor = f"L{line}-L{end}" if end else f"L{line}"
+        return {"url": f"{url}#{anchor}", "checkedAt": "2026-12-04", "quote": quote}
+
+    entries = []
+    for code, (line, reason, action, meaning) in PHP_CODES.items():
+        refs = [ref(line, f"$this->errorcode={code}"), ref(403, "function Process()")]
+        if code == "10132":
+            refs += [ref(1258, "$this->errorcode=10132", 1269), ref(1326, "$this->errorcode=10132", 1332),
+                     ref(1345, "$this->errorcode=10132", 1353), ref(539, '"10132"'), ref(560, 'resultcode == "A"')]
+        entries.append({**PHP_SCOPE, "field": "errorcode", "code": code, "reason": reason,
+                        "baseAction": action, "processorText": meaning, "errorKind": "client_diagnostic",
+                        "audience": "developer", "cardStatus": "unknown", "rules": [], "sources": refs})
+    return {"processors": [{**PHP_SCOPE, "fields": {"errorcode": len(entries)},
+                            "codePatterns": {"errorcode": "[0-9]{1,6}"}}], "entries": entries}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream", type=Path, help="Read the pinned source files from this directory")
     parser.add_argument("--check", action="store_true", help="Compare this profile with the bundled catalog")
+    parser.add_argument("--php", action="store_true", help="Build the PHP 1.7.1 SDK diagnostics")
     args = parser.parse_args()
     try:
-        result = build(args.upstream)
+        scope = PHP_SCOPE if args.php else SCOPE
+        result = build_php(args.upstream) if args.php else build(args.upstream)
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text())
             for key, expected in result.items():
-                actual = [row for row in catalog[key] if all(row.get(k) == v for k, v in SCOPE.items())]
+                actual = [row for row in catalog[key] if all(row.get(k) == v for k, v in scope.items())]
                 if key == "entries":
                     actual.sort(key=lambda row: (row["field"], row["code"]))
                 if actual != expected:
