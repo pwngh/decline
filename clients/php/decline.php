@@ -1,122 +1,146 @@
 <?php
-declare(strict_types=1);
+declare(strict_types=1) ;
 
-namespace Decline;
+namespace Decline ;
 
 function decline(): \stdClass
 {
-    static $providers;
-    if ($providers === null) {
-        require_once __DIR__ . '/responses.php';
-        $providers = Internal\responseHelpers();
+    static $providers ;
+    if ($providers === null)
+    {
+        require_once __DIR__ . '/responses.php' ;
+        $providers = Internal\responseHelpers() ;
     }
-    return (object) $providers;
+    return (object) $providers ;
 }
 
 /** @internal Only internal readers share parsed objects. */
 function catalog(bool $shared = false): \stdClass
 {
-    $source = file_get_contents(dirname(__DIR__, 2) . '/data/catalog.json');
-    if ($source === false) {
-        throw new \RuntimeException('Cannot read the decline catalog.');
+    $source = file_get_contents(dirname(__DIR__, 2) . '/data/catalog.json') ;
+    if ($source === false)
+    {
+        throw new \RuntimeException('Cannot read the decline catalog.') ;
     }
 
-    static $previous, $parsed;
-    if ($shared && $source === $previous) {
-        return $parsed;
+    static $previous, $parsed ;
+    if ($shared && $source === $previous)
+    {
+        return $parsed ;
     }
-    $catalog = json_decode($source, false, 512, JSON_THROW_ON_ERROR);
-    if ($shared) {
-        $previous = $source;
-        $parsed = $catalog;
+    $catalog = json_decode($source, false, 512, JSON_THROW_ON_ERROR) ;
+    if ($shared)
+    {
+        $previous = $source ;
+        $parsed = $catalog ;
     }
-    return $catalog;
+    return $catalog ;
 }
 
 function processors(): array
 {
-    return catalogValue(catalog(true)->processors);
+    return catalogValue(catalog(true)->processors) ;
 }
 
 function lookup($input = null): array
 {
-    if ($input instanceof \stdClass) {
-        $input = get_object_vars($input);
+    if ($input instanceof \stdClass)
+    {
+        $input = get_object_vars($input) ;
     }
     if (!is_array($input) || !isset($input['processor'], $input['field'], $input['code']) ||
-        array_diff(array_keys($input), ['processor', 'api', 'field', 'code'])) {
-        return ['error' => 'invalid_input'];
+        array_diff(array_keys($input), ['processor', 'api', 'field', 'code']))
+    {
+        return ['error' => 'invalid_input'] ;
     }
-    foreach ($input as $value) {
-        if (!is_string($value) || $value === '' || strlen($value) > 128) {
-            return ['error' => 'invalid_input'];
+    foreach ($input as $value)
+    {
+        if (!is_string($value) || $value === '' || strlen($value) > 128)
+        {
+            return ['error' => 'invalid_input'] ;
         }
     }
 
-    ['processor' => $processor, 'field' => $field, 'code' => $code] = $input;
-    if (preg_match('/[^\x20-\x7E]/', $code)) {
-        return ['error' => 'invalid_input'];
+    ['processor' => $processor, 'field' => $field, 'code' => $code] = $input ;
+    if (preg_match('/[^\x20-\x7E]/', $code))
+    {
+        return ['error' => 'invalid_input'] ;
     }
 
-    $catalog = catalog(true);
-    $source = null;
-    foreach ($catalog->processors as $row) {
+    $catalog = catalog(true) ;
+    $source = null ;
+    foreach ($catalog->processors as $row)
+    {
         if ($row->processor !== $processor || !property_exists($row->fields, $field)
-            || (isset($input['api']) && $row->api !== $input['api'])) {
-            continue;
+            || (isset($input['api']) && $row->api !== $input['api']))
+        {
+            continue ;
         }
-        if ($source !== null) {
-            return ['error' => 'invalid_input'];
+        if ($source !== null)
+        {
+            return ['error' => 'invalid_input'] ;
         }
-        $source = $row;
+        $source = $row ;
     }
-    if ($source === null) {
-        return ['error' => 'invalid_input'];
+    if ($source === null)
+    {
+        return ['error' => 'invalid_input'] ;
     }
-    $pattern = $source->codePatterns->{$field} ?? '[0-9]{1,2}';
+    $pattern = $source->codePatterns->{$field} ?? '[0-9]{1,2}' ;
     // A nonprinting delimiter leaves punctuation in the catalog pattern intact.
-    if (!preg_match("\x1f\\A(?:{$pattern})\\z\x1f", $code)) {
-        return ['error' => 'invalid_input'];
+    if (!preg_match("\x1f\\A(?:{$pattern})\\z\x1f", $code))
+    {
+        return ['error' => 'invalid_input'] ;
     }
 
-    $entry = null;
-    foreach ($catalog->entries as $row) {
-        if ($row->processor !== $processor || $row->api !== $source->api || $row->field !== $field) {
-            continue;
+    $entry = null ;
+    foreach ($catalog->entries as $row)
+    {
+        if ($row->processor !== $processor || $row->api !== $source->api || $row->field !== $field)
+        {
+            continue ;
         }
-        if (isset($row->codeRange)) {
-            $bounds = $row->codeRange;
+        if (isset($row->codeRange))
+        {
+            $bounds = $row->codeRange ;
             if (preg_match('/^[0-9]+$/D', $code) && strlen($code) === strlen($bounds->first)
-                && strcmp($code, $bounds->first) >= 0 && strcmp($code, $bounds->last) <= 0) {
-                $entry = $row;
+                && strcmp($code, $bounds->first) >= 0 && strcmp($code, $bounds->last) <= 0)
+            {
+                $entry = $row ;
             }
-        } elseif ($row->code === $code) {
-            $entry = $row;
-            break;
+        }
+        elseif ($row->code === $code)
+        {
+            $entry = $row ;
+            break ;
         }
     }
-    if ($entry !== null) {
-        $result = catalogValue($entry);
-        $result['code'] = $code;
-        $result['dataVersion'] = $catalog->dataVersion;
-        return $result;
+    if ($entry !== null)
+    {
+        $result = catalogValue($entry) ;
+        $result['code'] = $code ;
+        $result['dataVersion'] = $catalog->dataVersion ;
+        return $result ;
     }
-    return ['reason' => 'unknown', 'code' => $code, 'dataVersion' => $catalog->dataVersion];
+    return ['reason' => 'unknown', 'code' => $code, 'dataVersion' => $catalog->dataVersion] ;
 }
 
 /** @internal Preserve JSON objects that PHP would otherwise encode as lists. */
 function catalogValue($value)
 {
-    if (!is_array($value) && !($value instanceof \stdClass)) {
-        return $value;
+    if (!is_array($value) && !($value instanceof \stdClass))
+    {
+        return $value ;
     }
 
-    $fields = [];
-    foreach ($value as $key => $field) {
-        $fields[$key] = catalogValue($field);
+    $fields = [] ;
+    foreach ($value as $key => $field)
+    {
+        $fields[$key] = catalogValue($field) ;
     }
-    if ($value instanceof \stdClass && array_values($fields) === $fields) {
-        return (object) $fields;
+    if ($value instanceof \stdClass && array_values($fields) === $fields)
+    {
+        return (object) $fields ;
     }
-    return $fields;
+    return $fields ;
 }

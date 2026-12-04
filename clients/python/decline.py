@@ -21,9 +21,15 @@ def processors() -> list:
 
 
 def lookup(input=None) -> dict:
-    if (not isinstance(input, dict) or input.keys() - {"processor", "api", "field", "code"}
-            or not {"processor", "field", "code"} <= input.keys()
-            or any(not isinstance(v, str) or not 1 <= len(v) <= 128 for v in input.values())):
+    if (
+        not isinstance(input, dict)
+        or input.keys() - {"processor", "api", "field", "code"}
+        or not {"processor", "field", "code"} <= input.keys()
+        or any(
+            not isinstance(value, str) or not 1 <= len(value) <= 128
+            for value in input.values()
+        )
+    ):
         return {"error": "invalid_input"}
 
     processor, field, code = input["processor"], input["field"], input["code"]
@@ -31,8 +37,13 @@ def lookup(input=None) -> dict:
         return {"error": "invalid_input"}
 
     catalog = _catalog()
-    candidates = [row for row in catalog["processors"] if row["processor"] == processor and field in row["fields"]
-                  and ("api" not in input or row["api"] == input["api"])]
+    candidates = [
+        row
+        for row in catalog["processors"]
+        if row["processor"] == processor
+        and field in row["fields"]
+        and ("api" not in input or row["api"] == input["api"])
+    ]
     if len(candidates) != 1:
         return {"error": "invalid_input"}
     source = candidates[0]
@@ -41,12 +52,18 @@ def lookup(input=None) -> dict:
         return {"error": "invalid_input"}
 
     entry = None
+    scope = (processor, source["api"], field)
     for row in catalog["entries"]:
-        if (row["processor"], row["api"], row["field"]) != (processor, source["api"], field):
+        if (row["processor"], row["api"], row["field"]) != scope:
             continue
         if "codeRange" in row:
             first, last = row["codeRange"]["first"], row["codeRange"]["last"]
-            if code.isascii() and code.isdigit() and len(code) == len(first) and first <= code <= last:
+            if (
+                code.isascii()
+                and code.isdigit()
+                and len(code) == len(first)
+                and first <= code <= last
+            ):
                 entry = row
         elif row["code"] == code:
             entry = row
