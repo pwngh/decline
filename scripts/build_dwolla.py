@@ -32,14 +32,14 @@ EVENTS = {
                                  "A customer transfer failed. Open the linked transfer for the affected resource and follow its failure link, when available, for the return code."),
     "customer_bank_transfer_failed": ("transaction_unsuccessful", "inspect_response",
                                       "A transfer between a verified customer’s bank and Dwolla failed. Check the linked transfer and its failure details to identify the cause."),
-    "customer_deactivated": ("account_restricted", "stop",
+    "customer_deactivated": ("account_restricted", "pause_customer_transfers",
                              "The Dwolla customer was deactivated. Pause transfers involving this customer and review the linked customer’s current status and the reason for deactivation."),
-    "customer_suspended": ("account_restricted", "stop",
+    "customer_suspended": ("account_restricted", "pause_customer_transfers",
                            "Dwolla suspended the customer. Pause transfers involving this customer and review the account with Dwolla before resuming."),
     "customer_funding_source_unverified": ("funding_source_unverified", "inspect_response",
                                            "Dwolla marked the customer’s linked funding source unverified. Review its current verification status and any related transfer failure before using it again."),
-    "customer_funding_source_removed": ("funding_source_removed", "ask_new_bank",
-                                        "The funding source was removed from the customer. If another bank payment is appropriate, ask the customer to choose an eligible account in the secure payment flow."),
+    "customer_funding_source_removed": ("funding_source_removed", "inspect_response",
+                                        "Review the removal on the linked customer funding source. If another bank payment is appropriate, ask the customer to choose an eligible account in the secure payment flow."),
 }
 DIGESTS = {
     "Event.yml": "2d3ab2298d66b5e12324e613cfc03b6f9671a0261d33c24361921f739fa2aaf9",

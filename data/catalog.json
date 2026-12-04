@@ -58982,7 +58982,7 @@
       "processorText": "The Dwolla customer was deactivated. Pause transfers involving this customer and review the linked customer’s current status and the reason for deactivation.",
       "audience": "merchant",
       "cardStatus": "unknown",
-      "baseAction": "stop",
+      "baseAction": "pause_customer_transfers",
       "rules": [],
       "sources": [
         {
@@ -59012,7 +59012,7 @@
       "processorText": "Dwolla suspended the customer. Pause transfers involving this customer and review the account with Dwolla before resuming.",
       "audience": "merchant",
       "cardStatus": "unknown",
-      "baseAction": "stop",
+      "baseAction": "pause_customer_transfers",
       "rules": [],
       "sources": [
         {
@@ -59069,10 +59069,10 @@
       "code": "customer_funding_source_removed",
       "reason": "funding_source_removed",
       "errorKind": "gateway_state",
-      "processorText": "The funding source was removed from the customer. If another bank payment is appropriate, ask the customer to choose an eligible account in the secure payment flow.",
+      "processorText": "Review the removal on the linked customer funding source. If another bank payment is appropriate, ask the customer to choose an eligible account in the secure payment flow.",
       "audience": "merchant",
       "cardStatus": "unknown",
-      "baseAction": "ask_new_bank",
+      "baseAction": "inspect_response",
       "rules": [],
       "sources": [
         {

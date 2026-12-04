@@ -880,8 +880,11 @@ class Lookup(unittest.TestCase):
         self.assertEqual(len(events), 7)
         self.assertTrue(all(r["errorKind"] == "gateway_state" and r["cardStatus"] == "unknown"
                             and not r["rules"] and "tested" not in r for r in events))
-        self.assertEqual({r["code"] for r in events if r["baseAction"] == "ask_new_bank"},
-                         {"customer_funding_source_removed"})
+        self.assertEqual({r["code"] for r in events if r["baseAction"] == "pause_customer_transfers"},
+                         {"customer_deactivated", "customer_suspended"})
+        removed = next(r for r in events if r["code"] == "customer_funding_source_removed")
+        self.assertEqual(removed["baseAction"], "inspect_response")
+        self.assertIn("If another bank payment is appropriate", removed["processorText"])
 
     def test_de39(self):
         profile = ("iso8583", "iso8583tool-spec87ascii", "39")
