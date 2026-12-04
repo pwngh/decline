@@ -75,8 +75,9 @@ CLIENTS = {
 
 
 def client_results(command, inputs, root):
+    # Each client checks the entire published catalog in one subprocess.
     result = subprocess.run(command, cwd=root, input=json.dumps(inputs),
-                            text=True, capture_output=True, timeout=10)
+                            text=True, capture_output=True, timeout=30)
     if result.returncode:
         raise RuntimeError(result.stderr)
     return json.loads(result.stdout)
@@ -297,17 +298,17 @@ class Lookup(unittest.TestCase):
 
     def test_authorizenet_combined_coverage(self):
         from audit_authorizenet import audit, audit_profiles
-        feed = [{"code": c} for c in ("E00003", "E00045", "2000", "2003", "84", "312", "355", "32", "I99999", "E00999")]
+        feed = [{"code": c} for c in ("E00003", "E00045", "2000", "2003", "84", "312", "355", "32", "35", "I99999", "E00999")]
         _, json_gaps = audit(feed, CATALOG)
         self.assertTrue({"84", "312", "355", "32"} <= set(json_gaps))
         # Fields on the same API and same-named fields at another processor cannot establish coverage.
         unrelated = [{"processor": "authorize.net", "api": "card-present-nvp", "field": "responseReasonCode", "code": "E00999"},
                      {"processor": "other", "api": "in-person-emv", "field": "Response Reason Code", "code": "E00999"}]
         profiles, covered, gaps = audit_profiles(feed, {"entries": [*CATALOG["entries"], *unrelated]}, json_gaps)
-        self.assertEqual(profiles, {"json": {"E00003", "2000"}, "aim-paypal-express": {"2000", "2003"},
+        self.assertEqual(profiles, {"json": {"E00003", "2000", "35"}, "aim-paypal-express": {"2000", "2003"},
                                     "merchant-boarding-xml": {"E00003", "E00045"}, "card-present-nvp": {"84"},
-                                    "sim-hosted": {"312"}, "in-person-emv": {"355"}, "adc-relay-v3": {"32"}})
-        self.assertEqual(covered, {"E00003", "E00045", "2000", "2003", "84", "312", "355", "32"})
+                                    "sim-hosted": {"312"}, "in-person-emv": {"355"}, "adc-relay-v3": {"32", "35"}})
+        self.assertEqual(covered, {"E00003", "E00045", "2000", "2003", "84", "312", "355", "32", "35"})
         self.assertEqual(gaps, ["E00999"])
         boarding = [r for r in CATALOG["entries"] if r["api"] == "merchant-boarding-xml"]
         self.assertEqual(len(boarding), 25)
@@ -317,7 +318,7 @@ class Lookup(unittest.TestCase):
         scopes = {
             ("card-present-nvp", "Reason Code"): {"84", "85", "86", "87", "88", "89", "90", "185"},
             ("sim-hosted", "x_response_reason_code"): {"312", "313"},
-            ("adc-relay-v3", "x_response_reason_code"): {"32"},
+            ("adc-relay-v3", "x_response_reason_code"): {str(n) for n in range(1, 36)},
             ("in-person-emv", "Response Reason Code"): {str(n) for n in range(355, 363)},
         }
         for (api, field), codes in scopes.items():
@@ -327,6 +328,10 @@ class Lookup(unittest.TestCase):
                 self.assertEqual((row["cardStatus"], row["rules"]), ("unknown", []))
                 self.assertNotIn("issuerCode", row)
                 self.assertNotIn("tested", row)
+
+        adc = ("authorize.net", "adc-relay-v3", "x_response_reason_code")
+        self.assertEqual(INDEX[(*adc, "26")]["errorKind"], "communication_error")
+        self.assertEqual(INDEX[(*adc, "35")]["errorKind"], "processor_error")
 
     def test_authorizenet_feed_evidence(self):
         sys.path.insert(0, str(ROOT / "scripts"))

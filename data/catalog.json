@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.51.0-dev.1",
+  "dataVersion": "0.52.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -524,7 +524,7 @@
       "processor": "authorize.net",
       "api": "adc-relay-v3",
       "fields": {
-        "x_response_reason_code": 1
+        "x_response_reason_code": 35
       },
       "codePatterns": {
         "x_response_reason_code": "[0-9]{1,2}"
@@ -61661,6 +61661,1026 @@
           "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1657",
           "checkedAt": "2026-12-03",
           "quote": "\"32\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "1",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway approved the requested transaction. Confirm the amount captured and the settlement status before fulfillment.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "1"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1595",
+          "checkedAt": "2026-12-03",
+          "quote": "\"1\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "2",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway reported a general decline. Review the original transaction and offer the customer another payment method if appropriate.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "2"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1597",
+          "checkedAt": "2026-12-03",
+          "quote": "\"2\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "3",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The decline includes a voice referral. Use the merchant’s established authorization center to review the referral.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "3"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1599",
+          "checkedAt": "2026-12-03",
+          "quote": "\"3\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "4",
+      "reason": "card_retention_requested",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "baseAction": "stop",
+      "processorText": "The processor declined with a card-retention instruction. End this payment attempt and follow the merchant’s processor guidance.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "4"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1601",
+          "checkedAt": "2026-12-03",
+          "quote": "\"4\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "5",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The transaction amount was invalid. Check the amount submitted by the integration against the intended order amount.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "5"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1603",
+          "checkedAt": "2026-12-03",
+          "quote": "\"5\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "6",
+      "reason": "invalid_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "reverify_card",
+      "processorText": "The submitted card number failed validation. Ask the customer to check the card details in the secure payment form.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "6"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1605",
+          "checkedAt": "2026-12-03",
+          "quote": "\"6\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "7",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "reverify_card",
+      "processorText": "The submitted card expiration date was invalid. Ask the customer to check the date in the secure payment form.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "7"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1607",
+          "checkedAt": "2026-12-03",
+          "quote": "\"7\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "8",
+      "reason": "expired_card",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "ask_new_card",
+      "processorText": "The card had expired. Ask the customer to choose a current card through the secure payment form.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "8"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1609",
+          "checkedAt": "2026-12-03",
+          "quote": "\"8\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "9",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The bank routing number failed validation. Have the account holder verify the routing details through the secure bank payment flow.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "9"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1611",
+          "checkedAt": "2026-12-03",
+          "quote": "\"9\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "10",
+      "reason": "invalid_account",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The submitted bank account number failed validation. Have the account holder verify the account details through the secure bank payment flow.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "10"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1613",
+          "checkedAt": "2026-12-03",
+          "quote": "\"10\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "11",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway identified a duplicate transaction. Reconcile the earlier submission with the order before taking another payment.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "11"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1615",
+          "checkedAt": "2026-12-03",
+          "quote": "\"11\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "12",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The transaction requires an authorization code. Check the original authorization and the code supplied for this operation.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "12"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1617",
+          "checkedAt": "2026-12-03",
+          "quote": "\"12\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "13",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The gateway rejected the merchant login. Check the merchant identity configured in the relay integration.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "13"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1619",
+          "checkedAt": "2026-12-03",
+          "quote": "\"13\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "14",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The referring URL did not match the merchant’s configured list. Verify the checkout URL and the gateway’s allowed referrers.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "14"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1621",
+          "checkedAt": "2026-12-03",
+          "quote": "\"14\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "15",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The request omitted a required original transaction ID or supplied an invalid value. Check the reference on the capture or void request.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "15"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1623",
+          "checkedAt": "2026-12-03",
+          "quote": "\"15\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "16",
+      "reason": "record_not_found",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway accepted the transaction ID format but could not find the referenced transaction. Reconcile the ID against the original record.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "16"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1625",
+          "checkedAt": "2026-12-03",
+          "quote": "\"16\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "17",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant account does not accept this card type. Check the card types enabled for the merchant.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "17"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1627",
+          "checkedAt": "2026-12-03",
+          "quote": "\"17\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "18",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "This merchant account does not accept ACH transactions. Check the payment methods enabled for the merchant.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "18"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1629",
+          "checkedAt": "2026-12-03",
+          "quote": "\"18\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "19",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "An error interrupted processing. Reconcile the original transaction before attempting another payment.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "19"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1631",
+          "checkedAt": "2026-12-03",
+          "quote": "\"19\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "20",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "An error interrupted processing. Reconcile the original transaction before attempting another payment.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "20"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1633",
+          "checkedAt": "2026-12-03",
+          "quote": "\"20\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "21",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "An error interrupted processing. Reconcile the original transaction before attempting another payment.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "21"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1635",
+          "checkedAt": "2026-12-03",
+          "quote": "\"21\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "22",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "An error interrupted processing. Reconcile the original transaction before attempting another payment.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "22"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1637",
+          "checkedAt": "2026-12-03",
+          "quote": "\"22\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "23",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The processor reported a general processing error. Reconcile the original transaction before attempting another payment.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24",
+          "checkedAt": "2026-12-03",
+          "quote": "23"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1639",
+          "checkedAt": "2026-12-03",
+          "quote": "\"23\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "24",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The bank number or terminal ID configured for Nova was rejected. Confirm the merchant setup with the service provider.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25",
+          "checkedAt": "2026-12-03",
+          "quote": "24"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1641",
+          "checkedAt": "2026-12-03",
+          "quote": "\"24\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "25",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "An error interrupted processing. Reconcile the original transaction before attempting another payment.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25",
+          "checkedAt": "2026-12-03",
+          "quote": "25"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1643",
+          "checkedAt": "2026-12-03",
+          "quote": "\"25\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "26",
+      "reason": "processing_error",
+      "errorKind": "communication_error",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway could not contact the processor. Check the original transaction status before taking another payment.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25",
+          "checkedAt": "2026-12-03",
+          "quote": "26"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1645",
+          "checkedAt": "2026-12-03",
+          "quote": "\"26\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "27",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The billing address failed the merchant’s address verification rule. Check the original authorization and address verification result.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25",
+          "checkedAt": "2026-12-03",
+          "quote": "27"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1647",
+          "checkedAt": "2026-12-03",
+          "quote": "\"27\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "28",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant account does not accept this card type. Check the card types enabled for the merchant.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25",
+          "checkedAt": "2026-12-03",
+          "quote": "28"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1649",
+          "checkedAt": "2026-12-03",
+          "quote": "\"28\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "29",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "Paymentech rejected a configured client, merchant or terminal identifier. Confirm the identifiers with the merchant service provider.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25",
+          "checkedAt": "2026-12-03",
+          "quote": "29"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1651",
+          "checkedAt": "2026-12-03",
+          "quote": "\"29\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "30",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The processor configuration was invalid. Review the merchant account setup with the service provider.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25",
+          "checkedAt": "2026-12-03",
+          "quote": "30"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1653",
+          "checkedAt": "2026-12-03",
+          "quote": "\"30\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "31",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The FDC merchant ID or terminal ID was invalid. Confirm the configured identifiers with the service provider.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25",
+          "checkedAt": "2026-12-03",
+          "quote": "31"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1655",
+          "checkedAt": "2026-12-03",
+          "quote": "\"31\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "33",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The merchant configured a field as required and the request left it empty. Read the returned field name and check the integration’s request.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25",
+          "checkedAt": "2026-12-03",
+          "quote": "33"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1659",
+          "checkedAt": "2026-12-03",
+          "quote": "\"33\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "34",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The VITAL processing account identifiers were invalid. Confirm the configured account with the merchant service provider.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25",
+          "checkedAt": "2026-12-03",
+          "quote": "34"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1661",
+          "checkedAt": "2026-12-03",
+          "quote": "\"34\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "35",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The processor reported a general error. Check the original transaction and contact the merchant service provider with its reference.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25",
+          "checkedAt": "2026-12-03",
+          "quote": "35"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1663",
+          "checkedAt": "2026-12-03",
+          "quote": "\"35\""
         }
       ]
     }
