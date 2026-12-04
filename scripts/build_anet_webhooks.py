@@ -42,14 +42,18 @@ def generate(directory):
     card = read_input("credit-card-tutorial.html", CARD, directory).decode()
     if "1 - Approved" not in text(section(card, "Response_Code")):
         raise ValueError("Review the standard card approval code")
-    if "getTransactionDetails" not in text(section(guide, REPORTING)):
-        raise ValueError("Review transaction reporting guidance")
 
     semantics = {
         "Payment_Events": ["net.authorize.payment.authcapture.created Notifies you that an authorization and capture transaction was created."],
         "Fraud_Events": ["net.authorize.payment.fraud.held Notifies you that a transaction was held as suspicious.",
                          "net.authorize.payment.fraud.approved Notifies you that a previously held transaction was approved."],
-        "Unique_API_Fields_in_the_Payload": ["use standard Authorize.net API fields"],
+        "Unique_API_Fields_in_the_Payload": [
+            "use standard Authorize.net API fields",
+            "entityName - one of several payload types: transaction",
+            "id - one of the four primary IDs returned by the API request that created the resource: transId",
+            "The type of ID shown in the id attribute corresponds to the type shown in the entityName field.",
+        ],
+        REPORTING: ["current status of the transaction, call the getTransactionDetails API method"],
     }
     for anchor, phrases in semantics.items():
         passage = text(section(guide, anchor))
@@ -67,6 +71,9 @@ def generate(directory):
         notification = json.loads(unescape(match[1]))
         payload = notification["payload"]
         value = payload["responseCode"]
+        transaction_id = payload.get("id")
+        if not isinstance(transaction_id, str) or not transaction_id.strip():
+            raise ValueError(f"Missing transaction ID in {sample_id}")
         if (notification["eventType"] != event or payload["entityName"] != "transaction"
                 or type(value) is not int or value != code):
             raise ValueError(f"Review the event and numeric payload code for {sample_id}")
