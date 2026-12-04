@@ -6,13 +6,15 @@ Tell a hold from a decline. Read a payment response locally and get its meaning,
 
 ## Read a payment response
 
-Pass the Authorize.net response body. Your app supplies `showPending()`.
+Install with `npm install github:pwngh/decline`. Pass your Authorize.net response body and your app’s pending screen.
 
 ```js
 import { decline, lookup } from "decline";
 
-const payment = decline.authorizeNet.transaction(body);
-if (payment.reason === "held_for_review") return showPending();
+function handlePayment(body, showPending) {
+  const payment = decline.authorizeNet.transaction(body);
+  if (payment.reason === "held_for_review") return showPending();
+}
 ```
 
 Already have the code? `decline.authorizeNet.status({ code: "4" })` returns `held_for_review` and `check_status_first`. `"04"` is unknown. Numeric `4` is invalid.

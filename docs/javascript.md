@@ -21,7 +21,7 @@ const payment = decline.authorizeNet.transaction(body);
 const address = decline.authorizeNet.transaction(body, { field: "transactionResponse.avsResultCode" });
 ```
 
-Use the provider’s catalog field spelling. A valid, unfamiliar identifier returns `unknown` with its original code and data version. A missing or unsupported field, malformed body or invalid code returns `{ error: "invalid_input" }`. Unrecognized free-form Elavon sale messages are skipped when selecting a default. String-valued codes keep their original spelling. A field documented as a boolean or integer has its own conversion.
+Use the provider’s catalog field spelling. A valid, unfamiliar identifier returns `unknown` with its original code and data version. A missing or unsupported field, malformed body or invalid code returns `{ error: "invalid_input" }`. For Elavon, an unfamiliar `ssl_result_message` is skipped during default selection. Selecting that field explicitly returns `invalid_input` for unfamiliar text. String-valued codes keep their original spelling. A field documented as a boolean or integer has its own conversion.
 
 | Call on `decline` | Response to pass | Default field or selection |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Use the provider’s catalog field spelling. A valid, unfamiliar identifier retu
 | `clover.chargeError(body)` | Ecommerce Create Charge error | `error.code`, then `error.type` |
 | `dwolla.transfer(body)` | Transfer resource | `status`. Use `dwolla.failure(body)` for the separately retrieved failure resource and `dwolla.event(body)` for an ACH failure event. |
 | `elavon.sale(xml)` | Converge XML card sale, rooted at `txn` | Gateway `errorCode`, recognized `ssl_result_message`, then `ssl_result`. A partial approval can carry a success flag. |
-| `fiserv.payment(body)` | IPG REST v2 payment or inquiry | `transactionResult`, then `transactionState`. Select the state to distinguish the financial outcome of a successful inquiry. |
+| `fiserv.payment(body)` | IPG REST v2 payment or inquiry | `transactionResult` describes the payment. An inquiry’s `transactionState` of `COMPLETED_GET` confirms that the gateway retrieved the details. |
 | `heartland.gateway(xml)` | Portico SOAP reply or its unwrapped `PosResponse` | `Header.GatewayRspCode`. This describes the gateway request. Select `CheckQuery.TransactionStatus` for a check inquiry. |
 | `jpmorgan.payment(body)` | Online Payments v2 payment body | Specific `responseCode` on denial, `transactionState` on success, otherwise `responseStatus` where present |
 | `nmi.payment(form)` | Direct Post form text, URLSearchParams or its decoded fields | `response_code`, then `response` |
