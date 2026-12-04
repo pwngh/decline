@@ -345,7 +345,7 @@ A declined sale can still have `status_code=P`. In the [lifecycle table](https:/
 
 Eight transaction errors use `error_code`. The [approved transaction example](https://gitlab.com/usaepay/sdk/java/-/blob/0dc35bf20a8d00976d3192a31948b8a7977ef870/src/test/java/usaepay/batchesbatchkeytransactionsgetTest.java#L30-33) pairs `"12"` with `result_code=A`. Check the original authorization.
 
-API request errors use `errorcode`, including JSON integers 47, 155 and 156. On either field, preserve strings exactly and convert a JSON integer to a decimal string. One to six digits are accepted. Local PHP diagnostics `10129`–`10132` remain unknown here.
+API request errors use `errorcode`, including JSON integers 47, 155 and 156. On either field, preserve strings exactly and convert a JSON integer to a decimal string. Both fields accept one to six digits. The transaction field `error_code` preserves leading zeros. The request field `errorcode` requires canonical decimal spelling. Local PHP diagnostics `10129`–`10132` remain unknown here.
 
 ## USAePay PHP SDK 1.7.1
 

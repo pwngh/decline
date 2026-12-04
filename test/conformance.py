@@ -1047,7 +1047,7 @@ class Lookup(unittest.TestCase):
         fixture = {"dataVersion": VERSION, "entries": [row], "processors": [profile]}
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for folder in ("web", "api", "clients/javascript"):
+            for folder in ("web", "api", "clients"):
                 shutil.copytree(ROOT / folder, root / folder)
             shutil.copy2(ROOT / "package.json", root)
             (root / "data").mkdir()

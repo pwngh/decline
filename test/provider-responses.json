@@ -1,0 +1,561 @@
+[
+  {
+    "name": "Authorize.net published wrapper",
+    "provider": "authorizeNet",
+    "method": "getTransactionDetails",
+    "body": {"getTransactionDetailsResponse":{"messages":{"resultCode":"Ok"},"transaction":{"transactionStatus":"settledSuccessfully"}}},
+    "lookup": {"processor":"authorize.net","api":"json","field":"transaction.transactionStatus","code":"settledSuccessfully"}
+  },
+  {
+    "name": "Authorize.net malformed reporting wrapper",
+    "provider": "authorizeNet",
+    "method": "getTransactionDetails",
+    "body": {"getTransactionDetailsResponse":null},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Authorize.net mixed reporting roots",
+    "provider": "authorizeNet",
+    "method": "getTransactionDetails",
+    "body": {"getTransactionDetailsResponse":{"transaction":{"transactionStatus":"settledSuccessfully"}},"messages":{"resultCode":"Ok"}},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Authorize.net invalid inner reporting envelope",
+    "provider": "authorizeNet",
+    "method": "getTransactionDetails",
+    "body": {"getTransactionDetailsResponse":{"messages":{"resultCode":"Error"},"transaction":{"transactionStatus":"settledSuccessfully"}}},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Authorize.net hold remains distinct from a request error",
+    "provider": "authorizeNet", "method": "transaction",
+    "body": {"messages":{"resultCode":"Error","message":[{"code":"E00027"}]},"transactionResponse":{"responseCode":"4","avsResultCode":"N"}},
+    "lookup": {"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode","code":"4"}
+  },
+  {
+    "name": "Authorize.net address verification is a separate field",
+    "provider": "authorizeNet", "method": "transaction",
+    "body": {"messages":{"resultCode":"Error","message":[{"code":"E00027"}]},"transactionResponse":{"responseCode":"4","avsResultCode":"N"}},
+    "options": {"field":"transactionResponse.avsResultCode"},
+    "lookup": {"processor":"authorize.net","api":"json","field":"transactionResponse.avsResultCode","code":"N"}
+  },
+  {
+    "name": "Authorize.net declined transaction takes precedence over envelope",
+    "provider": "authorizeNet", "method": "transaction",
+    "body": {"messages":{"resultCode":"Error","message":[{"code":"E00027"}]},"transactionResponse":{"responseCode":"2","errors":[{"errorCode":"2"}]}},
+    "lookup": {"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode","code":"2"}
+  },
+  {
+    "name": "Authorize.net request error with no transaction uses its API message",
+    "provider": "authorizeNet", "method": "transaction",
+    "body": {"messages":{"resultCode":"Error","message":[{"code":"E00027"}]}},
+    "lookup": {"processor":"authorize.net","api":"json","field":"messages.message[].code","code":"E00027"}
+  },
+  {
+    "name": "Authorize.net approval requires a successful envelope",
+    "provider": "authorizeNet", "method": "transaction",
+    "body": {"transactionResponse":{"responseCode":"1"}},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Authorize.net approval with a successful envelope",
+    "provider": "authorizeNet", "method": "transaction",
+    "body": {"messages":{"resultCode":"Ok"},"transactionResponse":{"responseCode":"1"}},
+    "lookup": {"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode","code":"1"}
+  },
+  {
+    "name": "Authorize.net numeric transaction code is invalid",
+    "provider": "authorizeNet", "method": "transaction",
+    "body": {"transactionResponse":{"responseCode":4}},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Authorize.net padded transaction code stays unknown",
+    "provider": "authorizeNet", "method": "transaction",
+    "body": {"transactionResponse":{"responseCode":"04"}},
+    "lookup": {"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode","code":"04"}
+  },
+  {
+    "name": "Authorize.net reporting distinguishes a stored fraud hold",
+    "provider": "authorizeNet", "method": "getTransactionDetails",
+    "body": "{\"messages\":{\"resultCode\":\"Ok\"},\"transaction\":{\"transactionStatus\":\"FDSPendingReview\",\"responseReasonCode\":\"1\",\"transId\":\"synthetic-private-id\"}}",
+    "lookup": {"processor":"authorize.net","api":"json","field":"transaction.transactionStatus","code":"FDSPendingReview"}
+  },
+  {
+    "name": "Authorize.net reporting rejects an error envelope",
+    "provider": "authorizeNet", "method": "getTransactionDetails",
+    "body": {"messages":{"resultCode":"Error"},"transaction":{"transactionStatus":"settledSuccessfully"}},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Accept.js successful callback does not expose its opaque data",
+    "provider": "authorizeNet", "method": "acceptJs",
+    "body": {"messages":{"resultCode":"Ok","message":[{"code":"I_WC_01"}]},"opaqueData":{"dataValue":"synthetic-opaque-token"}},
+    "lookup": {"processor":"authorize.net","api":"accept-js","field":"messages.resultCode","code":"Ok"}
+  },
+  {
+    "name": "Accept.js individual error code",
+    "provider": "authorizeNet", "method": "acceptJs",
+    "body": {"messages":{"resultCode":"Error","message":[{"code":"E_WC_05"}]}},
+    "options": {"field":"messages.message[].code"},
+    "lookup": {"processor":"authorize.net","api":"accept-js","field":"messages.message[].code","code":"E_WC_05"}
+  },
+  {
+    "name": "Authorize.net extracted status returns the qualified lookup",
+    "provider": "authorizeNet", "method": "status",
+    "body": {"code":"4"},
+    "lookup": {"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode","code":"4"}
+  },
+  {
+    "name": "Authorize.net extracted status does not coerce numbers",
+    "provider": "authorizeNet", "method": "status",
+    "body": {"code":4},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Authorize.net extracted status preserves an initial zero",
+    "provider": "authorizeNet", "method": "status",
+    "body": {"code":"04"},
+    "lookup": {"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode","code":"04"}
+  },
+  {
+    "name": "Authorize.net status shortcut rejects unrelated properties",
+    "provider": "authorizeNet", "method": "status",
+    "body": {"code":"4","text":"synthetic private text"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "AffiniPay gateway message on a failed charge request",
+    "provider": "affiniPay", "method": "charge",
+    "body": {"messages":[{"code":"card_declined_insufficient_funds","level":"error","facility":"payment_processor"}]},
+    "lookup": {"processor":"affinipay","api":"chargeio-v1","field":"messages[].code","code":"card_declined_insufficient_funds"}
+  },
+  {
+    "name": "AffiniPay stored failure code takes precedence on a failed charge",
+    "provider": "affiniPay", "method": "charge",
+    "body": {"status":"FAILED","failure_code":"settlement_failed"},
+    "lookup": {"processor":"affinipay","api":"chargeio-v1","field":"failure_code","code":"settlement_failed"}
+  },
+  {
+    "name": "Adyen payment outcome takes precedence over a detail",
+    "provider": "adyen", "method": "payment",
+    "body": {"resultCode":"Refused","refusalReasonCode":"12"},
+    "lookup": {"processor":"adyen","api":"checkout-v72-payments","field":"resultCode","code":"Refused"}
+  },
+  {
+    "name": "Adyen refusal reason must be a string",
+    "provider": "adyen", "method": "payment",
+    "body": {"resultCode":"Refused","refusalReasonCode":12},
+    "options": {"field":"refusalReasonCode"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Braintree settlement decline despite authorization approval",
+    "provider": "braintree", "method": "transaction",
+    "body": {"success":false,"transaction":{"status":"settlement_declined","processorResponseCode":"1000","processorSettlementResponseCode":"4001"}},
+    "lookup": {"processor":"braintree","api":"node","field":"status","code":"settlement_declined"}
+  },
+  {
+    "name": "Braintree selected settlement code belongs to a separate stage",
+    "provider": "braintree", "method": "transaction",
+    "body": {"status":"settlement_declined","processorResponseCode":"1000","processorSettlementResponseCode":"4001"},
+    "options": {"field":"processorSettlementResponseCode"},
+    "lookup": {"processor":"braintree","api":"node","field":"processorSettlementResponseCode","code":"4001"}
+  },
+  {
+    "name": "Braintree verification is a different resource",
+    "provider": "braintree", "method": "transaction",
+    "body": {"success":false,"verification":{"status":"gateway_rejected"}},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Checkout.com numeric 201 approval from the operation example",
+    "provider": "checkout", "method": "payment",
+    "body": {"response_code":10000,"status":"Authorized"},
+    "lookup": {"processor":"checkout.com","api":"payments-201","field":"response_code","code":"10000"}
+  },
+  {
+    "name": "Checkout.com string approval from the schema example",
+    "provider": "checkout", "method": "payment",
+    "body": {"response_code":"10000","status":"Authorized"},
+    "lookup": {"processor":"checkout.com","api":"payments-201","field":"response_code","code":"10000"}
+  },
+  {
+    "name": "Checkout.com alphanumeric response code stays intact",
+    "provider": "checkout", "method": "payment",
+    "body": {"response_code":"200N7","status":"Declined"},
+    "lookup": {"processor":"checkout.com","api":"payments-201","field":"response_code","code":"200N7"}
+  },
+  {
+    "name": "Checkout.com short number cannot recover zero padding",
+    "provider": "checkout", "method": "payment",
+    "body": {"response_code":1},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Clover charge error keeps code and type distinct",
+    "provider": "clover", "method": "chargeError",
+    "body": {"error":{"code":"card_declined","type":"card_error","message":"synthetic private text"}},
+    "lookup": {"processor":"clover","api":"ecommerce-v1","field":"error.code","code":"card_declined"}
+  },
+  {
+    "name": "Dwolla transfer resource reports processing state",
+    "provider": "dwolla", "method": "transfer",
+    "body": {"status":"pending"},
+    "lookup": {"processor":"dwolla","api":"ach-transfers","field":"status","code":"pending"}
+  },
+  {
+    "name": "Dwolla linked failure resource reports its return reason",
+    "provider": "dwolla", "method": "failure",
+    "body": "{\"code\":\"R03\",\"description\":\"No Account/Unable to Locate Account\"}",
+    "lookup": {"processor":"dwolla","api":"ach-transfers","field":"code","code":"R03"}
+  },
+  {
+    "name": "Dwolla ACH failure event uses its top-level topic",
+    "provider": "dwolla", "method": "event",
+    "body": {"topic":"transfer_failed","_links":{"resource":{"href":"https://example.test/transfers/synthetic-id"}}},
+    "lookup": {"processor":"dwolla","api":"ach-failure-events","field":"topic","code":"transfer_failed"}
+  },
+  {
+    "name": "Dwolla unrelated webhook preserves its unfamiliar topic",
+    "provider": "dwolla", "method": "event",
+    "body": "{\"topic\":\"customer_created\"}",
+    "lookup": {"processor":"dwolla","api":"ach-failure-events","field":"topic","code":"customer_created"}
+  },
+  {
+    "name": "Elavon partial approval supersedes its successful flag",
+    "provider": "elavon", "method": "sale",
+    "body": "<?xml version='1.0'?><txn><ssl_result>0</ssl_result><ssl_result_message><![CDATA[PARTIAL APPROVAL]]></ssl_result_message><ssl_balance_due>0.05</ssl_balance_due></txn>",
+    "lookup": {"processor":"elavon","api":"converge-xml-v1","field":"ssl_result_message","code":"PARTIAL APPROVAL"}
+  },
+  {
+    "name": "Elavon declines can include a zero result flag",
+    "provider": "elavon", "method": "sale",
+    "body": "<txn><ssl_result>0</ssl_result><ssl_result_message>DECLINED</ssl_result_message></txn>",
+    "lookup": {"processor":"elavon","api":"converge-xml-v1","field":"ssl_result_message","code":"DECLINED"}
+  },
+  {
+    "name": "Elavon ignores unfamiliar merchant text when selecting a default",
+    "provider": "elavon", "method": "sale",
+    "body": "<txn><ssl_result>1</ssl_result><ssl_result_message>Synthetic Customer</ssl_result_message></txn>",
+    "lookup": {"processor":"elavon","api":"converge-xml-v1","field":"ssl_result","code":"1"}
+  },
+  {
+    "name": "Elavon never exposes unfamiliar merchant text by explicit selection",
+    "provider": "elavon", "method": "sale",
+    "body": "<txn><ssl_result>1</ssl_result><ssl_result_message>Synthetic Customer</ssl_result_message></txn>",
+    "options": {"field":"ssl_result_message"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Elavon rejects duplicate result elements",
+    "provider": "elavon", "method": "sale",
+    "body": "<txn><ssl_result>0</ssl_result><ssl_result>1</ssl_result></txn>",
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Fiserv inquiry success does not override a declined payment",
+    "provider": "fiserv", "method": "payment",
+    "body": {"transactionResult":"DECLINED","transactionState":"COMPLETED_GET"},
+    "lookup": {"processor":"fiserv","api":"ipg-rest-v2","field":"transactionResult","code":"DECLINED"}
+  },
+  {
+    "name": "Fiserv explicit inquiry state describes retrieval only",
+    "provider": "fiserv", "method": "payment",
+    "body": {"transactionResult":"DECLINED","transactionState":"COMPLETED_GET"},
+    "options": {"field":"transactionState"},
+    "lookup": {"processor":"fiserv","api":"ipg-rest-v2","field":"transactionState","code":"COMPLETED_GET"}
+  },
+  {
+    "name": "Heartland SOAP 1.1 gateway integer uses its canonical decimal value",
+    "provider": "heartland", "method": "gateway",
+    "body": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body><PosResponse xmlns=\"http://Hps.Exchange.PosGateway\"><Ver1.0><Header><GatewayRspCode> +000 </GatewayRspCode></Header></Ver1.0></PosResponse></s:Body></s:Envelope>",
+    "lookup": {"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"0"}
+  },
+  {
+    "name": "Heartland SOAP 1.2 check status is scoped to CheckQuery",
+    "provider": "heartland", "method": "gateway",
+    "body": "<s:Envelope xmlns:s=\"http://www.w3.org/2003/05/soap-envelope\"><s:Body><PosResponse xmlns=\"http://Hps.Exchange.PosGateway\"><Ver1.0><Header><GatewayRspCode>0</GatewayRspCode></Header><Transaction><CheckQuery><TransactionStatus>Reinitiated</TransactionStatus></CheckQuery></Transaction></Ver1.0></PosResponse></s:Body></s:Envelope>",
+    "options": {"field":"CheckQuery.TransactionStatus"},
+    "lookup": {"processor":"heartland","api":"portico-soap-v1","field":"CheckQuery.TransactionStatus","code":"Reinitiated"}
+  },
+  {
+    "name": "Heartland decoded header accepts a native integer",
+    "provider": "heartland", "method": "gateway",
+    "body": {"PosResponse":{"Ver1.0":{"Header":{"GatewayRspCode":0}}}},
+    "lookup": {"processor":"heartland","api":"portico-soap-v1","field":"Header.GatewayRspCode","code":"0"}
+  },
+  {
+    "name": "Heartland rejects the same element names in another namespace",
+    "provider": "heartland", "method": "gateway",
+    "body": "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body><PosResponse xmlns=\"urn:unrelated\"><Ver1.0><Header><GatewayRspCode>0</GatewayRspCode></Header></Ver1.0></PosResponse></s:Body></s:Envelope>",
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "J.P. Morgan denial uses its specific response code",
+    "provider": "jpmorgan", "method": "payment",
+    "body": {"responseStatus":"DENIED","transactionState":"DECLINED","responseCode":"INSUFFICIENT_FUNDS"},
+    "lookup": {"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"INSUFFICIENT_FUNDS"}
+  },
+  {
+    "name": "J.P. Morgan success reads the authorization state",
+    "provider": "jpmorgan", "method": "payment",
+    "body": {"responseStatus":"SUCCESS","transactionState":"AUTHORIZED","responseCode":"APPROVED"},
+    "lookup": {"processor":"jpmorgan","api":"online-payments-v2","field":"transactionState","code":"AUTHORIZED"}
+  },
+  {
+    "name": "NMI form rate limit uses the provider code",
+    "provider": "nmi", "method": "payment",
+    "body": "response=3&response_code=301&avsresponse=",
+    "lookup": {"processor":"nmi","api":"direct-post","field":"response_code","code":"301"}
+  },
+  {
+    "name": "NMI blank address verification result supplies no code",
+    "provider": "nmi", "method": "payment",
+    "body": "response=3&response_code=301&avsresponse=",
+    "options": {"field":"avsresponse"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "NMI accepts decoded form fields",
+    "provider": "nmi", "method": "payment",
+    "body": {"response":"2","response_code":"201"},
+    "lookup": {"processor":"nmi","api":"direct-post","field":"response_code","code":"201"}
+  },
+  {
+    "name": "NMI rejects repeated keys for a singular response code",
+    "provider": "nmi", "method": "payment",
+    "body": "response=2&response_code=201&response_code=202",
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Nuvei selects the synchronous sale status",
+    "provider": "nuvei", "method": "sale",
+    "body": {"transactionType":"Sale","result":{"status":"approved"}},
+    "lookup": {"processor":"nuvei","api":"rest-v2-card-sale","field":"result.status","code":"approved"}
+  },
+  {
+    "name": "Nuvei keeps a dotted reason code as a single string",
+    "provider": "nuvei", "method": "sale",
+    "body": {"transactionType":"Sale","result":{"status":"declined","errors":{"code":"1000.1167"}}},
+    "options": {"field":"result.errors.code"},
+    "lookup": {"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":"1000.1167"}
+  },
+  {
+    "name": "Nuvei rejects authorization data in the sale helper",
+    "provider": "nuvei", "method": "sale",
+    "body": {"transactionType":"Auth","result":{"status":"approved"}},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "PayPal completed order is distinct from its declined capture",
+    "provider": "paypal", "method": "order",
+    "body": {"status":"COMPLETED","purchase_units":[{"payments":{"captures":[{"status":"DECLINED","processor_response":{"response_code":"5120"}}]}}]},
+    "lookup": {"processor":"paypal","api":"orders-v2","field":"status","code":"COMPLETED"}
+  },
+  {
+    "name": "PayPal reports indices of captures that actually have a selected code",
+    "provider": "paypal", "method": "order",
+    "body": {"status":"COMPLETED","purchase_units":[{"payments":{"captures":[{"status":"CREATED"},{"status":"DECLINED","processor_response":{"response_code":"5120"}},{"status":"CREATED"},{"status":"COMPLETED","processor_response":{"response_code":"0000"}}]}}]},
+    "options": {"field":"processor_response.response_code"},
+    "expected": {"error":"multiple_matches","field":"processor_response.response_code","count":2,"indices":[1,3]}
+  },
+  {
+    "name": "PayPal honors a sparse capture index and preserves four zeroes",
+    "provider": "paypal", "method": "order",
+    "body": {"status":"COMPLETED","purchase_units":[{"payments":{"captures":[{"status":"CREATED"},{"status":"DECLINED","processor_response":{"response_code":"5120"}},{"status":"CREATED"},{"status":"COMPLETED","processor_response":{"response_code":"0000"}}]}}]},
+    "options": {"field":"processor_response.response_code","index":3},
+    "lookup": {"processor":"paypal","api":"orders-v2","field":"processor_response.response_code","code":"0000"}
+  },
+  {
+    "name": "PayPal does not treat a missing capture slot as the next result",
+    "provider": "paypal", "method": "order",
+    "body": {"status":"COMPLETED","purchase_units":[{"payments":{"captures":[{"status":"CREATED"},{"status":"DECLINED","processor_response":{"response_code":"5120"}},{"status":"CREATED"},{"status":"COMPLETED","processor_response":{"response_code":"0000"}}]}}]},
+    "options": {"field":"processor_response.response_code","index":2},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "PayPal returns an individual capture request error",
+    "provider": "paypal", "method": "captureError",
+    "body": {"details":[{"issue":"PREVIOUS_REQUEST_IN_PROGRESS"}]},
+    "lookup": {"processor":"paypal","api":"orders-v2-capture","field":"details[].issue","code":"PREVIOUS_REQUEST_IN_PROGRESS"}
+  },
+  {
+    "name": "Plaid Auth error uses the provider identifier",
+    "provider": "plaid", "method": "authError",
+    "body": "{\"error_type\":\"ITEM_ERROR\",\"error_code\":\"ITEM_LOGIN_REQUIRED\",\"request_id\":\"synthetic-private-id\"}",
+    "lookup": {"processor":"plaid","api":"auth-get-2020-09-14","field":"error_code","code":"ITEM_LOGIN_REQUIRED"}
+  },
+  {
+    "name": "Intuit Payments error is read from the errors array",
+    "provider": "quickbooks", "method": "error",
+    "body": "{\"errors\":[{\"code\":\"PMT-10305\"}]}",
+    "lookup": {"processor":"quickbooks","api":"payments-v4","field":"errors[].code","code":"PMT-10305"}
+  },
+  {
+    "name": "Square exposes multiple independent errors",
+    "provider": "square", "method": "error",
+    "body": {"errors":[{"code":"CARD_DECLINED"},{"code":"INSUFFICIENT_FUNDS","category":"PAYMENT_METHOD_ERROR"}]},
+    "expected": {"error":"multiple_matches","field":"errors[].code","count":2}
+  },
+  {
+    "name": "Square chooses the indexed error code",
+    "provider": "square", "method": "error",
+    "body": {"errors":[{"code":"CARD_DECLINED"},{"code":"INSUFFICIENT_FUNDS","category":"PAYMENT_METHOD_ERROR"}]},
+    "options": {"field":"errors[].code","index":1},
+    "lookup": {"processor":"square","api":"v2","field":"errors[].code","code":"INSUFFICIENT_FUNDS"}
+  },
+  {
+    "name": "Square rejects malformed JSON text",
+    "provider": "square", "method": "error",
+    "body": "{\"errors\":[",
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Square rejects a string index",
+    "provider": "square", "method": "error",
+    "body": {"errors":[{"code":"CARD_DECLINED"},{"code":"INSUFFICIENT_FUNDS","category":"PAYMENT_METHOD_ERROR"}]},
+    "options": {"field":"errors[].code","index":"1"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Square rejects unrelated selectors",
+    "provider": "square", "method": "error",
+    "body": {"errors":[{"code":"CARD_DECLINED"},{"code":"INSUFFICIENT_FUNDS","category":"PAYMENT_METHOD_ERROR"}]},
+    "options": {"field":"errors[].code","unexpected":true},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Stax terminal is waiting despite its false success flag",
+    "provider": "stax", "method": "transaction",
+    "body": {"success":false,"message":"terminalservice.waiting"},
+    "lookup": {"processor":"stax","api":"stax-pay","field":"message","code":"terminalservice.waiting"}
+  },
+  {
+    "name": "Stax explicit success flag converts the native boolean",
+    "provider": "stax", "method": "transaction",
+    "body": {"success":false,"message":"terminalservice.waiting"},
+    "options": {"field":"success"},
+    "lookup": {"processor":"stax","api":"stax-pay","field":"success","code":"false"}
+  },
+  {
+    "name": "Stax success flag rejects a string supplied as a boolean",
+    "provider": "stax", "method": "transaction",
+    "body": {"success":"false"},
+    "options": {"field":"success"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Stripe raw REST error returns only the catalog result",
+    "provider": "stripe", "method": "error",
+    "body": "{\"error\":{\"type\":\"card_error\",\"code\":\"card_declined\",\"decline_code\":\"insufficient_funds\",\"message\":\"synthetic private text\",\"payment_intent\":{\"id\":\"synthetic-private-id\"}}}",
+    "lookup": {"processor":"stripe","api":"v1","field":"error.decline_code","code":"insufficient_funds"}
+  },
+  {
+    "name": "Stripe null decline code falls back to the API error code",
+    "provider": "stripe", "method": "error",
+    "body": {"error":{"type":"card_error","code":"card_declined","decline_code":null}},
+    "lookup": {"processor":"stripe","api":"v1","field":"error.code","code":"card_declined"}
+  },
+  {
+    "name": "Stripe selector cannot expose free-form payment data",
+    "provider": "stripe", "method": "error",
+    "body": {"error":{"type":"card_error","code":"card_declined","decline_code":"insufficient_funds","message":"synthetic private text","payment_intent":{"id":"synthetic-private-id"}}},
+    "options": {"field":"error.message"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Stripe preserves a valid unfamiliar decline identifier",
+    "provider": "stripe", "method": "error",
+    "body": {"error":{"type":"card_error","code":"card_declined","decline_code":"future_example"}},
+    "lookup": {"processor":"stripe","api":"v1","field":"error.decline_code","code":"future_example"}
+  },
+  {
+    "name": "USAePay sale result keeps lifecycle and transaction errors separate",
+    "provider": "usaEpay", "method": "transaction",
+    "body": {"result_code":"D","status_code":"P","error_code":"00047"},
+    "lookup": {"processor":"usaepay","api":"rest-v2","field":"result_code","code":"D"}
+  },
+  {
+    "name": "USAePay JSON integer error envelope becomes a decimal string",
+    "provider": "usaEpay", "method": "transaction",
+    "body": "{\"errorcode\":47}",
+    "lookup": {"processor":"usaepay","api":"rest-v2","field":"errorcode","code":"47"}
+  },
+  {
+    "name": "USAePay transaction error string retains its supplied zero padding",
+    "provider": "usaEpay", "method": "transaction",
+    "body": {"error_code":"00047"},
+    "lookup": {"processor":"usaepay","api":"rest-v2","field":"error_code","code":"00047"}
+  },
+  {
+    "name": "USAePay verification path preserves significant spaces",
+    "provider": "usaEpay", "method": "transaction",
+    "body": {"result_code":"A","avs":{"result_code":"   "}},
+    "options": {"field":"avs.result_code"},
+    "lookup": {"processor":"usaepay","api":"rest-v2","field":"avs.result_code","code":"   "}
+  },
+  {
+    "name": "Worldpay exact auto-settlement outcome includes spaces and case",
+    "provider": "worldpay", "method": "payment",
+    "body": "{\"outcome\":\"Sent for Settlement\"}",
+    "lookup": {"processor":"worldpay","api":"access-card-payments-v7","field":"outcome","code":"Sent for Settlement"}
+  },
+  {
+    "name": "Worldpay refusal advice retains its initial zero",
+    "provider": "worldpay", "method": "payment",
+    "body": {"outcome":"refused","advice":{"code":"01"}},
+    "options": {"field":"advice.code"},
+    "lookup": {"processor":"worldpay","api":"access-card-payments-v7","field":"advice.code","code":"01"}
+  },
+  {
+    "name": "Worldpay selects the detail from the specified risk factor",
+    "provider": "worldpay", "method": "payment",
+    "body": {"outcome":"refused","riskFactors":[{"type":"avs","detail":"address","risk":"notChecked"},{"type":"avs","detail":"postcode","risk":"notChecked"}]},
+    "options": {"field":"riskFactors[].detail","index":1},
+    "lookup": {"processor":"worldpay","api":"access-card-payments-v7","field":"riskFactors[].detail","code":"postcode"}
+  },
+  {
+    "name": "Nacha extracts the code from a 94-character return addenda plus CRLF",
+    "provider": "nacha", "method": "returnEntry",
+    "body": "799R01000000000000000      00000000                                            000000000000000\r\n",
+    "lookup": {"processor":"nacha","api":"ach","field":"returnCode","code":"R01"}
+  },
+  {
+    "name": "Nacha accepts the decoded return entry",
+    "provider": "nacha", "method": "returnEntry",
+    "body": {"returnCode":"R03","addendaInformation":"synthetic private information"},
+    "lookup": {"processor":"nacha","api":"ach","field":"returnCode","code":"R03"}
+  },
+  {
+    "name": "Nacha rejects a different ACH addenda type",
+    "provider": "nacha", "method": "returnEntry",
+    "body": "798R01000000000000000      00000000                                            000000000000000",
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "ISO 8583 reads the decoded response and ignores annotations",
+    "provider": "iso8583", "method": "response1987",
+    "body": "{\"mti\":\"0110\",\"fields\":{\"39\":\"05\"},\"decoded\":[{\"path\":\"39\",\"value\":\"00\",\"meaning\":\"synthetic annotation\"}]}",
+    "lookup": {"processor":"iso8583","api":"iso8583tool-spec87ascii","field":"39","code":"05"}
+  },
+  {
+    "name": "ISO 8583 field map preserves its zero-padded approval",
+    "provider": "iso8583", "method": "response1987",
+    "body": {"39":"00"},
+    "lookup": {"processor":"iso8583","api":"iso8583tool-spec87ascii","field":"39","code":"00"}
+  },
+  {
+    "name": "ISO 8583 rejects a numeric field 39 value",
+    "provider": "iso8583", "method": "response1987",
+    "body": {"mti":"0110","fields":{"39":5}},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "ISO 8583 request MTI cannot be interpreted as a response",
+    "provider": "iso8583", "method": "response1987",
+    "body": {"mti":"0100","fields":{"39":"00"}},
+    "expected": {"error":"invalid_input"}
+  }
+]

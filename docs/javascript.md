@@ -1,6 +1,10 @@
-# JavaScript response lookups
+# Provider response lookups
 
-Import `{ decline, lookup }` from the installed `decline` package in Node.js 22.12 or later. Each named call reads an existing processor response locally and returns the complete catalog lookup for the chosen field. A match includes `field`, `code`, `reason`, `baseAction`, `sources` and `dataVersion`. Unrelated response fields such as IDs, messages and payment data stay in the input. Pass the parsed body or its JSON text for a JSON API. With Fetch, pass `await response.json()` for JSON or `await response.text()` for XML or form data. The call itself is synchronous.
+JavaScript, [Python](#python), and [PHP](#php) share the provider operations and catalog fields listed below. Python spells method and provider names in `snake_case`. Each named call reads an existing processor response locally and returns the complete catalog lookup for the chosen field. A match includes `field`, `code`, `reason`, `baseAction`, `sources` and `dataVersion`. Unrelated response fields such as IDs, messages and payment data stay in the input. Pass the parsed body or its JSON text for a JSON API. The call is synchronous.
+
+## JavaScript
+
+Install `github:pwngh/decline` with npm in Node.js 22.12 or later. With Fetch, pass `await response.json()` for JSON or `await response.text()` for XML or form data.
 
 ```js
 import { decline, lookup } from "decline";
@@ -21,12 +25,41 @@ const payment = decline.authorizeNet.transaction(body);
 const address = decline.authorizeNet.transaction(body, { field: "transactionResponse.avsResultCode" });
 ```
 
+## Python
+
+From a checkout, set `PYTHONPATH=clients/python` when starting Python. Import `decline` for provider calls and `lookup` for a field you already extracted.
+
+```python
+from decline import decline, lookup
+
+body = {"transactionResponse": {"responseCode": "4"}}
+payment = decline.authorize_net.transaction(body)
+assert payment == decline.authorize_net.status({"code": "4"})
+```
+
+## PHP
+
+For provider calls, use PHP 8.1 or later and load the client from your checkout. Pass JSON text, a decoded associative array, or a `stdClass` object for a JSON response. For [Converge](https://developer.elavon.com/products/xml-api/v1/api-reference) and [Portico](https://posgateway.secureexchange.net/Hps.Exchange.PosGateway/PosGatewayService.asmx?op=DoTransaction), pass the provider’s XML 1.0 response as UTF-8 text. PHP also accepts UTF-16 byte streams with `iconv`.
+
+```php
+use function Decline\{decline, lookup};
+require_once 'clients/php/decline.php';
+
+$body = ['transactionResponse' => ['responseCode' => '4']];
+$payment = decline()->authorizeNet->transaction($body);
+$held = decline()->authorizeNet->status(['code' => '4']);
+```
+
+In both languages, the generic `lookup` takes a map with `processor`, `api`, `field`, and `code`. To choose one of several errors in a Square reply, pass `field="errors[].code", index=1` in Python or `['field' => 'errors[].code', 'index' => 1]` in PHP.
+
+## Operations
+
 Use the provider’s catalog field spelling. A valid, unfamiliar identifier returns `unknown` with its original code and data version. A missing or unsupported field, malformed body or invalid code returns `{ error: "invalid_input" }`. For Elavon, an unfamiliar `ssl_result_message` is skipped during default selection. Selecting that field explicitly returns `invalid_input` for unfamiliar text. String-valued codes keep their original spelling. A field documented as a boolean or integer has its own conversion.
 
 | Call on `decline` | Response to pass | Default field or selection |
 | --- | --- | --- |
 | `authorizeNet.transaction(body)` | JSON create-transaction reply | `transactionResponse.responseCode`. A request-level error without a transaction status uses the API message. Approval requires the `Ok` request envelope. |
-| `authorizeNet.getTransactionDetails(body)` | JSON Get Transaction Details reply | `transaction.transactionStatus`. Select `transaction.responseReasonCode` for the reported reason code. A supplied API message envelope must report `Ok`. |
+| `authorizeNet.getTransactionDetails(body)` | [Get Transaction Details](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) reply, either unwrapped or inside `getTransactionDetailsResponse` | `transaction.transactionStatus`. Select `transaction.responseReasonCode` for the reported reason code. A supplied API message envelope must report `Ok`. |
 | `authorizeNet.acceptJs(body)` | Accept.js dispatch callback | `messages.resultCode` for tokenization. Select `messages.message[].code` for an individual callback message. |
 | `affiniPay.charge(body)` | Charge record or gateway message envelope, also used by LawPay | Charge `status`, the stored `failure_code` on a failed charge, or `messages[].code` in an error response |
 | `adyen.payment(body)` | Checkout v72 payment or payment-details reply | `resultCode`. Select `refusalReasonCode` for a refusal detail. |
