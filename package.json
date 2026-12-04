@@ -3,6 +3,16 @@
   "version": "0.1.0-dev.1",
   "private": true,
   "exports": "./clients/javascript/index.mjs",
+  "files": [
+    "api",
+    "clients/javascript",
+    "clients/operations.json",
+    "data/catalog.json",
+    "docs",
+    "licenses",
+    "THIRD_PARTY_NOTICES.md",
+    "web"
+  ],
   "engines": {
     "node": ">=22.12.0"
   },
