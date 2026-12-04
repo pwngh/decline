@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.48.0-dev.1",
+  "dataVersion": "0.49.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -506,6 +506,16 @@
       },
       "codePatterns": {
         "type": "[a-z]+(?:_[a-z]+)*(?:\\.[a-z]+(?:_[a-z]+)*)+"
+      }
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "fields": {
+        "RESULT": 74
+      },
+      "codePatterns": {
+        "RESULT": "[0-9]{1,4}"
       }
     }
   ],
@@ -59289,6 +59299,1866 @@
           "url": "https://developers.8am.com/reference/api.html#event",
           "checkedAt": "2026-12-03",
           "quote": "type"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "0",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The Payflow request succeeded. For an inquiry, read ORIGRESULT and TRANSSTATE for the original transaction’s result and state. For a payment, check RESPMSG for verification, partial approval or a warning. Confirm the amount captured before fulfillment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "0",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "Partial Approval",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/submit-transactions/#submit-inquiry-transactions",
+          "quote": "ORIGRESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "1",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "Payflow could not authenticate this merchant request. Verify the account credentials, environment and access configuration.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "1",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "2",
+      "reason": "product_not_supported",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant account does not accept this payment type. Check the payment methods enabled with the merchant bank.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "2",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "3",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "baseAction": "fix_request",
+      "processorText": "The operation is invalid for this transaction. Check the original transaction type before requesting a credit or another follow-up operation.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "3",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "4",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "baseAction": "fix_request",
+      "processorText": "Payflow rejected the amount. Check its currency format and the limit configured for the account.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "4",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "5",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The processor could not identify the merchant account. Verify the account configuration with the acquiring bank.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "5",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "6",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "baseAction": "fix_request",
+      "processorText": "The currency code is invalid or unsupported. Check the submitted currency against the account’s supported currencies.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "6",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "7",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "baseAction": "fix_request",
+      "processorText": "A field has the wrong format. Read RESPMSG to identify the field and correct the request.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "7",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "8",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The request reached an endpoint that does not process transactions. Verify the configured Payflow endpoint.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "8",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "9",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "baseAction": "fix_request",
+      "processorText": "Payflow could not accept the parameter stream or its number of parameters. Review the encoded request.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "9",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "10",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "baseAction": "fix_request",
+      "processorText": "The request contains too many line items. Check the item count against Payflow’s limits for the requested operation.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "10",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "11",
+      "reason": "timeout_or_unknown",
+      "errorKind": "communication_error",
+      "baseAction": "check_status_first",
+      "processorText": "The client timed out while waiting for a response. Check the original transaction before another attempt.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "11",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "12",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The issuer or PayPal Risk declined the request. This also applies to refunds. Check which operation failed and read the transaction details for further information.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "12",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "13",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "baseAction": "inspect_response",
+      "processorText": "The transaction requires a referral. Contact the merchant bank through its established authorization channel for instructions.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "13",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "19",
+      "reason": "record_not_found",
+      "errorKind": "gateway_error",
+      "baseAction": "fix_request",
+      "processorText": "Payflow could not locate the original transaction. Check its transaction identifier and the detail in RESPMSG.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "19",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "20",
+      "reason": "record_not_found",
+      "errorKind": "gateway_error",
+      "baseAction": "fix_request",
+      "processorText": "The supplied customer reference was not found. Verify the reference on the original record.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "20",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "22",
+      "reason": "routing_error",
+      "errorKind": "gateway_error",
+      "baseAction": "fix_request",
+      "processorText": "The bank routing number is invalid. Have the account holder verify it through the secure bank payment form.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "22",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "23",
+      "reason": "invalid_account",
+      "errorKind": "gateway_error",
+      "baseAction": "fix_request",
+      "processorText": "The submitted card or bank account number is invalid. Check its format and use the secure payment form for any correction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "23",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "24",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "baseAction": "reverify_card",
+      "processorText": "The supplied expiration date is invalid. Ask the customer to check the date in the secure card form.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "24",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "25",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The account’s processor setup does not support the requested payment path. Verify the enabled tender or checkout service.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "25",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "26",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "Payflow could not validate the vendor account. Verify the merchant login settings for the selected environment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "26",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "27",
+      "reason": "not_permitted",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The partner lacks permission for this operation. Review the partner account’s authorized capabilities.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "27",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "28",
+      "reason": "not_permitted",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant user lacks permission for this operation. Check the user’s assigned privileges.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "28",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "29",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "baseAction": "fix_request",
+      "processorText": "Payflow could not parse the XML document. Validate its structure and supported element names.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "29",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "30",
+      "reason": "duplicate",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "Payflow identified a duplicate transaction. Locate the original and check its outcome before taking another payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "30",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "31",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "Payflow could not add the recurring profile. Inspect the account’s profile list and RESPMSG. In the pilot environment the active-profile limit may apply.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "31",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "32",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "Payflow could not update the recurring profile. Check the saved profile to see which terms are in effect.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "32",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "33",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "The request to cancel a recurring profile failed. Check whether it remains active before assuming future charges have stopped.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "33",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "34",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "The request to force a recurring-profile transaction failed. Check the profile and its transaction history before submitting another charge.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "34",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "35",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "Payflow could not reactivate the recurring profile. Check its current state before relying on future payments.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "35",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "36",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "processor_error",
+      "baseAction": "check_status_first",
+      "processorText": "Payflow reports a failure in online transaction processing. Check the original transaction and its response details.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "36",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "37",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "baseAction": "fix_request",
+      "processorText": "Payflow rejected the recurring profile identifier. Verify it against the intended profile.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "37",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "38",
+      "reason": "payment_stopped",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The recurring profile is deactivated. Check its status and payment history for a decline or a returned bank payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "38",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "50",
+      "reason": "insufficient_funds",
+      "errorKind": "payment_decline",
+      "baseAction": "contact_customer",
+      "processorText": "The account had insufficient available funds. Contact the customer through your usual payment support channel.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "50",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "51",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The transaction crossed a per-transaction or daily limit. Check which limit applies to the request.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "51",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "52",
+      "reason": "not_permitted",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The account lacks access to this API operation. Payflow Link requires its hosted checkout for sales and authorizations.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "52",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "99",
+      "reason": "gateway_error",
+      "errorKind": "gateway_error",
+      "baseAction": "inspect_response",
+      "processorText": "Payflow returned a general error. Read RESPMSG for details about the requested operation.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "99",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "100",
+      "reason": "product_not_supported",
+      "errorKind": "processor_error",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The financial host does not support the requested transaction type. Verify the operation with the processor.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "100",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "101",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "baseAction": "inspect_response",
+      "processorText": "Payflow reports a timeout setting that is too short. PayPal Australia uses this result for an invalid transaction from the host. Check the processor and RESPMSG.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "101",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "102",
+      "reason": "gateway_error",
+      "errorKind": "communication_error",
+      "baseAction": "inspect_response",
+      "processorText": "Payflow could not reach the processor, so the transaction stayed within Payflow. Check processor availability and the merchant’s processor credentials.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "102",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "103",
+      "reason": "outcome_unconfirmed",
+      "errorKind": "communication_error",
+      "baseAction": "check_status_first",
+      "processorText": "The host could not read the processor response. An authorization may remain open, and a PayPal sale may settle. Check the original transaction before another attempt.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "103",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "104",
+      "reason": "timeout_or_unknown",
+      "errorKind": "communication_error",
+      "baseAction": "check_status_first",
+      "processorText": "Payflow sent the request but did not receive the processor response in time. Check the original transaction and processor history for an authorization or settlement.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "104",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "105",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "baseAction": "check_status_first",
+      "processorText": "The credit request failed. Check whether the original transaction is eligible for credit and whether it has already been credited.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "105",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "106",
+      "reason": "gateway_error",
+      "errorKind": "communication_error",
+      "baseAction": "inspect_response",
+      "processorText": "Payflow could not reach its financial host. The request did not reach the processor. Check the gateway’s service status.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "106",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "107",
+      "reason": "timeout_or_unknown",
+      "errorKind": "communication_error",
+      "baseAction": "check_status_first",
+      "processorText": "Payflow timed out while checking for a duplicate. Look up the original payment and its status before another attempt.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "107",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "108",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "The void request failed. Check whether the original transaction was already voided or settled before deciding how to proceed.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "108",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "109",
+      "reason": "timeout_or_unknown",
+      "errorKind": "communication_error",
+      "baseAction": "check_status_first",
+      "processorText": "Payflow timed out before the host operation completed. Check the transaction history for duplicate authorizations, an open authorization or a settled sale.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "109",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "110",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "baseAction": "check_status_first",
+      "processorText": "The authorization against the referenced order failed. Check the order and authorization history before proceeding.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "110",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "111",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "baseAction": "check_status_first",
+      "processorText": "The capture failed. Check the original authorization, previous captures and remaining authorized amount before taking further action.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "111",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "112",
+      "reason": "avs_mismatch",
+      "errorKind": "gateway_rejection",
+      "baseAction": "check_status_first",
+      "processorText": "The billing address check failed. An authorization may still be open. Check the original transaction before attempting another payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "112",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "113",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_rejection",
+      "baseAction": "inspect_response",
+      "processorText": "This ACH sale would exceed the merchant’s daily sales cap. Review the consumer batch and its configured limit.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "113",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "114",
+      "reason": "cvv_mismatch",
+      "errorKind": "gateway_rejection",
+      "baseAction": "check_status_first",
+      "processorText": "The card security code did not match. An authorization may still be open. Check the original transaction before attempting another payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "114",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "115",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "The transaction could not complete because the system was busy. Check the original payment status before another attempt.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "115",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "116",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "baseAction": "check_status_first",
+      "processorText": "The processor could not lock the terminal. Another transaction or settlement may be using it. Check the terminal and the original request.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "116",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "117",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "baseAction": "inspect_response",
+      "processorText": "A merchant security rule rejected the request. Read RESPMSG for the specific rule or address or card security check involved.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "117",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "118",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "baseAction": "fix_request",
+      "processorText": "A text field contains a disallowed keyword. Read the response details and correct the affected request field.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "118",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "120",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "The request refers to a failed transaction. Check the referenced transaction’s status and whether it can support this operation.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "120",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "121",
+      "reason": "not_permitted",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant account does not have the requested feature enabled. Check the account setup with the provider.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "121",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "122",
+      "reason": "limit_exceeded",
+      "errorKind": "gateway_rejection",
+      "baseAction": "inspect_response",
+      "processorText": "This ACH transaction would exceed the merchant’s credit cap. Check the applicable limit with the processor.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "122",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "125",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "baseAction": "inspect_response",
+      "processorText": "The fraud filters declined the request. Review the decision in Payflow Manager before taking further action.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "125",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "126",
+      "reason": "held_for_review",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The transaction was authorized and is held for fraud review. Review it in Payflow Manager. It can settle only after the merchant accepts it.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "126",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "127",
+      "reason": "verification_result_unavailable",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The fraud filters did not process this transaction. Check the original payment and have the fraud-screening service assess it before fulfillment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "127",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "128",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "baseAction": "stop",
+      "processorText": "The merchant declined the transaction after reviewing a fraud-filter alert. End this payment attempt.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "128",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "132",
+      "reason": "invalid_request",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "The card has not been submitted for an update. Check the account updater request and the card’s submission status.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "132",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "133",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "The repeated HTTP request differs from the original. Check the original transaction and its request details before sending another payment operation.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "133",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "150",
+      "reason": "timeout_or_unknown",
+      "errorKind": "communication_error",
+      "baseAction": "check_status_first",
+      "processorText": "PayPal Australia reports a timeout contacting the issuing bank. A reversal is attempted but may not complete. Reconcile the original transaction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "150",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "151",
+      "reason": "institution_unavailable",
+      "errorKind": "communication_error",
+      "baseAction": "check_status_first",
+      "processorText": "The acquirer or issuer was unavailable. Check the original transaction status before discussing another payment option with the customer.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "151",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "160",
+      "reason": "invalid_request",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The secure token has already been used. Check for a completed transaction before starting a new hosted checkout session.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "160",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "161",
+      "reason": "transaction_pending",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "A transaction using this secure token is already in progress. Wait for the original checkout and check its payment status.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "161",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "162",
+      "reason": "invalid_request",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "The secure token expired. Check the original checkout status before issuing a token for a new session.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "162",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "170",
+      "reason": "suspected_fraud",
+      "errorKind": "gateway_rejection",
+      "baseAction": "inspect_response",
+      "processorText": "Payflow returned a risk rejection. Review RESPMSG and the merchant account notifications for the affected transaction or account.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "170",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "200",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "baseAction": "check_status_first",
+      "processorText": "The reauthorization request failed. Check the original authorization and its current status.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "200",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "201",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "baseAction": "inspect_response",
+      "processorText": "Payflow reported an order error. Review the order and the accompanying processor response.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "201",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "RESULT",
+      "code": "1000",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "baseAction": "inspect_response",
+      "processorText": "The processor reported a general host error. Use RESPMSG to identify the issue for this transaction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text",
+          "quote": "1000",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
+          "quote": "RESULT",
+          "checkedAt": "2026-12-03"
         }
       ]
     }

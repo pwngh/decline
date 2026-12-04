@@ -252,3 +252,7 @@ J.P. Morgan’s Online Payments API 2.23.0 specification identifies the payment 
 ## Nuvei REST 2.0
 
 Nuvei publishes the Payments API specification, card-sale example, response-code table and test scenarios. Entries use factual field names and identifiers, dated citations and original explanations. Nuvei reserves rights in its documentation. Its Payments OpenAPI v2.3.56 has no license declaration. [Payments OpenAPI](https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json) · [Response handling](https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/) · [Nuvei terms](https://www.nuvei.com/legal/terms-of-use)
+
+## PayPal Payflow gateway
+
+PayPal’s gateway guide supplies the numeric identifiers. The Payflow .NET SDK confirms that the transaction response maps `RESULT` to its integer result property. Decline supplies its own explanations and actions. [Published result table](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text) · [SDK field](https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373) · [SDK license](https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/LICENSE)

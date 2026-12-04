@@ -672,6 +672,21 @@ class Lookup(unittest.TestCase):
             self.assertNotIn("issuerCode", row)
             self.assertNotIn("tested", row)
 
+    def test_payflow_gateway_results(self):
+        scope = ("paypal", "payflow-gateway", "RESULT")
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == scope}
+        self.assertEqual(len(rows), 74)
+        for row in rows.values():
+            self.assertEqual((row["cardStatus"], row["rules"]), ("unknown", []))
+            self.assertNotIn("issuerCode", row)
+            self.assertNotIn("tested", row)
+        for code in ("11", "30", "103", "104", "107", "109", "112", "114", "161"):
+            self.assertEqual(rows[code]["baseAction"], "check_status_first", code)
+        self.assertEqual(rows["126"]["reason"], "held_for_review")
+        for detail in ("partial approval", "ORIGRESULT", "TRANSSTATE"):
+            self.assertIn(detail, rows["0"]["processorText"])
+        self.assertNotIn("-12", rows)
+
     def test_paypal_orders(self):
         scope = ("paypal", "orders-v2")
         def field(name):
