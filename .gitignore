@@ -1,5 +1,10 @@
 .DS_Store
 __pycache__/
 node_modules/
+/.venv/
+/vendor/
+/build/
+/dist/
+/*.tgz
 .env
 .env.*

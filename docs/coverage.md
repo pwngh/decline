@@ -412,7 +412,7 @@ python3 -B scripts/build_square.py --check --upstream /path/to/api.json
 
 The first command reads the pinned specification. The second reads your local copy. The table lists the corresponding checker for each group, any extra option, and the offline input it expects.
 
-Each checker identifies its own source URLs and filenames in [scripts](../scripts). Sources, licenses and the scope of the extracted identifiers are listed in the [third-party notices](../THIRD_PARTY_NOTICES.md). The AIM PayPal, Boarding and historical Authorize.net PDF checks use `pypdf`.
+Each checker identifies its own source URLs and filenames in the [build scripts](https://github.com/pwngh/decline/tree/main/scripts). Sources, licenses and the scope of the extracted identifiers are listed in the [third-party notices](../THIRD_PARTY_NOTICES.md). The AIM PayPal, Boarding and historical Authorize.net PDF checks use `pypdf`.
 
 | Group | Checker in `scripts/` (add `--check`) | Offline option and input |
 | --- | --- | --- |
