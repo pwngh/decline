@@ -268,6 +268,21 @@ class Lookup(unittest.TestCase):
             self.assertNotIn("tested", row)
             self.assertNotIn("issuerCode", row)
 
+    def test_authorizenet_reporting_status(self):
+        scope = ("authorize.net", "json", "transaction.transactionStatus")
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == scope}
+        self.assertEqual(len(rows), 19)
+        self.assertIn("capture is still pending", rows["authorizedPendingCapture"]["processorText"])
+        self.assertIn("international processor", rows["pendingFinalSettlement"]["processorText"])
+        for code in ("approvedReview", "underReview", "failedReview", "returnedItem"):
+            self.assertIn("eCheck", rows[code]["processorText"])
+        self.assertIn("before authorization", rows["FDSPendingReview"]["processorText"])
+        self.assertIn("authorized the transaction", rows["FDSAuthorizedPendingReview"]["processorText"])
+        for row in rows.values():
+            self.assertEqual((row["errorKind"], row["cardStatus"], row["rules"]), ("gateway_state", "unknown", []))
+            self.assertNotIn("issuerCode", row)
+            self.assertNotIn("tested", row)
+
     def test_authorizenet_profile_subscription_hosted_errors(self):
         scope = ("authorize.net", "json", "messages.message[].code")
         actions = {

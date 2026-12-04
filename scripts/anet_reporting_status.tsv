@@ -1,0 +1,20 @@
+code	reason	baseAction	supportLabel	processorText
+authorizedPendingCapture	approved	check_status_first	Authorized/Pending Capture	The authorization succeeded and capture is still pending. Check the original authorization and its capturable amount.
+capturedPendingSettlement	payment_captured	check_status_first	Captured/Pending Settlement	The transaction was captured and is awaiting settlement. Check the original transaction for its settlement outcome.
+communicationError	outcome_unconfirmed	check_status_first	Comm Error	Transaction reporting shows a communication error. Check the original transaction and any settlement record to confirm the outcome.
+refundSettledSuccessfully	refunded	inspect_response		The refund settled. Reconcile the refund amount with the original charge.
+refundPendingSettlement	refund_pending	check_status_first	Refund/Pending Settlement, Credit/Pending Settlement	The refund was submitted and is awaiting settlement. Follow the existing refund for its settlement result.
+approvedReview	transaction_pending	check_status_first	Approved Review	The eCheck passed review and is awaiting processing. Check the existing eCheck for its processing outcome.
+declined	payment_declined	inspect_response	Declined	The processor declined the transaction. Review the reported responseReasonCode for the specific reason.
+couldNotVoid	transaction_unsuccessful	check_status_first	Could Not Void	The void attempt encountered a processing error. Check the original transaction and its batch to determine its current state.
+expired	transaction_unsuccessful	inspect_response	Expired	The transaction expired. Check whether an authorization went uncaptured or a held fraud-review transaction reached its review deadline.
+generalError	gateway_error	check_status_first	General Error	Transaction reporting shows a general error. Inspect the reported responseReasonCode and reconcile the original transaction to establish its outcome.
+failedReview	transaction_unsuccessful	inspect_response	Failed Review	The eCheck failed review before processing. Open the original eCheck to inspect the review result.
+settledSuccessfully	processing_complete	inspect_response	Settled Successfully	Settlement succeeded for the reported transaction. Reconcile the settled amount with the original transaction and batch.
+settlementError	settlement_failure	inspect_response	Settlement Error	Transaction reporting shows a settlement error. Check the batch and processor records to determine the cause and which transactions were affected.
+underReview	held_for_review	check_status_first	Under Review	The eCheck is under review before submission for processing. Check the existing eCheck for the review decision.
+voided	voided	inspect_response	Voided	The transaction was voided and will be left out of settlement. Reconcile the void with the original transaction record.
+FDSPendingReview	held_for_review	check_status_first	FDS - Pending Review	An Advanced Fraud Detection Suite filter held the transaction for review before authorization. Review the triggered filters in the Merchant Interface.
+FDSAuthorizedPendingReview	held_for_review	check_status_first	FDS - Authorized/Pending Review	The processor authorized the transaction and an Advanced Fraud Detection Suite filter held it for review. Review the triggered filters in the Merchant Interface.
+returnedItem	payment_returned	inspect_response	Return Item	The eCheck was returned. Check the original eCheck and its return details to reconcile the payment.
+pendingFinalSettlement	transaction_pending	check_status_first	Pending Final Settlement	Final settlement is pending for the international processor connection. Check settlement records for the confirmed outcome.
