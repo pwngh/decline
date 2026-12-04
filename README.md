@@ -1,10 +1,45 @@
 # <img src="docs/wordmark.png" width="280" alt="decline">
 
-Tell a hold from a decline. Read a payment response locally and get its meaning, a suggested next step, and dated sources.
+**Tell a hold from a decline.** Look up payment responses from 20+ processors, acquirers, and banking standards. Get the reason, a suggested next step, and dated sources. Use it offline in JavaScript, Python, or PHP, or run the HTTP API yourself.
 
-## Read a payment response
+## Quick start
 
-Install the client for your app. Each includes the catalog and runs offline.
+Authorize.net returned transaction status `"4"`. Here’s how to read it in each client.
+
+### JavaScript
+
+```js
+import { decline } from "decline";
+
+const payment = decline.authorizeNet.status({ code: "4" });
+payment.reason;     // "held_for_review"
+payment.baseAction; // "check_status_first"
+```
+
+### Python
+
+```python
+from decline import decline
+
+payment = decline.authorize_net.status({"code": "4"})
+payment["reason"]      # "held_for_review"
+payment["baseAction"]  # "check_status_first"
+```
+
+### PHP
+
+```php
+<?php
+require_once __DIR__ . '/vendor/autoload.php' ;
+
+$payment = \Decline\decline()->authorizeNet->status(['code' => '4']) ;
+$payment['reason'] ;     // 'held_for_review'
+$payment['baseAction'] ; // 'check_status_first'
+```
+
+Use the exact code the gateway sent. `"04"` is unknown and numeric `4` is invalid. If you have the whole response body, pass it to the [provider’s transaction helper](docs/javascript.md).
+
+## Install
 
 | Client | Install from GitHub |
 | --- | --- |
@@ -12,22 +47,13 @@ Install the client for your app. Each includes the catalog and runs offline.
 | Python | `python -m pip install git+https://github.com/pwngh/decline.git` |
 | PHP | [Register the repository with Composer](docs/javascript.md#php), then `composer require pwngh/decline:dev-main` |
 
-Pass your Authorize.net response body to the client.
+## Look up an exact field
+
+All three clients also export a generic `lookup`.
 
 ```js
-import { decline, lookup } from "decline";
+import { lookup } from "decline";
 
-function handlePayment(body, showPending) {
-  const payment = decline.authorizeNet.transaction(body);
-  if (payment.reason === "held_for_review") return showPending();
-}
-```
-
-Already have the code? `decline.authorizeNet.status({ code: "4" })` returns `held_for_review` and `check_status_first`. `"04"` is unknown. Numeric `4` is invalid.
-
-Use a [provider call](docs/javascript.md) for the body or `lookup` for a field.
-
-```js
 lookup({
   processor: "stripe", api: "v1",
   field: "error.decline_code", code: "insufficient_funds"
@@ -55,4 +81,4 @@ The API returns `200` for a match, `404` for an unknown code, and `400` for inva
 | Bank payments | Dwolla, Plaid, Nacha ACH |
 | Issuer responses | [ISO 8583 field 39](docs/iso8583.md) |
 
-Find supported operations in the [field reference](docs/coverage.md). The [Python](docs/javascript.md#python) and [PHP](docs/javascript.md#php) clients offer the same provider calls and generic lookup offline.
+See the [field reference](docs/coverage.md) for supported operations. Found a missing code? [Open an issue](https://github.com/pwngh/decline/issues/new) with the processor, response field, code, and a public source.
