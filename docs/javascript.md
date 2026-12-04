@@ -39,7 +39,7 @@ assert payment == decline.authorize_net.status({"code": "4"})
 
 ## PHP
 
-For provider calls, use PHP 8.1 or later and load the client from your checkout. Pass JSON text, a decoded associative array, or a `stdClass` object for a JSON response. PHP reads UTF-8 XML directly. Install the `iconv` extension for UTF-16 byte streams.
+For provider calls, use PHP 8.1 or later and load the client from your checkout. Pass JSON text, a decoded associative array, or a `stdClass` object for a JSON response. For [Converge](https://developer.elavon.com/products/xml-api/v1/api-reference) and [Portico](https://posgateway.secureexchange.net/Hps.Exchange.PosGateway/PosGatewayService.asmx?op=DoTransaction), pass the provider’s XML 1.0 response as UTF-8 text. PHP also accepts UTF-16 byte streams with `iconv`.
 
 ```php
 use function Decline\{decline, lookup};
