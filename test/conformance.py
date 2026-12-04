@@ -982,9 +982,16 @@ class Lookup(unittest.TestCase):
                 timer.cancel()
                 self.assertIn("http://127.0.0.1:", startup)
                 url = startup.strip().split()[-1]
-                html = subprocess.run([chrome, "--headless", "--disable-gpu", "--disable-background-networking",
-                                       "--no-first-run", f"--user-data-dir={root / 'chrome'}", "--dump-dom", url],
-                                      check=True, timeout=30, text=True, capture_output=True).stdout
+                browser = [chrome, "--headless", "--disable-gpu", "--disable-background-networking",
+                           "--no-first-run", "--timeout=10000", "--dump-dom"]
+                for launch in range(2):
+                    try:
+                        html = subprocess.run([*browser, f"--user-data-dir={root}/chrome-{launch}", url],
+                                              check=True, timeout=30, text=True, capture_output=True).stdout
+                        break
+                    except subprocess.TimeoutExpired:
+                        if launch == 1:
+                            raise
             finally:
                 timer.cancel()
                 server.terminate()
