@@ -1,4 +1,4 @@
-"""Reproduce ACH transfer status and failure-code assignments from Dwolla's public sources."""
+"""Reproduce ACH transfer, return-code and event assignments from Dwolla's public sources."""
 import argparse
 import hashlib
 import json
@@ -10,6 +10,8 @@ import build_nacha
 
 ROOT = Path(__file__).resolve().parents[1]
 SCOPE = {"processor": "dwolla", "api": "ach-transfers"}
+EVENT_SCOPE = {"processor": "dwolla", "api": "ach-failure-events"}
+HOOKS = "https://developers.dwolla.com/docs/webhook-events"
 REV = "607e27de881aacf06c3e3a7dd267952cc10504da"
 BLOB = f"https://github.com/Dwolla/dwolla-openapi/blob/{REV}/specs/"
 RAW = f"https://raw.githubusercontent.com/Dwolla/dwolla-openapi/{REV}/specs/"
@@ -23,7 +25,25 @@ STATUSES = {
     "cancelled": ("payment_canceled", "inspect_response", "Dwolla or the application cancelled the transfer. Check the original transfer when reconciling the payment."),
     "failed": ("transaction_unsuccessful", "inspect_response", "The bank returned this ACH transfer. Open its failure link to find the return code and affected bank account."),
 }
+EVENTS = {
+    "transfer_failed": ("transaction_unsuccessful", "inspect_response",
+                        "A transfer belonging to the primary Dwolla account failed. Open the linked transfer and follow its failure link, when available, for the bank’s return code."),
+    "customer_transfer_failed": ("transaction_unsuccessful", "inspect_response",
+                                 "A customer transfer failed. Open the linked transfer for the affected resource and follow its failure link, when available, for the return code."),
+    "customer_bank_transfer_failed": ("transaction_unsuccessful", "inspect_response",
+                                      "A transfer between a verified customer’s bank and Dwolla failed. Check the linked transfer and its failure details to identify the cause."),
+    "customer_deactivated": ("account_restricted", "stop",
+                             "The Dwolla customer was deactivated. Pause transfers involving this customer and review the linked customer’s current status and the reason for deactivation."),
+    "customer_suspended": ("account_restricted", "stop",
+                           "Dwolla suspended the customer. Pause transfers involving this customer and review the account with Dwolla before resuming."),
+    "customer_funding_source_unverified": ("funding_source_unverified", "inspect_response",
+                                           "Dwolla marked the customer’s linked funding source unverified. Review its current verification status and any related transfer failure before using it again."),
+    "customer_funding_source_removed": ("funding_source_removed", "ask_new_bank",
+                                        "The funding source was removed from the customer. If another bank payment is appropriate, ask the customer to choose an eligible account in the secure payment flow."),
+}
 DIGESTS = {
+    "Event.yml": "2d3ab2298d66b5e12324e613cfc03b6f9671a0261d33c24361921f739fa2aaf9",
+    "ACH event sections": "61543528530368a0a3ea950d329a7de3d142d38cb794cc1efdd5fbff61027e23",
     "Transfer.yml": "465076af3860f9ab60091ddf6ecb54a6d50e48b7c03dbfbdf5304522a26e0607",
     "retrieveTransferFailureReason.yml": "d8cc919b78df2f74e0e4d66952b3a3717ecbda899d7e610fddfa2aec1a37d726",
     "lifecycle.md": "be142317c3a7a3c7084259cc5380ad662c76660972c890839664ebe6f495522f",
@@ -115,16 +135,56 @@ def generate(directory):
     return {"processors": [profile], "entries": entries}
 
 
+def event_section(page, heading):
+    marker = heading + "\n"
+    if page.count(marker) != 1:
+        raise ValueError(f"Missing or repeated Dwolla heading: {heading}")
+    return re.split(r"^#{2,5} ", page.split(marker, 1)[1], maxsplit=1, flags=re.M)[0].strip()
+
+
+def generate_events(directory):
+    binding = field_binding(directory, "schemas/events/Event.yml", "topic")
+    failures = read(directory, "failures.md", FAIL + ".md").decode()
+    webhooks = read(directory, "webhook-events.md", HOOKS + ".md").decode()
+    headings = ("### Retrieving the reason for a failed bank transfer", "#### Systematic actions taken against the Customer",
+                "#### Systematic actions taken against the bank funding source")
+    anchors = {}
+    sections = [event_section(webhooks, "## Webhook payload")]
+    for heading in headings:
+        section = event_section(failures, heading)
+        sections.append(section)
+        for topic in re.findall(r"`([a-z]+(?:_[a-z]+)+)`", section):
+            if topic in anchors:
+                raise ValueError(f"Repeated Dwolla ACH failure event {topic}")
+            anchors[topic] = heading.lstrip("# ").lower().replace(" ", "-")
+    if anchors.keys() != EVENTS.keys():
+        raise ValueError("Review the event topics in the Dwolla transfer failure guide")
+    entries = []
+    for code, (reason, action, text) in EVENTS.items():
+        sources = [cite(FAIL + "#" + anchors[code], code), binding]
+        if code.startswith("customer_"):
+            sections.append(event_section(webhooks, f"#### `{code}`"))
+            sources.append(cite(HOOKS + "#" + code, code))
+        entries.append({**EVENT_SCOPE, "field": "topic", "code": code, "reason": reason,
+                        "errorKind": "gateway_state", "processorText": text, "audience": "merchant",
+                        "cardStatus": "unknown", "baseAction": action, "rules": [], "sources": sources})
+    check_digest("ACH event sections", " ".join(" ".join(sections).split()).encode())
+    profile = {**EVENT_SCOPE, "fields": {"topic": len(entries)}, "codePatterns": {"topic": "[a-z]+(?:_[a-z]+)+"}}
+    return {"processors": [profile], "entries": entries}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--upstream", type=Path, help="Directory containing the five reviewed sources")
+    parser.add_argument("--upstream", type=Path, help="Directory containing the sources for the selected profile")
     parser.add_argument("--check", action="store_true", help="Compare the source-backed group with the published data")
+    parser.add_argument("--events", action="store_true", help="Build the ACH failure event topics")
     args = parser.parse_args()
-    result = generate(args.upstream)
+    scope = EVENT_SCOPE if args.events else SCOPE
+    result = generate_events(args.upstream) if args.events else generate(args.upstream)
     if args.check:
         catalog = json.loads((ROOT / "data/catalog.json").read_text())
         for key, group in result.items():
-            if [r for r in catalog[key] if all(r.get(k) == v for k, v in SCOPE.items())] != group:
+            if [r for r in catalog[key] if all(r.get(k) == v for k, v in scope.items())] != group:
                 raise SystemExit(f"Dwolla {key} differ from the reviewed sources")
         print(f"Verified {len(result['entries'])} Dwolla assignments.")
     else:
