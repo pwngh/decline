@@ -874,6 +874,18 @@ class Lookup(unittest.TestCase):
         self.assertIn("processed ACH transfer can still be returned", rows["status", "processed"]["processorText"])
         self.assertTrue(all(row["rules"] == [] and "tested" not in row for row in rows.values()))
 
+    def test_dwolla_failure_events(self):
+        events = [r for (processor, api, field, _), r in INDEX.items()
+                  if (processor, api, field) == ("dwolla", "ach-failure-events", "topic")]
+        self.assertEqual(len(events), 7)
+        self.assertTrue(all(r["errorKind"] == "gateway_state" and r["cardStatus"] == "unknown"
+                            and not r["rules"] and "tested" not in r for r in events))
+        self.assertEqual({r["code"] for r in events if r["baseAction"] == "pause_customer_transfers"},
+                         {"customer_deactivated", "customer_suspended"})
+        removed = next(r for r in events if r["code"] == "customer_funding_source_removed")
+        self.assertEqual(removed["baseAction"], "inspect_response")
+        self.assertIn("If another bank payment is appropriate", removed["processorText"])
+
     def test_de39(self):
         profile = ("iso8583", "iso8583tool-spec87ascii", "39")
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}

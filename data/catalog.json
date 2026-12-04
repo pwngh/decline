@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.46.0-dev.1",
+  "dataVersion": "0.47.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -486,6 +486,16 @@
       },
       "codePatterns": {
         "details[].issue": "[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*"
+      }
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-failure-events",
+      "fields": {
+        "topic": 7
+      },
+      "codePatterns": {
+        "topic": "[a-z]+(?:_[a-z]+)+"
       }
     }
   ],
@@ -58874,6 +58884,211 @@
           "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
           "quote": "response_code",
           "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-failure-events",
+      "field": "topic",
+      "code": "transfer_failed",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "processorText": "A transfer belonging to the primary Dwolla account failed. Open the linked transfer and follow its failure link, when available, for the bank’s return code.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#retrieving-the-reason-for-a-failed-bank-transfer",
+          "checkedAt": "2026-12-03",
+          "quote": "transfer_failed"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17",
+          "checkedAt": "2026-12-03",
+          "quote": "topic"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-failure-events",
+      "field": "topic",
+      "code": "customer_transfer_failed",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "processorText": "A customer transfer failed. Open the linked transfer for the affected resource and follow its failure link, when available, for the return code.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#retrieving-the-reason-for-a-failed-bank-transfer",
+          "checkedAt": "2026-12-03",
+          "quote": "customer_transfer_failed"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17",
+          "checkedAt": "2026-12-03",
+          "quote": "topic"
+        },
+        {
+          "url": "https://developers.dwolla.com/docs/webhook-events#customer_transfer_failed",
+          "checkedAt": "2026-12-03",
+          "quote": "customer_transfer_failed"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-failure-events",
+      "field": "topic",
+      "code": "customer_bank_transfer_failed",
+      "reason": "transaction_unsuccessful",
+      "errorKind": "gateway_state",
+      "processorText": "A transfer between a verified customer’s bank and Dwolla failed. Check the linked transfer and its failure details to identify the cause.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#retrieving-the-reason-for-a-failed-bank-transfer",
+          "checkedAt": "2026-12-03",
+          "quote": "customer_bank_transfer_failed"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17",
+          "checkedAt": "2026-12-03",
+          "quote": "topic"
+        },
+        {
+          "url": "https://developers.dwolla.com/docs/webhook-events#customer_bank_transfer_failed",
+          "checkedAt": "2026-12-03",
+          "quote": "customer_bank_transfer_failed"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-failure-events",
+      "field": "topic",
+      "code": "customer_deactivated",
+      "reason": "account_restricted",
+      "errorKind": "gateway_state",
+      "processorText": "The Dwolla customer was deactivated. Pause transfers involving this customer and review the linked customer’s current status and the reason for deactivation.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "pause_customer_transfers",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#systematic-actions-taken-against-the-customer",
+          "checkedAt": "2026-12-03",
+          "quote": "customer_deactivated"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17",
+          "checkedAt": "2026-12-03",
+          "quote": "topic"
+        },
+        {
+          "url": "https://developers.dwolla.com/docs/webhook-events#customer_deactivated",
+          "checkedAt": "2026-12-03",
+          "quote": "customer_deactivated"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-failure-events",
+      "field": "topic",
+      "code": "customer_suspended",
+      "reason": "account_restricted",
+      "errorKind": "gateway_state",
+      "processorText": "Dwolla suspended the customer. Pause transfers involving this customer and review the account with Dwolla before resuming.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "pause_customer_transfers",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#systematic-actions-taken-against-the-customer",
+          "checkedAt": "2026-12-03",
+          "quote": "customer_suspended"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17",
+          "checkedAt": "2026-12-03",
+          "quote": "topic"
+        },
+        {
+          "url": "https://developers.dwolla.com/docs/webhook-events#customer_suspended",
+          "checkedAt": "2026-12-03",
+          "quote": "customer_suspended"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-failure-events",
+      "field": "topic",
+      "code": "customer_funding_source_unverified",
+      "reason": "funding_source_unverified",
+      "errorKind": "gateway_state",
+      "processorText": "Dwolla marked the customer’s linked funding source unverified. Review its current verification status and any related transfer failure before using it again.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#systematic-actions-taken-against-the-bank-funding-source",
+          "checkedAt": "2026-12-03",
+          "quote": "customer_funding_source_unverified"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17",
+          "checkedAt": "2026-12-03",
+          "quote": "topic"
+        },
+        {
+          "url": "https://developers.dwolla.com/docs/webhook-events#customer_funding_source_unverified",
+          "checkedAt": "2026-12-03",
+          "quote": "customer_funding_source_unverified"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-failure-events",
+      "field": "topic",
+      "code": "customer_funding_source_removed",
+      "reason": "funding_source_removed",
+      "errorKind": "gateway_state",
+      "processorText": "Review the removal on the linked customer funding source. If another bank payment is appropriate, ask the customer to choose an eligible account in the secure payment flow.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/transfer-failures#systematic-actions-taken-against-the-bank-funding-source",
+          "checkedAt": "2026-12-03",
+          "quote": "customer_funding_source_removed"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17",
+          "checkedAt": "2026-12-03",
+          "quote": "topic"
+        },
+        {
+          "url": "https://developers.dwolla.com/docs/webhook-events#customer_funding_source_removed",
+          "checkedAt": "2026-12-03",
+          "quote": "customer_funding_source_removed"
         }
       ]
     }

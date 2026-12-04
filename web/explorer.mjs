@@ -70,6 +70,7 @@ const actions = {
   inspect_response: "Read the detailed response to determine the outcome and next step.",
   no_action: "No corrective action is needed for this response.",
   contact_customer: "Contact the customer through your usual payment support channel.",
+  pause_customer_transfers: "Pause transfers involving this customer and review the customer’s current account status.",
   stop_recurring: "Stop recurring payments covered by this instruction.",
   review_dispute: "Review the case with the payment provider and follow its dispute process.",
   treat_as_dispute: "Review the disputed debit with your bank before taking collection action.",
