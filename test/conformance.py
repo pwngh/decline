@@ -1,7 +1,6 @@
 from collections import Counter, defaultdict
 import json
 import os
-import re
 import shutil
 from pathlib import Path
 import subprocess
@@ -1036,77 +1035,6 @@ class Lookup(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message, result.stderr)
 
-    def render_example(self, row):
-        chrome = (shutil.which("google-chrome") or shutil.which("chromium") or
-                  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
-        if not Path(chrome).is_file():
-            self.skipTest("Chrome or Chromium is required to render the explorer")
-
-        scope = next(p for p in CATALOG["processors"] if (p["processor"], p["api"]) == (row["processor"], row["api"]))
-        profile = {**scope, "fields": {row["field"]: 1}}
-        fixture = {"dataVersion": VERSION, "entries": [row], "processors": [profile]}
-        with TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            for folder in ("web", "api", "clients"):
-                shutil.copytree(ROOT / folder, root / folder)
-            shutil.copy2(ROOT / "package.json", root)
-            (root / "data").mkdir()
-            (root / "data/catalog.json").write_text(json.dumps(fixture), encoding="utf-8")
-            server = subprocess.Popen(["node", "api/server.mjs"], cwd=root, env={**os.environ, "PORT":"0"},
-                                      stdout=subprocess.PIPE, text=True)
-            timer = Timer(10, server.kill)
-            timer.start()
-            try:
-                startup = server.stdout.readline()
-                timer.cancel()
-                self.assertIn("http://127.0.0.1:", startup)
-                url = startup.strip().split()[-1]
-                browser = [chrome, "--headless", "--disable-gpu", "--disable-background-networking",
-                           "--no-first-run", "--timeout=10000", "--dump-dom"]
-                for launch in range(2):
-                    try:
-                        html = subprocess.run([*browser, f"--user-data-dir={root}/chrome-{launch}", url],
-                                              check=True, timeout=30, text=True, capture_output=True).stdout
-                        break
-                    except subprocess.TimeoutExpired:
-                        if launch == 1:
-                            raise
-            finally:
-                timer.cancel()
-                server.terminate()
-                server.wait(timeout=5)
-                server.stdout.close()
-        return html
-
-    def test_capture_consent_steps(self):
-        legacy = self.render_example(INDEX["authorize.net", "json", "transactionResponse.responseCode", "5"])
-        self.assertRegex(legacy, r'id="action"[^>]*>[^<]*secure checkout URL[^<]*consent')
-        scope = ("paypal", "orders-v2-capture", "details[].issue")
-        for code, summary, step in (
-            ("APPLE_PAY_AMOUNT_MISMATCH", "Apple Pay", "checkout flow specified for this order"),
-            ("CONSENT_NEEDED", "payee’s consent", "merchant integration and configuration"),
-        ):
-            with self.subTest(code=code):
-                html = self.render_example(INDEX[(*scope, code)])
-                self.assertRegex(html, rf'id="summary"[^>]*>[^<]*{summary}')
-                self.assertRegex(html, rf'id="action"[^>]*>[^<]*{step}')
-
-    def test_processor_decline_classification_heading(self):
-        prefix = ("braintree", "node", "processorResponseCode")
-        for code, label in (("2031", "Hard decline"), ("2001", "Soft decline")):
-            with self.subTest(code=code):
-                html = self.render_example(INDEX[prefix + (code,)])
-                self.assertRegex(html, rf'<h3 [^>]*id="result-title"[^>]*>[^<]* · {label}</h3>')
-
-    def test_referral_heading_and_example(self):
-        html = self.render_example(INDEX["iso8583", "iso8583tool-spec87ascii", "39", "01"])
-        for tag, element, label in [("h3", "result-title", "Issuer referral"),
-                                    ("button", "match-example", "Issuer referral · 01")]:
-            self.assertRegex(html, rf'<{tag}\b[^>]* id="{element}"[^>]*>{re.escape(label)}</{tag}>')
-
-        self.assertRegex(html, r'<input [^>]*id="code"[^>]*aria-describedby="code-guidance code-hint"')
-        self.assertRegex(html, r'<small id="code-guidance">[^<]*card numbers, PINs, and security codes[^<]*</small>')
-
     def test_offline_catalog_refresh_and_isolation(self):
         key = {"processor": "test", "field": "0", "code": "1"}
         profile = {"processor": "test", "api": "v1", "fields": {"0": 1}}
@@ -1190,6 +1118,18 @@ for (const input of [null, {}, Object.create({ code: "4" }), { code: "4", extra:
             startup_timeout.cancel()
             self.assertIn("http://127.0.0.1:", startup, "API did not report a local address")
             url = startup.strip().split()[-1]
+            with urlopen(url + "/v1/processors", timeout=5) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(json.load(response), CATALOG["processors"])
+            for path in ("/", "/explorer.mjs", "/explorer.css", "/lookup.mjs", "/icon.png", "/wordmark.png"):
+                with self.subTest(path=path):
+                    with self.assertRaises(HTTPError) as caught:
+                        urlopen(url + path, timeout=5)
+                    with caught.exception as error:
+                        self.assertEqual(error.code, 404)
+                        self.assertEqual(error.headers.get_content_type(), "application/json")
+                        self.assertEqual(error.headers["Access-Control-Allow-Origin"], "*")
+                        self.assertEqual(json.load(error), {"error": "route_not_found"})
             for case in CASES:
                 if not case.get("http", True):
                     continue
