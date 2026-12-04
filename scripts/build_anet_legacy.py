@@ -75,14 +75,24 @@ def card_present(directory):
 def adc_relay(directory):
     pdf = pinned("09inauth.pdf", ADC_GUIDE, "5debd14a94903f96616700599e1bfab11ff71f26139df8126092a8be222abd78", directory)
     pages = PdfReader(BytesIO(pdf)).pages
-    version, relay, appendix, reasons = [" ".join(pages[i].extract_text().split()) for i in (16, 19, 21, 24)]
+    version, relay, appendix = [" ".join(pages[i].extract_text().split()) for i in (16, 19, 21)]
     if ("In Authorize.Net Version 3.0" not in version or "ADC Relay Response method" not in relay
             or "will return an HTML form POST" not in relay
             or "x_response_reason_ code A code representing more details" not in relay
-            or "obtained from Authorize.Net" not in appendix or "Response Subcode, a Response Reason Code" not in appendix
-            or "32 Merchant Password Is Invalid Or Not Present. 33 " not in reasons):
-        raise ValueError("Review the ADC v3 relay field and merchant password reason")
-    return {"32": [cite(f"{ADC_GUIDE}#page=25", "32"), cite(f"{ADC_GUIDE}#page=20", "x_response_reason_code")]}
+            or "obtained from Authorize.Net" not in appendix or "Response Subcode, a Response Reason Code" not in appendix):
+        raise ValueError("Review the ADC v3 relay field and reason table attribution")
+    sources = {}
+    field_source = cite(f"{ADC_GUIDE}#page=20", "x_response_reason_code")
+    for page in (24, 25):
+        body = pages[page - 1].extract_text().split("Response Reason Text Notes", 1)[1]
+        # Table entries start with a code and a capitalized response. Wrapped lines can start with "5 minutes."
+        for code in re.findall(r"^([0-9]+) (?=[A-Z])", body, re.MULTILINE):
+            if code in sources:
+                raise ValueError(f"Duplicate ADC v3 reason {code} on page {page}")
+            sources[code] = [cite(f"{ADC_GUIDE}#page={page}", code), field_source]
+    if list(sources) != [str(n) for n in range(1, 36)]:
+        raise ValueError("Review the ADC v3 response reason inventory")
+    return sources
 
 
 def sim_hosted(directory):

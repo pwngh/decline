@@ -18,3 +18,37 @@ in-person-emv	360	processing_error	gateway_error	developer	inspect_response	The 
 in-person-emv	361	invalid_request	gateway_error	developer	fix_request	The request supplied an invalid EMV version. Check the version value the integration sends.
 in-person-emv	362	invalid_request	gateway_error	developer	fix_request	The request omitted x_emv_version. Check that the integration supplies the required EMV version.
 adc-relay-v3	32	merchant_config	merchant_config	merchant	fix_merchant_setup	The legacy gateway rejected or did not receive the merchant password. Check the merchant credentials configured for the original integration.
+adc-relay-v3	1	approved	gateway_state	merchant	check_status_first	The gateway approved the requested transaction. Confirm the amount captured and the settlement status before fulfillment.
+adc-relay-v3	2	payment_declined	payment_decline	merchant	inspect_response	The gateway reported a general decline. Review the original transaction and offer the customer another payment method if appropriate.
+adc-relay-v3	3	call_issuer	issuer_referral	merchant	inspect_response	The decline includes a voice referral. Use the merchant’s established authorization center to review the referral.
+adc-relay-v3	4	card_retention_requested	payment_decline	merchant	stop	The processor declined with a card-retention instruction. End this payment attempt and follow the merchant’s processor guidance.
+adc-relay-v3	5	invalid_request	gateway_error	developer	fix_request	The transaction amount was invalid. Check the amount submitted by the integration against the intended order amount.
+adc-relay-v3	6	invalid_card	gateway_error	merchant	reverify_card	The submitted card number failed validation. Ask the customer to check the card details in the secure payment form.
+adc-relay-v3	7	invalid_request	gateway_error	merchant	reverify_card	The submitted card expiration date was invalid. Ask the customer to check the date in the secure payment form.
+adc-relay-v3	8	expired_card	gateway_error	merchant	ask_new_card	The card had expired. Ask the customer to choose a current card through the secure payment form.
+adc-relay-v3	9	invalid_request	gateway_error	merchant	inspect_response	The bank routing number failed validation. Have the account holder verify the routing details through the secure bank payment flow.
+adc-relay-v3	10	invalid_account	gateway_error	merchant	inspect_response	The submitted bank account number failed validation. Have the account holder verify the account details through the secure bank payment flow.
+adc-relay-v3	11	duplicate	gateway_state	merchant	check_status_first	The gateway identified a duplicate transaction. Reconcile the earlier submission with the order before taking another payment.
+adc-relay-v3	12	invalid_request	gateway_error	developer	fix_request	The transaction requires an authorization code. Check the original authorization and the code supplied for this operation.
+adc-relay-v3	13	merchant_config	merchant_config	merchant	fix_merchant_setup	The gateway rejected the merchant login. Check the merchant identity configured in the relay integration.
+adc-relay-v3	14	merchant_config	merchant_config	merchant	fix_merchant_setup	The referring URL did not match the merchant’s configured list. Verify the checkout URL and the gateway’s allowed referrers.
+adc-relay-v3	15	invalid_request	gateway_error	developer	fix_request	The request omitted a required original transaction ID or supplied an invalid value. Check the reference on the capture or void request.
+adc-relay-v3	16	record_not_found	gateway_state	merchant	check_status_first	The gateway accepted the transaction ID format but could not find the referenced transaction. Reconcile the ID against the original record.
+adc-relay-v3	17	merchant_config	merchant_config	merchant	fix_merchant_setup	The merchant account does not accept this card type. Check the card types enabled for the merchant.
+adc-relay-v3	18	merchant_config	merchant_config	merchant	fix_merchant_setup	This merchant account does not accept ACH transactions. Check the payment methods enabled for the merchant.
+adc-relay-v3	19	processing_error	processor_error	merchant	check_status_first	An error interrupted processing. Reconcile the original transaction before attempting another payment.
+adc-relay-v3	20	processing_error	processor_error	merchant	check_status_first	An error interrupted processing. Reconcile the original transaction before attempting another payment.
+adc-relay-v3	21	processing_error	processor_error	merchant	check_status_first	An error interrupted processing. Reconcile the original transaction before attempting another payment.
+adc-relay-v3	22	processing_error	processor_error	merchant	check_status_first	An error interrupted processing. Reconcile the original transaction before attempting another payment.
+adc-relay-v3	23	processing_error	processor_error	merchant	check_status_first	The processor reported a general processing error. Reconcile the original transaction before attempting another payment.
+adc-relay-v3	24	merchant_config	merchant_config	merchant	fix_merchant_setup	The bank number or terminal ID configured for Nova was rejected. Confirm the merchant setup with the service provider.
+adc-relay-v3	25	processing_error	processor_error	merchant	check_status_first	An error interrupted processing. Reconcile the original transaction before attempting another payment.
+adc-relay-v3	26	processing_error	communication_error	merchant	check_status_first	The gateway could not contact the processor. Check the original transaction status before taking another payment.
+adc-relay-v3	27	avs_mismatch	gateway_rejection	merchant	check_status_first	The billing address failed the merchant’s address verification rule. Check the original authorization and address verification result.
+adc-relay-v3	28	merchant_config	merchant_config	merchant	fix_merchant_setup	The merchant account does not accept this card type. Check the card types enabled for the merchant.
+adc-relay-v3	29	merchant_config	merchant_config	merchant	fix_merchant_setup	Paymentech rejected a configured client, merchant or terminal identifier. Confirm the identifiers with the merchant service provider.
+adc-relay-v3	30	merchant_config	merchant_config	merchant	fix_merchant_setup	The processor configuration was invalid. Review the merchant account setup with the service provider.
+adc-relay-v3	31	merchant_config	merchant_config	merchant	fix_merchant_setup	The FDC merchant ID or terminal ID was invalid. Confirm the configured identifiers with the service provider.
+adc-relay-v3	33	invalid_request	gateway_error	developer	fix_request	The merchant configured a field as required and the request left it empty. Read the returned field name and check the integration’s request.
+adc-relay-v3	34	merchant_config	merchant_config	merchant	fix_merchant_setup	The VITAL processing account identifiers were invalid. Confirm the configured account with the merchant service provider.
+adc-relay-v3	35	processing_error	processor_error	merchant	check_status_first	The processor reported a general error. Check the original transaction and contact the merchant service provider with its reference.
