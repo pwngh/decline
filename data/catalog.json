@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.60.0-dev.1",
+  "dataVersion": "0.61.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -580,6 +580,36 @@
       "codePatterns": {
         "messages.message[].code": "[EI]_WC_[0-9]{2}",
         "messages.resultCode": "Ok|Error"
+      }
+    },
+    {
+      "processor": "authorize.net",
+      "api": "webhook-authcapture-created",
+      "fields": {
+        "payload.responseCode": 2
+      },
+      "codePatterns": {
+        "payload.responseCode": "0|[1-9][0-9]*"
+      }
+    },
+    {
+      "processor": "authorize.net",
+      "api": "webhook-fraud-held",
+      "fields": {
+        "payload.responseCode": 1
+      },
+      "codePatterns": {
+        "payload.responseCode": "0|[1-9][0-9]*"
+      }
+    },
+    {
+      "processor": "authorize.net",
+      "api": "webhook-fraud-approved",
+      "fields": {
+        "payload.responseCode": 1
+      },
+      "codePatterns": {
+        "payload.responseCode": "0|[1-9][0-9]*"
       }
     }
   ],
@@ -65263,6 +65293,111 @@
           "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1342",
           "quote": "CVV2MATCH",
           "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "webhook-authcapture-created",
+      "field": "payload.responseCode",
+      "code": "0",
+      "processorText": "This authorization-and-capture notification carries a zero response code. Retrieve the transaction by its payload ID to determine the payment outcome.",
+      "reason": "outcome_unconfirmed",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/features/webhooks.html#Retrieve_a_Specific_Notification's_History",
+          "checkedAt": "2026-12-04",
+          "quote": "\"responseCode\": 0"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/webhooks.html#Webhooks_and_Reporting_Considerations",
+          "checkedAt": "2026-12-04",
+          "quote": "getTransactionDetails"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "webhook-authcapture-created",
+      "field": "payload.responseCode",
+      "code": "1",
+      "processorText": "The authorization-and-capture notification reports approval at the time of the event. Retrieve the transaction by its payload ID for its current status and settlement details.",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/features/webhooks.html#Payment_Events",
+          "checkedAt": "2026-12-04",
+          "quote": "\"responseCode\": 1"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/webhooks.html#Webhooks_and_Reporting_Considerations",
+          "checkedAt": "2026-12-04",
+          "quote": "getTransactionDetails"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code",
+          "checkedAt": "2026-12-04",
+          "quote": "1 - Approved"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "webhook-fraud-held",
+      "field": "payload.responseCode",
+      "code": "4",
+      "processorText": "The fraud filter held the transaction for review. Check its current status before taking a further payment action.",
+      "reason": "held_for_review",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/features/webhooks.html#Fraud_Events",
+          "checkedAt": "2026-12-04",
+          "quote": "\"responseCode\": 4"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/webhooks.html#Webhooks_and_Reporting_Considerations",
+          "checkedAt": "2026-12-04",
+          "quote": "getTransactionDetails"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "webhook-fraud-approved",
+      "field": "payload.responseCode",
+      "code": "1",
+      "processorText": "A previously held transaction passed fraud review. Retrieve the transaction by its payload ID to check its payment and settlement status.",
+      "reason": "fraud_review_approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/features/webhooks.html#Fraud_Events",
+          "checkedAt": "2026-12-04",
+          "quote": "\"responseCode\": 1"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/webhooks.html#Webhooks_and_Reporting_Considerations",
+          "checkedAt": "2026-12-04",
+          "quote": "getTransactionDetails"
         }
       ]
     }

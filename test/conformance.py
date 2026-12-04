@@ -315,6 +315,25 @@ class Lookup(unittest.TestCase):
         self.assertEqual(len(boarding), 25)
         self.assertTrue(all(r["cardStatus"] == "unknown" and not r["rules"] and "tested" not in r for r in boarding))
 
+    def test_authorizenet_webhook_statuses_are_event_specific(self):
+        from audit_authorizenet import audit, audit_profiles
+        field = "payload.responseCode"
+        rows = [r for r in CATALOG["entries"] if r["processor"] == "authorize.net" and r["field"] == field]
+        self.assertEqual({(r["api"], r["code"]): r["reason"] for r in rows}, {
+            ("webhook-authcapture-created", "0"): "outcome_unconfirmed",
+            ("webhook-authcapture-created", "1"): "approved",
+            ("webhook-fraud-held", "4"): "held_for_review",
+            ("webhook-fraud-approved", "1"): "fraud_review_approved",
+        })
+        for row in rows:
+            self.assertEqual((row["baseAction"], row["cardStatus"], row["rules"]), ("check_status_first", "unknown", []))
+            self.assertNotIn("tested", row)
+            self.assertNotIn("issuerCode", row)
+        feed = [{"code": "0"}]
+        _, missing = audit(feed, CATALOG)
+        _, covered, missing = audit_profiles(feed, CATALOG, missing)
+        self.assertEqual((covered, missing), (set(), ["0"]))
+
     def test_authorizenet_historical_reason_scope(self):
         scopes = {
             ("card-present-nvp", "Reason Code"): {"84", "85", "86", "87", "88", "89", "90", "185"},
