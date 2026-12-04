@@ -735,6 +735,26 @@ class Lookup(unittest.TestCase):
         self.assertIn("issuer may still approve", mismatch["processorText"])
         self.assertEqual(mismatch["cardStatus"], "unknown")
 
+    def test_payflow_processor_verification(self):
+        scope = ("paypal", "payflow-paypal-processor")
+        avs = {"YN": "AB", "NN": "CN", "YY": "DFXY", "XX": "EGIRSU", "NY": "PWZ"}
+        cvv = {"Y": "M", "N": "N", "X": "PSUX"}
+        for field, outcomes, normalized_fields in (("PROCAVS", avs, ("AVSADDR", "AVSZIP")),
+                                                   ("PROCCVV2", cvv, ("CVV2MATCH",))):
+            rows = {key[3]: row for key, row in INDEX.items() if key[:3] == (*scope, field)}
+            self.assertEqual(set(rows), set("".join(outcomes.values())))
+            for flags, codes in outcomes.items():
+                for code in codes:
+                    with self.subTest(field=field, code=code):
+                        row = rows[code]
+                        for normalized_field, flag in zip(normalized_fields, flags, strict=True):
+                            self.assertIn(f"{normalized_field}={flag}", row["processorText"])
+                        self.assertEqual(row["baseAction"], "inspect_response")
+                        self.assertEqual((row["cardStatus"], row["rules"]), ("unknown", []))
+        self.assertIn("original transaction status", INDEX[(*scope, "PROCAVS", "R")]["processorText"])
+        self.assertIn("issuer may still approve", INDEX[(*scope, "PROCCVV2", "N")]["processorText"])
+        self.assertIn("no response", INDEX[(*scope, "PROCCVV2", "X")]["processorText"])
+
     def test_paypal_orders(self):
         scope = ("paypal", "orders-v2")
         def field(name):

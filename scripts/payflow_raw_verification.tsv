@@ -1,0 +1,24 @@
+field	code	reason	processorText
+PROCAVS	A	avs_partial_match	The billing street address matched and the postal code did not.
+PROCAVS	B	avs_partial_match	The international street address matched and the postal code did not.
+PROCAVS	C	avs_mismatch	Neither the international street address nor the postal code matched.
+PROCAVS	D	avs_match	The international street address and postal code both matched.
+PROCAVS	E	avs_not_applicable	The processor does not permit address verification for this transaction channel.
+PROCAVS	F	avs_match	The processor returned a UK-specific match for both the street address and the postal code.
+PROCAVS	G	avs_unavailable	The processor reported global unavailability for address verification.
+PROCAVS	I	avs_unavailable	International address verification was unavailable.
+PROCAVS	N	avs_mismatch	Neither the billing street address nor the postal code matched.
+PROCAVS	P	avs_partial_match	The international postal code matched and the street address did not.
+PROCAVS	R	avs_unavailable	The processor requested another address check. Confirm the original transaction status before sending another payment request.
+PROCAVS	S	avs_unavailable	The processor reported that address verification was unsupported.
+PROCAVS	U	avs_unavailable	The processor could not provide an address-verification result.
+PROCAVS	W	avs_partial_match	The full ZIP code matched and the street address did not.
+PROCAVS	X	avs_match	The billing street address and postal code matched exactly.
+PROCAVS	Y	avs_match	The billing street address and postal code both matched.
+PROCAVS	Z	avs_partial_match	The ZIP code matched and the street address did not.
+PROCCVV2	M	cvv_match	The card security code matched.
+PROCCVV2	N	cvv_mismatch	The card security code did not match. The issuer may still approve the transaction.
+PROCCVV2	P	cvv_not_processed	The processor did not run the card security code check.
+PROCCVV2	S	cvv_unavailable	The processor reported that the card security code check was unsupported.
+PROCCVV2	U	cvv_unavailable	The card security code check was unavailable.
+PROCCVV2	X	cvv_unavailable	The processor reported no response to the card security code check.
