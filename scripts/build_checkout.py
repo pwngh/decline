@@ -22,7 +22,11 @@ SOFT_DECLINES = "20xxx_Soft_declines"
 HARD_DECLINES = "30xxx_Hard_declines"
 DECLINE_TYPES = {SOFT_DECLINES: "soft", HARD_DECLINES: "hard"}
 RISK_SECTIONS = ("Client-level_response_codes", "Entity-level_response_codes", "Checkout.com-level_response_codes")
-RISK_GUIDE = "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes"
+RISK_GUIDES = {
+    "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes": "response_code",
+    "https://support.checkout.com/hc/en-us/articles/28920327464082-Why-was-my-payment-risk-declined": "View full assessment",
+    "https://support.checkout.com/hc/en-us/articles/28942221999762-Payment-declined-by-Checkout-com-global-risk-rules": "Payment timeline",
+}
 HARD_EXCLUSIONS = {"30016", "30017", "30018", "30019", "30020", "30045", "30401", "30402", "30403", "30404", "30405"}
 SDK_REV = "39ba4dd960c4014a675f4746c1d3492306680fe1"
 SDK_PATH = "test/payments/requestPayment.js"
@@ -270,7 +274,7 @@ def generate(directory):
         if code in adapter:
             sources.append(cite(adapter[code], code))
         if row["evidence_url"]:
-            quote = "response_code" if row["evidence_url"] == RISK_GUIDE else code
+            quote = RISK_GUIDES.get(row["evidence_url"], code)
             sources.append(cite(row["evidence_url"], quote))
         if code == "20012":
             sources.append(cite(VISA_STOP_PAYMENT, code))
