@@ -1,4 +1,4 @@
-"""Verify Nuvei REST 2.0 non-3DS card-sale decline assignments."""
+"""Verify Nuvei REST 2.0 non-3DS card-sale response assignments."""
 import argparse
 import json
 from pathlib import Path
@@ -17,6 +17,7 @@ SALE = REST + "features/card-flows-operations/non-3d-secure/"
 GUIDE = REST + "integration/response-handling/"
 CARDS = REST + "integration/testing-cards/"
 SALE_REQUEST = "example-post-payments-non-3ds-request"
+SALE_RESPONSE = "example-payments-non-3ds-response"
 ENDPOINTS = "payment-endpoints-extended-status-values"
 DECLINES = "decline-statuses-with-http-status-code-200"
 GROUP = "1000-decline-statuses-with-http-status-code-200"
@@ -57,7 +58,7 @@ def check_schema(spec):
             or reference("BasePaymentsResponse") not in models["PaymentsFingerprintResponse"]["allOf"]
             or base["properties"]["result"] != reference("ApiResultOutput") or "result" not in base["required"]
             or result["type"] != "object" or result["required"] != ["status"]
-            or status["type"] != "string" or "declined" not in status["enum"]
+            or status["type"] != "string" or not {"approved", "declined"} <= set(status["enum"])
             or result["properties"]["errors"] != reference("ResultError") or errors["type"] != "object"
             or "code" in errors.get("required", []) or code["type"] != "string" or code["maxLength"] != 11):
         raise ValueError("Reviewed POST /payments response contract changed")
@@ -71,24 +72,33 @@ def tables(document, anchor):
     return parser.rows
 
 
-def cite(url, quote):
-    return {"url": url, "checkedAt": "2026-12-03", "quote": quote}
+def cite(url, quote, date="2026-12-03"):
+    return {"url": url, "checkedAt": date, "quote": quote}
+
+
+def sale_example(document, anchor):
+    block = re.search(r"<pre\b[^>]*>(.*?)</pre>", section(document, anchor), re.S)
+    if not block:
+        raise ValueError(f"Missing non-3DS card sale example at {anchor}")
+    body = json.loads(plain(block[1]))
+    if body["transactionType"] != "Sale" or not isinstance(body["paymentOption"].get("card"), dict):
+        raise ValueError(f"Review the transaction type and payment method at {anchor}")
+    return body
 
 
 def build(directory):
     pattern = check_schema(json.loads(read(directory, "Payments-API.json", SPEC)))
-    sale = section(read(directory, "sale.html", SALE), SALE_REQUEST)
-    example = re.search(r"<pre\b[^>]*>(.*?)</pre>", sale, re.S)
-    if not example:
-        raise ValueError("Missing non-3DS card sale example")
-    request = json.loads(plain(example[1]))
-    if request["transactionType"] != "Sale" or "card" not in request["paymentOption"]:
-        raise ValueError("Card-sale request binding changed")
+    sale = read(directory, "sale.html", SALE)
+    request = sale_example(sale, SALE_REQUEST)
+    response = sale_example(sale, SALE_RESPONSE)
+    if (response["result"]["status"] != "approved" or response["amount"] != request["amount"]
+            or response["currency"] != request["currency"]):
+        raise ValueError("Review the approved non-3DS sale example and its amount")
 
     guide = read(directory, "response-handling.html", GUIDE)
     statuses, = [values.split(", ") for path, values in tables(guide, ENDPOINTS) if path == "POST /payments"]
-    if "declined" not in statuses:
-        raise ValueError("Declined status missing from the payment endpoint guide")
+    if not {"approved", "declined"} <= set(statuses):
+        raise ValueError("Reviewed sale statuses missing from the payment endpoint guide")
     scope_text = " ".join(plain(section(guide, DECLINES)).split())
     if "correct and successfully reached the financial institution" not in scope_text:
         raise ValueError("Review the scope of the issuer decline table")
@@ -107,6 +117,13 @@ def build(directory):
                 "processorText": "Nuvei declined the card sale. If result.errors.code is present, "
                                  "look it up for the reason.",
                 "sources": [cite(GUIDE + "#" + ENDPOINTS, "declined"), *scope_sources]}]
+    entries.append({**common, "field": STATUS, "code": "approved", "reason": "approved",
+                    "errorKind": "gateway_state", "baseAction": "inspect_response",
+                    "processorText": "Nuvei approved the non-3DS card sale. Check the amount and currency on the sale "
+                                     "response. Confirm receipt of funds during settlement reconciliation.",
+                    "sources": [cite(SALE + "#" + SALE_RESPONSE, '"status": "approved"', "2026-12-04"),
+                                cite(GUIDE + "#" + ENDPOINTS, "approved", "2026-12-04"),
+                                cite(SPEC + "#/components/schemas/ApiResultOutput", "approved", "2026-12-04")]})
     for code, (label, reason, text) in DETAILS.items():
         if [message for key, message in details if key == code] != [label]:
             raise ValueError(f"Decline assignment changed for {code}")
@@ -118,7 +135,7 @@ def build(directory):
                         "sources": [cite(GUIDE + "#" + GROUP, code),
                                     cite(GUIDE + "#" + DECLINES, "reached the financial institution"), cite(CARDS + "#" + CARD_TABLE, label.title()),
                                     *scope_sources]})
-    return {"processors": [{**SCOPE, "fields": {STATUS: 1, CODE: len(DETAILS)},
+    return {"processors": [{**SCOPE, "fields": {STATUS: 2, CODE: len(DETAILS)},
                             "codePatterns": {STATUS: pattern, CODE: "[0-9]{4}[.][0-9]{4,6}"}}], "entries": entries}
 
 
