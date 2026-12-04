@@ -307,13 +307,27 @@ OCCURRENCES = {
 
 def build_occurrences(cache):
     sections = reference_sections(reference(cache))
-    operation = sections["list-occurrences"].split("<pre>", 1)[0]
+    operation, list_sample = sections["list-occurrences"].split("<pre>", 1)
     listing = normalized_prose(operation)
     if ("GET /v1/recurring/charges/{id}/occurrences" not in listing
             or 'href="#recurring_charge_occurrence"' not in operation
             or "search_results instance containing the occurrences" not in listing
             or '<td>results</td><td>Array of resource types.' not in sections["search_results"]):
         raise ValueError("Review the List Occurrences response and results array")
+    # The published list example omits commas after two nested type properties.
+    sample = normalized_prose(list_sample.split("</pre>", 1)[0])
+    sample = re.sub(r'("type"\s*:\s*"(?:CHARGE|card)")(?=\s*"(?:account_id|number)"\s*:)', r'\1,', sample)
+    listed = json.loads(sample)["results"]
+    if ({row["status"] for row in listed} != {"PENDING", "IGNORED", "PAID"}
+            or not any(charge["type"] == "CHARGE" and charge["status"] == "AUTHORIZED"
+                       for row in listed if row["status"] == "PAID" for charge in row["transactions"])):
+        raise ValueError("Review the paid occurrence and its charge in the list example")
+    event_text = sections[STORED_DECLINE].split("<pre>", 1)[1].split("</pre>", 1)[0]
+    event = json.loads(normalized_prose(event_text))
+    if (event["type"] != "recurring_charge.occurrence.failed" or event["data"]["status"] != "FAILED"
+            or not any(charge["type"] == "CHARGE" and charge["status"] == "FAILED" and charge.get("failure_code")
+                       for charge in event["data"]["transactions"])):
+        raise ValueError("Review the failed occurrence and its underlying charge")
     status, = re.findall(r"<tr><td>status</td>.*?</tr>", sections["recurring_charge_occurrence"], re.S)
     codes = re.findall(r"<li><b>([^<]+)</b>", status)
     if (codes != list(OCCURRENCES)
