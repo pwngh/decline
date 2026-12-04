@@ -19,6 +19,15 @@ ssl_result_message	INCORRECT PIN	pin_verification_failed	payment_decline	follow_
 ssl_result_message	INVALID CAVV	cavv_failed	payment_decline	inspect_response	The cardholder authentication verification value was invalid. Review the authentication result for this sale.
 ssl_result_message	MAX MONTHLY VOL	limit_exceeded	payment_decline	inspect_response	This transaction would exceed the maximum monthly processing volume. Check the applicable limit with the processor.
 ssl_result_message	REQ. EXCEEDS BAL.	insufficient_funds	payment_decline	contact_customer	The amount requested exceeds the available balance. Ask the customer how they wish to pay.
+ssl_result_message	APPL TYPE ERROR	processing_error	processor_error	inspect_response	Converge reports an application type error. Ask processor support to review the original request.
+ssl_result_message	DECLINED-HELP 9999	processing_error	processor_error	check_status_first	Converge reports a system error. Check the original transaction status before taking another payment.
+ssl_result_message	INVALID TERM ID	merchant_config	merchant_config	fix_merchant_setup	The terminal identifier was rejected. Check the terminal configured for this request.
+ssl_result_message	INVLD TERM ID 1	merchant_config	merchant_config	fix_merchant_setup	The merchant number was rejected. Verify the merchant account configured for the terminal.
+ssl_result_message	INVLD TERM ID 2	merchant_config	merchant_config	fix_merchant_setup	The American Express service establishment number was rejected. Verify the configured American Express merchant number.
+ssl_result_message	MUST SETTLE MMDD	gateway_error	gateway_error	check_status_first	An open batch is more than seven days old and requires settlement. Check the batch and the original transaction in Converge before proceeding.
+ssl_result_message	RECORD NOT FOUND	record_not_found	processor_error	check_status_first	The processing network could not find the record. Verify the original transaction reference and status.
+ssl_result_message	SEQ ERR PLS CALL	processing_error	processor_error	inspect_response	Converge requests support assistance for a sequence error. Contact processor support with the original transaction reference.
+ssl_result_message	SERV NOT ALLOWED	invalid_request	processor_error	fix_request	Converge rejected the request as invalid. Check that the submitted operation is supported for this transaction.
 ssl_issuer_response	00	approved	network_response	check_status_first	The issuer approved the authorization. Check the authorized amount and the gateway’s transaction record.
 ssl_issuer_response	01	call_issuer	issuer_referral	check_status_first	The issuer requires a referral. Use the merchant’s established authorization channel.
 ssl_issuer_response	05	do_not_honor	issuer_decline	inspect_response	The issuer declined the request without a more specific reason. Review any accompanying issuer advice.

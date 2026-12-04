@@ -163,7 +163,7 @@ def build(directory=None):
             rows[key] = {**SCOPE, **row, "audience": "merchant", "cardStatus": "unknown",
                          "rules": [], "sources": sources[key]}
     counts = {field: sum(key[0] == field for key in rows) for field in PATTERNS}
-    if list(counts.values()) != [2, 18, 15, 10]:
+    if list(counts.values()) != [2, 27, 15, 10]:
         raise ValueError(f"Unexpected Converge counts: {counts}")
     return {"processors": [{**SCOPE, "fields": counts, "codePatterns": PATTERNS}],
             "entries": [rows[key] for key in sorted(rows)]}
@@ -184,7 +184,7 @@ if __name__ == "__main__":
                     actual.sort(key=lambda row: (row["field"], row["code"]))
                 if actual != values:
                     raise ValueError(f"Bundled Elavon {key} differ from the reviewed assignments")
-            print("Verified 45 Elavon Converge XML card-sale assignments.")
+            print("Verified 54 Elavon Converge XML card-sale assignments.")
         else:
             print(json.dumps(expected, ensure_ascii=False, indent=2))
     except (OSError, ValueError, KeyError, IndexError) as exc:

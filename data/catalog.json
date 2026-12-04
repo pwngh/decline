@@ -441,7 +441,7 @@
       "api": "converge-xml-v1",
       "fields": {
         "ssl_result": 2,
-        "ssl_result_message": 18,
+        "ssl_result_message": 27,
         "ssl_issuer_response": 15,
         "errorCode": 10
       },
@@ -53931,6 +53931,31 @@
       "processor": "elavon",
       "api": "converge-xml-v1",
       "field": "ssl_result_message",
+      "code": "APPL TYPE ERROR",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "baseAction": "inspect_response",
+      "processorText": "Converge reports an application type error. Ask processor support to review the original request.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "APPL TYPE ERROR"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
       "code": "APPROBAT",
       "reason": "approved",
       "errorKind": "gateway_state",
@@ -54076,6 +54101,31 @@
       "processor": "elavon",
       "api": "converge-xml-v1",
       "field": "ssl_result_message",
+      "code": "DECLINED-HELP 9999",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "baseAction": "check_status_first",
+      "processorText": "Converge reports a system error. Check the original transaction status before taking another payment.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "DECLINED-HELP 9999"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
       "code": "Declined",
       "reason": "payment_declined",
       "errorKind": "payment_decline",
@@ -54196,6 +54246,81 @@
       "processor": "elavon",
       "api": "converge-xml-v1",
       "field": "ssl_result_message",
+      "code": "INVALID TERM ID",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The terminal identifier was rejected. Check the terminal configured for this request.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "INVALID TERM ID"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
+      "code": "INVLD TERM ID 1",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The merchant number was rejected. Verify the merchant account configured for the terminal.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "INVLD TERM ID 1"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
+      "code": "INVLD TERM ID 2",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The American Express service establishment number was rejected. Verify the configured American Express merchant number.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "INVLD TERM ID 2"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
       "code": "MAX MONTHLY VOL",
       "reason": "limit_exceeded",
       "errorKind": "payment_decline",
@@ -54209,6 +54334,31 @@
           "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
           "checkedAt": "2026-12-03",
           "quote": "MAX MONTHLY VOL"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
+      "code": "MUST SETTLE MMDD",
+      "reason": "gateway_error",
+      "errorKind": "gateway_error",
+      "baseAction": "check_status_first",
+      "processorText": "An open batch is more than seven days old and requires settlement. Check the batch and the original transaction in Converge before proceeding.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "MUST SETTLE MMDD"
         },
         {
           "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
@@ -54326,6 +54476,31 @@
       "processor": "elavon",
       "api": "converge-xml-v1",
       "field": "ssl_result_message",
+      "code": "RECORD NOT FOUND",
+      "reason": "record_not_found",
+      "errorKind": "processor_error",
+      "baseAction": "check_status_first",
+      "processorText": "The processing network could not find the record. Verify the original transaction reference and status.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "RECORD NOT FOUND"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
       "code": "REQ. EXCEEDS BAL.",
       "reason": "insufficient_funds",
       "errorKind": "payment_decline",
@@ -54339,6 +54514,56 @@
           "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
           "checkedAt": "2026-12-03",
           "quote": "REQ. EXCEEDS BAL."
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
+      "code": "SEQ ERR PLS CALL",
+      "reason": "processing_error",
+      "errorKind": "processor_error",
+      "baseAction": "inspect_response",
+      "processorText": "Converge requests support assistance for a sequence error. Contact processor support with the original transaction reference.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "SEQ ERR PLS CALL"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
+      "code": "SERV NOT ALLOWED",
+      "reason": "invalid_request",
+      "errorKind": "processor_error",
+      "baseAction": "fix_request",
+      "processorText": "Converge rejected the request as invalid. Check that the submitted operation is supported for this transaction.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "SERV NOT ALLOWED"
         },
         {
           "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
