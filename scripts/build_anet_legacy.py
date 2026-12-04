@@ -15,15 +15,18 @@ from build_authorizenet import ROOT, cite, read_input, read_source, ref, wire_in
 CP = "card-present-nvp"
 SIM = "sim-hosted"
 EMV = "in-person-emv"
+ADC = "adc-relay-v3"
 FIELDS = {
     CP: ("Reason Code", "[0-9]{1,3}"),
     SIM: ("x_response_reason_code", "[0-9]{1,3}"),
     EMV: ("Response Reason Code", "[0-9]{3}"),
+    ADC: ("x_response_reason_code", "[0-9]{1,2}"),
 }
 EMV_SDKS = (
     ("android", "ccfc0757450eae6e4387bb0b461595e8f09650a2", "8ccbcf5bf323509cf588405869f643bf6501c7f153880fbc787820b4dd629c8d"),
     ("ios", "4e79ad2435f2605dd6e43e307aeabde9296b577d", "28900bb99544e945b8d486861bbf228e7a4311095966f720e305608eaa18de8c"),
 )
+ADC_GUIDE = "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf"
 SIM_GUIDE = "https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf"
 CP_GUIDE = "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf"
 CP_PHP = "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php"
@@ -69,6 +72,19 @@ def card_present(directory):
     return rows
 
 
+def adc_relay(directory):
+    pdf = pinned("09inauth.pdf", ADC_GUIDE, "5debd14a94903f96616700599e1bfab11ff71f26139df8126092a8be222abd78", directory)
+    pages = PdfReader(BytesIO(pdf)).pages
+    version, relay, appendix, reasons = [" ".join(pages[i].extract_text().split()) for i in (16, 19, 21, 24)]
+    if ("In Authorize.Net Version 3.0" not in version or "ADC Relay Response method" not in relay
+            or "will return an HTML form POST" not in relay
+            or "x_response_reason_ code A code representing more details" not in relay
+            or "obtained from Authorize.Net" not in appendix or "Response Subcode, a Response Reason Code" not in appendix
+            or "32 Merchant Password Is Invalid Or Not Present. 33 " not in reasons):
+        raise ValueError("Review the ADC v3 relay field and merchant password reason")
+    return {"32": [cite(f"{ADC_GUIDE}#page=25", "32"), cite(f"{ADC_GUIDE}#page=20", "x_response_reason_code")]}
+
+
 def sim_hosted(directory):
     pdf = pinned("SIM_guide.pdf", SIM_GUIDE, "f426630ab9c01dc7ede2a46e4204b17a206e4cb658cd391d8eed599003acf294", directory)
     pages = PdfReader(BytesIO(pdf)).pages
@@ -106,7 +122,8 @@ def in_person(directory):
 
 
 def generate(directory):
-    sources = {CP: card_present(directory), SIM: sim_hosted(directory), EMV: in_person(directory)}
+    sources = {CP: card_present(directory), SIM: sim_hosted(directory), EMV: in_person(directory),
+               ADC: adc_relay(directory)}
     decoder = wire_index(read_source("badu-errors.go", directory))
     with (ROOT / "scripts/anet_legacy.tsv").open(encoding="utf-8", newline="") as src:
         reviewed = list(csv.DictReader(src, delimiter="\t"))

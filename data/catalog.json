@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.50.0-dev.1",
+  "dataVersion": "0.51.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -518,6 +518,16 @@
       "codePatterns": {
         "RESULT": "[0-9]{1,4}",
         "TRANSSTATE": "[0-9]{1,4}"
+      }
+    },
+    {
+      "processor": "authorize.net",
+      "api": "adc-relay-v3",
+      "fields": {
+        "x_response_reason_code": 1
+      },
+      "codePatterns": {
+        "x_response_reason_code": "[0-9]{1,2}"
       }
     }
   ],
@@ -61621,6 +61631,36 @@
           "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
           "quote": "TRANSSTATE",
           "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "x_response_reason_code",
+      "api": "adc-relay-v3",
+      "code": "32",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The legacy gateway rejected or did not receive the merchant password. Check the merchant credentials configured for the original integration.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25",
+          "checkedAt": "2026-12-03",
+          "quote": "32"
+        },
+        {
+          "url": "https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20",
+          "checkedAt": "2026-12-03",
+          "quote": "x_response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1657",
+          "checkedAt": "2026-12-03",
+          "quote": "\"32\""
         }
       ]
     }

@@ -17,3 +17,4 @@ in-person-emv	359	product_not_supported	gateway_error	merchant	fix_merchant_setu
 in-person-emv	360	processing_error	gateway_error	developer	inspect_response	The gateway could not decrypt the EMV data. Review the reader integration with the provider.
 in-person-emv	361	invalid_request	gateway_error	developer	fix_request	The request supplied an invalid EMV version. Check the version value the integration sends.
 in-person-emv	362	invalid_request	gateway_error	developer	fix_request	The request omitted x_emv_version. Check that the integration supplies the required EMV version.
+adc-relay-v3	32	merchant_config	merchant_config	merchant	fix_merchant_setup	The legacy gateway rejected or did not receive the merchant password. Check the merchant credentials configured for the original integration.
