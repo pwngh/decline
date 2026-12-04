@@ -50,6 +50,19 @@ Version `0.59.0-dev.1` covers the 22 errors and one success message in the Accep
 
 Both `accept-js` and `json` declare `messages.message[].code` and `messages.resultCode`. Specify the API for either field. Their short routes return HTTP 400. The Accept.js identifiers use their own namespace and add zero matches to the 478-identifier gateway feed audit. Run `python3 -B scripts/build_acceptjs.py --check` to reproduce the table and callback bindings. For offline verification, pass `--upstream-dir DIRECTORY` with `acceptjs.html`.
 
+## Authorize.net payment webhooks
+
+Version `0.61.0-dev.1` covers four documented pairs of `eventType` and `payload.responseCode`. Use the API profile matching the notification’s event. The webhook carries a JSON integer. Pass its canonical decimal string to the lookup. Retrieve the transaction using `payload.id` for its current status. [Event payloads and reporting](https://developer.authorize.net/api/reference/features/webhooks.html#Webhooks_and_Reporting_Considerations)
+
+| Event after `net.authorize.payment.` | API profile | Code | Meaning at the time of the notification |
+| --- | --- | --- | --- |
+| `authcapture.created` | `webhook-authcapture-created` | `0` | Payment outcome unconfirmed. The example’s `deliveryStatus` describes webhook delivery. |
+| `authcapture.created` | `webhook-authcapture-created` | `1` | The authorization-and-capture notification carries the approval code. Check settlement separately. |
+| `fraud.held` | `webhook-fraud-held` | `4` | The fraud filter held the transaction for review. |
+| `fraud.approved` | `webhook-fraud-approved` | `1` | A previously held transaction passed fraud review. |
+
+Run `python3 -B scripts/build_anet_webhooks.py --check` to check all four original JSON examples and the approval code definition. For offline verification, pass `--upstream-dir DIRECTORY` containing `webhooks.html` and `credit-card-tutorial.html`. These assignments use published examples. The 478-identifier audit counts production detail codes separately from webhook statuses. [Delivery history](https://developer.authorize.net/api/reference/features/webhooks.html#Retrieve_a_Specific_Notification%27s_History) · [Payment events](https://developer.authorize.net/api/reference/features/webhooks.html#Payment_Events) · [Fraud events](https://developer.authorize.net/api/reference/features/webhooks.html#Fraud_Events) · [Approval code](https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code)
+
 ## Authorize.net PayPal Express Checkout using AIM
 
 For a historical delimited AIM response, use `authorize.net / aim-paypal-express / responseReasonCode` with the third field. Field 1 gives the overall transaction status. Field 58 holds PayPal’s raw response code. Version `0.24.0-dev.1` covers all 20 assignments in Table 18 of the September 2017 guide, `2000`–`2009` and `2100`–`2109`. Eighteen of these had no published Authorize.net JSON mapping. For example, `2003` confirms that Get Details succeeded. Check the payment record separately for authorization or capture. [Response columns](https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36) · [Raw PayPal field](https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=37) · [Reasons, page 40](https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=40) · [Reasons, page 41](https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=41) · [AIM upgrade guide](https://developer.authorize.net/api/upgrade_guide.html)
