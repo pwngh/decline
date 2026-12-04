@@ -636,6 +636,24 @@ class Lookup(unittest.TestCase):
             self.assertIn("denied", reasons[code]["processorText"].lower())
         self.assertEqual(reasons["None"]["reason"], "api_information")
 
+    def test_paypal_capture_issues(self):
+        scope = ("paypal", "orders-v2-capture", "details[].issue")
+        issues = {key[3]: row for key, row in INDEX.items() if key[:3] == scope}
+        self.assertEqual(len(issues), 98)
+        self.assertEqual({code for code, row in issues.items() if
+                          row["sources"][0]["url"] != "https://developer.paypal.com/api/orders/v2/error-messages"},
+                         {"ACTION_DOES_NOT_MATCH_INTENT"})
+        self.assertIn("AUTHORIZE intent", issues["ACTION_DOES_NOT_MATCH_INTENT"]["processorText"])
+        self.assertIn("payer-action", issues["PAYER_ACTION_REQUIRED"]["processorText"])
+        for code in ("PREVIOUS_REQUEST_IN_PROGRESS", "ORDER_COMPLETION_IN_PROGRESS",
+                     "AUTO_CAPTURE_ENABLED", "ORDER_ALREADY_CAPTURED", "DUPLICATE_INVOICE_ID"):
+            self.assertEqual(issues[code]["baseAction"], "check_status_first", code)
+        for code, row in issues.items():
+            self.assertEqual(row["sources"][0]["quote"], code)
+            self.assertEqual((row["rules"], row["cardStatus"]), ([], "unknown"))
+            self.assertNotIn("issuerCode", row)
+            self.assertNotIn("tested", row)
+
     def test_paypal_orders(self):
         scope = ("paypal", "orders-v2")
         def field(name):

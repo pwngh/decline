@@ -168,6 +168,14 @@ Maestro’s exact string `"Null"` represents a missing AVS result. An absent fie
 
 Run `python3 -B scripts/build_paypal.py --check` to fetch the pinned Orders specification, verify its SHA-256 and compare the published entries. Add `--upstream /path/to/checkout_orders_v2.json` for an offline check. Sandbox observations are pending. [Source notice](../THIRD_PARTY_NOTICES.md#paypal-rest-api-specifications)
 
+### Capture Order error details
+
+Version `0.45.0-dev.1` adds 98 assignments to `paypal / orders-v2-capture / details[].issue` for `POST /v2/checkout/orders/{id}/capture`. Read each issue from the error's optional `details` array. PayPal lists 97 issues in its Capture order table. Its OpenAPI response example adds `ACTION_DOES_NOT_MATCH_INTENT` for a capture requested on an order created with `AUTHORIZE` intent. The same issue has different guidance on the Authorize Order operation. [Orders error tables](https://developer.paypal.com/api/orders/v2/error-messages) · [Capture error example](https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L2710-L2718) · [Error detail array](https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L9250-L9263)
+
+For `ORDER_ALREADY_CAPTURED`, retrieve the existing capture before fulfillment. For `ORDER_COMPLETION_IN_PROGRESS`, PayPal is still capturing the approved order on the merchant's behalf. A response with only an error `name` supplies no detail code. Use the separate `orders-v2` profile for an order's `status` or a payment's processor response fields. [Capture Order](https://developer.paypal.com/api/orders/v2/orders-capture/) · [Orders error tables](https://developer.paypal.com/api/orders/v2/error-messages)
+
+Run `python3 -B scripts/build_paypal_capture.py --check` to verify the operation's schema, error examples and reviewed table. For an offline check, pass `--upstream DIRECTORY` containing `checkout_orders_v2.json` and the REST error reference saved as `orders-errors.html`. The assignments use published documentation. Sandbox verification is pending.
+
 ## USAePay CGI Transaction API
 
 Version 0.12.0-dev.1 adds 67 entries to the `usaepay / transaction-api` profile. The versioned CGI protocol returns URL-encoded fields. [USAePay field definitions](https://help.usaepay.com/developer/transaction-api/#cgi-result-variables)
