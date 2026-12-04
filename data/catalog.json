@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.59.0-dev.1",
+  "dataVersion": "0.60.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -513,11 +513,19 @@
       "api": "payflow-gateway",
       "fields": {
         "RESULT": 74,
-        "TRANSSTATE": 18
+        "TRANSSTATE": 18,
+        "AVSADDR": 3,
+        "AVSZIP": 3,
+        "IAVS": 3,
+        "CVV2MATCH": 3
       },
       "codePatterns": {
         "RESULT": "[0-9]{1,4}",
-        "TRANSSTATE": "[0-9]{1,4}"
+        "TRANSSTATE": "[0-9]{1,4}",
+        "AVSADDR": "[A-Z]",
+        "AVSZIP": "[A-Z]",
+        "IAVS": "[A-Z]",
+        "CVV2MATCH": "[A-Z]"
       }
     },
     {
@@ -64955,6 +64963,306 @@
           "url": "https://developer.authorize.net/api/reference/features/acceptjs.html#Examining_the_Response_for_Accept.js_Request_Status",
           "checkedAt": "2026-12-04",
           "quote": "=== \"Error\""
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "AVSADDR",
+      "code": "Y",
+      "reason": "avs_match",
+      "processorText": "The billing street address matched. Read AVSZIP separately for the postal-code check and RESULT for the operation outcome.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#address-verification-service-responses-from-paypal",
+          "quote": "AVSADDR",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1339",
+          "quote": "AVSADDR",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "AVSADDR",
+      "code": "N",
+      "reason": "avs_mismatch",
+      "processorText": "The billing street address did not match. Check the postal-code result and the authorization response separately.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#address-verification-service-responses-from-paypal",
+          "quote": "AVSADDR",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1339",
+          "quote": "AVSADDR",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "AVSADDR",
+      "code": "X",
+      "reason": "avs_unavailable",
+      "processorText": "Payflow returned no definite street-address match result. Inspect the authorization response for the payment outcome.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#address-verification-service-responses-from-paypal",
+          "quote": "AVSADDR",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1339",
+          "quote": "AVSADDR",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "AVSZIP",
+      "code": "Y",
+      "reason": "avs_match",
+      "processorText": "The billing postal code matched. Read AVSADDR separately for the street-address check and RESULT for the operation outcome.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#address-verification-service-responses-from-paypal",
+          "quote": "AVSZIP",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1340",
+          "quote": "AVSZIP",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "AVSZIP",
+      "code": "N",
+      "reason": "avs_mismatch",
+      "processorText": "The billing postal code did not match. Check the street-address result and the authorization response separately.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#address-verification-service-responses-from-paypal",
+          "quote": "AVSZIP",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1340",
+          "quote": "AVSZIP",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "AVSZIP",
+      "code": "X",
+      "reason": "avs_unavailable",
+      "processorText": "Payflow returned no definite postal-code match result. Inspect the authorization response for the payment outcome.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#address-verification-service-responses-from-paypal",
+          "quote": "AVSZIP",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1340",
+          "quote": "AVSZIP",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "IAVS",
+      "code": "Y",
+      "reason": "api_information",
+      "processorText": "The address-verification response is international. Read AVSADDR and AVSZIP for the individual match results.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "IAVS",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1343",
+          "quote": "IAVS",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "IAVS",
+      "code": "N",
+      "reason": "api_information",
+      "processorText": "The address-verification response is from the US. Read AVSADDR and AVSZIP for the individual match results.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "IAVS",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1343",
+          "quote": "IAVS",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "IAVS",
+      "code": "X",
+      "reason": "api_information",
+      "processorText": "Payflow could not determine whether the address-verification response was US or international. Consult AVSADDR and AVSZIP for the available match results.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "IAVS",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1343",
+          "quote": "IAVS",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "CVV2MATCH",
+      "code": "Y",
+      "reason": "cvv_match",
+      "processorText": "The card security code matched. Read RESULT for the operation outcome.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "CVV2MATCH",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1342",
+          "quote": "CVV2MATCH",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "CVV2MATCH",
+      "code": "N",
+      "reason": "cvv_mismatch",
+      "processorText": "The card security code did not match. The issuer may still approve the transaction. Check RESULT.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "CVV2MATCH",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1342",
+          "quote": "CVV2MATCH",
+          "checkedAt": "2026-12-04"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "CVV2MATCH",
+      "code": "X",
+      "reason": "cvv_unavailable",
+      "processorText": "The security-code check produced no definite match result. The check may have been unavailable, unsupported or unprocessed, or its data invalid. Check RESULT for the operation outcome.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "CVV2MATCH",
+          "checkedAt": "2026-12-04"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L1342",
+          "quote": "CVV2MATCH",
+          "checkedAt": "2026-12-04"
         }
       ]
     }

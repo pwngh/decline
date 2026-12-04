@@ -707,6 +707,15 @@ class Lookup(unittest.TestCase):
         self.assertTrue(all(r["errorKind"] == "gateway_state" and r["cardStatus"] == "unknown" and
                             not r["rules"] and "tested" not in r for r in rows.values()))
 
+    def test_payflow_verification_guidance(self):
+        scope = ("paypal", "payflow-gateway")
+        for code, meaning in (("Y", "is international"), ("N", "from the US"), ("X", "could not determine")):
+            with self.subTest(code=code):
+                self.assertIn(meaning, INDEX[(*scope, "IAVS", code)]["processorText"])
+        mismatch = INDEX[(*scope, "CVV2MATCH", "N")]
+        self.assertIn("issuer may still approve", mismatch["processorText"])
+        self.assertEqual(mismatch["cardStatus"], "unknown")
+
     def test_paypal_orders(self):
         scope = ("paypal", "orders-v2")
         def field(name):

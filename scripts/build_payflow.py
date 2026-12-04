@@ -1,4 +1,4 @@
-"""Rebuild the Payflow gateway RESULT and TRANSSTATE assignments."""
+"""Rebuild the Payflow gateway results, transaction states and verification fields."""
 import argparse
 import csv
 import hashlib
@@ -20,6 +20,15 @@ REV = "7759272f9ee4b1ee53c5a0e691275bfef151b762"
 MODEL = "dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs"
 MODEL_DIGEST = "cfa2e3b5bf796534f90994b8ba1ef8b895982e55ee46663655d50ba76ddd52b1"
 TABLE_DIGEST = "d8c41ec89384ca44be1594ed278bb57f11e6acd2850a340b6b61125dd1e9e5b0"
+AVS_TABLE = "address-verification-service-responses-from-paypal"
+CVV_TABLE = "normalized-card-security-code-results"
+VERIFICATION_BINDINGS = {
+    "AVSADDR": (AVS_TABLE, 1339),
+    "AVSZIP": (AVS_TABLE, 1340),
+    "IAVS": ("credit-card-transaction-responses", 1343),
+    "CVV2MATCH": ("credit-card-transaction-responses", 1342),
+}
+VERIFICATION_DIGEST = "7232e4bfbd160df93714fb4df094f97334fd19db57b0be2f82d119b8e8e818d8"
 
 
 def read(directory, name, url):
@@ -49,8 +58,8 @@ def server_results(markdown):
     return codes
 
 
-def cite(url, quote):
-    return {"url": url, "quote": quote, "checkedAt": "2026-12-03"}
+def cite(url, quote, date="2026-12-03"):
+    return {"url": url, "quote": quote, "checkedAt": date}
 
 
 def states(guide, directory):
@@ -86,6 +95,35 @@ def states(guide, directory):
     return entries
 
 
+def verification(guide):
+    evidence = []
+    assignments = set()
+    for field in VERIFICATION_BINDINGS:
+        definition, = [line for line in guide.splitlines() if re.match(rf"\| `{field}`\s*\|", line)]
+        evidence.append(definition)
+        assignments.update((field, code) for code in re.findall(r"`([A-Z])`", definition))
+    for anchor in (AVS_TABLE, CVV_TABLE):
+        section = guide.split(f"[#{anchor}]", 1)[1].split("\n#", 1)[0]
+        evidence.extend(line for line in section.splitlines() if line.startswith("|"))
+    normalized = "\n".join(" ".join(line.split()) for line in evidence)
+    if hashlib.sha256(normalized.encode()).hexdigest() != VERIFICATION_DIGEST:
+        raise ValueError("Review Payflow verification field definitions and processor crosswalks")
+
+    with (ROOT / "scripts/payflow_verification.tsv").open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file, delimiter="\t"))
+    if len(rows) != len(assignments) or {(r["field"], r["code"]) for r in rows} != assignments:
+        raise ValueError("Payflow verification rows differ from the documented field values")
+    entries = []
+    for row in rows:
+        field = row["field"]
+        anchor, line = VERIFICATION_BINDINGS[field]
+        sources = [cite(f"{GUIDE}/#{anchor}", field, "2026-12-04"),
+                   cite(f"https://github.com/{SDK}/blob/{REV}/{MODEL}#L{line}", field, "2026-12-04")]
+        entries.append({**SCOPE, **row, "errorKind": "gateway_state", "audience": "merchant",
+                        "baseAction": "inspect_response", "cardStatus": "unknown", "rules": [], "sources": sources})
+    return entries
+
+
 def build(directory=None):
     guide = read(directory, "responses.md", GUIDE + ".md").decode()
     codes = server_results(guide)
@@ -109,9 +147,15 @@ def build(directory=None):
         entries.append({**SCOPE, "field": "RESULT", **row, "audience": "merchant",
                         "cardStatus": "unknown", "rules": [], "sources": sources})
     state_entries = states(guide, directory)
+    verification_entries = verification(guide)
     fields = {"RESULT": len(entries), "TRANSSTATE": len(state_entries)}
-    return {"processors": [{**SCOPE, "fields": fields, "codePatterns": dict.fromkeys(fields, "[0-9]{1,4}")}],
-            "entries": entries + state_entries}
+    patterns = dict.fromkeys(fields, "[0-9]{1,4}")
+    for row in verification_entries:
+        field = row["field"]
+        fields[field] = fields.get(field, 0) + 1
+        patterns[field] = "[A-Z]"
+    return {"processors": [{**SCOPE, "fields": fields, "codePatterns": patterns}],
+            "entries": entries + state_entries + verification_entries}
 
 
 if __name__ == "__main__":
