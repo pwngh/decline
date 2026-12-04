@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.53.0-dev.1",
+  "dataVersion": "0.54.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -538,6 +538,16 @@
       },
       "codePatterns": {
         "results[].status": "[A-Z]+(?:_[A-Z]+)*"
+      }
+    },
+    {
+      "processor": "authorize.net",
+      "api": "arb-xml-2007-02",
+      "fields": {
+        "messages/message/code": 1
+      },
+      "codePatterns": {
+        "messages/message/code": "[EI][0-9]{5}"
       }
     }
   ],
@@ -62821,6 +62831,41 @@
           "url": "https://developers.8am.com/reference/api.html#recurring_chargeoccurrencefailed",
           "checkedAt": "2026-12-03",
           "quote": "failure_code"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "E00023",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "baseAction": "fix_request",
+      "processorText": "The February 2007 ARB interface rejected a subscription schedule that ran more than three years from its start date. For that interface, adjust the interval or total number of payments.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19",
+          "checkedAt": "2026-12-03",
+          "quote": "E00023"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<message>"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=9",
+          "checkedAt": "2026-12-03",
+          "quote": "total occurrences"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1347",
+          "checkedAt": "2026-12-03",
+          "quote": "\"E00023\""
         }
       ]
     }
