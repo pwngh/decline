@@ -308,7 +308,7 @@ class Lookup(unittest.TestCase):
         self.assertEqual(profiles, {"json": {"E00003", "2000", "35"}, "aim-paypal-express": {"2000", "2003"},
                                     "merchant-boarding-xml": {"E00003", "E00045"}, "card-present-nvp": {"84"},
                                     "sim-hosted": {"312"}, "in-person-emv": {"355"}, "adc-relay-v3": {"32", "35"},
-                                    "arb-xml-2007-02": {"E00003", "E00023"}})
+                                    "arb-xml-2007-02": {"E00003", "E00023"}, "accept-js": set()})
         self.assertEqual(covered, {"E00003", "E00045", "2000", "2003", "84", "312", "355", "32", "35", "E00023"})
         self.assertEqual(gaps, ["E00999"])
         boarding = [r for r in CATALOG["entries"] if r["api"] == "merchant-boarding-xml"]
