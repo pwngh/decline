@@ -351,7 +351,8 @@ class Lookup(unittest.TestCase):
 
     def test_authorizenet_historical_reason_scope(self):
         scopes = {
-            ("card-present-nvp", "Reason Code"): {"84", "85", "86", "87", "88", "89", "90", "185"},
+            ("card-present-nvp", "Response Code"): {"1", "2", "3", "4"},
+            ("card-present-nvp", "Reason Code"): {"1", "2", "3", "4", "84", "85", "86", "87", "88", "89", "90", "185"},
             ("sim-hosted", "x_response_reason_code"): {"312", "313"},
             ("arb-xml-2007-02", "messages/message/code"): {f"E{n:05d}" for n in range(1, 39)} | {"I00001"},
             ("arb-xml-2007-02", "messages/resultCode"): {"Ok", "Error"},
@@ -370,6 +371,11 @@ class Lookup(unittest.TestCase):
         adc = ("authorize.net", "adc-relay-v3", "x_response_reason_code")
         self.assertEqual(INDEX[(*adc, "26")]["errorKind"], "communication_error")
         self.assertEqual(INDEX[(*adc, "35")]["errorKind"], "processor_error")
+        cp = ("authorize.net", "card-present-nvp")
+        self.assertIn("before another submission", INDEX[(*cp, "Response Code", "3")]["processorText"])
+        self.assertIn("issuer referral", INDEX[(*cp, "Reason Code", "3")]["processorText"])
+        self.assertIn("holding the transaction for review", INDEX[(*cp, "Response Code", "4")]["processorText"])
+        self.assertIn("reported lost or stolen", INDEX[(*cp, "Reason Code", "4")]["processorText"])
 
     def test_authorizenet_feed_evidence(self):
         sys.path.insert(0, str(ROOT / "scripts"))
