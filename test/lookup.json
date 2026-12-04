@@ -814,5 +814,12 @@
   {"name":"Nuvei numeric input to string field","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.code","code":1000.1162},"status":400,"http":false},
   {"name":"Nuvei unrecognized status text","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.status","code":"John"},"status":400},
   {"name":"Nuvei unstructured error reason","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"result.errors.reason","code":"declined"},"status":400},
-  {"name":"Nuvei separate provider code","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"providerResponseDetails.code","code":"1000.1162"},"status":400}
+  {"name":"Nuvei separate provider code","input":{"processor":"nuvei","api":"rest-v2-card-sale","field":"providerResponseDetails.code","code":"1000.1162"},"status":400},
+  {"name":"Checkout.com client risk rule","input":{"processor":"checkout.com","api":"payments-201","field":"response_code","code":"41101"},"status":200,"reason":"gateway_rejected","action":"inspect_response"},
+  {"name":"Checkout.com entity email domain list","input":{"processor":"checkout.com","api":"payments-201","field":"response_code","code":"42206"},"status":200,"reason":"gateway_rejected","action":"inspect_response"},
+  {"name":"Checkout.com high provider risk score","input":{"processor":"checkout.com","api":"payments-201","field":"response_code","code":"43101"},"status":200,"reason":"suspected_fraud","action":"inspect_response"},
+  {"name":"Checkout.com Autopilot decline","input":{"processor":"checkout.com","api":"payments-201","field":"response_code","code":"43301"},"status":200,"reason":"suspected_fraud","action":"inspect_response"},
+  {"name":"Checkout.com provider requires 3DS","input":{"processor":"checkout.com","api":"payments-201","field":"response_code","code":"43401"},"status":200,"reason":"authentication_required","action":"complete_authentication"},
+  {"name":"Checkout.com unknown risk code","input":{"processor":"checkout.com","api":"payments-201","field":"response_code","code":"42999"},"status":404},
+  {"name":"Checkout.com risk code in status field","input":{"processor":"checkout.com","api":"payments-201","field":"status","code":"43401"},"status":400}
 ]

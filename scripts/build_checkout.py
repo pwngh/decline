@@ -21,6 +21,12 @@ APPROVALS = "10xxx_Approved"
 SOFT_DECLINES = "20xxx_Soft_declines"
 HARD_DECLINES = "30xxx_Hard_declines"
 DECLINE_TYPES = {SOFT_DECLINES: "soft", HARD_DECLINES: "hard"}
+RISK_SECTIONS = ("Client-level_response_codes", "Entity-level_response_codes", "Checkout.com-level_response_codes")
+RISK_GUIDES = {
+    "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes": "response_code",
+    "https://support.checkout.com/hc/en-us/articles/28920327464082-Why-was-my-payment-risk-declined": "View full assessment",
+    "https://support.checkout.com/hc/en-us/articles/28942221999762-Payment-declined-by-Checkout-com-global-risk-rules": "Payment timeline",
+}
 HARD_EXCLUSIONS = {"30016", "30017", "30018", "30019", "30020", "30045", "30401", "30402", "30403", "30404", "30405"}
 SDK_REV = "39ba4dd960c4014a675f4746c1d3492306680fe1"
 SDK_PATH = "test/payments/requestPayment.js"
@@ -42,6 +48,7 @@ SCHEMA_DIGEST = "449d4cd6e56c104404eadb748ddfccb7b6268a65e27872e5cad70c426146498
 CODE_ROWS_DIGEST = "1bfa2bcdd5c1c7e1219e0d229600b84d09864a4a0a392c096eba750505a04c9f"
 HARD_ROWS_DIGEST = "48d8fb9561eee51dfe6b1b5913fc1b9ad766951085de397a39b79e0844a028a8"
 SOFT_ROWS_DIGEST = "2209647b9ec24200cf69671da0c8058eef4647971fdf7fb0f4a0933f697bf5eb"
+RISK_ROWS_DIGEST = "4de63f6650b99538296592eb913b554d16a20565d9b5ff9ee2e07715c9baac90"
 SDK_SPANS = {"10000": (9, 25), "20005": (906, 921)}
 
 RESPONSE_CODES = {
@@ -114,7 +121,7 @@ def response_rows(html):
     parser = DocTables()
     parser.feed(html)
     rows, sections = {}, {}
-    for section in (APPROVALS, *DECLINE_TYPES):
+    for section in (APPROVALS, *DECLINE_TYPES, *RISK_SECTIONS):
         for code, *cells in parser.tables.get(section, []):
             if re.fullmatch(r"[0-9][0-9A-Z]{4}", code):
                 if code in rows:
@@ -225,6 +232,10 @@ def generate(directory):
     soft_rows = {code: rows.get(code) for code, row in declines.items() if row["classification"] == "soft"}
     if digest(soft_rows) != SOFT_ROWS_DIGEST:
         raise ValueError("The reviewed Checkout.com soft decline rows have changed")
+    risk_rows = {code: [sections[code], *row] for code, row in rows.items() if sections[code] in RISK_SECTIONS}
+    risk_codes = {code for code, row in declines.items() if row["classification"] == "risk"}
+    if risk_codes != risk_rows.keys() or digest(risk_rows) != RISK_ROWS_DIGEST:
+        raise ValueError("The reviewed Checkout.com risk response tables have changed")
     check_card_tests(read_source("test-cards.html", directory), declines)
 
     sdk = read_source("requestPayment.js", directory).splitlines()
@@ -256,20 +267,23 @@ def generate(directory):
 
     for code, row in declines.items():
         section = sections.get(code)
-        if DECLINE_TYPES.get(section) != row["classification"]:
+        classification = "risk" if section in RISK_SECTIONS else DECLINE_TYPES.get(section)
+        if classification != row["classification"]:
             raise ValueError(f"Checkout.com decline {code} is outside its reviewed section")
         sources = [cite(f"{CODES}#{section}", code)]
         if code in adapter:
             sources.append(cite(adapter[code], code))
         if row["evidence_url"]:
-            sources.append(cite(row["evidence_url"], code))
+            quote = RISK_GUIDES.get(row["evidence_url"], code)
+            sources.append(cite(row["evidence_url"], quote))
         if code == "20012":
             sources.append(cite(VISA_STOP_PAYMENT, code))
         if len(sources) < 2:
             raise ValueError(f"Checkout.com decline {code} needs payment evidence")
         meaning = tuple(row[key] for key in ("reason", "error_kind", "card_status", "action", "processor_text"))
         result = entry("response_code", code, meaning, sources)
-        result["processorDeclineType"] = row["classification"]
+        if section in DECLINE_TYPES:
+            result["processorDeclineType"] = DECLINE_TYPES[section]
         entries.append(result)
 
     scope = {**NS, "fields": {"response_code": len(RESPONSE_CODES) + len(declines), "status": len(STATUSES)},
