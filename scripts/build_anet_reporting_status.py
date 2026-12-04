@@ -34,7 +34,9 @@ def response_block(section, kind):
 def published_statuses(reference):
     section = reference.split(f'id="{OPERATION}"', 1)[1]
     section = section.split('id="transaction-reporting-get-batch-statistics"', 1)[0]
-    status_row, = re.findall(r"<tr>\s*<td[^>]*>transactionStatus</td>(.*?)</tr>", section, re.S)
+    # Top-level response fields use an unindented cell. oneBullet marks a direct member.
+    transaction, = re.findall(r"<tr>\s*<td>transaction</td>(.*?)(?=<tr>\s*<td>|</table>)", section, re.S)
+    status_row, = re.findall(r"""<tr>\s*<td class=["']oneBullet["']>transactionStatus</td>(.*?)</tr>""", transaction, re.S)
     if "String." not in plain(status_row):
         raise ValueError("Review the reporting status field type")
     codes = re.findall(r"<code>([A-Za-z]+)</code>", status_row)
