@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.52.0-dev.1",
+  "dataVersion": "0.53.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -528,6 +528,16 @@
       },
       "codePatterns": {
         "x_response_reason_code": "[0-9]{1,2}"
+      }
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-list-occurrences-v1",
+      "fields": {
+        "results[].status": 5
+      },
+      "codePatterns": {
+        "results[].status": "[A-Z]+(?:_[A-Z]+)*"
       }
     }
   ],
@@ -62681,6 +62691,136 @@
           "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1663",
           "checkedAt": "2026-12-03",
           "quote": "\"35\""
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-list-occurrences-v1",
+      "field": "results[].status",
+      "code": "PENDING",
+      "reason": "payment_pending",
+      "baseAction": "no_action",
+      "processorText": "This scheduled payment is waiting for its first collection attempt.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#recurring_charge_occurrence",
+          "checkedAt": "2026-12-03",
+          "quote": "PENDING"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#list-occurrences",
+          "checkedAt": "2026-12-03",
+          "quote": "search_results"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-list-occurrences-v1",
+      "field": "results[].status",
+      "code": "PAYING",
+      "reason": "payment_pending",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway is authorizing a charge for this occurrence. Check its status before taking further action.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#recurring_charge_occurrence",
+          "checkedAt": "2026-12-03",
+          "quote": "PAYING"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#list-occurrences",
+          "checkedAt": "2026-12-03",
+          "quote": "search_results"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-list-occurrences-v1",
+      "field": "results[].status",
+      "code": "PAID",
+      "reason": "payment_accepted",
+      "baseAction": "inspect_response",
+      "processorText": "Collection succeeded for this occurrence. Check the underlying charge for its capture and settlement status.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#recurring_charge_occurrence",
+          "checkedAt": "2026-12-03",
+          "quote": "PAID"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#list-occurrences",
+          "checkedAt": "2026-12-03",
+          "quote": "search_results"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-list-occurrences-v1",
+      "field": "results[].status",
+      "code": "IGNORED",
+      "reason": "api_information",
+      "baseAction": "no_action",
+      "processorText": "The gateway will skip further automatic collection for this occurrence. Other payments on the schedule have their own statuses.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#recurring_charge_occurrence",
+          "checkedAt": "2026-12-03",
+          "quote": "IGNORED"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#list-occurrences",
+          "checkedAt": "2026-12-03",
+          "quote": "search_results"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-list-occurrences-v1",
+      "field": "results[].status",
+      "code": "FAILED",
+      "reason": "transaction_unsuccessful",
+      "baseAction": "inspect_response",
+      "processorText": "The attempt to collect this scheduled payment failed. Inspect the latest charge in transactions for a failure_code when available.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#recurring_charge_occurrence",
+          "checkedAt": "2026-12-03",
+          "quote": "FAILED"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#list-occurrences",
+          "checkedAt": "2026-12-03",
+          "quote": "search_results"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#recurring_chargeoccurrencefailed",
+          "checkedAt": "2026-12-03",
+          "quote": "failure_code"
         }
       ]
     }
