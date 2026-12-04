@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.55.0-dev.1",
+  "dataVersion": "0.56.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -548,6 +548,16 @@
       },
       "codePatterns": {
         "messages/message/code": "[EI][0-9]{5}"
+      }
+    },
+    {
+      "processor": "usaepay",
+      "api": "php-sdk-1.7.1",
+      "fields": {
+        "errorcode": 4
+      },
+      "codePatterns": {
+        "errorcode": "[0-9]{1,6}"
       }
     }
   ],
@@ -63986,6 +63996,121 @@
           "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1377",
           "checkedAt": "2026-12-03",
           "quote": "\"E00038\""
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "php-sdk-1.7.1",
+      "field": "errorcode",
+      "code": "10129",
+      "reason": "invalid_request",
+      "baseAction": "fix_request",
+      "processorText": "The PHP SDK stopped before submission because required transaction data was missing or invalid. Read error and correct the request.",
+      "errorKind": "client_diagnostic",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L412",
+          "checkedAt": "2026-12-04",
+          "quote": "$this->errorcode=10129"
+        },
+        {
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L403",
+          "checkedAt": "2026-12-04",
+          "quote": "function Process()"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "php-sdk-1.7.1",
+      "field": "errorcode",
+      "code": "10130",
+      "reason": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The PHP SDK could not select a usable HTTPS transport. Check its transport setting and the PHP HTTPS support.",
+      "errorKind": "client_diagnostic",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L1190",
+          "checkedAt": "2026-12-04",
+          "quote": "$this->errorcode=10130"
+        },
+        {
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L403",
+          "checkedAt": "2026-12-04",
+          "quote": "function Process()"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "php-sdk-1.7.1",
+      "field": "errorcode",
+      "code": "10131",
+      "reason": "merchant_config",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The PHP SDK could not initialize its cURL transport. Check the PHP runtime and its cURL setup.",
+      "errorKind": "client_diagnostic",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L1204",
+          "checkedAt": "2026-12-04",
+          "quote": "$this->errorcode=10131"
+        },
+        {
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L403",
+          "checkedAt": "2026-12-04",
+          "quote": "function Process()"
+        }
+      ]
+    },
+    {
+      "processor": "usaepay",
+      "api": "php-sdk-1.7.1",
+      "field": "errorcode",
+      "code": "10132",
+      "reason": "api_information",
+      "baseAction": "check_status_first",
+      "processorText": "The PHP SDK could not read the gateway response or its error code. Read resultcode first. An approved response can carry this fallback. If the outcome is unclear, check the original transaction before submitting again.",
+      "errorKind": "client_diagnostic",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L520",
+          "checkedAt": "2026-12-04",
+          "quote": "$this->errorcode=10132"
+        },
+        {
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L403",
+          "checkedAt": "2026-12-04",
+          "quote": "function Process()"
+        },
+        {
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L1266",
+          "checkedAt": "2026-12-04",
+          "quote": "$this->errorcode=10132"
+        },
+        {
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L539",
+          "checkedAt": "2026-12-04",
+          "quote": "\"10132\""
+        },
+        {
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L560",
+          "checkedAt": "2026-12-04",
+          "quote": "resultcode == \"A\""
         }
       ]
     }
