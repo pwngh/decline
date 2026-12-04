@@ -319,17 +319,19 @@ class Lookup(unittest.TestCase):
         scopes = {
             ("card-present-nvp", "Reason Code"): {"84", "85", "86", "87", "88", "89", "90", "185"},
             ("sim-hosted", "x_response_reason_code"): {"312", "313"},
-            ("arb-xml-2007-02", "messages/message/code"): {f"E{n:05d}" for n in range(1, 39)},
+            ("arb-xml-2007-02", "messages/message/code"): {f"E{n:05d}" for n in range(1, 39)} | {"I00001"},
+            ("arb-xml-2007-02", "messages/resultCode"): {"Ok", "Error"},
             ("adc-relay-v3", "x_response_reason_code"): {str(n) for n in range(1, 36)},
             ("in-person-emv", "Response Reason Code"): {str(n) for n in range(355, 363)},
         }
-        for (api, field), codes in scopes.items():
-            rows = [r for r in CATALOG["entries"] if r["processor"] == "authorize.net" and r["api"] == api]
-            self.assertEqual({(r["field"], r["code"]) for r in rows}, {(field, c) for c in codes})
-            for row in rows:
-                self.assertEqual((row["cardStatus"], row["rules"]), ("unknown", []))
-                self.assertNotIn("issuerCode", row)
-                self.assertNotIn("tested", row)
+        apis = {api for api, field in scopes}
+        rows = [r for r in CATALOG["entries"] if r["processor"] == "authorize.net" and r["api"] in apis]
+        self.assertEqual({(r["api"], r["field"], r["code"]) for r in rows},
+                         {(api, field, c) for (api, field), codes in scopes.items() for c in codes})
+        for row in rows:
+            self.assertEqual((row["cardStatus"], row["rules"]), ("unknown", []))
+            self.assertNotIn("issuerCode", row)
+            self.assertNotIn("tested", row)
 
         adc = ("authorize.net", "adc-relay-v3", "x_response_reason_code")
         self.assertEqual(INDEX[(*adc, "26")]["errorKind"], "communication_error")

@@ -90,3 +90,6 @@ arb-xml-2007-02	E00035	record_not_found	gateway_state	merchant	check_status_firs
 arb-xml-2007-02	E00036	invalid_request	gateway_error	developer	fix_request	This update switches the subscription between card and eCheck.Net payments. The February 2007 interface keeps the original payment type.
 arb-xml-2007-02	E00037	not_permitted	gateway_state	merchant	check_status_first	The requested update applies to an expired, canceled, or terminated subscription. Check the subscription status before making further changes.
 arb-xml-2007-02	E00038	not_permitted	gateway_state	merchant	check_status_first	The requested cancellation applies to an expired or terminated subscription. Check its recorded status.
+arb-xml-2007-02	I00001	request_ok	gateway_state	merchant	inspect_response	The gateway completed the requested subscription operation. A successful creation returns the subscriptionId. Check scheduled payment transactions separately.
+arb-xml-2007-02	Ok	request_ok	gateway_state	merchant	inspect_response	The gateway accepted the subscription request. Read the response for the result of creating, updating, or canceling the subscription.
+arb-xml-2007-02	Error	request_error	gateway_state	merchant	inspect_response	The subscription request returned one or more errors. Read each messages/message/code and its text to identify the cause.

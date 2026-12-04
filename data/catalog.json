@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.56.0-dev.1",
+  "dataVersion": "0.57.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -544,10 +544,12 @@
       "processor": "authorize.net",
       "api": "arb-xml-2007-02",
       "fields": {
-        "messages/message/code": 38
+        "messages/message/code": 39,
+        "messages/resultCode": 2
       },
       "codePatterns": {
-        "messages/message/code": "[EI][0-9]{5}"
+        "messages/message/code": "[EI][0-9]{5}",
+        "messages/resultCode": "Ok|Error"
       }
     },
     {
@@ -64121,6 +64123,81 @@
           "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L560",
           "checkedAt": "2026-12-04",
           "quote": "resultcode == \"A\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/message/code",
+      "api": "arb-xml-2007-02",
+      "code": "I00001",
+      "reason": "request_ok",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway completed the requested subscription operation. A successful creation returns the subscriptionId. Check scheduled payment transactions separately.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=16",
+          "checkedAt": "2026-12-03",
+          "quote": "<code>I00001</code>"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "ARBCancelSubscriptionResponse"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1281",
+          "checkedAt": "2026-12-03",
+          "quote": "\"I00001\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/resultCode",
+      "api": "arb-xml-2007-02",
+      "code": "Ok",
+      "reason": "request_ok",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway accepted the subscription request. Read the response for the result of creating, updating, or canceling the subscription.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=16",
+          "checkedAt": "2026-12-03",
+          "quote": "<resultCode>Ok</resultCode>"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "ARBCancelSubscriptionResponse"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "messages/resultCode",
+      "api": "arb-xml-2007-02",
+      "code": "Error",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The subscription request returned one or more errors. Read each messages/message/code and its text to identify the cause.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
+          "checkedAt": "2026-12-03",
+          "quote": "<resultCode>Error</resultCode>"
         }
       ]
     }
