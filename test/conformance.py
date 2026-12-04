@@ -636,6 +636,24 @@ class Lookup(unittest.TestCase):
             self.assertIn("denied", reasons[code]["processorText"].lower())
         self.assertEqual(reasons["None"]["reason"], "api_information")
 
+    def test_paypal_capture_issues(self):
+        scope = ("paypal", "orders-v2-capture", "details[].issue")
+        issues = {key[3]: row for key, row in INDEX.items() if key[:3] == scope}
+        self.assertEqual(len(issues), 98)
+        self.assertEqual({code for code, row in issues.items() if
+                          row["sources"][0]["url"] != "https://developer.paypal.com/api/orders/v2/error-messages"},
+                         {"ACTION_DOES_NOT_MATCH_INTENT"})
+        self.assertIn("AUTHORIZE intent", issues["ACTION_DOES_NOT_MATCH_INTENT"]["processorText"])
+        self.assertIn("payer-action", issues["PAYER_ACTION_REQUIRED"]["processorText"])
+        for code in ("PREVIOUS_REQUEST_IN_PROGRESS", "ORDER_COMPLETION_IN_PROGRESS",
+                     "AUTO_CAPTURE_ENABLED", "ORDER_ALREADY_CAPTURED", "DUPLICATE_INVOICE_ID"):
+            self.assertEqual(issues[code]["baseAction"], "check_status_first", code)
+        for code, row in issues.items():
+            self.assertEqual(row["sources"][0]["quote"], code)
+            self.assertEqual((row["rules"], row["cardStatus"]), ([], "unknown"))
+            self.assertNotIn("issuerCode", row)
+            self.assertNotIn("tested", row)
+
     def test_paypal_orders(self):
         scope = ("paypal", "orders-v2")
         def field(name):
@@ -918,6 +936,19 @@ class Lookup(unittest.TestCase):
                 server.wait(timeout=5)
                 server.stdout.close()
         return html
+
+    def test_capture_consent_steps(self):
+        legacy = self.render_example(INDEX["authorize.net", "json", "transactionResponse.responseCode", "5"])
+        self.assertRegex(legacy, r'id="action"[^>]*>[^<]*secure checkout URL[^<]*consent')
+        scope = ("paypal", "orders-v2-capture", "details[].issue")
+        for code, summary, step in (
+            ("APPLE_PAY_AMOUNT_MISMATCH", "Apple Pay", "checkout flow specified for this order"),
+            ("CONSENT_NEEDED", "payee’s consent", "merchant integration and configuration"),
+        ):
+            with self.subTest(code=code):
+                html = self.render_example(INDEX[(*scope, code)])
+                self.assertRegex(html, rf'id="summary"[^>]*>[^<]*{summary}')
+                self.assertRegex(html, rf'id="action"[^>]*>[^<]*{step}')
 
     def test_processor_decline_classification_heading(self):
         prefix = ("braintree", "node", "processorResponseCode")

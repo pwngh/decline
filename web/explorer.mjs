@@ -66,7 +66,7 @@ const actions = {
   ask_new_card: "Ask the customer for an up-to-date payment card.",
   reconnect_bank: "Ask the account holder to complete the secure bank-linking flow.",
   reverify_card: "Ask the customer to verify the card details through the secure payment form.",
-  await_consent: "If the payer has yet to reach PayPal, direct them to the secure checkout URL from the original response. Then wait for their consent.",
+  await_consent: "Wait for the payer to approve the payment in the checkout flow specified for this order.",
   inspect_response: "Read the detailed response to determine the outcome and next step.",
   no_action: "No corrective action is needed for this response.",
   contact_customer: "Contact the customer through your usual payment support channel.",
@@ -105,7 +105,10 @@ function render(submitted = false) {
     : !field.value ? "Choose the field that supplied the code." : "Enter a valid code for the selected response field.";
   el("action-title").textContent = state === "match" ? "Next step · " + title(result.audience) : "Next step";
   const statusStep = result.processor === "plaid" && result.baseAction === "check_status_first" ? plaidStatusSteps[result.reason] : undefined;
-  el("action").textContent = state === "match" ? statusStep ?? actions[result.baseAction] ?? title(result.baseAction)
+  const consentStep = result.processor === "authorize.net" && result.baseAction === "await_consent"
+    ? "If the payer has yet to reach PayPal, direct them to the secure checkout URL from the original response. Then wait for their consent."
+    : undefined;
+  el("action").textContent = state === "match" ? statusStep ?? consentStep ?? actions[result.baseAction] ?? title(result.baseAction)
     : state === "unknown" ? "Check the field and exact code in the original response." : "Complete the request to see a next step.";
 
   el("sandbox").textContent = result.tested ? "Tested in " + result.tested.sandbox + " on " + result.tested.date + "." : "";
