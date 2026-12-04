@@ -1,16 +1,16 @@
 <?php
-declare(strict_types=1);
+declare(strict_types=1) ;
 
-namespace Decline\Internal;
+namespace Decline\Internal ;
 
-use function Decline\lookup;
+use function Decline\lookup ;
 
-require_once __DIR__ . '/wire.php';
+require_once __DIR__ . '/wire.php' ;
 
-const MAX_SAFE_INTEGER = 9007199254740991;
-const AUTHORIZE_STATUS = 'transactionResponse.responseCode';
-const AUTHORIZE_MESSAGES = 'messages.message[].code';
-const AUTHORIZE_RESULT = 'messages.resultCode';
+const MAX_SAFE_INTEGER = 9007199254740991 ;
+const AUTHORIZE_STATUS = 'transactionResponse.responseCode' ;
+const AUTHORIZE_MESSAGES = 'messages.message[].code' ;
+const AUTHORIZE_RESULT = 'messages.resultCode' ;
 
 /** @internal Dispatches only the operations available for this provider. */
 final class ResponseFamily
@@ -21,231 +21,279 @@ final class ResponseFamily
 
     public function __call(string $method, array $arguments): array
     {
-        if (!isset($this->operations[$method])) {
-            return ['error' => 'invalid_input'];
+        if (!isset($this->operations[$method]))
+        {
+            return ['error' => 'invalid_input'] ;
         }
-        $binding = $this->operations[$method];
-        return readResponse($this->provider . '.' . $method, $binding, ...$arguments);
+        $binding = $this->operations[$method] ;
+        return readResponse($this->provider . '.' . $method, $binding, ...$arguments) ;
     }
 }
 
 function responseHelpers(): array
 {
-    $source = file_get_contents(dirname(__DIR__) . '/operations.json');
-    if ($source === false) {
-        throw new \RuntimeException('Cannot read the decline response operations.');
+    $source = file_get_contents(dirname(__DIR__) . '/operations.json') ;
+    if ($source === false)
+    {
+        throw new \RuntimeException('Cannot read the decline response operations.') ;
     }
-    $groups = [];
-    foreach (json_decode($source, true, 512, JSON_THROW_ON_ERROR) as $operation => $binding) {
-        [$provider, $method] = explode('.', $operation, 2);
-        $groups[$provider][$method] = $binding;
+    $groups = [] ;
+    foreach (json_decode($source, true, 512, JSON_THROW_ON_ERROR) as $operation => $binding)
+    {
+        [$provider, $method] = explode('.', $operation, 2) ;
+        $groups[$provider][$method] = $binding ;
     }
-    foreach ($groups as $provider => $operations) {
-        $groups[$provider] = new ResponseFamily($provider, $operations);
+    foreach ($groups as $provider => $operations)
+    {
+        $groups[$provider] = new ResponseFamily($provider, $operations) ;
     }
-    return $groups;
+    return $groups ;
 }
 
 function readResponse(string $operation, array $binding, mixed $body = null, mixed $options = []): array
 {
-    $invalid = ['error' => 'invalid_input'];
-    $scope = ['processor' => $binding['processor'], 'api' => $binding['api']];
-    if ($operation === 'authorizeNet.status') {
-        $input = isRecord($body) ? recordProperties($body) : [];
-        $code = array_keys($input) === ['code'] ? $input['code'] : null;
-        return lookup($scope + ['field' => $binding['primary'][0], 'code' => $code]);
+    $invalid = ['error' => 'invalid_input'] ;
+    $scope = ['processor' => $binding['processor'], 'api' => $binding['api']] ;
+    if ($operation === 'authorizeNet.status')
+    {
+        $input = isRecord($body) ? recordProperties($body) : [] ;
+        $code = array_keys($input) === ['code'] ? $input['code'] : null ;
+        return lookup($scope + ['field' => $binding['primary'][0], 'code' => $code]) ;
     }
 
-    if ($options instanceof \stdClass) {
-        $options = recordProperties($options);
+    if ($options instanceof \stdClass)
+    {
+        $options = recordProperties($options) ;
     }
-    if (!is_array($options) || array_diff(array_keys($options), ['field', 'index'])) {
-        return $invalid;
+    if (!is_array($options) || array_diff(array_keys($options), ['field', 'index']))
+    {
+        return $invalid ;
     }
-    $indexed = array_key_exists('index', $options);
-    if ($indexed && !integerInRange($options['index'], 0, MAX_SAFE_INTEGER)) {
-        return $invalid;
+    $indexed = array_key_exists('index', $options) ;
+    if ($indexed && !integerInRange($options['index'], 0, MAX_SAFE_INTEGER))
+    {
+        return $invalid ;
     }
-    $nativeArrays = is_array($body);
-    $body = decodeBody($body, $binding['format'] ?? 'json');
-    if (!isRecord($body)) {
-        return $invalid;
+    $nativeArrays = is_array($body) ;
+    $body = decodeBody($body, $binding['format'] ?? 'json') ;
+    if (!isRecord($body))
+    {
+        return $invalid ;
     }
-    if (isset($binding['wrapper'])) {
-        $wrapped = property($body, $binding['wrapper']);
-        if ($wrapped !== ResponseSlot::Missing) {
-            if (!isRecord($wrapped) || count(recordProperties($body)) !== 1) {
-                return $invalid;
+    if (isset($binding['wrapper']))
+    {
+        $wrapped = property($body, $binding['wrapper']) ;
+        if ($wrapped !== ResponseSlot::Missing)
+        {
+            if (!isRecord($wrapped) || count(recordProperties($body)) !== 1)
+            {
+                return $invalid ;
             }
-            $body = $wrapped;
+            $body = $wrapped ;
         }
     }
-    $body = prepareResponse($operation, $body);
-    if (!isRecord($body)) {
-        return $invalid;
+    $body = prepareResponse($operation, $body) ;
+    if (!isRecord($body))
+    {
+        return $invalid ;
     }
 
-    $primary = $binding['primary'];
-    $fields = [...$primary, ...($binding['extra'] ?? [])];
-    $explicit = array_key_exists('field', $options);
-    $candidates = $explicit ? [$options['field']] : defaultFields($operation, $body, $primary);
-    foreach ($candidates as $field) {
-        if (!in_array($field, $fields, true)) {
-            return $invalid;
+    $primary = $binding['primary'] ;
+    $fields = [...$primary, ...($binding['extra'] ?? [])] ;
+    $explicit = array_key_exists('field', $options) ;
+    $candidates = $explicit ? [$options['field']] : defaultFields($operation, $body, $primary) ;
+    foreach ($candidates as $field)
+    {
+        if (!in_array($field, $fields, true))
+        {
+            return $invalid ;
         }
         $values = $operation === 'paypal.order'
             ? orderValues($body, $field, $nativeArrays)
-            : valuesAt($body, $field, $nativeArrays);
-        $indices = array_keys(array_filter($values, static fn ($value) => $value !== ResponseSlot::Missing));
-        if (!$indices) {
-            continue;
+            : valuesAt($body, $field, $nativeArrays) ;
+        $indices = array_keys(array_filter($values, static fn ($value) => $value !== ResponseSlot::Missing)) ;
+        if (!$indices)
+        {
+            continue ;
         }
-        if (count($indices) > 1 && !$indexed) {
-            $result = ['error' => 'multiple_matches', 'field' => $field, 'count' => count($indices)];
-            if ($indices !== array_keys($indices)) {
-                $result['indices'] = $indices;
+        if (count($indices) > 1 && !$indexed)
+        {
+            $result = ['error' => 'multiple_matches', 'field' => $field, 'count' => count($indices)] ;
+            if ($indices !== array_keys($indices))
+            {
+                $result['indices'] = $indices ;
             }
-            return $result;
+            return $result ;
         }
-        $index = $indexed ? (int) $options['index'] : $indices[0];
-        $value = array_key_exists($index, $values) ? $values[$index] : ResponseSlot::Invalid;
-        if (!$explicit && $value === null && in_array($field, $binding['nullable'] ?? [], true)) {
-            continue;
+        $index = $indexed ? (int) $options['index'] : $indices[0] ;
+        $value = array_key_exists($index, $values) ? $values[$index] : ResponseSlot::Invalid ;
+        if (!$explicit && $value === null && in_array($field, $binding['nullable'] ?? [], true))
+        {
+            continue ;
         }
-        $code = normalizeCode($operation, $field, $value, $body);
-        $result = lookup($scope + ['field' => $field, 'code' => $code]);
-        if (in_array($field, $binding['knownOnly'] ?? [], true) && !isset($result['sources'])) {
-            continue;
+        $code = normalizeCode($operation, $field, $value, $body) ;
+        $result = lookup($scope + ['field' => $field, 'code' => $code]) ;
+        if (in_array($field, $binding['knownOnly'] ?? [], true) && !isset($result['sources']))
+        {
+            continue ;
         }
-        return $result;
+        return $result ;
     }
-    return $invalid;
+    return $invalid ;
 }
 
 function prepareResponse(string $operation, mixed $body): mixed
 {
-    if ($operation === 'braintree.transaction') {
-        $transaction = property($body, 'transaction');
-        return $transaction === ResponseSlot::Missing ? $body : $transaction;
+    if ($operation === 'braintree.transaction')
+    {
+        $transaction = property($body, 'transaction') ;
+        return $transaction === ResponseSlot::Missing ? $body : $transaction ;
     }
-    if ($operation === 'authorizeNet.getTransactionDetails') {
-        $messages = property($body, 'messages');
-        return $messages === ResponseSlot::Missing || property($messages, 'resultCode') === 'Ok' ? $body : null;
+    if ($operation === 'authorizeNet.getTransactionDetails')
+    {
+        $messages = property($body, 'messages') ;
+        return $messages === ResponseSlot::Missing || property($messages, 'resultCode') === 'Ok' ? $body : null ;
     }
-    if ($operation === 'nuvei.sale') {
-        $type = property($body, 'transactionType');
-        return $type === ResponseSlot::Missing || $type === 'Sale' ? $body : null;
+    if ($operation === 'nuvei.sale')
+    {
+        $type = property($body, 'transactionType') ;
+        return $type === ResponseSlot::Missing || $type === 'Sale' ? $body : null ;
     }
-    return $body;
+    return $body ;
 }
 
 function defaultFields(string $operation, mixed $body, array $primary): array
 {
-    return match ($operation) {
+    return match ($operation)
+    {
         'authorizeNet.transaction' => authorizationFields($body),
         'affiniPay.charge' => property($body, 'status') === 'FAILED' ? ['failure_code', 'status'] : $primary,
-        'jpmorgan.payment' => match (property($body, 'responseStatus')) {
+        'jpmorgan.payment' => match (property($body, 'responseStatus'))
+        {
             'DENIED' => ['responseCode', 'responseStatus'],
             'SUCCESS' => ['transactionState', 'responseStatus'],
             default => ['responseStatus', 'transactionState'],
         },
         'stax.transaction' => property($body, 'message') === 'terminalservice.waiting' ? ['status', 'message'] : ['status', 'success'],
         default => $primary,
-    };
+    } ;
 }
 
 function authorizationFields(mixed $body): array
 {
-    $result = property(property($body, 'messages'), 'resultCode');
-    $status = property(property($body, 'transactionResponse'), 'responseCode');
-    if ($status === '1' && $result !== 'Ok') {
-        return $result === 'Error' ? [AUTHORIZE_MESSAGES, AUTHORIZE_RESULT] : [];
+    $result = property(property($body, 'messages'), 'resultCode') ;
+    $status = property(property($body, 'transactionResponse'), 'responseCode') ;
+    if ($status === '1' && $result !== 'Ok')
+    {
+        return $result === 'Error' ? [AUTHORIZE_MESSAGES, AUTHORIZE_RESULT] : [] ;
     }
-    return $result === 'Error' ? [AUTHORIZE_STATUS, AUTHORIZE_MESSAGES, AUTHORIZE_RESULT] : [AUTHORIZE_STATUS];
+    return $result === 'Error' ? [AUTHORIZE_STATUS, AUTHORIZE_MESSAGES, AUTHORIZE_RESULT] : [AUTHORIZE_STATUS] ;
 }
 
 function normalizeCode(string $operation, string $field, mixed $value, mixed $body): mixed
 {
     if ($operation === 'authorizeNet.transaction' && $field === AUTHORIZE_STATUS && $value === '1' &&
-        property(property($body, 'messages'), 'resultCode') !== 'Ok') {
-        return null;
+        property(property($body, 'messages'), 'resultCode') !== 'Ok')
+    {
+        return null ;
     }
-    if ($operation === 'checkout.payment' && $field === 'response_code' && integerInRange($value, 10000, 99999)) {
-        return (string) (int) $value;
+    if ($operation === 'checkout.payment' && $field === 'response_code' && integerInRange($value, 10000, 99999))
+    {
+        return (string) (int) $value ;
     }
     if ($operation === 'usaEpay.transaction' && in_array($field, ['errorcode', 'error_code'], true) &&
-        integerInRange($value, -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER)) {
-        return (string) (int) $value;
+        integerInRange($value, -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER))
+    {
+        return (string) (int) $value ;
     }
-    if ($operation === 'stax.transaction' && $field === 'success') {
-        return is_bool($value) ? ($value ? 'true' : 'false') : null;
+    if ($operation === 'stax.transaction' && $field === 'success')
+    {
+        return is_bool($value) ? ($value ? 'true' : 'false') : null ;
     }
-    return $value;
+    return $value ;
 }
 
 function valuesAt(mixed $body, string $field, bool $nativeArrays): array
 {
-    $values = [$body];
-    foreach (explode('.', $field) as $part) {
-        $many = str_ends_with($part, '[]');
-        $key = $many ? substr($part, 0, -2) : $part;
-        $next = [];
-        foreach ($values as $value) {
+    $values = [$body] ;
+    foreach (explode('.', $field) as $part)
+    {
+        $many = str_ends_with($part, '[]') ;
+        $key = $many ? substr($part, 0, -2) : $part ;
+        $next = [] ;
+        foreach ($values as $value)
+        {
             // An empty native PHP array can represent an empty record in this position.
-            $canRead = $value === ResponseSlot::Missing || isRecord($value) || ($nativeArrays && $value === []);
+            $canRead = $value === ResponseSlot::Missing || isRecord($value) || ($nativeArrays && $value === []) ;
             // Keep missing slots so an index always selects the original item.
-            $child = $canRead ? property($value, $key) : ResponseSlot::Invalid;
-            if ($many && isList($child)) {
-                foreach ($child as $item) {
-                    $next[] = $item;
+            $child = $canRead ? property($value, $key) : ResponseSlot::Invalid ;
+            if ($many && isList($child))
+            {
+                foreach ($child as $item)
+                {
+                    $next[] = $item ;
                 }
-            } else {
-                $next[] = $many && $child !== ResponseSlot::Missing ? ResponseSlot::Invalid : $child;
+            }
+            else
+            {
+                $next[] = $many && $child !== ResponseSlot::Missing ? ResponseSlot::Invalid : $child ;
             }
         }
-        $values = $next;
+        $values = $next ;
     }
-    return $values;
+    return $values ;
 }
 
 function orderValues(mixed $order, string $field, bool $nativeArrays): array
 {
-    if ($field === 'status') {
-        return valuesAt($order, $field, $nativeArrays);
+    if ($field === 'status')
+    {
+        return valuesAt($order, $field, $nativeArrays) ;
     }
-    $units = property($order, 'purchase_units');
-    if (!isList($units)) {
-        return [];
+    $units = property($order, 'purchase_units') ;
+    if (!isList($units))
+    {
+        return [] ;
     }
-    $values = [];
-    foreach ($units as $unit) {
-        if ($nativeArrays && $unit === []) {
-            continue;
+    $values = [] ;
+    foreach ($units as $unit)
+    {
+        if ($nativeArrays && $unit === [])
+        {
+            continue ;
         }
-        if (!isRecord($unit)) {
-            return [ResponseSlot::Invalid];
+        if (!isRecord($unit))
+        {
+            return [ResponseSlot::Invalid] ;
         }
-        $payments = property($unit, 'payments');
-        if ($payments === ResponseSlot::Missing || ($nativeArrays && $payments === [])) {
-            continue;
+        $payments = property($unit, 'payments') ;
+        if ($payments === ResponseSlot::Missing || ($nativeArrays && $payments === []))
+        {
+            continue ;
         }
-        if (!isRecord($payments)) {
-            return [ResponseSlot::Invalid];
+        if (!isRecord($payments))
+        {
+            return [ResponseSlot::Invalid] ;
         }
-        foreach (['authorizations', 'captures'] as $kind) {
-            $records = property($payments, $kind);
-            if ($records === ResponseSlot::Missing) {
-                continue;
+        foreach (['authorizations', 'captures'] as $kind)
+        {
+            $records = property($payments, $kind) ;
+            if ($records === ResponseSlot::Missing)
+            {
+                continue ;
             }
-            if (!isList($records)) {
-                return [ResponseSlot::Invalid];
+            if (!isList($records))
+            {
+                return [ResponseSlot::Invalid] ;
             }
-            foreach ($records as $payment) {
-                foreach (valuesAt($payment, $field, $nativeArrays) as $value) {
-                    $values[] = $value;
+            foreach ($records as $payment)
+            {
+                foreach (valuesAt($payment, $field, $nativeArrays) as $value)
+                {
+                    $values[] = $value ;
                 }
             }
         }
     }
-    return $values;
+    return $values ;
 }

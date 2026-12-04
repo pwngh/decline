@@ -1,12 +1,15 @@
 """Decode the response formats used by the provider helpers."""
+
 import json
 import re
 from urllib.parse import parse_qsl
 from xml.etree import ElementTree as ET
 
-
 _PORTICO = "http://Hps.Exchange.PosGateway"
-_SOAP = ("http://schemas.xmlsoap.org/soap/envelope/", "http://www.w3.org/2003/05/soap-envelope")
+_SOAP = (
+    "http://schemas.xmlsoap.org/soap/envelope/",
+    "http://www.w3.org/2003/05/soap-envelope",
+)
 _CONVERGE = ("ssl_result", "ssl_result_message", "ssl_issuer_response", "errorCode")
 
 
@@ -20,7 +23,9 @@ def _reject_constant(name):
 
 def _json(value):
     if isinstance(value, str):
-        value = json.loads(value[1:] if value.startswith("\ufeff") else value, parse_constant=_reject_constant)
+        if value.startswith("\ufeff"):
+            value = value[1:]
+        value = json.loads(value, parse_constant=_reject_constant)
     return value if isinstance(value, dict) else None
 
 
@@ -29,7 +34,7 @@ def _form(value):
         return value if isinstance(value, dict) else None
     result = {}
     query = value[1:] if value.startswith("?") else value
-    # Older urllib versions also split on semicolons; HTML forms split on ampersands.
+    # Escape literal semicolons for urllib versions that treat them as separators.
     for name, item in parse_qsl(query.replace(";", "%3B"), keep_blank_values=True):
         if name not in result:
             result[name] = item
@@ -75,7 +80,11 @@ def _portico_int(value):
         if len(digits) > 10:
             return None
         value = -int(digits) if lexical.startswith("-") else int(digits)
-    if type(value) in (int, float) and -2147483648 <= value <= 2147483647 and int(value) == value:
+    if (
+        type(value) in (int, float)
+        and -2147483648 <= value <= 2147483647
+        and int(value) == value
+    ):
         return str(int(value))
     return None
 
@@ -134,7 +143,9 @@ def _nacha(value):
         match = re.fullmatch(r"799(R[0-9]{2})[ -~]{88}(?:\r?\n)?", value)
         return {"returnCode": match[1]} if match else None
     code = _property(value, "returnCode")
-    return {"returnCode": code} if isinstance(code, str) and re.fullmatch(r"R[0-9]{2}", code) else None
+    if isinstance(code, str) and re.fullmatch(r"R[0-9]{2}", code):
+        return {"returnCode": code}
+    return None
 
 
 def _iso(value):
@@ -150,8 +161,14 @@ def _iso(value):
     return {"39": code} if isinstance(code, str) else None
 
 
-_DECODERS = {"json": _json, "form": _form, "heartland": _heartland,
-             "elavon": _elavon, "nacha": _nacha, "iso": _iso}
+_DECODERS = {
+    "json": _json,
+    "form": _form,
+    "heartland": _heartland,
+    "elavon": _elavon,
+    "nacha": _nacha,
+    "iso": _iso,
+}
 
 
 def decode(value, fmt):
