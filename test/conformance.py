@@ -202,6 +202,15 @@ class Lookup(unittest.TestCase):
         self.assertIn("processed transaction", rows["complete", "false"]["processorText"])
         self.assertIn("transaction.result_code", rows["status", "transaction complete"]["processorText"])
 
+    def test_affinipay_event_types(self):
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == ("affinipay", "chargeio-events-v1", "type")}
+        self.assertEqual(len(rows), 7)
+        self.assertIn("data.failure_code", rows["transaction.failed"]["processorText"])
+        self.assertIn("refund", rows["transaction.completed"]["processorText"])
+        self.assertEqual(rows["transaction.pending_parent_settlement"]["reason"], "refund_pending")
+        self.assertTrue(all(row["cardStatus"] == "unknown" and row["rules"] == [] and "tested" not in row
+                            and row["sources"][0]["quote"] == code for code, row in rows.items()))
+
     def test_affinipay_fields(self):
         rows = {key[2:]: entry for key, entry in INDEX.items() if key[:2] == ("affinipay", "chargeio-v1")}
         self.assertEqual(Counter(field for field, _ in rows),

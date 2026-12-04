@@ -68,12 +68,15 @@ def normalized_prose(markup):
     return " ".join(unescape(re.sub(r"<[^>]+>", " ", markup)).split())
 
 
-def published_evidence(cache):
+def reference(cache):
     if cache:
-        document = (cache / "docs.html").read_text(encoding="utf-8")
-    else:
-        with urlopen(DOCS.removesuffix("#"), timeout=20) as response:
-            document = response.read().decode("utf-8")
+        return (cache / "docs.html").read_text(encoding="utf-8")
+    with urlopen(DOCS.removesuffix("#"), timeout=20) as response:
+        return response.read().decode("utf-8")
+
+
+def published_evidence(cache):
+    document = reference(cache)
     headings = list(re.finditer(r'<h[1-4]\b[^>]*\bid="([^"]+)"[^>]*>', document))
     record_types = set(STORED_ECHECK_FAILURES.values())
     anchors = {*DOCUMENTED_MESSAGES, "invalid_data", STORED_DECLINE, *STORED_ECHECK_FAILURES, *record_types}
@@ -209,16 +212,85 @@ def build(cache):
     return {"processors": [{**SCOPE, "fields": counts, "codePatterns": FORMATS}], "entries": entries}
 
 
+EVENT_SCOPE = {"processor": "affinipay", "api": "chargeio-events-v1"}
+EVENTS = {
+    "transaction.created": ("api_information", "check_status_first",
+        "The gateway created a transaction record. Check its current status before treating the payment as authorized or captured."),
+    "transaction.authorized": ("payment_accepted", "check_status_first",
+        "The gateway accepted the transaction. For a charge, authorization succeeded. Confirm capture separately before fulfillment."),
+    "transaction.completed": ("processing_complete", "check_status_first",
+        "The processor captured the transaction and settlement has started. Check the transaction type to distinguish a charge from a refund."),
+    "transaction.voided": ("voided", "inspect_response",
+        "The transaction was voided by the caller or the gateway. Check the affected transaction in the event data."),
+    "transaction.failed": ("transaction_unsuccessful", "inspect_response",
+        "Processing failed after initial authorization. Read data.failure_code on the affected transaction, when present, for the specific cause."),
+    "transaction.updated": ("api_information", "inspect_response",
+        "A transaction detail changed while its status stayed the same. Review the updated details in the event data."),
+    "transaction.pending_parent_settlement": ("refund_pending", "check_status_first",
+        "The gateway created a deferred eCheck refund. Follow the original refund while authorization awaits settlement of its parent charge."),
+}
+EVENT_PROSE_DIGEST = "fef95db09d65fcc8b9a25124873f6fa01aad5030d86f4210c664b4782c918342"
+EVENT_ENUM_LINES = {"transaction.authorized": 28, "transaction.completed": 36, "transaction.failed": 43}
+
+
+def build_events(cache):
+    document = reference(cache)
+    sections = dict(re.findall(r'<h[1-4]\b[^>]*\bid="([^"]+)"[^>]*>(.*?)(?=<h[1-4]\b|\Z)', document, re.S))
+    if "<td>type</td><td>String</td><td>The type of the event" not in sections["event"]:
+        raise ValueError("The Event type binding changed")
+    if "identical to the content retrieved using the Events APIs" not in normalized_prose(sections["webhooks"]):
+        raise ValueError("Review the webhook Event representation")
+
+    # The first full List Events example shows creation and authorization of the same charge.
+    example = re.search(r"<pre>(.*?)</pre>", sections["list-events"], re.S)[1]
+    listed = json.loads(normalized_prose(example))["results"]
+    if [(e["type"], e["data"]["status"]) for e in listed] != [
+            ("transaction.authorized", "AUTHORIZED"), ("transaction.created", "PENDING")
+    ] or listed[0]["data"]["id"] != listed[1]["data"]["id"]:
+        raise ValueError("Review the List Events creation example")
+    anchors = {"transaction.created": "list-events"}
+    prose = {}
+    event_types = document.split('id="event-types-list"', 1)[1].split("<h3", 1)[0]
+    for anchor, code in re.findall(r'<h4 id="([^"]+)">(transaction[.][^<]+)</h4>', event_types):
+        body, example = sections[anchor].split("<pre>", 1)
+        # The completed sample has malformed nested invoice data. Parse only the envelope.
+        prefix = re.split(r'"data"\s*:', normalized_prose(example), maxsplit=1)[0]
+        if json.loads(prefix + '"data": {}}')["type"] != code:
+            raise ValueError(f"Unexpected Event type in the {code} example")
+        if code == "transaction.failed":
+            failed = json.loads(normalized_prose(example.split("</pre>", 1)[0]))
+            if failed["data"].get("failure_code") != "settlement_failed":
+                raise ValueError("Review the transaction.failed event detail field")
+        anchors[code] = anchor
+        prose[code] = normalized_prose(body)
+    digest = hashlib.sha256(json.dumps(prose, sort_keys=True).encode()).hexdigest()
+    if anchors.keys() != EVENTS.keys() or digest != EVENT_PROSE_DIGEST:
+        raise ValueError("Review the Gateway transaction event names and descriptions")
+    entries = []
+    for code, (reason, action, meaning) in EVENTS.items():
+        sources = [citation(DOCS + anchors[code], code), citation(DOCS + "event", "type")]
+        if code in EVENT_ENUM_LINES:
+            sources.append(citation(f"https://github.com/{SUMMIT}ILawPayApiEventType.php#L{EVENT_ENUM_LINES[code]}", code))
+        entries.append({**EVENT_SCOPE, "field": "type", "code": code, "reason": reason, "baseAction": action,
+                        "processorText": meaning, "errorKind": "gateway_state", "audience": "merchant",
+                        "cardStatus": "unknown", "rules": [], "sources": sources})
+    return {"processors": [{**EVENT_SCOPE, "fields": {"type": len(entries)},
+                            "codePatterns": {"type": r"[a-z]+(?:_[a-z]+)*(?:\.[a-z]+(?:_[a-z]+)*)+"}}],
+            "entries": entries}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream", type=Path, help="Directory with the four Summit PHP files, charge.dto.ts and docs.html")
     parser.add_argument("--check", action="store_true", help="Compare with the bundled catalog")
+    parser.add_argument("--events", action="store_true", help="Build the Gateway transaction event profile using docs.html")
     args = parser.parse_args()
-    generated = build(args.upstream)
+    scope = EVENT_SCOPE if args.events else SCOPE
+    generated = build_events(args.upstream) if args.events else build(args.upstream)
     if args.check:
         catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
         for key, expected in generated.items():
-            actual = [row for row in catalog[key] if all(row[k] == v for k, v in SCOPE.items())]
+            actual = [row for row in catalog[key] if all(row[k] == v for k, v in scope.items())]
             if key == "entries":
                 actual.sort(key=lambda row: (row["field"], row["code"]))
                 expected.sort(key=lambda row: (row["field"], row["code"]))
