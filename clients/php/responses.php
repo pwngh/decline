@@ -111,7 +111,15 @@ function readResponse(string $operation, array $binding, mixed $body = null, mix
         $values = $operation === 'paypal.order'
             ? orderValues($body, $field, $nativeArrays)
             : valuesAt($body, $field, $nativeArrays) ;
-        $indices = array_keys(array_filter($values, static fn ($value) => $value !== ResponseSlot::Missing)) ;
+        $indices = [] ;
+        foreach ($values as $index => $value)
+        {
+            if ($value !== ResponseSlot::Missing)
+            {
+                $indices[] = $index ;
+            }
+        }
+
         if (!$indices)
         {
             continue ;

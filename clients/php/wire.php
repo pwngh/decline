@@ -161,8 +161,13 @@ function heartlandBody(mixed $input): ?array
     {
         $wrapped = optionalProperty($input, 'PosResponse') ?? $input ;
         $body = optionalProperty($wrapped, 'Ver1.0') ?? $wrapped ;
-        $gateway = property(property($body, 'Header'), 'GatewayRspCode') ;
-        $query = optionalProperty(property($body, 'Transaction'), 'CheckQuery') ?? property($body, 'CheckQuery') ;
+        $header = property($body, 'Header') ;
+        $gateway = property($header, 'GatewayRspCode') ;
+
+        $transaction = property($body, 'Transaction') ;
+        $query = optionalProperty($transaction, 'CheckQuery') ;
+        $query ??= property($body, 'CheckQuery') ;
+
         $status = property($query, 'TransactionStatus') ;
     }
     $response = [] ;

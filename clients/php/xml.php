@@ -61,7 +61,10 @@ final class ResponseXml
         set_error_handler(static fn () => true, E_NOTICE | E_WARNING) ;
         try
         {
-            $output = iconv($littleEndian ? 'UTF-16LE' : 'UTF-16BE', 'UTF-8', substr($input, $hasBom ? 2 : 0)) ;
+            $encoding = $littleEndian ? 'UTF-16LE' : 'UTF-16BE' ;
+            $bytes = $hasBom ? substr($input, 2) : $input ;
+
+            $output = iconv($encoding, 'UTF-8', $bytes) ;
             return $output === false ? null : $output ;
         }
         finally
