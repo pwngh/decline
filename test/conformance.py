@@ -75,8 +75,9 @@ CLIENTS = {
 
 
 def client_results(command, inputs, root):
+    # Each client checks the entire published catalog in one subprocess.
     result = subprocess.run(command, cwd=root, input=json.dumps(inputs),
-                            text=True, capture_output=True, timeout=10)
+                            text=True, capture_output=True, timeout=30)
     if result.returncode:
         raise RuntimeError(result.stderr)
     return json.loads(result.stdout)
