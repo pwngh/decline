@@ -1,0 +1,63 @@
+# JavaScript response lookups
+
+Import `{ decline, lookup }` from the installed `decline` package in Node.js 22.12 or later. Each named call reads an existing processor response locally and returns the complete catalog lookup for the chosen field. A match includes `field`, `code`, `reason`, `baseAction`, `sources` and `dataVersion`. Unrelated response fields such as IDs, messages and payment data stay in the input. Pass the parsed body or its JSON text for a JSON API. With Fetch, pass `await response.json()` for JSON or `await response.text()` for XML or form data. The call itself is synchronous.
+
+```js
+import { decline, lookup } from "decline";
+
+const held = decline.authorizeNet.status({ code: "4" });
+const same = lookup({
+  processor: "authorize.net",
+  api: "json",
+  field: "transactionResponse.responseCode",
+  code: "4"
+});
+
+const body = {
+  messages: { resultCode: "Ok" },
+  transactionResponse: { responseCode: "4", avsResultCode: "N" }
+};
+const payment = decline.authorizeNet.transaction(body);
+const address = decline.authorizeNet.transaction(body, { field: "transactionResponse.avsResultCode" });
+```
+
+Use the provider’s catalog field spelling. A valid, unfamiliar identifier returns `unknown` with its original code and data version. A missing or unsupported field, malformed body or invalid code returns `{ error: "invalid_input" }`. Unrecognized free-form Elavon sale messages are skipped when selecting a default. String-valued codes keep their original spelling. A field documented as a boolean or integer has its own conversion.
+
+| Call on `decline` | Response to pass | Default field or selection |
+| --- | --- | --- |
+| `authorizeNet.transaction(body)` | JSON create-transaction reply | `transactionResponse.responseCode`. A request-level error without a transaction status uses the API message. Approval requires the `Ok` request envelope. |
+| `authorizeNet.getTransactionDetails(body)` | JSON Get Transaction Details reply | `transaction.transactionStatus`. Select `transaction.responseReasonCode` for the reported reason code. A supplied API message envelope must report `Ok`. |
+| `authorizeNet.acceptJs(body)` | Accept.js dispatch callback | `messages.resultCode` for tokenization. Select `messages.message[].code` for an individual callback message. |
+| `affiniPay.charge(body)` | Charge record or gateway message envelope, also used by LawPay | Charge `status`, the stored `failure_code` on a failed charge, or `messages[].code` in an error response |
+| `adyen.payment(body)` | Checkout v72 payment or payment-details reply | `resultCode`. Select `refusalReasonCode` for a refusal detail. |
+| `braintree.transaction(body)` | Node SDK sale result containing `transaction`, or the transaction itself | Transaction `status`. Select the processor or settlement code for that stage. |
+| `checkout.payment(body)` | Checkout.com Payments API 201 body | `response_code`, then `status`. The published examples use both `"10000"` and the five-digit number `10000`. |
+| `clover.chargeError(body)` | Ecommerce Create Charge error | `error.code`, then `error.type` |
+| `dwolla.transfer(body)` | Transfer resource | `status`. Use `dwolla.failure(body)` for the separately retrieved failure resource and `dwolla.event(body)` for an ACH failure event. |
+| `elavon.sale(xml)` | Converge XML card sale, rooted at `txn` | Gateway `errorCode`, recognized `ssl_result_message`, then `ssl_result`. A partial approval can carry a success flag. |
+| `fiserv.payment(body)` | IPG REST v2 payment or inquiry | `transactionResult`, then `transactionState`. Select the state to distinguish the financial outcome of a successful inquiry. |
+| `heartland.gateway(xml)` | Portico SOAP reply or its unwrapped `PosResponse` | `Header.GatewayRspCode`. This describes the gateway request. Select `CheckQuery.TransactionStatus` for a check inquiry. |
+| `jpmorgan.payment(body)` | Online Payments v2 payment body | Specific `responseCode` on denial, `transactionState` on success, otherwise `responseStatus` where present |
+| `nmi.payment(form)` | Direct Post form text, URLSearchParams or its decoded fields | `response_code`, then `response` |
+| `nuvei.sale(body)` | REST 2.0 synchronous non-3DS card sale | `result.status`, including the exact value `approved`. Select `result.errors.code` for the dotted string in the error object. Check the transaction details and settlement status when relevant. |
+| `paypal.order(body)` | Orders v2 order resource | Order `status`. Select `processor_response.response_code` to read an individual authorization or capture. Use `paypal.captureError(body)` for capture errors in `details[].issue`. |
+| `plaid.authError(body)` | Failed Auth Get response | `error_code` |
+| `quickbooks.error(body)` | Intuit Payments v4 error response | `errors[].code` |
+| `square.error(body)` | Square v2 error response | `errors[].code`. Each item also has its own `errors[].category`. |
+| `stax.transaction(body)` | Stax Pay transaction or terminal response | `status`, the terminal waiting message, or the native `success` boolean |
+| `stripe.error(body)` | Stripe REST error envelope | `error.decline_code`, then `error.code`, then `error.type` |
+| `usaEpay.transaction(body)` | USAePay REST v2 transaction or request error | Transaction `result_code`, request `errorcode`, transaction `error_code`, then `status_code` |
+| `worldpay.payment(body)` | Access Card Payments v7 response | `outcome`. Advice and individual risk-factor results can be selected separately. |
+| `nacha.returnEntry(record)` | Single 94-character type-99 ACH return addenda record, or a decoded object with `returnCode` | `returnCode`, including the leading `R` |
+| `iso8583.response1987(message)` | Decoded iso8583tool 1987 ASCII response or its field map | Two-character field `39`. A supplied MTI must identify a 1987 response or acknowledgement. |
+
+For a create-transaction `responseCode` you already extracted, `decline.authorizeNet.status({ code: "4" })` returns the same answer as the qualified lookup. String `"04"` stays unknown and numeric `4` is invalid.
+
+If a selected field occurs several times, the call returns `{ error: "multiple_matches", field, count }`. Pass a zero-based `index` to choose the item. For PayPal, positions follow the purchase units in order, then authorizations followed by captures within each unit. If some items omit the selected field, their positions are preserved and an ambiguous result includes the available `indices`.
+
+```js
+const body = { errors: [{ code: "CARD_DECLINED" }, { code: "INSUFFICIENT_FUNDS" }] };
+const result = decline.square.error(body, { field: "errors[].code", index: 1 });
+```
+
+These calls cover the response types listed above. For another cataloged API version, operation or separately extracted field, use the qualified `lookup({ processor, api, field, code })`. See the [processor profiles and source references](coverage.md).

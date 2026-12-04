@@ -1141,6 +1141,29 @@ print(lookup(key)['sources'][0]['quote'], lookup(key)['dataVersion'])
                                             capture_output=True, check=True, timeout=10)
                     self.assertEqual(result.stdout.splitlines(), ["old", "new new"])
 
+    def test_javascript_authorizenet_status(self):
+        script = """
+import assert from "node:assert/strict";
+import { decline, lookup } from "decline";
+
+const { status } = decline.authorizeNet;
+const scope = { processor: "authorize.net", api: "json", field: "transactionResponse.responseCode" };
+for (const code of ["4", "04", 4]) {
+  assert.deepEqual(status({ code }), lookup({ ...scope, code }));
+}
+const held = status({ code: "4" });
+assert.equal(held.reason, "held_for_review");
+assert.equal(held.baseAction, "check_status_first");
+assert.ok(held.sources.length && held.dataVersion);
+assert.deepEqual(status({ code: "04" }), { reason: "unknown", code: "04", dataVersion: held.dataVersion });
+assert.deepEqual(status({ code: 4 }), { error: "invalid_input" });
+for (const input of [null, {}, Object.create({ code: "4" }), { code: "4", extra: true }]) {
+  assert.deepEqual(status(input), { error: "invalid_input" });
+}
+"""
+        subprocess.run(["node", "--input-type=module", "-"], cwd=ROOT, input=script,
+                       text=True, check=True, timeout=10)
+
     def test_clients(self):
         inputs = [case["input"] for case in CASES]
         for client, command in CLIENTS.items():
