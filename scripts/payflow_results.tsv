@@ -1,0 +1,75 @@
+code	reason	errorKind	baseAction	processorText
+0	approved	gateway_state	check_status_first	Payflow approved the requested operation. Read RESPMSG for verification, partial approval or a warning. Check the amount and capture status before fulfilling a sale.
+1	merchant_config	merchant_config	fix_merchant_setup	Payflow could not authenticate this merchant request. Verify the account credentials, environment and access configuration.
+2	product_not_supported	merchant_config	fix_merchant_setup	The merchant account does not accept this payment type. Check the payment methods enabled with the merchant bank.
+3	invalid_request	gateway_error	fix_request	The operation is invalid for this transaction. Check the original transaction type before requesting a credit or another follow-up operation.
+4	invalid_request	gateway_error	fix_request	Payflow rejected the amount. Check its currency format and the limit configured for the account.
+5	merchant_config	merchant_config	fix_merchant_setup	The processor could not identify the merchant account. Verify the account configuration with the acquiring bank.
+6	invalid_request	gateway_error	fix_request	The currency code is invalid or unsupported. Check the submitted currency against the account’s supported currencies.
+7	invalid_request	gateway_error	fix_request	A field has the wrong format. Read RESPMSG to identify the field and correct the request.
+8	merchant_config	merchant_config	fix_merchant_setup	The request reached an endpoint that does not process transactions. Verify the configured Payflow endpoint.
+9	invalid_request	gateway_error	fix_request	Payflow could not accept the parameter stream or its number of parameters. Review the encoded request.
+10	invalid_request	gateway_error	fix_request	The request contains too many line items. Check the item count against Payflow’s limits for the requested operation.
+11	timeout_or_unknown	communication_error	check_status_first	The client timed out while waiting for a response. Check the original transaction before another attempt.
+12	payment_declined	payment_decline	inspect_response	The issuer or PayPal Risk declined the request. This also applies to refunds. Check which operation failed and read the transaction details for further information.
+13	call_issuer	issuer_referral	inspect_response	The transaction requires a referral. Contact the merchant bank through its established authorization channel for instructions.
+19	record_not_found	gateway_error	fix_request	Payflow could not locate the original transaction. Check its transaction identifier and the detail in RESPMSG.
+20	record_not_found	gateway_error	fix_request	The supplied customer reference was not found. Verify the reference on the original record.
+22	routing_error	gateway_error	fix_request	The bank routing number is invalid. Have the account holder verify it through the secure bank payment form.
+23	invalid_account	gateway_error	fix_request	The submitted card or bank account number is invalid. Check its format and use the secure payment form for any correction.
+24	invalid_request	gateway_error	reverify_card	The supplied expiration date is invalid. Ask the customer to check the date in the secure card form.
+25	merchant_config	merchant_config	fix_merchant_setup	The account’s processor setup does not support the requested payment path. Verify the enabled tender or checkout service.
+26	merchant_config	merchant_config	fix_merchant_setup	Payflow could not validate the vendor account. Verify the merchant login settings for the selected environment.
+27	not_permitted	merchant_config	fix_merchant_setup	The partner lacks permission for this operation. Review the partner account’s authorized capabilities.
+28	not_permitted	merchant_config	fix_merchant_setup	The merchant user lacks permission for this operation. Check the user’s assigned privileges.
+29	invalid_request	gateway_error	fix_request	Payflow could not parse the XML document. Validate its structure and supported element names.
+30	duplicate	gateway_state	check_status_first	Payflow identified a duplicate transaction. Locate the original and check its outcome before taking another payment.
+31	processing_error	gateway_error	check_status_first	Payflow could not add the recurring profile. Inspect the account’s profile list and RESPMSG. In the pilot environment the active-profile limit may apply.
+32	processing_error	gateway_error	check_status_first	Payflow could not update the recurring profile. Check the saved profile to see which terms are in effect.
+33	processing_error	gateway_error	check_status_first	The request to cancel a recurring profile failed. Check whether it remains active before assuming future charges have stopped.
+34	processing_error	gateway_error	check_status_first	The request to force a recurring-profile transaction failed. Check the profile and its transaction history before submitting another charge.
+35	processing_error	gateway_error	check_status_first	Payflow could not reactivate the recurring profile. Check its current state before relying on future payments.
+36	transaction_unsuccessful	processor_error	check_status_first	Payflow reports a failure in online transaction processing. Check the original transaction and its response details.
+37	invalid_request	gateway_error	fix_request	Payflow rejected the recurring profile identifier. Verify it against the intended profile.
+38	payment_stopped	gateway_state	check_status_first	The recurring profile is deactivated. Check its status and payment history for a decline or a returned bank payment.
+50	insufficient_funds	payment_decline	contact_customer	The account had insufficient available funds. Contact the customer through your usual payment support channel.
+51	limit_exceeded	payment_decline	inspect_response	The transaction crossed a per-transaction or daily limit. Check which limit applies to the request.
+52	not_permitted	merchant_config	fix_merchant_setup	The account lacks access to this API operation. Payflow Link requires its hosted checkout for sales and authorizations.
+99	gateway_error	gateway_error	inspect_response	Payflow returned a general error. Read RESPMSG for details about the requested operation.
+100	product_not_supported	processor_error	fix_merchant_setup	The financial host does not support the requested transaction type. Verify the operation with the processor.
+101	invalid_request	gateway_error	inspect_response	Payflow reports a timeout setting that is too short. PayPal Australia uses this result for an invalid transaction from the host. Check the processor and RESPMSG.
+102	gateway_error	communication_error	inspect_response	Payflow could not reach the processor, so the transaction stayed within Payflow. Check processor availability and the merchant’s processor credentials.
+103	outcome_unconfirmed	communication_error	check_status_first	The host could not read the processor response. An authorization may remain open, and a PayPal sale may settle. Check the original transaction before another attempt.
+104	timeout_or_unknown	communication_error	check_status_first	Payflow sent the request but did not receive the processor response in time. Check the original transaction and processor history for an authorization or settlement.
+105	processing_error	processor_error	check_status_first	The credit request failed. Check whether the original transaction is eligible for credit and whether it has already been credited.
+106	gateway_error	communication_error	inspect_response	Payflow could not reach its financial host. The request did not reach the processor. Check the gateway’s service status.
+107	timeout_or_unknown	communication_error	check_status_first	Payflow timed out while checking for a duplicate. Look up the original payment and its status before another attempt.
+108	processing_error	gateway_error	check_status_first	The void request failed. Check whether the original transaction was already voided or settled before deciding how to proceed.
+109	timeout_or_unknown	communication_error	check_status_first	Payflow timed out before the host operation completed. Check the transaction history for duplicate authorizations, an open authorization or a settled sale.
+110	processing_error	processor_error	check_status_first	The authorization against the referenced order failed. Check the order and authorization history before proceeding.
+111	processing_error	processor_error	check_status_first	The capture failed. Check the original authorization, previous captures and remaining authorized amount before taking further action.
+112	avs_mismatch	gateway_rejection	check_status_first	The billing address check failed. An authorization may still be open. Check the original transaction before attempting another payment.
+113	limit_exceeded	gateway_rejection	inspect_response	This ACH sale would exceed the merchant’s daily sales cap. Review the consumer batch and its configured limit.
+114	cvv_mismatch	gateway_rejection	check_status_first	The card security code did not match. An authorization may still be open. Check the original transaction before attempting another payment.
+115	processing_error	gateway_error	check_status_first	The transaction could not complete because the system was busy. Check the original payment status before another attempt.
+116	processing_error	processor_error	check_status_first	The processor could not lock the terminal. Another transaction or settlement may be using it. Check the terminal and the original request.
+117	gateway_rejected	gateway_rejection	inspect_response	A merchant security rule rejected the request. Read RESPMSG for the specific rule or address or card security check involved.
+118	invalid_request	gateway_error	fix_request	A text field contains a disallowed keyword. Read the response details and correct the affected request field.
+120	invalid_request	gateway_error	check_status_first	The request refers to a failed transaction. Check the referenced transaction’s status and whether it can support this operation.
+121	not_permitted	merchant_config	fix_merchant_setup	The merchant account does not have the requested feature enabled. Check the account setup with the provider.
+122	limit_exceeded	gateway_rejection	inspect_response	This ACH transaction would exceed the merchant’s credit cap. Check the applicable limit with the processor.
+125	gateway_rejected	gateway_rejection	inspect_response	The fraud filters declined the request. Review the decision in Payflow Manager before taking further action.
+126	held_for_review	gateway_state	check_status_first	The transaction was authorized and is held for fraud review. Review it in Payflow Manager. It can settle only after the merchant accepts it.
+127	verification_result_unavailable	gateway_state	check_status_first	The fraud filters did not process this transaction. Check the original payment and have the fraud-screening service assess it before fulfillment.
+128	gateway_rejected	gateway_rejection	stop	The merchant declined the transaction after reviewing a fraud-filter alert. End this payment attempt.
+132	invalid_request	gateway_state	inspect_response	The card has not been submitted for an update. Check the account updater request and the card’s submission status.
+133	invalid_request	gateway_error	check_status_first	The repeated HTTP request differs from the original. Check the original transaction and its request details before sending another payment operation.
+150	timeout_or_unknown	communication_error	check_status_first	PayPal Australia reports a timeout contacting the issuing bank. A reversal is attempted but may not complete. Reconcile the original transaction.
+151	institution_unavailable	communication_error	check_status_first	The acquirer or issuer was unavailable. Check the original transaction status before discussing another payment option with the customer.
+160	invalid_request	gateway_state	check_status_first	The secure token has already been used. Check for a completed transaction before starting a new hosted checkout session.
+161	transaction_pending	gateway_state	check_status_first	A transaction using this secure token is already in progress. Wait for the original checkout and check its payment status.
+162	invalid_request	gateway_state	check_status_first	The secure token expired. Check the original checkout status before issuing a token for a new session.
+170	suspected_fraud	gateway_rejection	inspect_response	Payflow returned a risk rejection. Review RESPMSG and the merchant account notifications for the affected transaction or account.
+200	processing_error	processor_error	check_status_first	The reauthorization request failed. Check the original authorization and its current status.
+201	processing_error	processor_error	inspect_response	Payflow reported an order error. Review the order and the accompanying processor response.
+1000	processing_error	processor_error	inspect_response	The processor reported a general host error. Use RESPMSG to identify the issue for this transaction.
