@@ -59164,7 +59164,7 @@
       "code": "transaction.completed",
       "reason": "processing_complete",
       "baseAction": "check_status_first",
-      "processorText": "The processor captured the transaction and settlement has started. Check the transaction type to distinguish a charge from a refund.",
+      "processorText": "The processor captured the transaction and settlement has started. Read data.type to identify what was captured. The published example is a refund.",
       "errorKind": "gateway_state",
       "audience": "merchant",
       "cardStatus": "unknown",

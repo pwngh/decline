@@ -206,6 +206,7 @@ class Lookup(unittest.TestCase):
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == ("affinipay", "chargeio-events-v1", "type")}
         self.assertEqual(len(rows), 7)
         self.assertIn("data.failure_code", rows["transaction.failed"]["processorText"])
+        self.assertIn("data.type", rows["transaction.completed"]["processorText"])
         self.assertIn("refund", rows["transaction.completed"]["processorText"])
         self.assertEqual(rows["transaction.pending_parent_settlement"]["reason"], "refund_pending")
         self.assertTrue(all(row["cardStatus"] == "unknown" and row["rules"] == [] and "tested" not in row

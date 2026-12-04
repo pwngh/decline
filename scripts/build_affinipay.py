@@ -219,7 +219,7 @@ EVENTS = {
     "transaction.authorized": ("payment_accepted", "check_status_first",
         "The gateway accepted the transaction. For a charge, authorization succeeded. Confirm capture separately before fulfillment."),
     "transaction.completed": ("processing_complete", "check_status_first",
-        "The processor captured the transaction and settlement has started. Check the transaction type to distinguish a charge from a refund."),
+        "The processor captured the transaction and settlement has started. Read data.type to identify what was captured. The published example is a refund."),
     "transaction.voided": ("voided", "inspect_response",
         "The transaction was voided by the caller or the gateway. Check the affected transaction in the event data."),
     "transaction.failed": ("transaction_unsuccessful", "inspect_response",
@@ -244,8 +244,8 @@ def build_events(cache):
     # The first full List Events example shows creation and authorization of the same charge.
     example = re.search(r"<pre>(.*?)</pre>", sections["list-events"], re.S)[1]
     listed = json.loads(normalized_prose(example))["results"]
-    if [(e["type"], e["data"]["status"]) for e in listed] != [
-            ("transaction.authorized", "AUTHORIZED"), ("transaction.created", "PENDING")
+    if [(e["type"], e["data"]["type"], e["data"]["status"]) for e in listed] != [
+            ("transaction.authorized", "CHARGE", "AUTHORIZED"), ("transaction.created", "CHARGE", "PENDING")
     ] or listed[0]["data"]["id"] != listed[1]["data"]["id"]:
         raise ValueError("Review the List Events creation example")
     anchors = {"transaction.created": "list-events"}
@@ -253,14 +253,20 @@ def build_events(cache):
     event_types = document.split('id="event-types-list"', 1)[1].split("<h3", 1)[0]
     for anchor, code in re.findall(r'<h4 id="([^"]+)">(transaction[.][^<]+)</h4>', event_types):
         body, example = sections[anchor].split("<pre>", 1)
-        # The completed sample has malformed nested invoice data. Parse only the envelope.
-        prefix = re.split(r'"data"\s*:', normalized_prose(example), maxsplit=1)[0]
-        if json.loads(prefix + '"data": {}}')["type"] != code:
+        sample = normalized_prose(example.split("</pre>", 1)[0])
+        if code == "transaction.completed":
+            # The published refund has an unquoted invoice ID and a period in place of its trailing comma.
+            sample = re.sub(r'("invoice_id":\s*)i_[A-Za-z0-9]+"\.', r'\1null,', sample, count=1)
+        event = json.loads(sample)
+        if event["type"] != code:
             raise ValueError(f"Unexpected Event type in the {code} example")
-        if code == "transaction.failed":
-            failed = json.loads(normalized_prose(example.split("</pre>", 1)[0]))
-            if failed["data"].get("failure_code") != "settlement_failed":
-                raise ValueError("Review the transaction.failed event detail field")
+        data = event["data"]
+        if code in {"transaction.completed", "transaction.pending_parent_settlement"}:
+            status = "COMPLETED" if code == "transaction.completed" else "PENDING"
+            if (data["type"], data["status"]) != ("REFUND", status):
+                raise ValueError(f"Review the refund type and status in the {code} example")
+        if code == "transaction.failed" and data.get("failure_code") != "settlement_failed":
+            raise ValueError("Review the transaction.failed event detail field")
         anchors[code] = anchor
         prose[code] = normalized_prose(body)
     digest = hashlib.sha256(json.dumps(prose, sort_keys=True).encode()).hexdigest()
