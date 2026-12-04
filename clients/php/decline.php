@@ -48,8 +48,18 @@ function lookup($input = null): array
     {
         $input = get_object_vars($input) ;
     }
-    if (!is_array($input) || !isset($input['processor'], $input['field'], $input['code']) ||
-        array_diff(array_keys($input), ['processor', 'api', 'field', 'code']))
+    if (!is_array($input))
+    {
+        return ['error' => 'invalid_input'] ;
+    }
+
+    $required = ['processor', 'field', 'code'] ;
+    $allowed = [...$required, 'api'] ;
+    $keys = array_keys($input) ;
+
+    $missing = array_diff($required, $keys) ;
+    $unexpected = array_diff($keys, $allowed) ;
+    if ($missing || $unexpected)
     {
         return ['error' => 'invalid_input'] ;
     }
@@ -103,8 +113,15 @@ function lookup($input = null): array
         if (isset($row->codeRange))
         {
             $bounds = $row->codeRange ;
-            if (preg_match('/^[0-9]+$/D', $code) && strlen($code) === strlen($bounds->first)
-                && strcmp($code, $bounds->first) >= 0 && strcmp($code, $bounds->last) <= 0)
+            $sameWidth = strlen($code) === strlen($bounds->first) ;
+            if (!$sameWidth || preg_match('/^[0-9]+$/D', $code) !== 1)
+            {
+                continue ;
+            }
+
+            $atOrAboveFirst = strcmp($code, $bounds->first) >= 0 ;
+            $atOrBelowLast = strcmp($code, $bounds->last) <= 0 ;
+            if ($atOrAboveFirst && $atOrBelowLast)
             {
                 $entry = $row ;
             }

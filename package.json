@@ -9,8 +9,5 @@
   "scripts": {
     "start": "node api/server.mjs",
     "test": "python3 -B test/conformance.py && node --test test/*.test.mjs"
-  },
-  "dependencies": {
-    "saxes": "6.0.0"
   }
 }

@@ -403,7 +403,7 @@ Nuvei groups both under [HTTP 200 issuer declines](https://docs.nuvei.com/docume
 
 ## Reproducing & Auditing the Dataset
 
-From the repository root, run `npm ci` to install the test dependencies. Then `npm test` checks the bundled catalog and shared lookup vectors without submitting payments. To compare one group with its source, run the named Python script with `--check`. For example:
+From the repository root, `npm test` checks the bundled catalog and shared lookup vectors without submitting payments. To compare one group with its source, run the named Python script with `--check`. For example:
 
 ```sh
 python3 -B scripts/build_square.py --check

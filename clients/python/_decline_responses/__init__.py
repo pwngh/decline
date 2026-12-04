@@ -2,7 +2,6 @@
 
 import json
 import re
-from pathlib import Path
 from types import SimpleNamespace
 
 from .wire import decode
@@ -220,8 +219,7 @@ def _operation(name, spec, lookup):
     return interpret
 
 
-def response_helpers(lookup):
-    manifest = Path(__file__).resolve().parents[2] / "operations.json"
+def response_helpers(lookup, manifest):
     operations = json.loads(manifest.read_text(encoding="utf-8"))
     namespaces = {}
     for name, spec in operations.items():

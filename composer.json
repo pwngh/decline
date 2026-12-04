@@ -1,0 +1,14 @@
+{
+    "name": "pwngh/decline",
+    "description": "Look up payment processor responses in a local, sourced catalog.",
+    "type": "library",
+    "require": {
+        "php": ">=8.1"
+    },
+    "suggest": {
+        "ext-iconv": "Read UTF-16 XML responses from Elavon and Heartland."
+    },
+    "autoload": {
+        "files": ["clients/php/decline.php"]
+    }
+}

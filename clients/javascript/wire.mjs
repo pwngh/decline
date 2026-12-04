@@ -74,7 +74,8 @@ function xml(input) {
 
 function parseWithSaxes(input) {
   const {createRequire} = globalThis.process.getBuiltinModule('node:module');
-  const {SaxesParser} = createRequire(import.meta.url)('saxes');
+  const require = createRequire(import.meta.url);
+  const {SaxesParser} = require('./vendor/saxes/saxes.cjs');
   const parser = new SaxesParser({xmlns: true});
   let root;
   const stack = [];

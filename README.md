@@ -6,7 +6,15 @@ Tell a hold from a decline. Read a payment response locally and get its meaning,
 
 ## Read a payment response
 
-Install with `npm install github:pwngh/decline`. Pass your Authorize.net response body and your app’s pending screen.
+Install the client for your app. Each includes the catalog and runs offline.
+
+| Client | Install from GitHub |
+| --- | --- |
+| JavaScript | `npm install github:pwngh/decline` |
+| Python | `python -m pip install git+https://github.com/pwngh/decline.git` |
+| PHP | [Register the repository with Composer](docs/javascript.md#php), then `composer require pwngh/decline:dev-main` |
+
+Pass your Authorize.net response body to the client.
 
 ```js
 import { decline, lookup } from "decline";
@@ -30,7 +38,7 @@ lookup({
 
 ## Try it locally
 
-From a clone, run `npm ci` and `npm start` with Node 22.12+. In the [API Explorer](http://127.0.0.1:3000/), try `4` and `04`, then copy the request or response. HTTP returns `200` for a match, `404` for unknown, and `400` for invalid input.
+From a clone, run `npm start` with Node 22.12+. In the [API Explorer](http://127.0.0.1:3000/), try `4` and `04`, then copy the request or response. HTTP returns `200` for a match, `404` for unknown, and `400` for invalid input.
 
 ## Coverage
 

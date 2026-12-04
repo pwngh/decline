@@ -4,7 +4,9 @@ JavaScript, [Python](#python), and [PHP](#php) share the provider operations and
 
 ## JavaScript
 
-Install `github:pwngh/decline` with npm in Node.js 22.12 or later. With Fetch, pass `await response.json()` for JSON or `await response.text()` for XML or form data.
+With Node.js 22.12 or later, run `npm install github:pwngh/decline`. For an offline install, run `npm pack` in a local checkout, then install the resulting `.tgz` in your app with `npm install --offline /path/to/package.tgz`. Node uses the [bundled XML parser](../clients/javascript/vendor/README.md) for raw Elavon and Heartland responses. Browsers use their native XML parser.
+
+With Fetch, pass `await response.json()` for JSON or `await response.text()` for XML or form data.
 
 ```js
 import { decline, lookup } from "decline";
@@ -27,7 +29,7 @@ const address = decline.authorizeNet.transaction(body, { field: "transactionResp
 
 ## Python
 
-From a checkout, set `PYTHONPATH=clients/python` when starting Python. Import `decline` for provider calls and `lookup` for a field you already extracted.
+In your app’s virtual environment, run `python -m pip install git+https://github.com/pwngh/decline.git`. With a local checkout, `python -m pip install --no-index /path/to/decline` also builds and installs offline. The package includes its catalog and provider definitions. To run straight from source, add the checkout’s `clients/python` directory to `PYTHONPATH`.
 
 ```python
 from decline import decline, lookup
@@ -39,16 +41,24 @@ assert payment == decline.authorize_net.status({"code": "4"})
 
 ## PHP
 
-For provider calls, use PHP 8.1 or later and load the client from your checkout. Pass JSON text, a decoded associative array, or a `stdClass` object for a JSON response. For [Converge](https://developer.elavon.com/products/xml-api/v1/api-reference) and [Portico](https://posgateway.secureexchange.net/Hps.Exchange.PosGateway/PosGatewayService.asmx?op=DoTransaction), pass the provider’s XML 1.0 response as UTF-8 text. PHP also accepts UTF-16 byte streams with `iconv`.
+Use PHP 8.1 or later. In an app with a `composer.json`, register the GitHub repository once and require the package. For a new Composer project, run `composer init` first.
+
+```sh
+composer config repositories.decline git https://github.com/pwngh/decline.git
+composer require pwngh/decline:dev-main
+```
 
 ```php
-use function Decline\{decline, lookup};
-require_once 'clients/php/decline.php';
+use function Decline\decline ;
+use function Decline\lookup ;
+require_once __DIR__ . '/vendor/autoload.php' ;
 
-$body = ['transactionResponse' => ['responseCode' => '4']];
-$payment = decline()->authorizeNet->transaction($body);
-$held = decline()->authorizeNet->status(['code' => '4']);
+$body = ['transactionResponse' => ['responseCode' => '4']] ;
+$payment = decline()->authorizeNet->transaction($body) ;
+$held = decline()->authorizeNet->status(['code' => '4']) ;
 ```
+
+For an offline checkout, use `require_once '/path/to/decline/clients/php/decline.php' ;` in place of the Composer autoloader. Pass JSON text, a decoded associative array, or a `stdClass` object for a JSON response. For [Converge](https://developer.elavon.com/products/xml-api/v1/api-reference) and [Portico](https://posgateway.secureexchange.net/Hps.Exchange.PosGateway/PosGatewayService.asmx?op=DoTransaction), pass the provider’s XML 1.0 response as UTF-8 text. PHP also accepts UTF-16 byte streams with `iconv`.
 
 In both languages, the generic `lookup` takes a map with `processor`, `api`, `field`, and `code`. To choose one of several errors in a Square reply, pass `field="errors[].code", index=1` in Python or `['field' => 'errors[].code', 'index' => 1]` in PHP.
 
