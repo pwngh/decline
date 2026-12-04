@@ -1,5 +1,6 @@
 """Verify Nuvei REST 2.0 non-3DS card-sale response assignments."""
 import argparse
+from decimal import Decimal
 import json
 from pathlib import Path
 import re
@@ -80,9 +81,14 @@ def sale_example(document, anchor):
     block = re.search(r"<pre\b[^>]*>(.*?)</pre>", section(document, anchor), re.S)
     if not block:
         raise ValueError(f"Missing non-3DS card sale example at {anchor}")
-    body = json.loads(plain(block[1]))
-    if body["transactionType"] != "Sale" or not isinstance(body["paymentOption"].get("card"), dict):
-        raise ValueError(f"Review the transaction type and payment method at {anchor}")
+    body = json.loads(plain(block[1]), parse_float=Decimal)
+    card = body["paymentOption"].get("card")
+    if body["transactionType"] != "Sale" or not isinstance(card, dict) or not card or "threeD" in card:
+        raise ValueError(f"Review the non-3DS card sale binding at {anchor}")
+    amount, currency = body["amount"], body["currency"]
+    if (type(amount) not in (int, Decimal) or amount <= 0 or not isinstance(currency, str)
+            or not re.fullmatch("[A-Z]{3}", currency)):
+        raise ValueError(f"Review the sale amount and currency at {anchor}")
     return body
 
 

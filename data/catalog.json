@@ -55661,6 +55661,36 @@
       "audience": "merchant",
       "cardStatus": "unknown",
       "rules": [],
+      "field": "result.status",
+      "code": "approved",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "baseAction": "inspect_response",
+      "processorText": "Nuvei approved the non-3DS card sale. Check the amount and currency on the sale response. Confirm receipt of funds during settlement reconciliation.",
+      "sources": [
+        {
+          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/features/card-flows-operations/non-3d-secure/#example-payments-non-3ds-response",
+          "checkedAt": "2026-12-04",
+          "quote": "\"status\": \"approved\""
+        },
+        {
+          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#payment-endpoints-extended-status-values",
+          "checkedAt": "2026-12-04",
+          "quote": "approved"
+        },
+        {
+          "url": "https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json#/components/schemas/ApiResultOutput",
+          "checkedAt": "2026-12-04",
+          "quote": "approved"
+        }
+      ]
+    },
+    {
+      "processor": "nuvei",
+      "api": "rest-v2-card-sale",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
       "field": "result.errors.code",
       "code": "1000.1162",
       "reason": "payment_declined",
@@ -66552,36 +66582,6 @@
           "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
           "checkedAt": "2026-12-04",
           "quote": "Pending Final Settlement"
-        }
-      ]
-    },
-    {
-      "processor": "nuvei",
-      "api": "rest-v2-card-sale",
-      "audience": "merchant",
-      "cardStatus": "unknown",
-      "rules": [],
-      "field": "result.status",
-      "code": "approved",
-      "reason": "approved",
-      "errorKind": "gateway_state",
-      "baseAction": "inspect_response",
-      "processorText": "Nuvei approved the non-3DS card sale. Check the amount and currency on the sale response. Confirm receipt of funds during settlement reconciliation.",
-      "sources": [
-        {
-          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/features/card-flows-operations/non-3d-secure/#example-payments-non-3ds-response",
-          "checkedAt": "2026-12-04",
-          "quote": "\"status\": \"approved\""
-        },
-        {
-          "url": "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#payment-endpoints-extended-status-values",
-          "checkedAt": "2026-12-04",
-          "quote": "approved"
-        },
-        {
-          "url": "https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json#/components/schemas/ApiResultOutput",
-          "checkedAt": "2026-12-04",
-          "quote": "approved"
         }
       ]
     }
