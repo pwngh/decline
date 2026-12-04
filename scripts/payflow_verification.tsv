@@ -1,0 +1,13 @@
+field	code	reason	processorText
+AVSADDR	Y	avs_match	The billing street address matched. Read AVSZIP separately for the postal-code check and RESULT for the operation outcome.
+AVSADDR	N	avs_mismatch	The billing street address did not match. Check the postal-code result and the authorization response separately.
+AVSADDR	X	avs_unavailable	Payflow returned no definite street-address match result. Inspect the authorization response for the payment outcome.
+AVSZIP	Y	avs_match	The billing postal code matched. Read AVSADDR separately for the street-address check and RESULT for the operation outcome.
+AVSZIP	N	avs_mismatch	The billing postal code did not match. Check the street-address result and the authorization response separately.
+AVSZIP	X	avs_unavailable	Payflow returned no definite postal-code match result. Inspect the authorization response for the payment outcome.
+IAVS	Y	api_information	The address-verification response is international. Read AVSADDR and AVSZIP for the individual match results.
+IAVS	N	api_information	The address-verification response is from the US. Read AVSADDR and AVSZIP for the individual match results.
+IAVS	X	api_information	Payflow could not determine whether the address-verification response was US or international. Consult AVSADDR and AVSZIP for the available match results.
+CVV2MATCH	Y	cvv_match	The card security code matched. Read RESULT for the operation outcome.
+CVV2MATCH	N	cvv_mismatch	The card security code did not match. The issuer may still approve the transaction. Check RESULT.
+CVV2MATCH	X	cvv_unavailable	The security-code check produced no definite match result. The check may have been unavailable, unsupported or unprocessed, or its data invalid. Check RESULT for the operation outcome.
