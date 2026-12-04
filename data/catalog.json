@@ -64081,7 +64081,7 @@
       "code": "10132",
       "reason": "api_information",
       "baseAction": "check_status_first",
-      "processorText": "The PHP SDK could not read the gateway response or its error code. Read resultcode first. An approved response can carry this fallback. If the outcome is unclear, check the original transaction before submitting again.",
+      "processorText": "The PHP SDK could not open the connection, received an empty or unreadable reply, or received a response without UMerrorcode. Check resultcode first. Even an approval can carry this fallback. If the outcome is unclear, check the original transaction before submitting again.",
       "errorKind": "client_diagnostic",
       "audience": "developer",
       "cardStatus": "unknown",
@@ -64098,7 +64098,17 @@
           "quote": "function Process()"
         },
         {
-          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L1266",
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L1258-L1269",
+          "checkedAt": "2026-12-04",
+          "quote": "$this->errorcode=10132"
+        },
+        {
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L1326-L1332",
+          "checkedAt": "2026-12-04",
+          "quote": "$this->errorcode=10132"
+        },
+        {
+          "url": "https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L1345-L1353",
           "checkedAt": "2026-12-04",
           "quote": "$this->errorcode=10132"
         },

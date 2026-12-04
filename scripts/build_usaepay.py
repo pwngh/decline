@@ -164,7 +164,7 @@ PHP_CODES = {
     "10131": (1204, "merchant_config", "fix_merchant_setup",
               "The PHP SDK could not initialize its cURL transport. Check the PHP runtime and its cURL setup."),
     "10132": (520, "api_information", "check_status_first",
-              "The PHP SDK could not read the gateway response or its error code. Read resultcode first. An approved response can carry this fallback. If the outcome is unclear, check the original transaction before submitting again."),
+              "The PHP SDK could not open the connection, received an empty or unreadable reply, or received a response without UMerrorcode. Check resultcode first. Even an approval can carry this fallback. If the outcome is unclear, check the original transaction before submitting again."),
 }
 
 
@@ -172,16 +172,18 @@ def build_php(cache):
     lines = sources(cache, PHP_FILES)["usaepay.php"]
     url = f"https://github.com/{PHP_BASE}usaepay.php"
 
-    def ref(line, quote):
-        if quote not in lines[line - 1]:
+    def ref(line, quote, end=None):
+        if quote not in "\n".join(lines[line - 1:end or line]):
             raise ValueError(f"Unexpected SDK source at line {line}")
-        return {"url": f"{url}#L{line}", "checkedAt": "2026-12-04", "quote": quote}
+        anchor = f"L{line}-L{end}" if end else f"L{line}"
+        return {"url": f"{url}#{anchor}", "checkedAt": "2026-12-04", "quote": quote}
 
     entries = []
     for code, (line, reason, action, meaning) in PHP_CODES.items():
         refs = [ref(line, f"$this->errorcode={code}"), ref(403, "function Process()")]
         if code == "10132":
-            refs += [ref(1266, "$this->errorcode=10132"), ref(539, '"10132"'), ref(560, 'resultcode == "A"')]
+            refs += [ref(1258, "$this->errorcode=10132", 1269), ref(1326, "$this->errorcode=10132", 1332),
+                     ref(1345, "$this->errorcode=10132", 1353), ref(539, '"10132"'), ref(560, 'resultcode == "A"')]
         entries.append({**PHP_SCOPE, "field": "errorcode", "code": code, "reason": reason,
                         "baseAction": action, "processorText": meaning, "errorKind": "client_diagnostic",
                         "audience": "developer", "cardStatus": "unknown", "rules": [], "sources": refs})
