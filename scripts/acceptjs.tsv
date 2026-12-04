@@ -1,0 +1,26 @@
+code	reason	kind	audience	action	meaning
+I_WC_01	request_ok	gateway_state	developer	inspect_response	Tokenization succeeded. Use the returned nonce for the intended server operation. For a charge, read the transaction response for its payment outcome.
+E_WC_01	merchant_config	merchant_config	developer	fix_merchant_setup	Load the Accept.js library from the Authorize.net host for the integration environment.
+E_WC_02	merchant_config	merchant_config	developer	fix_merchant_setup	Serve the checkout page that loads Accept.js over HTTPS.
+E_WC_03	merchant_config	merchant_config	developer	fix_merchant_setup	Check the library URL and clear a stale browser or proxy copy so the checkout loads the current provider script.
+E_WC_04	invalid_request	client_diagnostic	developer	fix_request	The tokenization request is missing required fields. Check the fields for the selected card or bank payment method.
+E_WC_05	invalid_card	client_diagnostic	customer	reverify_card	The card number failed the format check. Have the customer review it in the secure payment form.
+E_WC_06	invalid_request	client_diagnostic	customer	reverify_card	The expiration month is invalid. Check the month entered in the secure payment form.
+E_WC_07	invalid_request	client_diagnostic	customer	reverify_card	The expiration year is invalid. Use a two- or four-digit year in the secure payment form.
+E_WC_08	expired_card	client_diagnostic	customer	reverify_card	The supplied expiration date is outside the accepted range. Check the month and year in the secure payment form.
+E_WC_10	merchant_config	merchant_config	developer	fix_merchant_setup	Check that the integration supplies the API Login ID for the merchant account.
+E_WC_13	merchant_config	merchant_config	developer	fix_merchant_setup	The script fingerprint differs from the provider’s version. Refresh any stale copy in the browser or proxy.
+E_WC_14	processing_error	client_diagnostic	developer	inspect_response	Accept.js could not encrypt or transmit the payment data. Check the tokenization error and integration before proceeding.
+E_WC_15	cvv_invalid	client_diagnostic	customer	reverify_card	The security code has an invalid format. Have the customer check its three or four digits in the secure payment form.
+E_WC_16	invalid_request	client_diagnostic	developer	fix_request	When supplying a postal code for the card, limit it to 20 characters.
+E_WC_17	invalid_request	client_diagnostic	developer	fix_request	When supplying the cardholder name, limit it to 64 characters.
+E_WC_18	merchant_config	merchant_config	developer	fix_merchant_setup	The request is missing the public client key. Configure the key for this merchant account.
+E_WC_19	processing_error	gateway_error	developer	fix_merchant_setup	Tokenization encountered a processing error. Verify the API Login ID against the merchant account and check that the ID and script use the same sandbox or production environment.
+E_WC_21	merchant_config	merchant_config	developer	fix_merchant_setup	Authentication failed. Verify the merchant account’s API Login ID and public client key.
+E_WC_23	invalid_request	client_diagnostic	developer	fix_request	Submit exactly one payment-data object for tokenization. Choose card or bank account data.
+E_WC_24	invalid_account	client_diagnostic	customer	contact_customer	The bank account number failed validation. Have the customer review the number in the secure payment form, which accepts up to 17 digits.
+E_WC_25	routing_error	client_diagnostic	customer	contact_customer	The bank routing number failed validation. Have the customer check the nine digits in the secure payment form.
+E_WC_26	invalid_request	client_diagnostic	developer	fix_request	The bank account holder name exceeds the accepted length or is invalid. Use no more than 22 characters.
+E_WC_27	invalid_request	client_diagnostic	developer	fix_request	The bank account type is invalid. Send checking, savings or businessChecking as appropriate.
+Ok	request_ok	gateway_state	developer	inspect_response	The tokenization request succeeded. Read the payment nonce from opaqueData for the intended API operation. A charge has its own transaction response.
+Error	request_error	gateway_state	developer	inspect_response	The tokenization request failed. Read the individual message codes and their descriptions in the callback for the cause.
