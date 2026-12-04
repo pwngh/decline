@@ -1,0 +1,190 @@
+{
+  "authorizeNet.transaction": {
+    "processor": "authorize.net",
+    "api": "json",
+    "primary": ["transactionResponse.responseCode", "messages.message[].code", "messages.resultCode"],
+    "extra": [
+      "transactionResponse.errors[].errorCode",
+      "transactionResponse.messages[].code",
+      "transactionResponse.avsResultCode",
+      "transactionResponse.cvvResultCode",
+      "transactionResponse.cavvResultCode"
+    ]
+  },
+  "authorizeNet.getTransactionDetails": {
+    "processor": "authorize.net",
+    "api": "json",
+    "wrapper": "getTransactionDetailsResponse",
+    "primary": ["transaction.transactionStatus"],
+    "extra": ["transaction.responseReasonCode"]
+  },
+  "authorizeNet.acceptJs": {
+    "processor": "authorize.net",
+    "api": "accept-js",
+    "primary": ["messages.resultCode"],
+    "extra": ["messages.message[].code"]
+  },
+  "authorizeNet.status": {
+    "processor": "authorize.net",
+    "api": "json",
+    "primary": ["transactionResponse.responseCode"]
+  },
+  "affiniPay.charge": {
+    "processor": "affinipay",
+    "api": "chargeio-v1",
+    "primary": ["status", "failure_code", "messages[].code"],
+    "extra": ["messages[].sub_code", "avs_result", "cvv_result"]
+  },
+  "adyen.payment": {
+    "processor": "adyen",
+    "api": "checkout-v72-payments",
+    "primary": ["resultCode"],
+    "extra": ["refusalReasonCode"]
+  },
+  "braintree.transaction": {
+    "processor": "braintree",
+    "api": "node",
+    "primary": ["status"],
+    "extra": [
+      "processorResponseCode",
+      "processorResponseType",
+      "gatewayRejectionReason",
+      "processorSettlementResponseCode",
+      "avsPostalCodeResponseCode",
+      "avsStreetAddressResponseCode",
+      "avsErrorResponseCode",
+      "cvvResponseCode",
+      "merchantAdviceCode"
+    ]
+  },
+  "checkout.payment": {
+    "processor": "checkout.com",
+    "api": "payments-201",
+    "primary": ["response_code", "status"]
+  },
+  "clover.chargeError": {
+    "processor": "clover",
+    "api": "ecommerce-v1",
+    "primary": ["error.code", "error.type"]
+  },
+  "dwolla.transfer": {
+    "processor": "dwolla",
+    "api": "ach-transfers",
+    "primary": ["status"]
+  },
+  "dwolla.failure": {
+    "processor": "dwolla",
+    "api": "ach-transfers",
+    "primary": ["code"]
+  },
+  "dwolla.event": {
+    "processor": "dwolla",
+    "api": "ach-failure-events",
+    "primary": ["topic"]
+  },
+  "elavon.sale": {
+    "processor": "elavon",
+    "api": "converge-xml-v1",
+    "primary": ["errorCode", "ssl_result_message", "ssl_result"],
+    "format": "elavon",
+    "extra": ["ssl_issuer_response"],
+    "knownOnly": ["ssl_result_message"]
+  },
+  "fiserv.payment": {
+    "processor": "fiserv",
+    "api": "ipg-rest-v2",
+    "primary": ["transactionResult", "transactionState"]
+  },
+  "heartland.gateway": {
+    "processor": "heartland",
+    "api": "portico-soap-v1",
+    "primary": ["Header.GatewayRspCode"],
+    "format": "heartland",
+    "extra": ["CheckQuery.TransactionStatus"]
+  },
+  "jpmorgan.payment": {
+    "processor": "jpmorgan",
+    "api": "online-payments-v2",
+    "primary": ["responseStatus", "transactionState", "responseCode"]
+  },
+  "nmi.payment": {
+    "processor": "nmi",
+    "api": "direct-post",
+    "primary": ["response_code", "response"],
+    "format": "form",
+    "extra": ["avsresponse", "cvvresponse"]
+  },
+  "nuvei.sale": {
+    "processor": "nuvei",
+    "api": "rest-v2-card-sale",
+    "primary": ["result.status"],
+    "extra": ["result.errors.code"]
+  },
+  "paypal.order": {
+    "processor": "paypal",
+    "api": "orders-v2",
+    "primary": ["status"],
+    "extra": [
+      "processor_response.response_code",
+      "processor_response.avs_code",
+      "processor_response.cvv_code",
+      "processor_response.payment_advice_code"
+    ]
+  },
+  "paypal.captureError": {
+    "processor": "paypal",
+    "api": "orders-v2-capture",
+    "primary": ["details[].issue"]
+  },
+  "plaid.authError": {
+    "processor": "plaid",
+    "api": "auth-get-2020-09-14",
+    "primary": ["error_code"]
+  },
+  "quickbooks.error": {
+    "processor": "quickbooks",
+    "api": "payments-v4",
+    "primary": ["errors[].code"]
+  },
+  "square.error": {
+    "processor": "square",
+    "api": "v2",
+    "primary": ["errors[].code"],
+    "extra": ["errors[].category"]
+  },
+  "stax.transaction": {
+    "processor": "stax",
+    "api": "stax-pay",
+    "primary": ["status", "success", "message"]
+  },
+  "stripe.error": {
+    "processor": "stripe",
+    "api": "v1",
+    "primary": ["error.decline_code", "error.code", "error.type"],
+    "nullable": ["error.decline_code", "error.code"]
+  },
+  "usaEpay.transaction": {
+    "processor": "usaepay",
+    "api": "rest-v2",
+    "primary": ["result_code", "errorcode", "error_code", "status_code"],
+    "extra": ["avs.result_code", "cvc.result_code"]
+  },
+  "worldpay.payment": {
+    "processor": "worldpay",
+    "api": "access-card-payments-v7",
+    "primary": ["outcome"],
+    "extra": ["advice.code", "riskFactors[].type", "riskFactors[].risk", "riskFactors[].detail"]
+  },
+  "nacha.returnEntry": {
+    "processor": "nacha",
+    "api": "ach",
+    "primary": ["returnCode"],
+    "format": "nacha"
+  },
+  "iso8583.response1987": {
+    "processor": "iso8583",
+    "api": "iso8583tool-spec87ascii",
+    "primary": ["39"],
+    "format": "iso"
+  }
+}

@@ -54,3 +54,15 @@ def lookup(input=None) -> dict:
     if entry is not None:
         return {**deepcopy(entry), "code": code, "dataVersion": catalog["dataVersion"]}
     return {"reason": "unknown", "code": code, "dataVersion": catalog["dataVersion"]}
+
+
+def __getattr__(name):
+    if name != "decline":
+        raise AttributeError(name)
+    if __package__:
+        from ._decline_responses import response_helpers
+    else:
+        from _decline_responses import response_helpers
+    helpers = response_helpers(lookup)
+    globals()["decline"] = helpers
+    return helpers
