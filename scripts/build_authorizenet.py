@@ -83,6 +83,8 @@ OPERATIONS = {
         ("getMerchantDetailsResponse", "E00124"),
 }
 APPLE_PAY_GUIDE = "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395"
+IN_APP_GUIDE = "https://developer.authorize.net/api/reference/features/in-app.html"
+APPLE_REASONS_DIGEST = "6c5fdfefd458defc98db7382091d6c2ac849843137e04e73c2b40a540709d7c5"
 GOOGLE_PAY_GUIDE = "https://support.authorize.net/knowledgebase/article/KA-05458/en-us"
 # bksi's CC BY-SA 4.0 Apple Pay authorization example, https://stackoverflow.com/revisions/59221441/1.
 APPLE_PAY_REVISION = "5ADF4397-DBBF-40C9-92FC-69829D484326"
@@ -109,8 +111,8 @@ def ref(name, lines):
     return f"https://github.com/{repo}/blob/{revision}/{path}#L{lines}"
 
 
-def cite(url, token):
-    return {"url": url, "checkedAt": DATE, "quote": token}
+def cite(url, token, date=DATE):
+    return {"url": url, "checkedAt": date, "quote": token}
 
 
 def arb_index(sources):
@@ -234,18 +236,36 @@ def verify_apple_pay_fields(directory):
         raise ValueError("The reviewed Apple Pay transaction error moved or changed")
 
 
-def payment_data_error(directory, wire, contracts):
+def wallet_errors(directory, wire, contracts):
     message = "153 There was an error processing the payment data."
-    checked_page(directory, "apple-pay-reasons.html", APPLE_PAY_GUIDE, ("Apple Pay Specific Reason Response Codes", message))
+    page = read_input("apple-pay-reasons.html", APPLE_PAY_GUIDE, directory).decode()
+    tables = [body for body in re.findall(r"<table\b[^>]*>(.*?)</table>", page, re.S)
+              if "Reason Response Code</th>" in body and "Response Reason Text</th>" in body]
+    if len(tables) != 1 or "Apple Pay Specific Reason Response Codes" not in page:
+        raise ValueError("Review the Apple Pay error table")
+    table = " ".join(unescape(re.sub(r"<[^>]+>", " ", tables[0])).split())
+    if hashlib.sha256(table.encode()).hexdigest() != APPLE_REASONS_DIGEST:
+        raise ValueError("Review the five Apple Pay error codes and their explanations")
+    checked_page(directory, "in-app.html", IN_APP_GUIDE,
+                 ("To process an Apple Pay transaction, use the createTransactionRequest API call with the opaqueData field",))
     checked_page(directory, "google-pay-reasons.html", GOOGLE_PAY_GUIDE, ("Google Pay specific Reason Response Codes", message))
     verify_apple_pay_fields(directory)
     if ("new TransactionResponse.Errors.Error(item)" not in contracts[4174]
             or "this.setErrorCode(obj.errorCode)" not in contracts[4425]):
         raise ValueError("The SDK transaction error array binding changed")
-    return [cite(APPLE_PAY_GUIDE, "153"), cite(GOOGLE_PAY_GUIDE, "153"), cite(FAQ, "transactionResponse.errors.errorCode"),
+    observed = [cite(APPLE_PAY_GUIDE, "153"), cite(GOOGLE_PAY_GUIDE, "153"), cite(FAQ, "transactionResponse.errors.errorCode"),
             cite(ref("node-contracts.js", "4173-L4176"), "TransactionResponse.Errors.Error"),
             cite(ref("node-contracts.js", 4426), "this.setErrorCode(obj.errorCode)"),
             cite(ref("badu-errors.go", wire["153"]), '"153"')]
+    result = {"153": observed}
+    # 155 already has an independently sourced entry in the catalog.
+    for code in ("154", "156", "261"):
+        result[code] = [cite(url, token, "2026-12-04") for url, token in (
+            (APPLE_PAY_GUIDE, code), (IN_APP_GUIDE, "createTransactionRequest"),
+            (FAQ, "transactionResponse.errors.errorCode"),
+            (ref("node-contracts.js", 4426), "this.setErrorCode(obj.errorCode)"),
+            (ref("badu-errors.go", wire[code]), f'"{code}"'))]
+    return result
 
 
 def operation_index(directory, wire, sources):
@@ -386,7 +406,7 @@ def generate(directory):
               "operation": ENVELOPE, "reporting": REPORTING, "reporting_perl": REPORTING}
     evidence = {**adapter_indexes(sources), **reporting_indexes(sources, wire), "mobile": mobile_index(sources, wire),
                 "arb": arb_index(sources), "operation": operation_index(directory, wire, sources)}
-    evidence["error"]["153"] = payment_data_error(directory, wire, sources["node-contracts.js"])
+    evidence["error"].update(wallet_errors(directory, wire, sources["node-contracts.js"]))
     entries = {}
     with (ROOT / "scripts/authorizenet_review.tsv").open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file, delimiter="\t"):
