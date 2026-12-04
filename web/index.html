@@ -41,7 +41,7 @@
             <h3 id="result-title" aria-live="polite">Awaiting input</h3>
             <p id="summary"></p>
             <div class="next-step"><h4 id="action-title">Next step</h4><p id="action">Enter a code to see its next step.</p></div>
-            <div class="sources-block"><h4>Sources</h4><p id="sandbox"></p><ul id="sources"><li>Sources appear with a match.</li></ul></div>
+            <div class="sources-block"><h4 id="sources-title">Sources</h4><p id="sandbox"></p><ul id="sources" tabindex="0" aria-labelledby="sources-title"><li>Sources appear with a match.</li></ul></div>
           </div>
         </section>
         <section class="panel http" aria-labelledby="http-title">
@@ -53,7 +53,7 @@
         </section>
         <section class="panel body" aria-labelledby="json-title">
           <div class="panel-head"><h2 id="json-title">Response JSON</h2><button class="copy" data-copy="raw" aria-label="Copy response JSON" disabled>Copy JSON</button></div>
-          <div class="panel-content"><pre class="raw" id="raw">Awaiting input.</pre></div>
+          <div class="panel-content"><pre class="raw" id="raw" tabindex="0" aria-labelledby="json-title">Awaiting input.</pre></div>
         </section>
       </div>
       <p id="feedback" class="sr-only" role="status"></p>

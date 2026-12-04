@@ -1,437 +1,472 @@
 # Catalog coverage
 
-Every key combines a processor, API, field and exact code. The local [coverage endpoint](http://127.0.0.1:3000/v1/processors) reports counts by field. A lookup that misses returns the original valid code and `reason: "unknown"`.
+A lookup identifies one processor, API, response field and code. Use the spelling, case and leading zeros from that field. When two APIs share a field name, specify the API. The [coverage endpoint](http://127.0.0.1:3000/v1/processors) lists each profile and its counts by field.
+
+A valid unlisted code returns `reason: "unknown"` and the original value. An invalid field or a code in the wrong format returns `invalid_input`.
 
 ## Authorize.net JSON
 
-| Response field | Published entries |
+Use `authorize.net / json` for server responses. Start with the field for the question you need to answer.
+
+| Question | Response field | Values |
+| --- | --- | ---: |
+| Did the API request succeed? | `messages.resultCode` | 2 |
+| Which messages did the gateway return? | `messages.message[].code` | 95 |
+| What happened to this payment attempt? | `transactionResponse.responseCode` | 5 |
+| What detail accompanied it? | `transactionResponse.messages[].code` / `transactionResponse.errors[].errorCode` | 4 / 20 |
+| What did each verification check report? | `transactionResponse.avsResultCode` / `transactionResponse.cvvResultCode` / `transactionResponse.cavvResultCode` | 13 / 5 / 10 |
+| What reason and lifecycle state does the stored transaction report? | `transaction.responseReasonCode` / `transaction.transactionStatus` | 192 / 19 |
+
+In a [create-transaction response](https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code), `1` means approved, `2` declined, `3` errored and `4` held for review. Status `5` identifies pending consent in the PayPal flow. If the payment is held, retrieve it before submitting again.
+
+AVS, card-code and cardholder-authentication results each describe a single check. Reserved CAVV values `5` and `6` return unknown.
+
+Read the [gateway messages](https://developer.authorize.net/support/faqs.html) for profile, subscription, token and merchant access problems. For example, `E00144` calls for reviewing the last transaction before reactivating a subscription. `E00119` directs the caller to collect payment details through [Accept Hosted](https://developer.authorize.net/api/reference/features/accept-hosted.html).
+
+The [Apple Pay table](https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395) lists five numeric transaction errors. One published authorization returns `153` in the [transaction error](https://developer.authorize.net/support/faqs.html), `3` in the payment status and `E00027` in the envelope.
+
+[Get Transaction Details](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) returns `transaction.transactionStatus`. Its table names 18 states and its response example also shows `pendingFinalSettlement`. The standalone schema enum includes other spellings, such as `pendingSettlement` and `chargeback`, that remain unknown on this field.
+
+The [merchant status definitions](https://support.authorize.net/knowledgebase/article/KA-08229/en-us) distinguish a fraud hold before authorization (`FDSPendingReview`) from one after authorization (`FDSAuthorizedPendingReview`). The states `approvedReview`, `underReview` and `failedReview` concern eChecks.
+
+The stored `transaction.responseReasonCode` has 192 supported numeric reasons. A historical reporting parser, published reason lists and a [wire example](https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonReportingTest.php#L650-L655) bind them to that field. The fallback `0` and nine reasons whose sources disagree remain unknown here. Older reasons can describe processor-specific outcomes or discontinued integrations.
+
+## Authorize.net Accept.js tokenization
+
+Use `authorize.net / accept-js` for the [browser callback](https://developer.authorize.net/api/reference/features/acceptjs.html#Handling_the_Response). Its `messages.resultCode` is `Ok` or `Error`. The [message table](https://developer.authorize.net/api/reference/features/acceptjs.html#Appendix_Error_Codes) covers 22 errors and the success code `I_WC_01`. Success returns a nonce for the next server operation.
+
+To determine whether a payment was authorized, look up the subsequent transaction response. On error, inspect each `messages.message[].code`. Both message paths also exist in the server JSON API, so unqualified lookups return HTTP 400.
+
+## Authorize.net payment webhooks
+
+Match the complete [event name](https://developer.authorize.net/api/reference/features/webhooks.html#Webhooks_and_Reporting_Considerations) before interpreting `payload.responseCode`. The payload contains a JSON integer. For lookup, use its decimal string. Retrieve the transaction by `payload.id` to see its current state.
+
+| Event after `net.authorize.payment.` | API profile | Code | Meaning when delivered |
+| --- | --- | --- | --- |
+| `authcapture.created` | `webhook-authcapture-created` | `0` | Payment outcome unconfirmed. The example’s `deliveryStatus` concerns notification delivery. |
+| `authcapture.created` | `webhook-authcapture-created` | `1` | Authorization and capture were approved. Check settlement separately. |
+| `fraud.held` | `webhook-fraud-held` | `4` | Fraud review holds the transaction. |
+| `fraud.approved` | `webhook-fraud-approved` | `1` | A previously held transaction passed fraud review. |
+
+## Authorize.net PayPal Express Checkout using AIM
+
+For a delimited Express Checkout response, use `authorize.net / aim-paypal-express / responseReasonCode`. [Column 3](https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36) holds the reason, column 1 the overall status and [column 58](https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=37) PayPal’s raw code.
+
+[Table 18](https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=40) assigns `2000`–`2009` and `2100`–`2109`. For example, `2003` confirms the Get Details operation succeeded. Read the payment record for authorization or capture.
+
+## Authorize.net Merchant Boarding XML
+
+In `merchant-boarding-xml`, paths start below the response root. [Boarding responses](https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=48) return `messages/resultCode` for the request and `messages/message/code` for individual messages. Coverage includes both result states, the success message and 22 [common errors](https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50).
+
+With `E00046`, check whether the merchant already exists before resubmitting. The guide gives conflicting comparisons for buy and sell rates under `E00050`. Verify the reseller’s pricing terms before changing a rate.
+
+## Authorize.net ARB XML in February 2007
+
+Use `arb-xml-2007-02` for this edition of Automated Recurring Billing. It shares both XML message paths with Merchant Boarding. In a [successful create response](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=16), `messages/resultCode=Ok` confirms the subscription operation and the response includes a subscription ID. Read the scheduled transactions for charge outcomes.
+
+`messages/message/code` covers success `I00001` and [38 common errors](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18). In this edition `E00023` rejects schedules longer than three years. The [September 2007 rule change](https://www.smith-consulting.com/Portals/0/authorize.net_ARB_guide.pdf#page=4) permitted subscriptions without an end date.
+
+## Historical Authorize.net transaction reasons
+
+| API profile | Field | Supported response |
+| --- | --- | --- |
+| `adc-relay-v3` | `x_response_reason_code` | All 35 [ADC Relay reasons](https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24) on the returned HTML form. `3` requests a voice referral. |
+| `card-present-nvp` | `Reason Code` | Eight reasons. For a delimited response, [column 1](https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34) is the version, column 2 the status, and column 3 the reason. |
+| `sim-hosted` | `x_response_reason_code` | `312` means the challenge answer did not match. `313` means the customer requested a new prompt. In a [split tender](https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf#page=89), select the relevant transaction’s value from the pipe-separated field. |
+| `in-person-emv` | `Response Reason Code` | The [Android](https://github.com/AuthorizeNet/inperson-sdk-android/blob/ccfc0757450eae6e4387bb0b461595e8f09650a2/README.md#L923-L932) and [iOS](https://github.com/AuthorizeNet/inperson-sdk-ios/blob/4e79ad2435f2605dd6e43e307aeabde9296b577d/README.md#L1209-L1218) SDKs list `355`–`362` in column 3. `361` means invalid version and `362` means missing version. |
+
+Use the exact printed field label. The SIM and ADC profiles require an explicit API on their shared path. [ADC assigns reason `32`](https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25), the later [SIM guide reserves it](https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf#page=79), and the covered Card-Present table leaves it unassigned.
+
+## Nacha ACH
+
+Use `nacha / ach / returnCode` for 70 [US ACH returns](https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L343). The inventory covers R01–R47, R50–R53, R61–R62, R67–R77 and R80–R85. R63–R66 are retired. The [Nacha rule change](https://www.nacha.org/rules/new-return-reason-code-sanctions-compliance-obligations) schedules R90 for March 17, 2028 and retains R16 for OFAC-directed returns.
+
+Under the [Nacha reinitiation rules](https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6), eligible R01 and R09 debits allow at most two reinitiations within 180 days of original settlement. R08 requires separate authorization after the return and the same settlement-based deadline. Entry type, timing, authorization and prior attempts determine eligibility.
+
+[R10 and R11](https://www.nacha.org/rules/differentiating-unauthorized-return-reasons) both start with a dispute. For R11, an eligible correction under the original authorization must be sent within 60 days of return settlement.
+
+## ISO 8583 field 39
+
+Use `iso8583 / iso8583tool-spec87ascii / 39` for the 37 two-character responses assigned by the [1987 ASCII profile](iso8583.md). Keep leading zeros. Network-specific tokens such as `N7` and `R1` remain unmapped.
+
+## Stripe decline codes
+
+Use `stripe / v1 / error.decline_code` for failed card and local payment method requests. The [card table](https://docs.stripe.com/declines/codes#card-decline-codes) lists 50 identifiers and the [local payment method table](https://docs.stripe.com/declines/codes#lpm-decline-codes) lists 27, with six shared values.
+
+Preserve the exact string. An unfamiliar, valid identifier returns unknown. Stripe marks `do_not_try_again` and `try_again_later` as deprecated.
+
+For `klarna_payment_declined`, a Charge’s `outcome.reason` distinguishes a provider decline, cancellation or expired checkout. If no Charge exists, check the original payment or checkout. Network decline codes and advice have separate fields.
+
+### General API errors
+
+`error.type` has four categories and `error.code` covers 185 values from Stripe’s [error directory](https://docs.stripe.com/error-codes). A single response can carry `type=card_error`, `code=card_declined` and a more specific `decline_code`.
+
+For [`terminal_reader_timeout`](https://docs.stripe.com/terminal/payments/collect-card-payment?terminal-sdk-platform=server-driven#reader-timeout), check the reader and original PaymentIntent before starting another collection. A reader may receive a command even when acknowledgment times out.
+
+## NMI Direct Post
+
+Use `nmi / direct-post` for the form-encoded response from `/api/transact.php`. The [Payment API](https://docs.nmi.com/reference/response-codes) exposes four independent fields.
+
+| Field | Values | Interpretation |
+| --- | ---: | --- |
+| `response` | 3 | One-digit overall result. |
+| `response_code` | 35 | Three-digit gateway result. |
+| `avsresponse` | 28 | One uppercase letter or digit for address verification. |
+| `cvvresponse` | 5 | One uppercase letter for security-code verification. |
+
+A successful `1` / `100` pair can be a [partial approval](https://docs.nmi.com/docs/partial-approvals). Compare authorized and requested amounts. `200` is a generic processor decline and `301` is a body-level rate limit. HTTP 429 describes the request transport.
+
+Check the original transaction after a referral (`240`), a duplicate (`430`) or an uncertain processor response. NMI documents both a format error and a [Nuvei decline](https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors) for `440`. Read the accompanying text.
+
+`261` stops all affected recurring payments and `262` stops the particular program. `264` conveys timing advice that requires context. The [verification table](https://docs.nmi.com/reference/response-codes) assigns AVS `B` both an address-only match and an unavailable check, so the lookup returns `avs_ambiguous`.
+
+## NMI Classic Query
+
+Use `nmi / classic-query` for a `transaction` in the [`nm_response` XML document](https://docs.nmi.com/reference/query) returned by `/api/query.php`. Each `action` is one operation in its history.
+
+| Field | Values | Interpretation |
+| --- | ---: | --- |
+| `transaction.condition` | 8 | Current state. `pending` awaits capture, `pendingsettlement` awaits settlement and the literal `unknown` is a documented indeterminate state. |
+| `transaction.action.action_type` | 5 | `auth`, `sale`, `void`, `level3` or `settle`. |
+| `transaction.action.success` | 2 | `0` or `1` for this action. A transaction can contain both results. |
+| `transaction.action.response_code` | 12 | `100`, `200` and ten documented processor-error mappings. |
+
+Read the action’s text for ambiguous `440`. The [settlement example](https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors) has a separate `processor_response_code` alongside gateway code `100`.
+
+The request filter `action_type=return` selects check returns and chargebacks. The published response examples establish neither that literal in the returned action field nor a machine-readable Nacha reason. Use the Nacha profile when you have an independently identified ACH return code.
+
+## NMI gateway return and chargeback webhooks
+
+`nmi / gateway-webhooks` covers four `event_type` values and three `event_body.action.action_type` values. The [check-status examples](https://docs.nmi.com/reference/check-status) pair `transaction.check.status.return` with `check_return` and `transaction.check.status.latereturn` with `check_late_return`.
+
+An ordinary return precedes merchant funding. A late return withdraws previously deposited funds. Both example transactions are `failed`, even with action `success="1"` and `response_code="100"`.
+
+The [`chargeback.batch.complete` payload](https://docs.nmi.com/reference/chargeback-events) describes a batch. Read `event_body.chargebacks[]` for individual cases. Each example reason is display text containing a numeric prefix. It supplies no network reason dictionary or case outcome.
+
+## NMI Payments Sign-Up dispute notifications
+
+Use `nmi / payments-signup-webhooks / event_type` for these merchant notifications. [`merchant.retrieval.added`](https://docs.nmi.com/reference/sendmerchantretrievaladdedevent) announces a retrieval. [`merchant.chargeback.added`](https://docs.nmi.com/reference/sendmerchantchargebackaddedevent) announces a chargeback and carries its amount and date. Both NMI webhook profiles share `event_type`, so specify the API.
+
+## AffiniPay / LawPay
+
+`affinipay / chargeio-v1` covers 66 `messages[].code` values, seven `messages[].sub_code` values, seven stored `failure_code` values and five charge `status` values. The [gateway reference](https://developers.8am.com/reference/api.html#gateway-messages-and-errors) also assigns 18 `avs_result` and eight `cvv_result` values for individual verification checks. A completed charge may still be settling.
+
+Read a message’s `sub_code` together with `code=invalid_data` and its `context` to identify the affected input. Read `failure_code` from the recorded charge or refund. In [recurring occurrences](https://developers.8am.com/reference/api.html#recurring_chargeoccurrencefailed), the failed charge can appear inside `data.transactions[]`.
+
+A deferred eCheck refund can fail if its parent charge fails to settle. A rejected schedule update can leave future charges active. Use the explicit [cancellation operation](https://developers.8am.com/reference/api.html#cancel-recurring-charge) to stop collection.
+
+### Gateway transaction events
+
+Use `affinipay / chargeio-events-v1 / type` on the outer event, including each item in the Events API’s `results`. Seven [event types](https://developers.8am.com/reference/api.html#event-types-list) are covered. Record the outer `id` when [handling redelivery](https://developers.8am.com/reference/api.html#receiving-events).
+
+`transaction.completed` marks capture and the start of settlement. Read `data.type` to identify the affected transaction. The published completion example is a refund. `transaction.failed` can carry a stored `data.failure_code`.
+
+Use `chargeio-list-occurrences-v1 / results[].status` for an individual scheduled payment. Of the five [occurrence states](https://developers.8am.com/reference/api.html#recurring_charge_occurrence), `PENDING` precedes the first attempt, `PAYING` means authorization is underway and `PAID` means collection succeeded. The [list example](https://developers.8am.com/reference/api.html#list-occurrences) shows a paid occurrence with an authorized charge. Its `transactions` give the subsequent charge status or cause of failure.
+
+## Square v2 errors
+
+`square / v2` covers all 164 `errors[].code` values and eight `errors[].category` values in the reviewed [OpenAPI specification](https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25345-L25361). Select the error object first. The code identifies the specific problem and the category groups errors across endpoints. A response can have several errors, and a bulk response can include errors for individual operations.
+
+When [handling a duplicate, referral or uncertain outcome](https://developer.squareup.com/docs/build-basics/general-considerations/handling-errors), check the original payment, refund or request before deciding whether further action is appropriate. Square’s [CreatePayment response](https://developer.squareup.com/reference/square/payments-api/create-payment) can carry an error independently of a payment object.
+
+## PayPal Orders v2
+
+`paypal / orders-v2` covers six top-level `status` values. In a purchase unit’s authorization or capture, `processor_response` contains `response_code` (154 values), `avs_code` (24), `cvv_code` (13) and `payment_advice_code` (15). Preserve leading zeros. Even when the [order status](https://developer.paypal.com/api/orders/v2/definitions/order) is `COMPLETED`, inspect the individual [payment](https://developer.paypal.com/api/orders/v2/definitions/purchase_unit) before fulfillment.
+
+In PayPal’s [card verification tables](https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/), Maestro’s literal AVS string `"Null"` means a missing result. A missing field or JSON null provides no lookup key. The CVV table labels unlisted results “All others.” Network context matters for address checks and advice `02` and `03`.
+
+### Capture Order error details
+
+Use `paypal / orders-v2-capture / details[].issue` for errors from `POST /v2/checkout/orders/{id}/capture`. The [capture table](https://developer.paypal.com/api/orders/v2/error-messages) assigns 97 issues. The operation’s [error example](https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L2710-L2718) also shows `ACTION_DOES_NOT_MATCH_INTENT` when an order was created with `AUTHORIZE` intent. An error with only a `name` supplies no detail key.
+
+For `ORDER_ALREADY_CAPTURED`, [check each purchase unit’s capture status and amount](https://developer.paypal.com/api/orders/v2/definitions/order_status/) before fulfillment. For `ORDER_COMPLETION_IN_PROGRESS`, PayPal is still capturing the approved order on the merchant’s behalf. Use the Orders profile for processor responses or the order’s current state.
+
+## USAePay CGI Transaction API
+
+`usaepay / transaction-api` accepts decoded URL-encoded fields from the [CGI response](https://help.usaepay.com/developer/transaction-api/#cgi-result-variables).
+
+| Wire field | Values | Interpretation |
+| --- | ---: | --- |
+| `UMerrorcode` | 20 | Five-digit error. Preserve leading zeros and read `UMresult` for the operation outcome. |
+| `UMresult` | 5 | `P` is partial authorization, with the actual amount in `UMauthAmount`. `V` requires cardholder authentication. |
+| `UMcvv2ResultCode` | 6 | Single-letter security-code result. |
+| `UMavsResultCode` | 36 | Fifteen address-verification codes and 21 platform alternatives. |
+
+Keep significant spaces when decoding AVS. [Fixtures](https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/AuthorizeFailure.txt#L12) contain `XX%20` and [three spaces](https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/RefundSuccess.txt#L11), both valid unlisted values. An absent security-code result supplies no key.
+
+The [PHP client](https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L518-L539) can generate `10132` locally after an unreadable reply. It remains unknown in this CGI field.
+
+## Stax Pay transactions
+
+Use `stax / stax-pay` for merchant REST transactions. The three [transaction statuses](https://docs.staxpayments.com/docs/payment-status) describe the requested operation. `SUCCESS` can refer to an authorization, capture, refund or void.
+
+`PENDING` can mean a queued terminal payment or an unresolved gateway response. Retrieve the original transaction to see whether it finished.
+
+Stax can return HTTP 200 with `success=false` and `message=terminalservice.waiting` during both [direct](https://docs.staxpayments.com/reference/charge) and [queued](https://docs.staxpayments.com/reference/charge-queue) terminal charges. The customer may still be using the terminal.
+
+For lookup, convert JSON booleans to `true` or `false` strings. The message field accepts structured `terminalservice.` tokens. Free-form gateway messages, processor numbers and the separate terminal-status route have other formats.
+
+## Adyen Checkout v72 payments
+
+`adyen / checkout-v72-payments` covers the 14 `resultCode` values for `/payments` and `/payments/details` and 42 `refusalReasonCode` values for online authorization. Interpret [the result](https://docs.adyen.com/api-explorer/Checkout/72/post/payments) first. Adyen says to ignore refusal code `0` on an authorised payment.
+
+For partial authorization, compare the approved amount. Manual capture still requires a separate capture. Reconcile the payment record or webhook before fulfillment.
+
+An Adyen [refusal reason](https://docs.adyen.com/development-resources/refusal-reasons/#refusal-responses) can represent several network responses. [Simulator inputs](https://docs.adyen.com/development-resources/testing/result-codes/) such as `1` and `13` trigger test scenarios. Use the code actually returned in the named field.
+
+## Braintree Node transactions
+
+`braintree / node` describes fields on the Node SDK’s [Transaction](https://developer.paypal.com/braintree/docs/reference/response/transaction/node). Select the response field for the stage you are investigating.
+
+| Transaction field | Values |
 | --- | ---: |
-| `messages.resultCode` | 2 |
-| `messages.message[].code` | 95 |
-| `transactionResponse.responseCode` | 5 |
-| `transactionResponse.messages[].code` | 4 |
-| `transactionResponse.errors[].errorCode` | 20 |
-| `transactionResponse.avsResultCode` | 13 |
-| `transactionResponse.cvvResultCode` | 5 |
-| `transactionResponse.cavvResultCode` | 10 |
-| `transaction.responseReasonCode` (Get Transaction Details) | 192 |
-| `transaction.transactionStatus` (Get Transaction Details) | 19 |
+| `status` / `gatewayRejectionReason` / `processorResponseType` | 13 / 9 / 3 |
+| `processorResponseCode` / `processorSettlementResponseCode` | 1,007 / 16 |
+| `avsPostalCodeResponseCode` / `avsStreetAddressResponseCode` | 6 each |
+| `avsErrorResponseCode` / `cvvResponseCode` | 2 / 7 |
+| `merchantAdviceCode` | 15 |
 
-Codes 1–4 cover standard transaction statuses. Status 5 describes pending consent in the Authorize.net PayPal flow. The address, card-code and cardholder-authentication fields describe individual checks. CAVV values `5` and `6` are reserved and return unknown. Each entry links to evidence for its particular field. [Standard transaction statuses](https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code) · [Source notices](../THIRD_PARTY_NOTICES.md)
+A gateway rule can reject a transaction before or after authorization. Read the affected stage and amount. Refund code `1005` means the refund proceeded to settlement despite an authorization decline. Check the [settlement response](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses).
 
-Version `0.8.0-dev.1` adds 15 subscription and seven mobile-device message codes to the API envelope. Six more codes have evidence in transaction errors and one in transaction messages. The numeric reporting field is separate from the response status and the error and message arrays returned when a transaction is created. [ARB parser](https://github.com/simplegeo/authorize/blob/7135f3ccc1a9a12ea7557a7033f30bf228b99cd3/authorize/arb.py#L29-L42) · [Mobile responses](https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/mobile.go#L40-L49) · [Get Transaction Details](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details)
+[Authorization codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses) `2109`–`2999` share one processor-decline meaning. Each lookup returns the submitted four digits. When Braintree classifies a decline, `processorDeclineType` records hard or soft. Any decision to retry requires additional context.
 
-Version `0.21.0-dev.1` adds ten customer-profile errors, three subscription errors and two Accept Hosted token-request errors to `messages.message[].code`. For example, `E00144` directs the merchant to review the subscription’s last transaction before reactivation. `E00119` directs the developer to let the hosted form collect the payment details. [Response fields](https://developer.authorize.net/support/faqs.html) · [Subscription update](https://developer.authorize.net/api/reference/index.html#recurring-billing-update-a-subscription) · [Accept Hosted](https://developer.authorize.net/api/reference/features/accept-hosted.html)
+Preserve the leading zero in Mastercard `merchantAdviceCode` values `01`–`04`. In Braintree’s [advice table](https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes), `03` stops attempts on this payment and `21` stops the recurring payment in scope. Codes `24`–`30` specify waiting periods, while `02` gives no interval.
 
-Version `0.29.0-dev.1` adds 23 envelope codes for stored profile inputs, subscriptions, reporting, tokenized payments and merchant access. For an expired one-time token, `E00115` explains how to collect a fresh token securely. For a blocked integration address, `E00118` directs the merchant to check its permitted IPs. The merchant settings operation uses the same JSON transport as the other Node SDK calls. [Tokenization](https://developer.authorize.net/api/reference/features/acceptjs.html) · [IP restrictions](https://developer.authorize.net/api/changes.html) · [Merchant access](https://developer.authorize.net/api/reference/features/oauth.html) · [JSON transport](https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontrollersbase.js#L94-L110)
+The separate `networkResponseCode` and webhook `achReturnCode` fields fall outside this profile.
 
-Version `0.31.0-dev.1` adds `E00060` for an invalid transaction type. For a receipt request, the February 2015 AIM XML guide documents this error when the original transaction was declined, voided or expired. Its next page shows the XML envelope in a successful reply. The current schema and Node SDK bind the receipt operation to the shared message list. This assignment uses published evidence. The source check pins the archived guide as `AIM_guide_XML_2015.pdf` for offline verification. [Archived guide, p. 57](https://touristtown.ca/pdf/2017-02-2715382AIM_guide_XML.pdf#page=57) · [Envelope, p. 58](https://touristtown.ca/pdf/2017-02-2715382AIM_guide_XML.pdf#page=58) · [Current API schema](https://api.authorize.net/xml/v1/schema/AnetApiSchema.xsd) · [JSON response contract](https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L7397)
+## Checkout.com Payments API
 
-Version `0.43.0-dev.1` adds `153` to `transactionResponse.errors[].errorCode`. Authorize.net documents this payment-data error for Apple Pay and Google Pay. Inspect the nested error text for details. In one published Apple Pay authorization response, the transaction status is `3` and the envelope message is `E00027`. The source checker verifies these fields against the original revision. [Apple Pay reasons](https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395) · [Google Pay reasons](https://support.authorize.net/knowledgebase/article/KA-05458/en-us) · [Transaction error fields](https://developer.authorize.net/support/faqs.html) · [Source check](../scripts/build_authorizenet.py)
+`checkout.com / payments-201` describes the top-level HTTP 201 response to `POST /payments`. An HTTP 201 body can report approval or decline. Use `response_code` for 76 supported identifiers and `status` for five payment states.
 
-Version `0.58.0-dev.1` covers all five errors in Authorize.net’s Apple Pay table for payments submitted with `createTransactionRequest`. Codes `153` and `155` were already available. The new entries describe Apple Pay account configuration (`154`), cryptogram validation (`156`) and a processing failure (`261`). These three assignments come from the documented operation, its error table and the API’s numeric transaction-error field. The published authorization example above demonstrates `153`. For `261`, the create response and the transaction details lookup each have their own field. [Apple Pay operation](https://developer.authorize.net/api/reference/features/in-app.html) · [Apple Pay errors](https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395) · [Transaction error field](https://developer.authorize.net/support/faqs.html)
+Pass the code to lookup as an exact string. The [operation example](https://api-reference.checkout.com/v1/swagger.json) shows numeric `10000`, while the schema and SDK examples use strings. For a pending payment or scheduled retry, retrieve the original payment. Confirm capture before fulfilling an order.
 
-The current reporting field points to the publisher’s numeric reason list. A historical reporting parser binds the field to a 192-member enum. This release uses 182 of those assignments and ten additional reasons from the Perl AIM lookup. All 192 published reporting identifiers also appear in an independent Go wire decoder. Some meanings concern legacy integrations or specific processors. Lookup describes the recorded transaction and does not establish whether a retired integration still accepts new payments. The enum’s fallback `0` and nine assignments whose historical and current sources disagree remain unknown in reporting. [Official reporting reference](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) · [Historical reporting conversion](https://github.com/AuthorizeNet/sdk-java/blob/8ff2789a64f8e4c09f628164edacffafb6e4a116/src/main/java/net/authorize/reporting/Result.java#L195-L200) · [JSON reporting fixture](https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonReportingTest.php#L650-L655) · [Licenses and source scope](../THIRD_PARTY_NOTICES.md)
+The [response-code table](https://www.checkout.com/docs/developer-resources/codes/api-response-codes) includes payouts, captures and refunds. The initial-payment profile covers approval `10000`, 34 soft declines, 15 hard declines and 26 risk responses with payment evidence. Other valid five-character identifiers remain unknown.
 
-Version `0.63.0-dev.1` adds 19 exact `transaction.transactionStatus` values for Get Transaction Details. This field describes the reported transaction’s lifecycle. The current field table lists 18 values, and the operation’s XML response example also gives `pendingFinalSettlement`. The JSON response example gives `settledSuccessfully`. Use `transaction.responseReasonCode` for the reason reported with the transaction. The create-transaction operation returns its own numeric `transactionResponse.responseCode`. `approvedReview`, `underReview`, and `failedReview` describe eCheck processing. `FDSPendingReview` is a fraud hold before authorization and `FDSAuthorizedPendingReview` is a hold after authorization. Compare the reported capture, settlement or refund with the original transaction record. [Get Transaction Details](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) · [Merchant status definitions](https://support.authorize.net/knowledgebase/article/KA-08229/en-us)
+Codes `30016`–`30019` concern payouts or original credits, and `30401`–`30403` concern capture. Results under HTTP 202 and codes inside action, scheme or API-error objects have their own response contracts.
 
-Pass the exact case-sensitive string. The schema declares the details field as `xs:string`. The standalone `transactionStatusEnum` also lists `pendingSettlement`, `updatingSettlement`, `chargeback`, `chargebackReversal`, and `authorizedPendingRelease`. These values return unknown in this profile. Run `python3 -B scripts/build_anet_reporting_status.py --check` to verify the current table, sample replies, field binding, and merchant definitions. For offline checks, pass `--upstream-dir DIRECTORY` containing `api-reference.html`, `AnetApiSchema.xsd`, `node-contracts.js`, and `transaction-status-support.html`. [API schema](https://api.authorize.net/xml/v1/schema/AnetApiSchema.xsd) · [Node SDK transaction field](https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343)
+`20154` signals an authorization requiring 3D Secure. Visa [stop instructions](https://support.checkout.com/hc/en-us/articles/29172429613970-What-is-the-Visa-Stop-Payment-Service-VSPS) can arrive as `20012`, `200R1` or `200R3`. Check their scope before further collection.
 
-The December 3, 2026 feed has 479 distinct identifiers, including one development placeholder. Of the 478 production identifiers, 293 have evidence in at least one published JSON field and 185 await further JSON-field evidence. Each column below counts distinct identifiers, once per row. The response columns cover the API envelope and transaction detail arrays. [Publisher’s code search and feed](https://developer.authorize.net/api/reference/responseCodes.html)
+For a client or entity [risk decision](https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Client-level_response_codes), inspect the payment’s risk assessment. For global rules, inspect the declined event. `42206` names an email-domain list, but the publisher gives conflicting indications of who owns it.
 
-| Feed identifiers | Response only | Reporting only | Both | Unmapped | Placeholder |
+## Dwolla ACH transfers
+
+`dwolla / ach-transfers` covers four transfer `status` values and 25 `code` values on the linked failure resource. The [transfer lifecycle](https://developers.dwolla.com/docs/transfer-lifecycle#transfer-statuses) allows a return after `processed`, including when wallet funds were available.
+
+Follow the [failure link](https://developers.dwolla.com/docs/transfer-failures#list-of-possible-return-codes-descriptions-and-actions) for the actual return code. Check related events for changes to the customer or funding source. Other independently identified ACH reasons can be looked up under Nacha.
+
+### ACH failure event topics
+
+Use `dwolla / ach-failure-events / topic` on the top level of a webhook delivery or [retrieved Event](https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/events/retrieveEvent.yml#L78-L84). Three [transfer failure topics](https://developers.dwolla.com/docs/transfer-failures#retrieving-the-reason-for-a-failed-bank-transfer) identify the affected transfer. Four others report customer or funding-source changes.
+
+A customer can also be deactivated manually, and a funding source can be removed on request. Check the related transfer before attributing either event to an ACH return.
+
+## Worldpay Access Card Payments v7
+
+Use `worldpay / access-card-payments-v7` for HTTP 201 responses to [customer-initiated](https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#response) and [merchant-initiated](https://docs.worldpay.com/access/products/card-payments/repeat-payments#response) authorizations. `outcome` has three values. Preserve capitalization and spaces in `Sent for Settlement`.
+
+An `authorized` outcome can be partial. Compare the authorized amount and current payment status before completing the order.
+
+Worldpay documents 13 [refusal advice codes](https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes) for supported Mastercard or Maestro payments. `03` stops attempts on this payment, `21` stops the recurring or installment arrangement in scope, and `22` stops this declined installment.
+
+`advice.code` gives 72 hours for `02` and specific intervals for `24`–`30`. Preserve leading zeros and check acquirer support, eligibility and the payment state.
+
+Read `riskFactors[].type` (three values), `.risk` (four) and `.detail` (two) from the same [risk factor](https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#riskfactors). For example, `avs`, `postcode` and `notChecked` mean the postal code went unchecked. An authorized payment can have risk factors. Read `outcome` for the decision.
+
+Account configuration controls whether [`refusalCode`](https://docs.worldpay.com/access/products/reference/refusal-response/scheme-codes) is a Worldpay, scheme or acquirer code.
+
+## Plaid Auth
+
+`plaid / auth-get-2020-09-14 / error_code` describes six Item errors and two institution outages on `POST /auth/get`. These [Auth errors](https://plaid.com/docs/errors/#most-common-errors) affect access to account data before a payment. For `ITEM_LOGIN_REQUIRED`, have the account holder reauthenticate the existing connection in [Link update mode](https://plaid.com/docs/link/update-mode/). For `PRODUCT_NOT_READY` during microdeposit verification, check whether verification has finished before requesting the data again.
+
+## QuickBooks Payments v4
+
+`quickbooks / payments-v4 / errors[].code` covers 19 PMT identifiers. Intuit’s [specific-code table](https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes) lists 18 and its [general error response](https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#fault-and-error-elements) shows `PMT-10305`. Select a single error object. `0` is a separate success sentinel and a valid unlisted code such as `PMT-1004` returns unknown.
+
+Four fraud warnings describe a processed charge whose automatic refund failed. Follow the [payment workflow](https://static.developer.intuit.com/output_html/qbpayments/docs/workflows/process-a-payment.html) to confirm the charge was captured and check the refund record before issuing a manual refund. An authorization-only charge cannot be refunded. The four fraud errors describe cancellation under the merchant’s fraud settings.
+
+## Clover Ecommerce Create Charge
+
+`clover / ecommerce-v1` applies to `POST /v1/charges` in the US or Canada. The nested `error.code` covers 11 entries scoped by the [published tables](https://docs.clover.com/dev/docs/ecommerce-error-codes) to Create Charge, Charge or Any request. The optional `error.decline_code` carries separate issuer detail. Token-only, capture, refund and order-only codes fall outside this operation.
+
+The [charge error schema](https://docs.clover.com/dev/reference/createcharge#response-schemas) also declares seven `error.type` categories. `card_error` directs you to the card-related details. `authentication_error` points to API credentials.
+
+For a used token or an uncertain connection, processing or idempotency error, check the original charge. A request with `capture=false` can leave an authorization awaiting capture.
+
+## Heartland US Portico SOAP
+
+`heartland / portico-soap-v1 / Header.GatewayRspCode` covers successful header `0` and eight gateway exceptions from `DoTransaction`. Pass the [XML integer](https://cert.api2.heartlandportico.com/gateway/porticosoapschema/build/default/PosGateway_xsd~e-PosResponse~e-Ver1.0~e-Header~e-GatewayRspCode.html) as a decimal string. For example, `<GatewayRspCode>00</GatewayRspCode>` decodes to integer zero, so use `"0"`.
+
+On a [credit sale or authorization](https://github.com/hps/heartland-nodejs/blob/3e9c216007d037e281a7e1c39a50aee1492460f7/lib/services/secure-submit/hps-credit-service.js#L736-L767), the transaction-body `RspCode` gives the separate issuer result. After a timeout, check whether the integration already issued a reversal.
+
+`CheckQuery.TransactionStatus` is optional on a [check inquiry](https://cert.api2.heartlandportico.com/gateway/porticosoapschema/build/default/PosGateway_xsd~c-PosCheckQueryRspType.html) and supports seven exact [status strings](https://cert.api2.heartlandportico.com/gateway/porticosoapschema/build/default/PosGateway_xsd~s-CheckTransactionStatus.html). `Processed` describes processing and `Reinitiated` means another initiation already occurred. Read the transaction record for settlement or a return reason.
+
+## Fiserv EMEA Internet Payment Gateway
+
+Use `fiserv / ipg-rest-v2` on top-level fields in HTTP 200, 409 or 422 JSON responses to [`POST /payments`](https://docs.fiserv.dev/public/reference/submitprimarytransaction) or [`GET /payments/{transaction-id}`](https://docs.fiserv.dev/public/reference/transactioninquiry). `transactionResult` has seven [values](https://docs.fiserv.dev/public/docs/moto-restapi#transaction-result-values) for the requested operation.
+
+For `CREATED` or `WAITING`, follow the continuation and check the original `ipgTransactionId`. For `PARTIAL`, compare approved amount and currency and confirm the checkout can collect the remainder. For `FRAUD`, stop the attempt and follow the merchant’s review procedure.
+
+`transactionState` has 12 [documented values](https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result). `AUTHORIZED`, `CAPTURED` and `SETTLED` describe different stages. `COMPLETED_GET` confirms an inquiry retrieved details. `TEMPLATE` means a payment URL was created.
+
+Fiserv says to ignore `CHECKED`, `INITIALIZED`, `PENDING` and `READY` when interpreting this field. The older `transactionStatus` is deprecated. Raw `processor.responseCode` depends on the acquiring route.
+
+## PayPal Classic NVP transaction details
+
+Use `paypal / nvp-get-transaction-details` for decoded [inquiry fields](https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields) from `METHOD=GetTransactionDetails`. The four `ACK` values describe the inquiry. The 13 `PAYMENTSTATUS` values describe the underlying payment, so a successful inquiry can report a pending payment.
+
+`PENDINGREASON` covers 14 spellings. The 16 `REASONCODE` values distinguish reasons for reversal, including complaints, chargebacks, merchant refunds and administrative reversals.
+
+Preserve the exact spelling. PayPal lists `none` and `multi-currency`, while retrieved inquiries also show `None` on a [completed payment](https://gist.github.com/xcommerce-gists/3814391/082cafdc66c257671c9af3e194709d10f0e282e7#file-gettransactiondetails) and `multicurrency` on a [pending payment](https://stackoverflow.com/a/27436975). A missing or empty field supplies no key. `PENDING_REASON` is used by a separate Direct Payment operation.
+
+## PayPal Payflow gateway results and transaction states
+
+`paypal / payflow-gateway / RESULT` covers 74 [gateway results](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text) of one to four digits. Read the transaction type and `RESPMSG` alongside `0`. A verification can be for zero dollars, and an approval can be partial. An inquiry returns the original result in `ORIGRESULT`.
+
+Reconcile the original transaction after `103`, `104` or `109`. `126` means authorized and held for fraud review before settlement. SDK communication errors, `HOSTCODE` and `SUCCESSWITHWARNING` have separate meanings.
+
+`TRANSSTATE` covers 18 [states](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses) reported by inquiries and fraud filters. State `0` can be account verification or an approved void. For `1`, read the filter result or inquiry’s original result.
+
+States `6`, `7` and `8` distinguish scheduled, ongoing and successful settlement. The profile includes documented void examples `1003` and `1006` and accepts up to four digits.
+
+For normalized verification, use Payflow’s [gateway response fields](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses) `AVSADDR`, `AVSZIP` and `CVV2MATCH`. Each returns `Y` for match, `N` for mismatch and `X` for indeterminate. `IAVS` uses the same letters for international, US or undetermined address verification. Look up a flag only when supplied.
+
+Use `paypal / payflow-paypal-processor` for the raw high-verbosity PayPal processor fields. [`PROCAVS`](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#address-verification-service-responses-from-paypal) has 17 values and [`PROCCVV2`](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#normalized-card-security-code-results) six. Raw `PROCAVS=X` means both address checks matched. Raw `PROCCVV2=M` maps to normalized `CVV2MATCH=Y`.
+
+AVS `R` calls for another address check. Check payment status separately.
+
+## USAePay REST v2
+
+`usaepay / rest-v2` covers five transaction `result_code` values, 11 `status_code` values, 36 `avs.result_code` values and six `cvc.result_code` values. A partial approval (`result_code=P`) gives `auth_amount`. `V` requires cardholder authentication.
+
+A declined sale can still have `status_code=P`. In the [lifecycle table](https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes), `R` can mean a returned check or released card authorization. Keep the three-space AVS token from the [refund example](https://help.usaepay.info/api/rest/#credit-debit-open-refund) intact. It returns unknown.
+
+Eight transaction errors use `error_code`. The [approved transaction example](https://gitlab.com/usaepay/sdk/java/-/blob/0dc35bf20a8d00976d3192a31948b8a7977ef870/src/test/java/usaepay/batchesbatchkeytransactionsgetTest.java#L30-33) pairs `"12"` with `result_code=A`. Check the original authorization.
+
+API request errors use `errorcode`, including JSON integers 47, 155 and 156. On either field, preserve strings exactly and convert a JSON integer to a decimal string. One to six digits are accepted. Local PHP diagnostics `10129`–`10132` remain unknown here.
+
+## USAePay PHP SDK 1.7.1
+
+`usaepay / php-sdk-1.7.1 / errorcode` describes four local diagnostics in [`umTransaction::Process()`](https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L403-L413). REST shares the field name, so specify the API. Cast the PHP property to string to preserve any forwarded leading zeros. If USAePay returned the value in a CGI reply, use `transaction-api / UMerrorcode` for its gateway meaning.
+
+`10129` means local validation failed. `10130` and `10131` can occur during transport setup, before sending.
+
+The SDK’s [response handler](https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L508-L561) can return `10132` when the connection never opened, the reply was unreadable or a parsed reply lacked `UMerrorcode`. An approval can therefore carry this diagnostic. Read `resultcode` and check the original transaction.
+
+## USAePay Payment Engine payrequests
+
+Use `usaepay / payment-engine-payrequests` for `GET /api/v2/paymentengine/payrequests/{key}`. Its 15 `status` strings track terminal progress. The [pending example](https://docs.paymentengine.io/cloud/payments/get-payrequests-key/#pending-payment) has `sent to device` and no transaction yet.
+
+For `transaction complete`, read `transaction.result_code` for the payment outcome. The terminal can still process the payment if polling stops early or a [timeout occurs](https://help.usaepay.info/api/paymentengine/#timeout-handling).
+
+Top-level `complete` is a string, `"true"` or `"false"`. A processed payment can still require a signature. The [approved response](https://docs.paymentengine.io/cloud/payments/get-payrequests-key/#payment-approved-with-tokenization) also contains boolean `transaction.complete: true` and `transaction.error_code: "00000"`.
+
+Pass lookup string `true` for that observed nested value. Nested `false` returns unknown. Preserve all five zeros in the error code.
+
+## Elavon Converge XML card sales
+
+`elavon / converge-xml-v1` covers the [direct children](https://developer-uat.elavon.com/products/converge/v1/ccsale#response) of the `<txn>` response to `ccsale`. Use `ssl_result` for two overall results and `ssl_result_message` for 27 exact messages. The [gateway and issuer tables](https://developer.elavon.com/products/xml-api/v1/error-codes) supply ten `errorCode` and 15 `ssl_issuer_response` values.
+
+Preserve spaces, punctuation, capitalization and leading zeros. Merchants can customize gateway error text.
+
+Read the [sale examples](https://developer-uat.elavon.com/products/converge/v1/ccsale#examples) before interpreting `ssl_result=0` as full approval. It accompanies both `APPROVAL` and `PARTIAL APPROVAL`. A request for 10.10 can yield authorization of 10.05 and `ssl_balance_due` of 0.05.
+
+A legacy receipt also pairs `0` with `DECLINED`. Check the original authorization and balance before fulfillment.
+
+Uppercase `DECLINED` is an [authorization message](https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card). Mixed-case `Declined` identifies a [merchant fraud rule](https://developer.elavon.com/products/xml-api/v1/3d-secure-2#fraud-prevention-matrix). `APPROBAT` is French for approval. The published label `MUST SETTLE MMDD` is supported literally, and numeric date suffixes remain unverified.
+
+Issuer `11` remains unknown because the sources disagree between partial success and VIP approval. Check, void and recurring-maintenance messages have their own operation contexts.
+
+## J.P. Morgan Online Payments v2
+
+`jpmorgan / online-payments-v2` covers the top-level response from `POST /api/v2/payments`. `responseStatus` has three values and `transactionState` six. HTTP 200 can carry a denial.
+
+In the [partial approval example](https://developer.payments.jpmorgan.com/docs/commerce/online-payments/capabilities/online-payments/how-to/auth-and-capture-payment#partial-authorization-support), a request for 1,234 minor units returns `SUCCESS` and `CLOSED` with only 1,000 approved and captured. `AUTHORIZED` identifies an uncaptured authorization. `CLOSED` identifies a captured payment being sent to the financial institution.
+
+`transactionState=PENDING` requires a further step. The [3-D Secure table](https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299) shows `responseStatus=PENDING` even though the [response-status enum](https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/responseStatus) lists only `SUCCESS`, `DENIED` and `ERROR`. That disputed response-status spelling returns unknown.
+
+`responseCode` covers 19 exact denial identifiers bound to this operation by the [Australian test cases](https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1). For a generic `DECLINED`, read the payment’s `responseMessage`.
+
+Lookup accepts 2–50 ASCII letters or underscores or an exact two-digit string. Unlisted `APPROVED` and `00` return unknown here. The [response example](https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/paths/~1payments/post/responses/200/content/application~1json/examples/Success) places network `00` in `paymentMethodType.card.networkResponse.networkResponseCode`.
+
+## Nuvei REST 2.0 card sales
+
+Use `nuvei / rest-v2-card-sale` for synchronous, non-3DS `Sale` responses from `POST /payment-api/payments`. Read `result.status` first. The [approved example](https://docs.nuvei.com/documentation/additional-links/rest-2-0/features/card-flows-operations/non-3d-secure/#example-payments-non-3ds-response) returns the requested amount and currency.
+
+Use settlement records to confirm receipt of funds. Nuvei’s [`Auth` flow](https://docs.nuvei.com/documentation/additional-links/rest-2-0/features/financial-operations/auth-and-settle/) has separate authorization and settlement operations.
+
+`declined` identifies a declined sale even when `result.errors` is absent or its detail code is unfamiliar. The string `result.errors.code` supports `1000.1162` for an invalid transaction and `1000.1167` for a formatting problem.
+
+Nuvei groups both under [HTTP 200 issuer declines](https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#1000-decline-statuses-with-http-status-code-200), while the operation’s [OpenAPI definition](https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json) lists 201 as its only successful HTTP status. The test guide names the scenarios. Their actual HTTP status and dotted codes have yet to be observed together in a test response.
+
+## Reproducing & Auditing the Dataset
+
+From the repository root, run `npm ci` to install the test dependencies. Then `npm test` checks the bundled catalog and shared lookup vectors without submitting payments. To compare one group with its source, run the named Python script with `--check`. For example:
+
+```sh
+python3 -B scripts/build_square.py --check
+python3 -B scripts/build_square.py --check --upstream /path/to/api.json
+```
+
+The first command reads the pinned specification. The second reads your local copy. The table lists the corresponding checker for each group, any extra option, and the offline input it expects.
+
+Each checker identifies its own source URLs and filenames in [scripts](../scripts). Sources, licenses and the scope of the extracted identifiers are listed in the [third-party notices](../THIRD_PARTY_NOTICES.md). The AIM PayPal, Boarding and historical Authorize.net PDF checks use `pypdf`.
+
+| Group | Checker in `scripts/` (add `--check`) | Offline option and input |
+| --- | --- | --- |
+| Authorize.net JSON | `build_authorizenet.py` | `--upstream-dir DIR` with the named sources, including `in-app.html`, `apple-pay-153-fields.json` and the receipt guide `AIM_guide_XML_2015.pdf`. |
+| Get Transaction Details statuses | `build_anet_reporting_status.py` | `--upstream-dir DIR` with `api-reference.html`, `AnetApiSchema.xsd`, `node-contracts.js` and `transaction-status-support.html`. |
+| Accept.js | `build_acceptjs.py` | `--upstream-dir DIR` with `acceptjs.html`. |
+| Authorize.net webhooks | `build_anet_webhooks.py` | `--upstream-dir DIR` with `webhooks.html` and `credit-card-tutorial.html`. |
+| AIM PayPal | `build_aim_paypal.py` | `--upstream-dir DIR` with `PayPal_NVP_guide.pdf` and `badu-errors.go`. |
+| Merchant Boarding | `build_boarding.py` | `--upstream-dir DIR` with `mb-guide.pdf`, `responseCodes.json` and `badu-errors.go`. |
+| Historic Authorize.net and ARB | `build_anet_legacy.py` | `--upstream-dir DIR` with `09inauth.pdf`, `ARB_2007_guide.pdf`, `CP_guide.pdf`, `AuthorizeNetCP.php`, `SIM_guide.pdf`, `inperson-android.md`, `inperson-ios.md` and `badu-errors.go`. |
+| Nacha / ISO 8583 | `build_nacha.py` / `build_de39.py` | `--upstream FILE` with `addenda99.go` or `annotate.go` respectively. See the [ISO wire check](iso8583.md#reproduce). |
+| Stripe declines | `build_stripe.py` | `--upstream DIR` with `error.go`, `StripeDeclineCode.cs` and `decline-codes.ts`. |
+| Stripe general errors | `build_stripe_errors.py` | `--upstream-dir DIR` with `codes.md`, `spec3.json` and `error.go`. |
+| NMI Direct Post | `build_nmi.py` | `--source-dir DIR` pointing to `PaymentGatewayDotnet/Shared`. |
+| NMI Query and webhooks | `build_nmi_reporting.py` | `--source-dir DIR` with its `INPUTS` files. |
+| AffiniPay | `build_affinipay.py` | `--upstream DIR` with the four Summit PHP files, `charge.dto.ts` and `docs.html`. Run again with `--events` and `--occurrences` separately for those profiles. Each needs only `docs.html`. |
+| Square errors | `build_square.py` | `--upstream FILE` with `api.json`. |
+| PayPal Orders | `build_paypal.py` | `--upstream FILE` with `checkout_orders_v2.json`. |
+| PayPal Capture Order | `build_paypal_capture.py` | `--upstream DIR` with `checkout_orders_v2.json` and `orders-errors.html`. |
+| PayPal Classic NVP / Payflow | `build_paypal_nvp.py` / `build_payflow.py` | `--upstream DIR`. NVP uses its six `INPUTS` files. Payflow uses `responses.md`, `TransactionResponse.cs` and `WPPPF_Guide.pdf`. |
+| USAePay CGI / PHP SDK | `build_usaepay.py` | `--upstream DIR` with the named sources. Run separately with `--php` and pinned `usaepay.php` for the SDK. |
+| USAePay REST / terminal requests | `build_usaepay_rest.py` / `build_usaepay_payrequests.py` | `--upstream DIR` with each checker’s named inputs. |
+| Stax | `build_stax.py` | `--upstream DIR` with `payment-status.md`, `get.md`, `direct.md`, `queue.md` and `StaxTransaction.swift`. |
+| Adyen | `build_adyen.py` | `--upstream DIR` with `CheckoutService-v72.json` and `refusals.md`. |
+| Braintree | `build_braintree.py` | `--upstream DIR` with `transaction.js`, `transaction_gateway_spec.js`, `tx.html`, `auth.html`, `settlement.html`, `statuses.html` and `advice.html`. |
+| Checkout.com | `build_checkout.py` | `--upstream DIR` with `swagger.json`, `response-codes.html`, `test-cards.html`, `requestPayment.js` and `decline-codes.ts`. |
+| Dwolla | `build_dwolla.py` | `--upstream DIR` with `Transfer.yml`, `retrieveTransferFailureReason.yml`, `addenda99.go`, `lifecycle.md` and `failures.md`. Run separately with `--events` using `Event.yml`, `failures.md` and `webhook-events.md`. |
+| Worldpay | `build_worldpay.py` | `--upstream DIR` with `card-payments-v7.json`, `authorize-a-payment.html`, `repeat-payments.html`, `refusal-response.html` and `checkout_orders_v2.json`. |
+| Plaid | `build_plaid.py` | `--upstream DIR` with `overview.md`, `item.md`, `institution.md` and the five named SDK files. |
+| QuickBooks / Clover / Heartland | `build_quickbooks.py` / `build_clover.py` / `build_heartland.py` | `--upstream-dir DIR`. QuickBooks uses `errors.html` and `quickbooks.rb`. Clover uses `errors.html`, `createcharge.html` and three PHP files. Heartland uses the five files in `SOURCES`. |
+| Fiserv | `build_fiserv.py` | `--upstream DIR` with `primary.md`, `inquiry.md`, `moto.md` and `response-handling.md`. |
+| Elavon / J.P. Morgan | `build_elavon.py` / `build_jpmorgan.py` | `--upstream DIR` with the inputs in each checker. |
+| Nuvei | `build_nuvei.py` | `--upstream DIR` with `Payments-API.json`, `sale.html`, `response-handling.html` and `testing-cards.html`. |
+
+The Authorize.net audit covers 478 production identifiers and one development placeholder in the [gateway feed](https://developer.authorize.net/api/reference/responseCodes.html). Of those production identifiers, 293 have a verified JSON field and 338 have a verified field in at least one supported profile. The remaining 140 await field evidence.
+
+The table counts distinct identifiers in JSON responses and transaction reports. Verification fields, webhook statuses and Accept.js messages have separate inventories.
+
+| Feed group | Response only | Reporting only | Both | Unmapped in JSON | Placeholder |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Informational I codes | 6 | 0 | 0 | 5 | 1 |
 | API E codes | 89 | 0 | 0 | 72 | 0 |
 | Numeric reasons | 6 | 174 | 18 | 108 | 0 |
 
-Run `python3 scripts/build_authorizenet.py --check` to reproduce 264 assignments from the reviewed sources. Use `--upstream-dir PATH` with copies named as in the script for offline verification. Include `in-app.html` for the wallet operation. The offline Apple Pay input, `apple-pay-153-fields.json`, contains the source revision and three response code fields verified in the script. Run `python3 scripts/audit_authorizenet.py /path/to/responseCodes.json` to reproduce the table with a local copy of the public feed, adding `--missing` for unresolved identifiers.
+Point both commands at your local copy of the feed. The first checks JSON coverage. The second includes all supported Authorize.net profiles and lists production identifiers without a verified field.
 
-An empty authentication-test request returned `messages.resultCode=Error` and `messages.message[].code=E00003` in the Authorize.net sandbox on December 3, 2026. Reproduce both with `python3 scripts/check_authorizenet_sandbox.py`. This check requires no account and creates no transaction. Pass `--account-updater` to reproduce the error envelope returned by the read-only Account Updater details call. The sandbox returned an array with `E00007` for a fictional merchant. The published response reference supplies the meaning of `E00112`. With `--merchant-auth`, read-only calls reproduce `E00059` on a subscription status request using a password and `E00124` on a merchant details request using an invalid OAuth token. The OAuth guide and code reference describe expired tokens and insufficient permissions across authenticated API calls.
+```sh
+python3 -B scripts/audit_authorizenet.py /path/to/responseCodes.json
+python3 -B scripts/audit_authorizenet.py /path/to/responseCodes.json --all-profiles --missing
+```
 
-## Authorize.net Accept.js tokenization
+The optional Authorize.net checks below make read-only calls to the sandbox. The empty authentication request returned `messages.resultCode=Error` and `E00003`. A fictional Account Updater merchant returned `E00007`.
 
-Version `0.59.0-dev.1` covers the 22 errors and one success message in the Accept.js appendix, plus both tokenization result states. Read `messages.message[].code` from the browser callback. The successful code `I_WC_01` returns with a payment nonce. Authorization, subscription creation or another server operation has its own response. The callback’s `messages.resultCode` is `Ok` when tokenization succeeds or `Error` when it fails. For an error, inspect each message before continuing. [Response handler and examples](https://developer.authorize.net/api/reference/features/acceptjs.html#Handling_the_Response) · [Message table](https://developer.authorize.net/api/reference/features/acceptjs.html#Appendix_Error_Codes)
+The merchant-auth checks returned `E00059` for a subscription status request using a password and `E00124` for a merchant details request using an invalid OAuth token. These observations do not establish how a live payment will be processed.
 
-Both `accept-js` and `json` declare `messages.message[].code` and `messages.resultCode`. Specify the API for either field. Their short routes return HTTP 400. The Accept.js identifiers use their own namespace and add zero matches to the 478-identifier gateway feed audit. Run `python3 -B scripts/build_acceptjs.py --check` to reproduce the table and callback bindings. For offline verification, pass `--upstream-dir DIRECTORY` with `acceptjs.html`.
-
-## Authorize.net payment webhooks
-
-Version `0.61.0-dev.1` covers four documented pairs of `eventType` and `payload.responseCode`. Use the API profile matching the notification’s event. The webhook carries a JSON integer. Pass its canonical decimal string to the lookup. Retrieve the transaction using `payload.id` for its current status. [Event payloads and reporting](https://developer.authorize.net/api/reference/features/webhooks.html#Webhooks_and_Reporting_Considerations)
-
-| Event after `net.authorize.payment.` | API profile | Code | Meaning at the time of the notification |
-| --- | --- | --- | --- |
-| `authcapture.created` | `webhook-authcapture-created` | `0` | Payment outcome unconfirmed. The example’s `deliveryStatus` describes webhook delivery. |
-| `authcapture.created` | `webhook-authcapture-created` | `1` | The authorization-and-capture notification carries the approval code. Check settlement separately. |
-| `fraud.held` | `webhook-fraud-held` | `4` | The fraud filter held the transaction for review. |
-| `fraud.approved` | `webhook-fraud-approved` | `1` | A previously held transaction passed fraud review. |
-
-Run `python3 -B scripts/build_anet_webhooks.py --check` to check all four original JSON examples and the approval code definition. For offline verification, pass `--upstream-dir DIRECTORY` containing `webhooks.html` and `credit-card-tutorial.html`. These assignments use published examples. The 478-identifier audit counts production detail codes separately from webhook statuses. [Delivery history](https://developer.authorize.net/api/reference/features/webhooks.html#Retrieve_a_Specific_Notification%27s_History) · [Payment events](https://developer.authorize.net/api/reference/features/webhooks.html#Payment_Events) · [Fraud events](https://developer.authorize.net/api/reference/features/webhooks.html#Fraud_Events) · [Approval code](https://developer.authorize.net/api/reference/features/credit-card-tutorial.html#Response_Code)
-
-## Authorize.net PayPal Express Checkout using AIM
-
-For a historical delimited AIM response, use `authorize.net / aim-paypal-express / responseReasonCode` with the third field. Field 1 gives the overall transaction status. Field 58 holds PayPal’s raw response code. Version `0.24.0-dev.1` covers all 20 assignments in Table 18 of the September 2017 guide, `2000`–`2009` and `2100`–`2109`. Eighteen of these had no published Authorize.net JSON mapping. For example, `2003` confirms that Get Details succeeded. Check the payment record separately for authorization or capture. [Response columns](https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=36) · [Raw PayPal field](https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=37) · [Reasons, page 40](https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=40) · [Reasons, page 41](https://www.authorize.net/content/dam/anet-redesign/documents/PayPal_NVP_guide.pdf#page=41) · [AIM upgrade guide](https://developer.authorize.net/api/upgrade_guide.html)
-
-The source check reads Table 18 from the hash-verified PDF with `pypdf` (verified with version 6.16.1) and checks each identifier against a pinned Go decoder. Run `python3 -B scripts/build_aim_paypal.py --check`. For offline verification, pass `--upstream-dir DIRECTORY` containing `PayPal_NVP_guide.pdf` and `badu-errors.go`. [Independent decoder and license](../THIRD_PARTY_NOTICES.md#authorizenet-transaction-reporting)
-
-## Authorize.net Merchant Boarding XML
-
-Use the XML paths relative to the response root in the reseller API. `messages/resultCode` gives the result of the boarding request. `messages/message/code` identifies an individual message. Version `0.28.0-dev.1` covers both result states, the success message and all 22 common errors in Table 14 of the November 2021 guide. For example, `E00046` calls for checking whether a merchant was created before submitting another request. For `E00050`, the guide’s text and description give opposing comparisons for buy and sell rates. Confirm the reseller’s pricing terms before adjusting a rate. [Successful boarding response](https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=48) · [Error response and Table 14](https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=50) · [Remaining table entries](https://www.authorize.net/content/dam/documents/en/mb-guide.pdf#page=51)
-
-Run `python3 -B scripts/build_boarding.py --check` with `pypdf` installed. Use `--upstream-dir DIRECTORY` with `mb-guide.pdf`, `responseCodes.json` and `badu-errors.go` for an offline check. To count distinct production identifiers across all supported Authorize.net profiles, run `python3 scripts/audit_authorizenet.py /path/to/responseCodes.json --all-profiles`. Add `--missing` to list the identifiers still awaiting field evidence. Together the nine profiles cover 338 of the 478 production identifiers, leaving 140 without a verified field. [Provider reference](https://developer.authorize.net/api/reference/responseCodes.html) · [Independent decoder](https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go)
-
-## Authorize.net ARB XML in February 2007
-
-Version `0.54.0-dev.1` adds `E00023` for the February 2007 ARB XML interface. It rejected payment schedules extending more than three years from the start date. The August 2008 guide records a September 2007 change allowing subscriptions with no end date. Specify `arb-xml-2007-02` or `merchant-boarding-xml` when looking up `messages/message/code`. [February schedule](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=9) · [XML error field](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17) · [February error table](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19) · [Later revision history](https://www.smith-consulting.com/Portals/0/authorize.net_ARB_guide.pdf#page=4)
-
-Version `0.55.0-dev.1` covers all 38 common errors listed in the February 2007 ARB guide, from `E00001` to `E00038`. The error response uses the same message path for create, update, and cancel requests. For example, `E00002` identifies an unsupported XML content type and `E00027` describes an unsuccessful test transaction. [Error response](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17) · [First table page](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18) · [Table continuation](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19)
-
-Version `0.57.0-dev.1` adds the successful message `I00001` and both `messages/resultCode` values. `Ok` confirms that the subscription operation succeeded. A successful create returns a subscription ID. Consult the scheduled payments for individual charge outcomes. For `Error`, read each `messages/message/code` and its text. Select `arb-xml-2007-02` or `merchant-boarding-xml` for lookups on either shared XML path. [Successful request](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=16) · [Update, cancel, and error responses](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17)
-
-## Historical Authorize.net transaction reasons
-
-| Profile | Response field | Published scope |
-| --- | --- | --- |
-| `adc-relay-v3` | `x_response_reason_code` | All 35 reason codes from Appendix C of the November 2001 integration guide. |
-| `card-present-nvp` | `Reason Code` | Eight reasons in the September 2012 Card-Present guide, covering terminal setup, reader input, ACH and VPOS. |
-| `sim-hosted` | `x_response_reason_code` | Hosted security challenge. `312` means the entered code did not match. For `313`, the customer requested a new prompt. |
-| `in-person-emv` | `Response Reason Code` | All eight reasons in the Android and iOS SDK error tables, `355`–`362`. Both tables list Field Order `3` and overall response code `2` for each reason. |
-
-Version `0.51.0-dev.1` adds reason `32` for the HTML form POST returned by ADC Relay Response in Authorize.Net v3.0. The 2001 Jenzabar CX integration guide names the returned field and attributes its code table to Authorize.Net. The 2002 migration guide distinguishes this retired relay from ADC Direct Response, subsequently called AIM. The later SIM guide reserves `32`. Specify `adc-relay-v3` or `sim-hosted` when looking up their shared field. [Jenzabar relay fields](https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=20) · [Appendix attribution](https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=22) · [Reason 32](https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25) · [SIM table](https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf#page=79) · [Authorize.Net migration guide](https://www.authorize.net/content/dam/anet-redesign/documents/newenhancementsguide.pdf#page=6)
-
-Version `0.52.0-dev.1` completes the ADC relay table, codes `1`–`35`. Reason `3` identifies a voice referral. Reason `26` reports a failure to reach the processor, and `35` reports a general processor error. Check the original transaction before another submission after a duplicate or processing error. The relay’s separate overall response code and its detailed reason can share a number with different meanings. [ADC response fields](https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=23) · [Reasons 1–23](https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24) · [Reasons 24–35](https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25)
-
-For a Card-Present delimited response (`x_response_format=1`), field 1 is the version, field 2 is the overall response and field 3 is the reason. Use the printed field label in the lookup. An unassigned number such as `32` stays unknown. Existing AIM PayPal links continue to use `responseReasonCode`. [Publisher’s guide index](https://account.authorize.net/helpCP/Miscellaneous/Implementation_Guides.htm) · [Archived publisher guide, field order](https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34) · [Card-Present SDK parser](https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L170-L173)
-
-The September 2017 SIM guide shows one reason per transaction in the relay response. For split tender, the named field can carry several values separated by `|`. Look up the value belonging to the transaction in question. [SIM field definitions](https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf#page=68) · [SIM relay response](https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf#page=76) · [Hosted form reasons](https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf#page=88) · [Split-tender response example](https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf#page=89)
-
-For the In-Person SDK, use the printed column label with a three-digit reason. For example, `361` reports an invalid version and `362` reports a missing version. Card-Present and SIM lookups accept the one- to three-digit spellings shown in their respective guides. [Android field table](https://github.com/AuthorizeNet/inperson-sdk-android/blob/ccfc0757450eae6e4387bb0b461595e8f09650a2/README.md#L923-L932) · [iOS field table](https://github.com/AuthorizeNet/inperson-sdk-ios/blob/4e79ad2435f2605dd6e43e307aeabde9296b577d/README.md#L1209-L1218)
-
-With `pypdf` installed, run `python3 -B scripts/build_anet_legacy.py --check`. To verify offline, pass `--upstream-dir DIRECTORY` with `09inauth.pdf`, `ARB_2007_guide.pdf`, `CP_guide.pdf`, `AuthorizeNetCP.php`, `SIM_guide.pdf`, `inperson-android.md`, `inperson-ios.md` and `badu-errors.go`.
-
-## Nacha ACH
-
-Version `0.3.0-dev.1` adds 70 US ACH returns to `nacha / ach / returnCode`. The December 3, 2026 inventory covers R01–R47, R50–R53, R61–R62, R67–R77 and R80–R85. These include federal enrollment, interbank and international returns. R63–R66 are retired. R90 is scheduled for March 17, 2028. R16 still covers returns on OFAC instructions. [Pinned source table](https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L343) · [IRS retired codes](https://www.irs.gov/irm/part3/irm_03-017-277) · [R90 and R16](https://www.nacha.org/rules/new-return-reason-code-sanctions-compliance-obligations)
-
-For R01 and R09, qualifying debits allow at most two reinitiations within 180 days of original settlement. Entry type, authorization and prior attempts matter. Reinitiating an R08 debit requires separate authorization obtained after the return and must fall within 180 days of original settlement. R10 and R11 both start with a dispute. For R11, an eligible correction under the original authorization must be sent within 60 days of return settlement. The lookup offers no automatic reinitiation. [Nacha bulletin, pp. 6–7](https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6) · [R10 and R11](https://www.nacha.org/rules/differentiating-unauthorized-return-reasons)
-
-To verify the published group, run `python3 -B scripts/build_nacha.py --check`. The generator validates the pinned Moov source digest before comparing assignments, explanations and the index with the combined catalog. Pass `--upstream /path/to/addenda99.go` to use a local copy, or `--write` to update only this field. Each public citation quotes only the identifier. Independent explanations include dated rule changes where verified. [R06 and R17 changes](https://www.nacha.org/rules/risk-management-topics-october-1-2024) · [R17 clarification](https://www.nacha.org/rules/minor-topics-rule-changes) · [Moov notices](../THIRD_PARTY_NOTICES.md#moov-ach)
-
-## ISO 8583 field 39
-
-The 1987 ASCII profile in iso8583tool assigns 37 two-character response codes. Use `processor=iso8583`, `api=iso8583tool-spec87ascii`, and `field=39`. Preserve leading zeros. The profile leaves network-specific tokens such as `N7` and `R1` unmapped. [Source and reproduction](iso8583.md)
-
-## Stripe decline codes
-
-Look up `error.decline_code` on a failed Stripe v1 API request with `processor=stripe` and `api=v1`. Version `0.5.0-dev.1` covers all 50 identifiers in Stripe’s card decline table as of December 3, 2026. Stripe’s pinned Go SDK declares 47. A separate typed library declares the three additional values, `authentication_not_handled`, `incorrect_address`, and `mobile_device_authentication_required`. The card reference marks `do_not_try_again` and `try_again_later` as deprecated. The current API schema allows an open string, so an unfamiliar valid token returns unknown. `error.code`, `error.network_decline_code`, and `error.advice_code` have separate meanings. [Card decline reference](https://docs.stripe.com/declines/codes#card-decline-codes) · [SDK field bindings](https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L390-L406)
-
-Version `0.10.0-dev.1` covers all 27 local payment method decline identifiers in the same reference. Six also apply to cards, for a total of 71 unique values in `error.decline_code`. The typed library supplies 13 of the additional values. A payment adapter recognizes the other eight. The catalog uses their identifiers and gives its own explanations. Stripe shows three different charge outcomes for `klarna_payment_declined`. When a Charge exists, its `outcome.reason` distinguishes a provider decline, cancellation or expired checkout. Otherwise check the original payment or checkout status. [Local payment method reference](https://docs.stripe.com/declines/codes#lpm-decline-codes) · [Source notices](../THIRD_PARTY_NOTICES.md#stripe-local-payment-methods)
-
-Run `python3 -B scripts/build_stripe.py --check` to fetch the pinned sources, verify their digests and compare the published field with the generated inventory. For offline verification, pass `--upstream` with a directory containing the pinned `error.go`, `StripeDeclineCode.cs`, and `decline-codes.ts`. Stripe sandbox observations are pending.
-
-### General API errors
-
-Version `0.30.0-dev.1` adds all 185 identifiers in Stripe’s December 3, 2026 error directory under `error.code`, plus the four v1 categories under `error.type`. For a card failure, the same response can have `type=card_error`, `code=card_declined`, and a more specific `decline_code`. For `terminal_reader_timeout`, check the reader and original PaymentIntent before starting another collection. The reader can receive a command even when Stripe times out waiting for its acknowledgment. [Error fields](https://docs.stripe.com/api/errors) · [Code directory](https://docs.stripe.com/error-codes) · [Terminal timeout](https://docs.stripe.com/terminal/payments/collect-card-payment?terminal-sdk-platform=server-driven#reader-timeout)
-
-Run `python3 -B scripts/build_stripe_errors.py --check` to reproduce both fields. For an offline check, use `--upstream-dir DIRECTORY` with `codes.md`, `spec3.json` and `error.go`. The Go SDK declares 180 of the 185 identifiers. The other five cite the corresponding directory row and the OpenAPI field definition. Thirty additional SDK constants await evidence for their use and meaning in this inventory. Unknown well-formed tokens return their original value. [OpenAPI field](https://github.com/stripe/openapi/blob/19469236f0bc32ec1db6eb28f95728211ede00f4/openapi/spec3.json#L2319-L2323) · [SDK constants](https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go)
-
-## NMI Direct Post
-
-The form-encoded Payment API (`/api/transact.php`) exposes four independent fields. The lookup profile is `nmi / direct-post`. Data version `0.6.0-dev.1` adds 71 exact assignments reviewed on December 3, 2026. [Direct Post field bindings](https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/PaymentApi/Response/PaymentApiResponse.cs#L110-L121) · [NMI response tables](https://docs.nmi.com/reference/response-codes)
-
-| Field | Count | String format |
-| --- | ---: | --- |
-| `response` | 3 | One digit |
-| `response_code` | 35 | Three digits |
-| `avsresponse` | 28 | One uppercase letter or digit |
-| `cvvresponse` | 5 | One uppercase letter |
-
-A successful `1` / `100` pair can represent a partial approval. Compare the authorized amount with the amount requested. Code `200` is a generic processor decline. The gateway assigns `301` to its body-level rate limit. An HTTP 429 is a separate transport status. Check the transaction status before acting on an issuer referral (`240`), gateway rejection (`300`), processor error (`400`), communication failure (`420` or `421`), duplicate (`430`) or processor rejection (`440`). NMI lists a format error for `440` and also documents a Nuvei decline mapped to the same code. Inspect the response text. For `240`, follow the acquirer’s issuer-referral procedure after verifying status. Codes `261` and `262` stop all affected recurring payments and the particular program respectively. Code `264` conveys timing advice, which requires additional context before a merchant can act. [Partial approvals](https://docs.nmi.com/docs/partial-approvals) · [Payment API rate limits](https://docs.nmi.com/reference/rate-limiting) · [Detailed processing outcomes](https://docs.nmi.com/reference/response-codes) · [NMI processor-specific mappings](https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors)
-
-NMI lists AVS `B` twice, for an address-only match and for an unavailable address check. Its lookup therefore reports `avs_ambiguous`. The separate CVV field describes security-code verification. Neither check alone establishes whether money moved. [Payment API verification tables](https://docs.nmi.com/reference/response-codes)
-
-Run `python3 -B scripts/build_nmi.py --check` to verify this profile against the two pinned Apache-licensed client source files. Supply `--source-dir /path/to/PaymentGatewayDotnet/Shared` for offline verification. Omit `--check` to emit the generated group to standard output. Capturing a payment or chargeback in a live or sandbox account is outside this source check. [Source notices](../THIRD_PARTY_NOTICES.md#paymentgatewaydotnet)
-
-## NMI Classic Query
-
-Version `0.38.0-dev.1` adds 27 assignments under `nmi / classic-query` for transaction reports from `/api/query.php`. The field paths start at a `transaction` inside `nm_response`. Each `action` element identifies one operation in the transaction’s history. [NMI’s XML report](https://docs.nmi.com/reference/query) · [Transaction decoder](https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/QueryApi/Data/Transaction.cs#L107-L125) · [Action decoder](https://github.com/CarrotCat-Corp/PaymentGatewayDotnet/blob/4e290df0694e9f351f12c2ff2f7c8da0be063793/PaymentGatewayDotnet/QueryApi/Data/Action.cs#L30-L46)
-
-| Lookup field | Count | Interpretation |
-| --- | ---: | --- |
-| `transaction.condition` | 8 | Current transaction state. `pending` awaits capture and `pendingsettlement` awaits settlement. The literal `unknown` matches a known indeterminate outcome. |
-| `transaction.action.action_type` | 5 | Operation names in published XML or a pinned client fixture include `auth`, `sale`, `void`, `level3` and `settle`. |
-| `transaction.action.success` | 2 | `0` or `1` reports failure or success for this action. One transaction can have both. |
-| `transaction.action.response_code` | 12 | `100` and `200` from publisher and client examples, plus the ten processor-error mappings NMI documents for Query. |
-
-For `440` NMI documents both a request-format problem and a decline mapped by the processor. Read the action’s response text. The Query XML also carries a separate `processor_response_code`. The published settlement example puts a long processor-specific value in that field alongside gateway code `100`. [NMI processor errors and Query example](https://support.nmi.com/hc/en-gb/articles/360033371552-Processor-Errors) · [XML example](https://docs.nmi.com/reference/query) · [Failed sale fixture](https://github.com/Kaelbroersma/medusa-payment-nmi/blob/cadb8871fb5085072a6f8442136e944c6174de80/tests/nmi-client-resilience.test.ts#L211-L221)
-
-The Query request filter `action_type=return` selects check returns and card chargebacks. The reviewed XML fixtures establish neither a returned `<action_type>return</action_type>` literal nor a machine-readable Nacha reason field. The `nacha / returnCode` lookup accepts an independently identified ACH return code. [Query filter and response examples](https://docs.nmi.com/reference/query) · [NMI’s ACH return discussion](https://support.nmi.com/hc/en-gb/articles/33001771533073-What-is-ACH)
-
-Run `python3 -B scripts/build_nmi_reporting.py --check` for live source verification. Add `--source-dir DIRECTORY` for offline verification using the filenames and URLs in the script’s `INPUTS` mapping. This verifier also checks the funding guide’s definitions of check settlement and returns, and the processor guide’s Nuvei example used for Direct Post `440`. The checks use published docs and synthetic fixtures. [Generator](../scripts/build_nmi_reporting.py) · [Source notices](../THIRD_PARTY_NOTICES.md#nmi-reporting)
-
-## NMI gateway return and chargeback webhooks
-
-The `gateway-webhooks` profile covers four `event_type` values and three `event_body.action.action_type` values. NMI’s check-status JSON examples show `transaction.check.status.return` with `check_return` and `transaction.check.status.latereturn` with `check_late_return`. An ordinary return precedes merchant funding. A late return withdraws funds already deposited. In both examples the transaction condition is `failed`, even though the action reports `success="1"` and `response_code="100"`. The processor response code in each sample is empty. [Check-status event payloads](https://docs.nmi.com/reference/check-status) · [NMI funding and return terminology](https://support.nmi.com/hc/en-gb/articles/16172046403345-Electronic-Check-Processing-Virtual-Terminal-Guide)
-
-The `chargeback.batch.complete` notification describes a batch. Read `event_body.chargebacks[]` for the individual cases. In the example each `reason` contains display text with a numeric prefix. The example supplies no network-specific reason dictionary or case disposition. [Chargeback event payload](https://docs.nmi.com/reference/chargeback-events)
-
-## NMI Payments Sign-Up dispute notifications
-
-The `payments-signup-webhooks` profile covers two `event_type` values. `merchant.retrieval.added` announces a retrieval. Its sample contains the merchant ID and business name. `merchant.chargeback.added` reports a new chargeback and also carries a date and amount. Both event types require an explicit API profile in a lookup because the gateway webhooks use `event_type` as well. [Retrieval sample](https://docs.nmi.com/reference/sendmerchantretrievaladdedevent) · [Chargeback sample](https://docs.nmi.com/reference/sendmerchantchargebackaddedevent)
-
-## AffiniPay / LawPay
-
-Use processor `affinipay` with the `chargeio-v1` gateway profile. Data version `0.17.0-dev.1` covers 66 `messages[].code` values, seven `messages[].sub_code` values, seven `failure_code` values, five charge `status` values, all 18 documented `avs_result` values and all eight `cvv_result` values. A completed charge may still be settling. Address and security-code results describe individual verification checks. [8am gateway reference](https://developers.8am.com/reference/api.html#gateway-messages-and-errors)
-
-The 19 new message codes include 14 eCheck errors, three recurring schedule errors and two general gateway errors shown in JSON responses. For duplicate or uncertain outcomes, check the original transaction before taking further action. For a rejected recurring update, cancel the recurring charge explicitly if the intent is to stop future collection. A recurring schedule and its occurrences have their own status fields. [eCheck messages](https://developers.8am.com/reference/api.html#echeck-processing-messages) · [Recurring errors](https://developers.8am.com/reference/api.html#recurring-charge-messages) · [Cancellation](https://developers.8am.com/reference/api.html#cancel-recurring-charge)
-
-Use `messages[].sub_code` with an `invalid_data` message. Read `context` on that same message to identify the affected field. [Validation context](https://developers.8am.com/reference/api.html#invalid_data)
-
-Read `failure_code` from the stored failed transaction. The recurring-occurrence example shows `card_declined` on a charge inside `data.transactions[]`. The charge record also carries the four later eCheck failures reported by the account holder or their bank. A deferred eCheck refund can fail when its parent charge fails to settle. Read that code on the refund record. The country-policy error still awaits evidence for its exact stored field. [Recorded card decline](https://developers.8am.com/reference/api.html#recurring_chargeoccurrencefailed) · [Charge schema](https://developers.8am.com/reference/api.html#charge) · [Later eCheck failures](https://developers.8am.com/reference/api.html#ach_not_authorized) · [Refund schema](https://developers.8am.com/reference/api.html#refund) · [Deferred refund failure](https://developers.8am.com/reference/api.html#ach_deferred_refund_rejected_charge_failed) · [Country policy](https://developers.8am.com/reference/api.html#not_authorized_country_denied)
-
-Run `python3 -B scripts/build_affinipay.py --check` to verify the published profile. The generator checks the pinned code sources and a digest of the reviewed gateway examples, descriptions and stored field definitions. For an offline check, point `--upstream` at a directory containing the four pinned Summit PHP files, the LawPay `charge.dto.ts` and the reviewed 8am reference saved as `docs.html`. [Source notices](../THIRD_PARTY_NOTICES.md#affinipay-and-lawpay)
-
-### Gateway transaction events
-
-Version `0.48.0-dev.1` covers seven `type` values under `affinipay / chargeio-events-v1`. Gateway webhooks deliver the same Event object as the Events API. Read the outer `type` from the webhook body, the individual event, or each item in the list’s `results`. The gateway defines six transaction event types. The list example also shows `transaction.created` for a pending charge that is later authorized. [Event schema](https://developers.8am.com/reference/api.html#event) · [Event types](https://developers.8am.com/reference/api.html#event-types-list) · [List examples](https://developers.8am.com/reference/api.html#list-events)
-
-`transaction.completed` marks capture and the start of settlement. Read `data.type` to identify the affected transaction. The published completion example contains a `REFUND`. For `transaction.failed`, look up the recorded `data.failure_code` in the gateway profile when present. A deferred eCheck refund emits `transaction.pending_parent_settlement` while it awaits settlement of the parent charge. The gateway may redeliver an event. Record its outer `id` when processing it and retrieve the event by ID to confirm a notification before acting on it. Run `python3 -B scripts/build_affinipay.py --events --check` for the source check. Offline, pass `--upstream DIRECTORY` with the reviewed `docs.html`. [Completed transaction](https://developers.8am.com/reference/api.html#transactioncompleted) · [Failed transaction](https://developers.8am.com/reference/api.html#transactionfailed) · [Deferred refund](https://developers.8am.com/reference/api.html#transactionpending_parent_settlement) · [Receiving events](https://developers.8am.com/reference/api.html#receiving-events)
-
-Version `0.53.0-dev.1` covers all five `results[].status` values from List Occurrences under `affinipay / chargeio-list-occurrences-v1`. These describe one scheduled payment. `PENDING` precedes the first collection attempt, `PAYING` means authorization is underway, and `PAID` means collection succeeded. The list example shows a paid occurrence with an authorized charge. Read `transactions` for the charge’s subsequent status or the cause of a failed attempt. Run `python3 -B scripts/build_affinipay.py --occurrences --check` to verify the schema and list response. For offline verification add `--upstream DIRECTORY` containing `docs.html`. [List Occurrences](https://developers.8am.com/reference/api.html#list-occurrences) · [Occurrence statuses](https://developers.8am.com/reference/api.html#recurring_charge_occurrence)
-
-## Square v2 errors
-
-Version `0.9.0-dev.1` covers all 164 `errors[].code` values and eight `errors[].category` values in Square’s November 18, 2026 v2 OpenAPI release. Enter one identifier from one error object. The category groups errors across endpoints. The code identifies the specific issue. A payment can have multiple error objects, and a bulk response can include errors for individual operations. [Common error responses](https://developer.squareup.com/docs/build-basics/general-considerations/handling-errors) · [OpenAPI field bindings](https://github.com/square/connect-api-specification/blob/674f83e43690f385ef89896309fa9f5d612f312a/api.json#L25345-L25361)
-
-For duplicate, pending or uncertain outcomes, check the original payment, refund or request before deciding what to do. Issuer referrals call for checking the original payment before directing the cardholder to their issuer. The lookup takes a code alone and provides no automatic retry rule. [CreatePayment response](https://developer.squareup.com/reference/square/payments-api/create-payment) · [Square Python SDK 46.1.0.20261118 field bindings](https://github.com/square/square-python-sdk/blob/27e0343f88057d1274af88c9150b3e149b9d9489/src/square/types/error.py#L19-L26)
-
-Run `python3 -B scripts/build_square.py --check` to fetch the pinned specification, verify its SHA-256 digest, and compare the published profile. Use `--upstream /path/to/api.json` for an offline check. Square sandbox observations are pending. [Reviewed release](https://github.com/square/connect-api-specification/commit/674f83e43690f385ef89896309fa9f5d612f312a) · [Source notice](../THIRD_PARTY_NOTICES.md#square-connect-api-specification)
-
-## PayPal Orders v2
-
-Version `0.11.0-dev.1` adds 212 entries to `paypal / orders-v2`. The order’s top-level `status` has six values. Within a purchase unit’s authorization or capture, `processor_response.response_code` has 154 values, `processor_response.avs_code` has 24, `processor_response.cvv_code` has 13 and `processor_response.payment_advice_code` has 15. Preserve leading zeros. Check the individual payment before fulfillment, even when order status is `COMPLETED`. [Order status](https://developer.paypal.com/api/orders/v2/definitions/order) · [Purchase unit and processor response](https://developer.paypal.com/api/orders/v2/definitions/purchase_unit)
-
-Maestro’s exact string `"Null"` represents a missing AVS result. An absent field or JSON null supplies no lookup code. The CVV table’s “All others” row labels unlisted results. Network context matters for address results and for advice codes `02` and `03`. A lookup based on one code authorizes no retry. [Card check tables](https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/) · [AVS string definition](https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L11590-L11617)
-
-Run `python3 -B scripts/build_paypal.py --check` to fetch the pinned Orders specification, verify its SHA-256 and compare the published entries. Add `--upstream /path/to/checkout_orders_v2.json` for an offline check. Sandbox observations are pending. [Source notice](../THIRD_PARTY_NOTICES.md#paypal-rest-api-specifications)
-
-### Capture Order error details
-
-Version `0.45.0-dev.1` adds 98 assignments to `paypal / orders-v2-capture / details[].issue` for `POST /v2/checkout/orders/{id}/capture`. Read each issue from the error's optional `details` array. PayPal lists 97 issues in its Capture order table. Its OpenAPI response example adds `ACTION_DOES_NOT_MATCH_INTENT` for a capture requested on an order created with `AUTHORIZE` intent. The same issue has different guidance on the Authorize Order operation. [Orders error tables](https://developer.paypal.com/api/orders/v2/error-messages) · [Capture error example](https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L2710-L2718) · [Error detail array](https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L9250-L9263)
-
-For `ORDER_ALREADY_CAPTURED`, check each purchase unit’s capture status and amount before fulfilling it. For `ORDER_COMPLETION_IN_PROGRESS`, PayPal is still capturing the approved order on the merchant's behalf. A response with only an error `name` supplies no detail code. Use the separate `orders-v2` profile for an order's `status` or a payment's processor response fields. [Capture Order](https://developer.paypal.com/api/orders/v2/orders-capture/) · [Capture status before fulfillment](https://developer.paypal.com/api/orders/v2/definitions/order_status/) · [Orders error tables](https://developer.paypal.com/api/orders/v2/error-messages)
-
-Run `python3 -B scripts/build_paypal_capture.py --check` to verify the operation's schema, error examples and reviewed table. For an offline check, pass `--upstream DIRECTORY` containing `checkout_orders_v2.json` and the REST error reference saved as `orders-errors.html`. The assignments use published documentation. Sandbox verification is pending.
-
-## USAePay CGI Transaction API
-
-Version 0.12.0-dev.1 adds 67 entries to the `usaepay / transaction-api` profile. The versioned CGI protocol returns URL-encoded fields. [USAePay field definitions](https://help.usaepay.com/developer/transaction-api/#cgi-result-variables)
-
-| Wire field | Entries | Interpretation |
-| --- | ---: | --- |
-| `UMerrorcode` | 20 | Five-digit value, including leading zeroes. Read `UMresult` for the operation outcome. |
-| `UMresult` | 5 | Operation result. For partial authorization (`P`), `UMauthAmount` gives the actual amount. Verification (`V`) requires cardholder authentication. |
-| `UMcvv2ResultCode` | 6 | A single-letter security-code check result. |
-| `UMavsResultCode` | 36 | The 15 published AVS codes and their 21 distinct platform alternatives. |
-
-The error inventory combines 16 codes in the MIT Active Merchant decoder with four additional codes found in MIT Omnipay fixtures. A separate LGPL adapter has 119 numeric lookup keys spanning gateway, console and client-library conditions. For example, PHP can produce `10132` locally when it cannot interpret a response. This release leaves that number unknown in the CGI wire field. REST and SOAP use their own field names and representations. [Active Merchant lookup](https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/usa_epay_transaction.rb#L23-L40) · [Omnipay fixtures](https://github.com/ilanco/omnipay-usaepay/tree/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock) · [PHP fallback](https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L518-L539)
-
-An address or security-code match describes that individual check. The publisher lists all 36 unpadded AVS tokens. Two more byte sequences appear in public fixtures: `XX%20` and `%20%20%20` in their URL-encoded form. Each returns unknown with its original spaces preserved. The published security-code table also describes an absent value, which is outside the nonempty lookup contract. [Verification definitions](https://help.usaepay.com/developer/transaction-api/#address-verification-system) · [Padded AVS fixture](https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/AuthorizeFailure.txt#L12) · [Three-space fixture](https://github.com/ilanco/omnipay-usaepay/blob/2e41416ea3062af9af25bb67a922ae153491a7a4/tests/Mock/RefundSuccess.txt#L11)
-
-Run `python3 scripts/build_usaepay.py --check` to reproduce the profile. Add `--upstream PATH` to use local copies of the hash-checked sources named in the script. Source fixtures and sandbox credentials are unnecessary for lookups. [Source notices](../THIRD_PARTY_NOTICES.md)
-
-## Stax Pay transactions
-
-Use `processor=stax` and `api=stax-pay` for the Stax Pay merchant REST API at `apiprod.fattlabs.com`. Data version `0.13.0-dev.1` includes all three documented transaction `status` values. `PENDING` can describe a queued terminal payment or an unresolved gateway response. Check the original transaction before taking further action. `SUCCESS` applies to the requested operation, which could be an authorization, capture, refund or void. [Payment status](https://docs.staxpayments.com/docs/payment-status) · [Queued terminal charges](https://docs.staxpayments.com/reference/charge-queue)
-
-The other three assignments cover JSON boolean `success` and the top-level `message` token `terminalservice.waiting`. Pass boolean values to the lookup as the strings `true` or `false`. Direct and queued terminal charges can both return HTTP 200 with `success=false` and `message=terminalservice.waiting`. The customer may be interacting with the terminal or the charge may still be queued. Check the status of the original transaction. The message lookup accepts structured `terminalservice.` tokens. Use the original transaction’s `status` for other gateway messages. The live terminal-status route has its own response format. Processor-specific numeric codes, free-form text and historical Omni gateway mappings are outside this inventory. [Direct response](https://docs.staxpayments.com/reference/charge) · [Queued response](https://docs.staxpayments.com/reference/charge-queue) · [Transaction details](https://docs.staxpayments.com/reference/get-a-transactions-information) · [Terminal status](https://docs.staxpayments.com/reference/get-transaction-status)
-
-Run `python3 -B scripts/build_stax.py --check` to compare the catalog with the reviewed sources. For offline verification, pass `--upstream` with the reviewed source documents saved as `payment-status.md`, `get.md`, `direct.md`, `queue.md` and the pinned `StaxTransaction.swift`. The generator checks source digests, field types and both terminal examples. Stax sandbox verification is pending.
-
-## Adyen Checkout v72 payments
-
-Use `adyen / checkout-v72-payments` for `/payments` and `/payments/details`. Data version `0.14.0-dev.1` covers all 14 declared `resultCode` values and all 42 published online authorization `refusalReasonCode` values. For code `0`, read the result first. Adyen directs merchants to ignore it on an authorised payment. Reconcile the payment record or webhook before fulfillment. Check the actual amount for a partial authorization, and capture separately when using manual capture. [Payments response](https://docs.adyen.com/api-explorer/Checkout/72/post/payments) · [Refusal reasons](https://docs.adyen.com/development-resources/refusal-reasons/#refusal-responses)
-
-The gateway’s mapped reason can represent several underlying network responses. Test trigger numbers such as `1` and `13` are inputs to the simulator. The lookup accepts the code returned in the named field. [Test inputs and responses](https://docs.adyen.com/development-resources/testing/result-codes/)
-
-Rebuild this group with `python3 -B scripts/build_adyen.py --check`. For offline verification, supply `--upstream DIR` containing the pinned `CheckoutService-v72.json` and the reviewed `refusals.md` from Adyen’s Markdown documentation. Changes to the refusal table stop the build for review. [Source notice](../THIRD_PARTY_NOTICES.md#adyen-openapi)
-
-## Braintree Node transactions
-
-Version `0.18.0-dev.1` adds 15 Mastercard merchant advice codes to the Braintree Node transaction profile, bringing its coverage to 1,084 field-qualified values.
-
-| Transaction field | Entries |
-| --- | ---: |
-| `status` | 13 |
-| `gatewayRejectionReason` | 9 |
-| `processorResponseType` | 3 |
-| `processorResponseCode` | 1,007 |
-| `processorSettlementResponseCode` | 16 |
-| `avsPostalCodeResponseCode` and `avsStreetAddressResponseCode` | 6 each |
-| `avsErrorResponseCode` | 2 |
-| `cvvResponseCode` | 7 |
-| `merchantAdviceCode` | 15 |
-
-A gateway rule can reject a transaction before or after authorization. A processor authorization can be partial, and the refund response `1005` means the refund proceeded to settlement despite an authorization decline. Check the original transaction and its settlement result before acting on either. The numeric authorization result includes `processorDeclineType` when Braintree classifies it as hard or soft. This classification alone provides no retry authorization. Authorization codes 2109 through 2999 share a processor-decline meaning. Each lookup returns the submitted four digits and a citation for the inclusive range. [Node transaction fields](https://developer.paypal.com/braintree/docs/reference/response/transaction/node) · [Authorization codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses) · [Settlement codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses) · [Gateway rules](https://developer.paypal.com/braintree/articles/control-panel/transactions/gateway-rejections) · [Transaction lifecycle](https://developer.paypal.com/braintree/docs/reference/general/statuses)
-
-The top-level `merchantAdviceCode` carries Mastercard advice. Preserve the leading zero in `01`–`04`. Code `03` stops another attempt on the declined payment, and `21` stops the recurring payment in scope. Code `02` has no specified interval. Codes `24`–`30` give waiting periods. A code alone gives no automatic retry rule. [Braintree advice table](https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes) · [Node field](https://developer.paypal.com/braintree/docs/reference/response/transaction/node#merchant_advice_code)
-
-Future coverage includes `networkResponseCode` for network details and `achReturnCode` for ACH returns received by webhook. [Network response](https://developer.paypal.com/braintree/docs/reference/response/transaction/node#network_response_code) · [ACH returns](https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code)
-
-Run `python3 -B scripts/build_braintree.py --check` to compare the catalog with the pinned MIT Node SDK and Braintree’s public field and code references. The generator checks the digest of the table cells to flag changes in meanings or assignments. For an offline check, place the SDK’s `transaction.js` and `transaction_gateway_spec.js` in one directory with the Node, authorization, settlement, lifecycle and advice pages as `tx.html`, `auth.html`, `settlement.html`, `statuses.html` and `advice.html`, then pass `--upstream DIRECTORY`. Sandbox observations are pending. [SDK source and license](../THIRD_PARTY_NOTICES.md#braintree-node-sdk)
-
-## Checkout.com Payments API
-
-Use `checkout.com / payments-201` for the top-level fields in an HTTP 201 `PaymentResponse` from `POST /payments`. Version `0.46.0-dev.1` covers 76 `response_code` strings and all five documented `status` values. Pass the exact response code as a string. The downloadable OpenAPI example shows the number `10000`, while its schema and the SDK response fixtures use strings. An HTTP 201 body can report approval or decline. Confirm capture before fulfillment and check the original payment when its outcome is pending or a retry is scheduled. [Payments reference](https://api-reference.checkout.com/tag/payments) · [OpenAPI schema](https://api-reference.checkout.com/v1/swagger.json)
-
-The vendor table contains 258 identifiers across approvals, declines, risk responses, payouts and refunds. This profile covers `10000`, 34 soft declines, 15 hard declines and 26 risk responses with payment evidence. The lookup shows Checkout.com’s hard or soft classification and a next step for each decline. Other well-formed five-character codes return unknown. The 202 response union, action arrays, scheme responses, recommendations and API error arrays have separate meanings. Test cards and amounts are sandbox inputs. The lookup uses the response’s `response_code` string. [Published response codes](https://www.checkout.com/docs/developer-resources/codes/api-response-codes) · [Sandbox tests](https://www.checkout.com/docs/developer-resources/testing/test-cards)
-
-The hard section lists 26 codes. `30016`–`30019` and `30045` describe payouts or original credit transactions. `30401`–`30403` describe capture or overcapture. `30404` and `30405` describe sub-merchant and billing descriptor problems. The payment and capture requests share related fields, and the table does not identify which operation returned those two codes. `30020` describes an invalid amount without evidence tying it to initial authorization. These eleven return unknown in the initial-payment profile. The hard classification by itself supplies no instruction to retry or to retain a physical card. [Hard decline table](https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines) · [Payment and capture request fields](https://api-reference.checkout.com/tag/payments) · [Checkout.com retry guidance](https://support.checkout.com/hc/en-us/articles/25482040901394-When-can-I-retry-a-declined-transaction)
-
-The soft group uses issuer responses, documented card-payment test outcomes and payment incident reports. Interim codes such as `20009`, reversal codes such as `20109`, and refund codes such as `20158` remain outside the profile. `20152` describes an incomplete 3D Secure session. `20154` describes an authorization requiring 3D Secure and belongs in this group. Check the original payment after a timeout, and verify the scope of any issuer stop order before attempting further collection. Visa’s stop-payment service can return `20012`, `200R1` or `200R3`. [Soft decline table](https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines) · [3D Secure authorization declines](https://www.checkout.com/blog/how-and-when-to-retry-sca-related-soft-declined-transactions) · [Visa stop-payment instructions](https://support.checkout.com/hc/en-us/articles/29172429613970-What-is-the-Visa-Stop-Payment-Service-VSPS)
-
-The client and entity risk tables each supply eight codes. The Checkout.com table supplies ten. For client and entity decisions, review the original payment’s risk assessment. For global rules, open the declined event on the payment timeline. Code `42206` identifies an email-domain list match. It appears in the entity table, but its description names a client list, so the lookup leaves ownership open. Code `43401` calls for 3D Secure. [Risk response codes](https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Client-level_response_codes) · [Payment risk assessments](https://support.checkout.com/hc/en-us/articles/28920327464082-Why-was-my-payment-risk-declined) · [Global risk rules](https://support.checkout.com/hc/en-us/articles/28942221999762-Payment-declined-by-Checkout-com-global-risk-rules)
-
-Run `python3 -B scripts/build_checkout.py --check` to verify the reviewed schema, published table rows and cited card-test outcomes against the catalog. For offline verification, pass `--upstream DIR` containing `swagger.json`, `response-codes.html`, `test-cards.html`, `requestPayment.js` and `decline-codes.ts`. The SDK and adapter inputs are pinned. Sandbox observations are pending. [Source notice](../THIRD_PARTY_NOTICES.md#checkoutcom-payments-api)
-
-## Dwolla ACH transfers
-
-Use `dwolla / ach-transfers` to look up the four `status` values on a transfer or the top-level `code` on its linked failure resource. Version `0.20.0-dev.1` includes all 25 returns in Dwolla’s common ACH failure tables. An ACH transfer can be returned after it reaches `processed`, including when wallet funds were available. On a failure, follow its link and check events for the actual customer and funding-source changes. Other ACH network returns can be looked up separately under `nacha`. [Transfer lifecycle](https://developers.dwolla.com/docs/transfer-lifecycle#transfer-statuses) · [Failure tables](https://developers.dwolla.com/docs/transfer-failures#list-of-possible-return-codes-descriptions-and-actions)
-
-Run `python3 -B scripts/build_dwolla.py --check` for a source comparison. For offline verification, pass `--upstream DIR` with the pinned OpenAPI files `Transfer.yml` and `retrieveTransferFailureReason.yml`, Moov’s `addenda99.go`, and the provider Markdown guides saved as `lifecycle.md` and `failures.md`. [Source notice](../THIRD_PARTY_NOTICES.md#dwolla-ach-transfers)
-
-### ACH failure event topics
-
-Version `0.47.0-dev.1` adds all seven event topics named in Dwolla’s transfer failure guide. For webhook deliveries and retrieved Event objects, look up the top-level `topic` under `dwolla / ach-failure-events`. The three transfer failure topics identify the affected transfer. When the transfer has a failure link, follow it for the specific ACH return code. The four customer and funding-source topics report changes to those resources. A customer can also be deactivated manually, and a funding source can be removed on request. Check the related transfer before attributing either event to an ACH return. [Failure notifications](https://developers.dwolla.com/docs/transfer-failures#retrieving-the-reason-for-a-failed-bank-transfer) · [Webhook event body](https://developers.dwolla.com/docs/webhook-events#webhook-payload) · [Retrieve Event response](https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/events/retrieveEvent.yml#L78-L84)
-
-Run `python3 -B scripts/build_dwolla.py --events --check` to verify the event group. For an offline check, pass `--upstream DIR` with `Event.yml`, `failures.md` and `webhook-events.md`. [Event topic field](https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17)
-
-## Worldpay Access Card Payments v7
-
-Use `worldpay / access-card-payments-v7` for the HTTP 201 authorization responses from `POST /cardPayments/customerInitiatedTransactions` and `POST /cardPayments/merchantInitiatedTransactions`. Data version `0.22.0-dev.1` covers all three `outcome` values and the 13 published refusal `advice.code` values. Preserve the capital letters and spaces in `Sent for Settlement`. An `authorized` outcome can carry a partial authorization. Check the authorized amount and the latest payment status before completing the order. [Customer-initiated payments](https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#response) · [Merchant-initiated payments](https://docs.worldpay.com/access/products/card-payments/repeat-payments#response) · [Partial authorizations](https://docs.worldpay.com/access/products/card-payments/features/partial-authorizations)
-
-Refusal advice is available on Mastercard or Maestro when the acquirer supports it and the scheme returns a code. Worldpay documents an MCC 7995 exception for Mastercard. Preserve leading zeros. Code `03` stops attempts on the declined payment, `21` stops the recurring or installment arrangement in scope, and `22` stops further attempts on the declined installment payment. Check merchant enrollment before offering the product for future payments. Worldpay gives a 72-hour interval for `02` and specific intervals for `24`–`30`. Confirm eligibility and the original payment status before considering another authorization. The lookup encodes no retry rule. [Refusal advice](https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes)
-
-Version `0.37.0-dev.1` adds the three `riskFactors[].type` values, four `riskFactors[].risk` results and two `riskFactors[].detail` values. Look up fields from the same array item. For example, `avs` with `detail=postcode` and `risk=notChecked` means the billing postal code went unchecked. Only an AVS item carries address detail. Worldpay can report risk factors on an authorized or refused payment and can omit the array. Read `outcome` for the authorization decision. [Customer-initiated risk factors](https://docs.worldpay.com/access/products/card-payments/authorize-a-payment#riskfactors) · [Merchant-initiated risk factors](https://docs.worldpay.com/access/products/card-payments/repeat-payments#riskfactors)
-
-The account’s configuration determines whether `refusalCode` carries a Worldpay code or a raw scheme or acquirer code. For merchants configured to receive raw scheme codes, Worldpay documents its own extended code in `gatewayRefusalCode`. Those fields, the older `refusalAdvice.code`, incremental authorizations, payment queries and the separate Payments API have their own response context. [Raw refusal codes](https://docs.worldpay.com/access/products/reference/refusal-response/scheme-codes) · [V7 migration](https://docs.worldpay.com/access/products/card-payments/v7-migration-guide#response-field-name-changes) · [Additional refusal code](https://docs.worldpay.com/access/products/card-payments/changelog#additional-refusal-code-in-response-27-february-2026)
-
-Run `python3 -B scripts/build_worldpay.py --check` to verify the v7 OpenAPI bindings, both risk factor tables, the published refusal advice and the corroborating PayPal advice enum. For an offline check, pass `--upstream DIR` with `card-payments-v7.json`, `authorize-a-payment.html`, `repeat-payments.html`, `refusal-response.html` and `checkout_orders_v2.json`. [OpenAPI download](https://docs.worldpay.com/access/products/card-payments/openapi) · [Source notice](../THIRD_PARTY_NOTICES.md#worldpay-access-card-payments)
-
-## Plaid Auth
-
-Version `0.23.0-dev.1` covers six common Item errors and two institution outages on `POST /auth/get`. Use `plaid / auth-get-2020-09-14 / error_code` for the code from the root of the failed response. These errors describe access to account data before a payment. For `ITEM_LOGIN_REQUIRED`, ask the account holder to reauthenticate the existing connection in Link update mode. For `PRODUCT_NOT_READY` during microdeposit verification, check whether verification has finished before requesting the data again. [Common errors by product](https://plaid.com/docs/errors/#most-common-errors) · [Item error examples](https://plaid.com/docs/errors/item/) · [Institution error examples](https://plaid.com/docs/errors/institution/) · [Link update mode](https://plaid.com/docs/link/update-mode/)
-
-Run `python3 -B scripts/build_plaid.py --check` to reproduce the assignments. For an offline check, pass `--upstream DIRECTORY` with `overview.md`, `item.md`, `institution.md` and the five SDK files named in the generator.
-
-## QuickBooks Payments v4
-
-Use `quickbooks / payments-v4 / errors[].code` for the code on an individual error object returned by the Payments API. Version `0.25.0-dev.1` includes 19 exact PMT assignments. Intuit lists 18 in its specific-code table and returns `PMT-10305` in its general JSON error example. Each of the four fraud warnings describes a charge that processed and an automatic refund that failed. Check the original charge and refund records before issuing a manual refund on a captured charge. An authorization-only charge cannot be refunded. The four fraud errors report cancellation under the merchant’s fraud settings. Intuit lists `0` separately as a success sentinel. A well-formed code outside the catalog, such as `PMT-1004`, returns unknown. [Intuit’s general error object](https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#fault-and-error-elements) · [Specific codes](https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes) · [Payments v4 workflow](https://static.developer.intuit.com/output_html/qbpayments/docs/workflows/process-a-payment.html)
-
-Run `python3 -B scripts/build_quickbooks.py --check` to compare the profile with the reviewed Intuit tables and the pinned MIT Active Merchant adapter, which maps 15 of the 19 identifiers. The entries use original wording and documented behavior. For an offline check, pass `--upstream-dir DIRECTORY` containing `errors.html` and `quickbooks.rb`. [Adapter field binding](https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/quickbooks.rb#L343-L349) · [MIT license](https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/MIT-LICENSE)
-
-## Clover Ecommerce Create Charge
-
-Use `clover / ecommerce-v1 / error.code` for the nested identifier returned by `POST /v1/charges` in the United States or Canada. Version `0.26.0-dev.1` covers the 11 codes that the published tables scope to Create Charge, Charge, or Any request. This includes shared API and iframe rows that apply to charges. Token-only, capture, refund, and order-only identifiers are outside this profile. Check the original charge before acting on a processing error or a used token. An optional `error.decline_code` carries distinct issuer detail. Charge-object fields such as `failure_code` have their own response context. [Regional API](https://docs.clover.com/dev/docs/ecommerce-api-tutorials) · [Create Charge](https://docs.clover.com/dev/reference/createcharge) · [Assigned codes](https://docs.clover.com/dev/docs/ecommerce-error-codes) · [Response fields](https://docs.clover.com/dev/docs/create-a-charge#possible-responses)
-
-The same profile supports all seven `error.type` values declared by the Create Charge error schema. These categories help direct troubleshooting. For instance, `card_error` points to the details of a card-related problem and `authentication_error` points to API credentials. Check the original charge after a connection or idempotency error. A Create Charge request with `capture=false` can leave an authorization awaiting capture. [Create Charge error schema](https://docs.clover.com/dev/reference/createcharge#response-schemas) · [Charge options and diagnostics](https://docs.clover.com/dev/docs/create-a-charge#request-parameters)
-
-Run `python3 -B scripts/build_clover.py --check` to compare the catalog with the official error tables and Create Charge schema and the pinned Clover WooCommerce integration. For an offline check, pass `--upstream-dir DIRECTORY` with the official tables saved as `errors.html`, the reference as `createcharge.html`, and the three pinned PHP files named in the generator. [Source notice](../THIRD_PARTY_NOTICES.md#clover-ecommerce)
-
-## Heartland US Portico SOAP
-
-Version `0.27.0-dev.1` covers nine values of `heartland / portico-soap-v1 / Header.GatewayRspCode` in the `DoTransaction` response. Heartland’s SecureSubmit SDKs identify eight gateway exceptions and the successful header value `0`. For a credit sale or authorization, read the separate transaction-body `RspCode` for the issuer result. When a credit request times out, check whether the integration already issued a reversal. [SOAP operation](https://cert.api2.heartlandportico.com/Hps.Exchange.PosGateway/PosGatewayService.asmx?wsdl=wsdl1) · [Gateway exceptions](https://github.com/hps/heartland-ruby/blob/fe58db2fa3c8b955b8ba6f482ce86d859475ac20/lib/hps/infrastructure/exceptions.json#L217-L292) · [Credit response handling](https://github.com/hps/heartland-nodejs/blob/3e9c216007d037e281a7e1c39a50aee1492460f7/lib/services/secure-submit/hps-credit-service.js#L736-L767)
-
-The header carries an XML Schema `int`. Pass the decoded integer as a canonical decimal string. For example, XML `<GatewayRspCode>00</GatewayRspCode>` decodes to integer zero, so use lookup code `"0"`. With a schema-aware SOAP client, use `String(header.GatewayRspCode)` when the property is numeric. Other fields keep their own formats. [Header definition](https://cert.api2.heartlandportico.com/gateway/porticosoapschema/build/default/PosGateway_xsd~e-PosResponse~e-Ver1.0~e-Header~e-GatewayRspCode.html) · [XML integer lexical forms](https://www.w3.org/TR/xmlschema-2/#integer-lexical-representation)
-
-Use `CheckQuery.TransactionStatus` for the optional status of a check transaction returned by `CheckQuery`. All seven case-sensitive schema values are covered. For example, `Processed` describes processing, and `Reinitiated` means another initiation already occurred. Use the transaction record for settlement or the reason for a return. [CheckQuery response](https://cert.api2.heartlandportico.com/gateway/porticosoapschema/build/default/PosGateway_xsd~c-PosCheckQueryRspType.html) · [Seven status values](https://cert.api2.heartlandportico.com/gateway/porticosoapschema/build/default/PosGateway_xsd~s-CheckTransactionStatus.html)
-
-Run `python3 -B scripts/build_heartland.py --check` to verify the profile. Pass `--upstream-dir DIRECTORY` to verify saved copies of the five inputs listed in the script.
-
-## Fiserv EMEA Internet Payment Gateway
-
-Use `fiserv / ipg-rest-v2` for the top-level fields when present in HTTP 200, 409, or 422 JSON responses to `POST /payments` or `GET /payments/{transaction-id}`. Data version `0.32.0-dev.1` covers all seven `transactionResult` values and all twelve `transactionState` values in Fiserv’s Payments API Reference 23.2.0. The reference marks the older `transactionStatus` field as deprecated. Raw `processor.responseCode` values depend on the acquiring route. Clover Ecommerce has its own profile. [Primary transaction](https://docs.fiserv.dev/public/reference/submitprimarytransaction) · [Transaction inquiry](https://docs.fiserv.dev/public/reference/transactioninquiry) · [Response fields](https://docs.fiserv.dev/public/docs/response-handling-restapi)
-
-Read `transactionResult` to determine what happened to the requested operation. For `CREATED` or `WAITING`, follow any continuation in the response, then check the original `ipgTransactionId`. For `PARTIAL`, compare the approved amount and currency with the request. Continue only if partial approval was enabled and the checkout can collect the remainder. Keep the order open until the full amount is covered. For `FRAUD`, stop the attempt and follow the merchant’s fraud review procedure. [Transaction result values](https://docs.fiserv.dev/public/docs/moto-restapi#transaction-result-values)
-
-Read `transactionState` for the transaction’s progress. `AUTHORIZED`, `CAPTURED` and `SETTLED` identify separate stages. `COMPLETED_GET` means the inquiry retrieved the details. `TEMPLATE` means the gateway created a payment URL. Fiserv instructs merchants to ignore `CHECKED`, `INITIALIZED`, `PENDING` and `READY` when interpreting this field. [State definitions](https://docs.fiserv.dev/public/docs/response-handling-restapi#overall-result)
-
-Run `python3 -B scripts/build_fiserv.py --check` to verify the catalog against both OpenAPI operations and the result and state tables. For an offline check, pass `--upstream DIRECTORY` with the Markdown pages saved as `primary.md`, `inquiry.md`, `moto.md`, and `response-handling.md`. [Source links and license](../THIRD_PARTY_NOTICES.md#fiserv-emea-internet-payment-gateway)
-
-## PayPal Classic NVP transaction details
-
-Use `paypal / nvp-get-transaction-details` for decoded response fields from `METHOD=GetTransactionDetails`. Version `0.34.0-dev.1` covers four common `ACK` values, 13 `PAYMENTSTATUS` values, 14 `PENDINGREASON` spellings and 16 `REASONCODE` values. `ACK` reports whether the inquiry succeeded. `PAYMENTSTATUS` describes the underlying payment. For example, a successful lookup may report a pending payment. `Reversed` can have several causes. Use `REASONCODE` to distinguish a buyer complaint, chargeback, merchant refund or administrative reversal. [Common NVP fields](https://developer.paypal.com/api/nvp-soap/NVPAPIOverview#common-response-fields) · [GetTransactionDetails fields](https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields)
-
-Pass the field value exactly. The pending-reason table lists `none` and `multi-currency`. Historical inquiries also returned `None` on a completed payment and `multicurrency` on a pending payment. A missing or empty field supplies no lookup code. The separate `DoDirectPayment` operation documents `PENDING_REASON` for Interchange Plus. [Completed inquiry](https://gist.github.com/xcommerce-gists/3814391/082cafdc66c257671c9af3e194709d10f0e282e7#file-gettransactiondetails) · [Pending inquiry](https://stackoverflow.com/a/27436975) · [Direct Payment response fields](https://developer.paypal.com/api/nvp-soap/do-direct-payment-nvp/#dodirectpayment-response-fields)
-
-Run `python3 -B scripts/build_paypal_nvp.py --check` to verify the assignments. For an offline check, pass `--upstream DIRECTORY` with the six files in the generator’s `INPUTS` mapping. [Source notices](../THIRD_PARTY_NOTICES.md#paypal-classic-nvp-transaction-details)
-
-## PayPal Payflow gateway results and transaction states
-
-Version `0.49.0-dev.1` covers all 74 gateway `RESULT` values in PayPal’s transaction-response table. Look up the exact decoded value under `paypal / payflow-gateway / RESULT`. This lookup accepts one to four decimal digits. Earlier Payflow editions documented additional results for services such as Buyer Authentication. Those historical assignments are outside this profile. The Java and .NET SDKs report their own negative communication results. Processor codes in `HOSTCODE` and warnings in `SUCCESSWITHWARNING` belong to separate fields. [Gateway results](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text) · [SDK communication results](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-for-communications-errors) · [June 2008 guide, Table 7.5](https://www.paypalobjects.com/en_US/pdf/WPPPF_Guide.pdf#page=80)
-
-Read the transaction type and `RESPMSG` alongside `0`. A successful inquiry reports the original result in `ORIGRESULT` and its state in `TRANSSTATE`. Successful verification can be for zero dollars, and approval can cover only part of a requested amount. For `103`, `104` or `109`, reconcile the original transaction before another attempt. Code `126` identifies an authorized transaction awaiting the merchant’s fraud review before settlement. [Inquiry responses](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/submit-transactions/#submit-inquiry-transactions) · [Transaction response fields](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses) · [Gateway results](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text)
-
-Version `0.50.0-dev.1` adds 18 exact `TRANSSTATE` values for inquiries and fraud-filter responses. State `0` can identify account verification or an approved void after review. For state `1`, read `RESULT` on the fraud-filter response or `ORIGRESULT` on an inquiry. A transaction may be awaiting review. Filter results `125` and `128` can also preserve the prior state. States `6`, `7` and `8` distinguish scheduled, ongoing and successful settlement. PayPal describes returned states above 1000 as voids. The lookup includes the documented examples `1003` and `1006`. PayPal allows ten integer characters in the field. This lookup accepts up to four digits, the longest verified state here, and returns unknown for unassigned values within that width. [Transaction states](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses) · [Inquiry example](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/submit-transactions/#submit-inquiry-transactions) · [Void of a pending settlement](https://www.paypalobjects.com/en_US/pdf/WPPPF_Guide.pdf#page=91)
-
-Version `0.60.0-dev.1` adds the normalized card-verification results `AVSADDR` (billing street address), `AVSZIP` (billing postal code) and `CVV2MATCH` (card security code). Each field returns `Y` for a match, `N` for a mismatch or `X` for an indeterminate check. A fourth field, `IAVS`, describes the address-verification response as international (`Y`), US (`N`) or undetermined (`X`). Use `RESULT` for the outcome of the operation. The provider also allows an absent response in all four fields. Look up a flag only when the gateway supplies one. [Payflow response fields](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses) · [Address checks](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#address-verification-service-responses-from-paypal) · [Security-code checks](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#normalized-card-security-code-results)
-
-Version `0.62.0-dev.1` adds 17 `PROCAVS` values and six `PROCCVV2` values under `paypal / payflow-paypal-processor`. Use this profile for the PayPal processor’s raw fields in responses requested with `VERBOSITY=HIGH`. For example, raw `PROCAVS=X` maps to two address matches, and raw `PROCCVV2=M` maps to `CVV2MATCH=Y`. The AVS retry flag `R` calls for another address check. Check the original transaction outcome before sending another payment request. Pass the exact one-character raw field value. Only the named assignments return meanings. [Raw response fields](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses) · [PayPal processor AVS table](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#address-verification-service-responses-from-paypal) · [PayPal processor security-code table](https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#normalized-card-security-code-results)
-
-Run `python3 -B scripts/build_payflow.py --check` to verify the gateway and PayPal processor profiles against their reviewed sources. Use `--upstream DIRECTORY` with the guide’s Markdown export saved as `responses.md`, the pinned `TransactionResponse.cs` and the historical guide saved as `WPPPF_Guide.pdf` for an offline check. [SDK field and license](../THIRD_PARTY_NOTICES.md#paypal-payflow-gateway)
-
-## USAePay REST v2
-
-Use `usaepay / rest-v2` for transaction objects and API request errors. Version `0.35.0-dev.1` covers 5 transaction `result_code` values, 11 lifecycle `status_code` values, 36 `avs.result_code` values and 6 `cvc.result_code` values. A partial approval (`result_code=P`) gives the amount in `auth_amount`. Verification (`V`) requires cardholder authentication. A declined sale can still carry `status_code=P`. Status `R` means a check was returned or a card authorization was released. The three-space AVS value shown in a refund example resolves to unknown with the spaces preserved. [Sale response](https://help.usaepay.info/developer/rest-api/transactions/processing/sale/) · [Status table](https://help.usaepay.info/developer/reference/transactioncodes/#transaction-status-codes) · [Verification objects](https://help.usaepay.info/developer/rest-api/more/commonobjects/#avs) · [Refund example](https://help.usaepay.info/api/rest/#credit-debit-open-refund)
-
-Eight transaction errors use `error_code`. The publisher pairs `"12"`, a card-number length error, with `result_code=A` in an approved transaction example. Check the original authorization before acting on this error. An independent sandbox fixture records `"10127"`, six integration cases assert decoded decline numbers, and the authors report integer `20019` for an unknown command. The separate API error envelope uses `errorcode`. Documented JSON bodies contain integers 47, 155 and 156. For either field, pass JSON strings through exactly and convert JSON integers to decimal strings. The lookup accepts up to six digits, the longest identifier in the published error directory. `10129`–`10132` describe legacy PHP library failures and remain unknown in this profile. [Publisher’s transaction example](https://gitlab.com/usaepay/sdk/java/-/blob/0dc35bf20a8d00976d3192a31948b8a7977ef870/src/test/java/usaepay/batchesbatchkeytransactionsgetTest.java#L30-33) · [Recorded decline](https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/UsaEPay.NET.Tests/TestData/sandbox-get-declined-return-bin.json#L7-L13) · [Sandbox report](https://github.com/Spire-Recovery-Solutions/UsaEPay.NET/blob/0c43a34535c778cc2ac3446912cce941526d990c/docs/ENDPOINT-VALIDATION-CHECKLIST.md#L206-L216) · [API limits](https://help.usaepay.info/api/rest/#rate-limits) · [PHP library errors](https://help.usaepay.info/developer/downloads/errorcodelist.pdf#page=8)
-
-Run `python3 -B scripts/build_usaepay_rest.py --check` to reproduce the 69 assignments. Use `--upstream DIRECTORY` for an offline check with the source files named in the script. [Source notices](../THIRD_PARTY_NOTICES.md#usaepay-rest-v2)
-
-## USAePay PHP SDK 1.7.1
-
-Version `0.56.0-dev.1` adds the four diagnostics that the SDK assigns locally to `umTransaction::$errorcode` during `Process()`. Use `api=php-sdk-1.7.1` for the client property and `api=rest-v2` for the HTTP error envelope. Both use the field name `errorcode`, so the unqualified route returns HTTP 400. Pass `(string) $transaction->errorcode` to the lookup. This converts local integers and preserves leading zeros in forwarded strings. If the gateway supplied the value, look up its exact spelling under `transaction-api / UMerrorcode`. That profile returns the documented CGI meaning when available. [SDK properties](https://help.usaepay.info/developer/sdks/php/#read-properties) · [Process implementation](https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L403-L413)
-
-Local validation sets `10129`. Transport selection and cURL initialization can set `10130` and `10131` before sending. The SDK sets integer `10132` if it cannot open the stream connection or receives an empty or unreadable reply. When it parses a response without `UMerrorcode`, it supplies the string `"10132"`. Both use lookup key `10132`. Check `resultcode` and the original transaction if the outcome is uncertain. An approval can carry this value. Run `python3 -B scripts/build_usaepay.py --php --check` to verify the four assignments. For offline verification add `--upstream DIRECTORY` containing the pinned `usaepay.php`. [Transport setup](https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L1164-L1205) · [Response handling](https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L508-L561) · [Stream open and read failures](https://github.com/usaepay/usaepay-php/blob/5f7ead44488ab41eb9c37d0cd1acc5eaac678b72/usaepay.php#L1325-L1358)
-
-## USAePay Payment Engine payrequests
-
-Version `0.36.0-dev.1` adds 19 assignments for `usaepay / payment-engine-payrequests`, the response to `GET /api/v2/paymentengine/payrequests/{key}`. Its 15 `status` strings describe the terminal flow. The pending example returns `sent to device` with no transaction yet. For `transaction complete`, read `transaction.result_code` to determine the payment outcome. Check the original request after a timeout or signature error. If the point of sale stops polling early, the terminal can still process the payment. [GET response table](https://help.usaepay.info/api/paymentengine/#get-payrequests-key) · [Timeout handling](https://help.usaepay.info/api/paymentengine/#timeout-handling) · [Pending example](https://docs.paymentengine.io/cloud/payments/get-payrequests-key/#pending-payment) · [Independent status handler](https://github.com/Starchup/node-usaepay/blob/9bea27acad8a5680275407e6c392c35a810630e7/usaepay.js#L353-L415)
-
-The REST table defines top-level `complete` as a string with values `"true"` and `"false"`. A processed transaction can still await a required signature. The approved example instead shows a nested JSON boolean, `transaction.complete: true`, and the string `transaction.error_code: "00000"` alongside result code `A`. Use the lookup string `true` for that observed nested value and preserve all five zeros in the error field. Looking up `transaction.complete=false` returns unknown. The nested error lookup accepts one to six digits. [REST field types](https://help.usaepay.info/api/rest/#retrieve-specific-request) · [Approved response](https://docs.paymentengine.io/cloud/payments/get-payrequests-key/#payment-approved-with-tokenization)
-
-Run `python3 -B scripts/build_usaepay_payrequests.py --check` to verify the assignments. For offline verification, pass `--upstream DIRECTORY` with the four files listed in the script’s `FILES` mapping. [Source notices](../THIRD_PARTY_NOTICES.md#usaepay-payment-engine-payrequests)
-
-## Elavon Converge XML card sales
-
-Use `elavon / converge-xml-v1` with the direct children of the `<txn>` response to `ccsale`. Version `0.44.0-dev.1` covers two `ssl_result` values, 27 `ssl_result_message` spellings, 15 `ssl_issuer_response` values and ten gateway `errorCode` values. Preserve case, spaces, punctuation and leading zeros. The credit-card table’s Message column supplies `ssl_result_message`. The issuer table supplies `ssl_issuer_response`. The gateway error number identifies request and processing failures, and the merchant can customize the accompanying error message. [XML API](https://developer.elavon.com/products/xml-api/v1/api-reference#tag/Process-Transaction-Online) · [Sale response fields](https://developer-uat.elavon.com/products/converge/v1/ccsale#response) · [Credit-card messages](https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card) · [Gateway and issuer codes](https://developer.elavon.com/products/xml-api/v1/error-codes)
-
-The sale field links to a 35-row payment-card table. The profile includes 26 distinct messages from that table, plus the separately documented fraud-rule spelling `Declined`. Six table entries describe check processing (`CANNOT CONVERT`, `DECLINED T4`, `DUP CHECK NBR`, `INVLD R/T NBR`, `MICR ERROR`, `TOO MANY CHECKS`). One describes void data (`INVLD VOID DATA`), and two describe recurring or installment schedule maintenance (`SUCCESS`, `ERROR`). The sale profile omits those nine. [Payment Card Response Codes](https://developer-uat.elavon.com/products/converge/v1/credit-card-codes) · [Fraud prevention matrix](https://developer.elavon.com/products/xml-api/v1/3d-secure-2#fraud-prevention-matrix)
-
-`APPROBAT` is the French approval message. `INVALID TERM ID` identifies the terminal, `INVLD TERM ID 1` identifies the merchant number and `INVLD TERM ID 2` identifies the American Express service establishment number. The published label `MUST SETTLE MMDD` identifies an open batch over seven days old. The lookup accepts that label. Messages with a numeric date suffix are outside the verified coverage. [Credit-card messages](https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card)
-
-The XML sale examples pair `ssl_result=0` with both `APPROVAL` and `PARTIAL APPROVAL`. In the partial sale, the customer requested 10.10, the issuer authorized 10.05 and `ssl_balance_due` was 0.05. The Mastercard sale decline pairs `1` with `DECLINED`. The separate 2016 guide also prints `0` beside `DECLINED` in a legacy receipt example on printed page 53. Read the original authorization and balance before fulfilling the order. A timeout or missing reply also calls for checking the original transaction. [Sale examples](https://developer-uat.elavon.com/products/converge/v1/ccsale#examples) · [2016 Converge guide, Example 5](https://manualzz.com/doc/23431085/elavon-converge-developer-guide)
-
-The uppercase message `DECLINED` appears in the authorization table. Elavon separately documents `Declined` for merchant fraud rules. Issuer `11` remains unresolved because the sale schema describes partial success and the potential issuer table describes a VIP approval. The profile covers selected card-sale responses. Batch imports, gift cards, AVS, CVV verification responses and merchant advice have their own fields and context. [Fraud prevention matrix](https://developer.elavon.com/products/xml-api/v1/3d-secure-2#fraud-prevention-matrix) · [Potential issuer responses](https://developer.elavon.com/products/xml-api/v1/error-codes#potential-issuer-response-codes) · [OpenAPI download](https://content.usbank.com/content/dam/developer-portal-solutions/en-us/elavon/media/files/products/converge/converge_19.yaml)
-
-Run `python3 -B scripts/build_elavon.py --check` to reproduce the selected assignments from public documentation and client fixtures. For an offline check, save the eight files listed in the generator’s `INPUTS` mapping under their listed filenames and pass `--upstream DIRECTORY`. The checker reads the published examples and never submits a payment. [Source notices](../THIRD_PARTY_NOTICES.md#elavon-converge-xml)
-
-## J.P. Morgan Online Payments v2
-
-Use `jpmorgan / online-payments-v2` for the top-level JSON fields returned by `POST /api/v2/payments`. Version `0.40.0-dev.1` covers the three `responseStatus` and six `transactionState` strings declared in OpenAPI release 2.23.0. HTTP 200 can carry a denial. A successful request can report a partial approval or still require customer action. In the bank’s immediate-capture example, a request for 1234 minor units returns `SUCCESS` and `CLOSED` with a partial approval. The approved and captured amount is 1000 minor units. `AUTHORIZED` identifies an uncaptured authorization. `CLOSED` identifies a captured payment being sent to the financial institution. [Partial authorization example](https://developer.payments.jpmorgan.com/docs/commerce/online-payments/capabilities/online-payments/how-to/auth-and-capture-payment#partial-authorization-support) · [OpenAPI specification](https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json) · [Response table](https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299)
-
-`transactionState=PENDING` means the transaction needs another step. The response table also shows `responseStatus=PENDING` with `PERFORM_AUTHENTICATION` for orchestrated 3-D Secure. The published `responseStatus` enum contains only `SUCCESS`, `DENIED` and `ERROR`, so a lookup of that disputed status returns unknown. [Status schema](https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/responseStatus) · [3-D Secure exception in the table](https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes#successful-responses-200299)
-
-`responseCode` is an open string of 2–50 characters. This slice covers all 19 distinct denial codes in the Australian test table that explicitly names `/payments`. For example, the published amount 2025 selects `INSUFFICIENT_FUNDS`, and 2031 selects `DECLINED_AVS`. A generic `DECLINED` can accompany different instructions. Read `responseMessage` for the individual payment. The lookup accepts tokens of 2–50 ASCII letters or underscores and exact two-digit strings. Unmapped values return unknown, including `APPROVED` and the network code `00` when supplied as `responseCode`. The OpenAPI example places `"00"` inside `paymentMethodType.card.networkResponse.networkResponseCode`. [Australian test cases](https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1) · [Payment response example](https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/paths/~1payments/post/responses/200/content/application~1json/examples/Success)
-
-Run `python3 -B scripts/build_jpmorgan.py --check` to verify the catalog. Pass `--upstream DIRECTORY` with the five files listed in the generator for an offline check. [Source notices](../THIRD_PARTY_NOTICES.md#jp-morgan-online-payments-v2)
-
-## Nuvei REST 2.0 card sales
-
-Version `0.42.0-dev.1` covers three assignments in `nuvei / rest-v2-card-sale` for synchronous, non-3DS card sales through `POST /payment-api/payments`. Read `result.status` first. The exact string `declined` identifies a declined sale even when the response omits the optional `result.errors` object or gives an unfamiliar detail code. [Card-sale flow](https://docs.nuvei.com/documentation/additional-links/rest-2-0/features/card-flows-operations/non-3d-secure/) · [Create Payment](https://docs.nuvei.com/api/v2/main/docs/payment/post-payments/)
-
-Version `0.64.0-dev.1` adds `result.status=approved` from Nuvei’s complete non-3DS `Sale` response. The example returns the requested amount and currency. This status describes the sale at response time. Use settlement records to confirm receipt of funds. Nuvei documents separate authorization and settlement operations for the `Auth` flow. [Approved card-sale response](https://docs.nuvei.com/documentation/additional-links/rest-2-0/features/card-flows-operations/non-3d-secure/#example-payments-non-3ds-response) · [Authorization and settlement](https://docs.nuvei.com/documentation/additional-links/rest-2-0/features/financial-operations/auth-and-settle/)
-
-For a declined sale, look up `result.errors.code` as a string. `1000.1162` identifies an invalid transaction and `1000.1167` a formatting problem. Nuvei groups both under HTTP 200 issuer declines after the request has reached the financial institution. Read the payment response for details before editing the request. The operation’s OpenAPI v2.3.56 lists 201 as its only 2xx response. The card-testing guide lists both scenarios by name. The actual HTTP status and dotted codes for those test cases have not been recorded here. [Decline table](https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#1000-decline-statuses-with-http-status-code-200) · [Payments OpenAPI](https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json) · [Non-3DS testing scenarios](https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/testing-cards/#visa-mastercard-and-amex)
-
-Run `python3 -B scripts/build_nuvei.py --check` to parse the full request and response examples and verify the field bindings, table rows and named scenarios. For offline verification, pass `--upstream DIRECTORY` with `Payments-API.json`, `sale.html`, `response-handling.html` and `testing-cards.html`. [Source notice](../THIRD_PARTY_NOTICES.md#nuvei-rest-20)
+```sh
+python3 -B scripts/check_authorizenet_sandbox.py
+python3 -B scripts/check_authorizenet_sandbox.py --account-updater
+python3 -B scripts/check_authorizenet_sandbox.py --merchant-auth
+```

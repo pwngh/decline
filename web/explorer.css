@@ -44,7 +44,7 @@ a:hover { text-decoration-thickness: 2px; }
 [data-state="unknown"] .status { background: #f5e6cf; color: #734722; }
 [data-state="invalid"] .status { background: #f7ded8; color: #7a3027; }
 [data-state="empty"] .status { background: #e5e2da; color: #544f46; }
-.field { display: grid; gap: .32rem; min-width: 0; margin-bottom: .85rem; }
+.field { display: grid; gap: .28rem; min-width: 0; margin-bottom: .7rem; }
 .field > span, .field > label, .snippet-head h3, .next-step h4, .sources-block h4 { font-size: .86rem; font-weight: 650; }
 .field input, .field select {
   width: 100%; min-width: 0; min-height: 2.75rem; padding: .45rem .65rem;
@@ -56,7 +56,7 @@ a:hover { text-decoration-thickness: 2px; }
 .field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: #a53f31; }
 .examples { flex-wrap: wrap; gap: .4rem; color: var(--muted); font-size: .82rem; }
 .example, .copy { background: var(--paper); color: inherit; border: 1px solid #c9c4b8; border-radius: .4rem; line-height: 1.25; font-size: .8rem; }
-.example { padding: .4rem .55rem; color: var(--copper); }
+.example { max-width: 100%; padding: .4rem .55rem; color: var(--copper); overflow-wrap: anywhere; text-align: left; }
 .copy { padding: .35rem .55rem; }
 .example:hover, .copy:hover { background: #f2eee5; border-color: #999180; }
 button:disabled { cursor: default; opacity: .63; }
@@ -65,7 +65,7 @@ button:disabled { cursor: default; opacity: .63; }
 .jump:hover { background: #67311f; }
 #result { scroll-margin-block: 1rem; }
 #result-title { font-size: clamp(1.35rem, 2.1vw, 1.7rem); line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; }
-#summary { margin-top: .45rem; color: var(--muted); }
+#summary { margin-top: .45rem; color: var(--muted); overflow-wrap: anywhere; }
 .next-step { margin-block: 1rem; border-inline-start: 3px solid #488178; padding: .7rem .85rem; background: #f0f5f0; }
 .next-step h4 { color: var(--teal); }
 .next-step p { margin-top: .18rem; }
@@ -79,6 +79,7 @@ button:disabled { cursor: default; opacity: .63; }
 .snippet-head { justify-content: space-between; margin-bottom: .4rem; }
 code, pre { font-family: var(--mono); }
 pre { padding: .85rem 1rem; border: 1px solid #dedbd1; border-radius: .45rem; background: #f5f3eb; color: #3d3a31; font-size: .79rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+#curl { word-break: break-all; }
 .raw { background: #f0f4f0; color: #27453d; border-color: #d5dfd6; }
 .footnote { margin-top: 1.25rem; color: var(--muted); font-size: .85rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -95,4 +96,44 @@ pre { padding: .85rem 1rem; border: 1px solid #dedbd1; border-radius: .45rem; ba
   .brand img { width: 6.4rem; }
   .product-name { padding-inline-start: .5rem; font-size: .8rem; }
   .masthead nav { gap: .55rem; font-size: .78rem; }
+}
+
+@media (min-width: 47.001rem) {
+  .shell { padding-bottom: 1.5rem; }
+  .masthead { min-height: 4rem; }
+  .intro { margin-block: clamp(1rem, 2vw, 1.5rem) 1rem; }
+  .intro h1 { font-size: clamp(2rem, 4vw, 3rem); }
+  .intro p { margin-top: .35rem; max-width: 85ch; }
+  .workspace { gap: 1rem; }
+  .panel-head { padding: .65rem 1rem; }
+  .panel-content { padding: .75rem 1rem; }
+  .field { margin-bottom: .6rem; }
+  .field input, .field select { min-height: 2.45rem; padding-block: .35rem; }
+  .field small { line-height: 1.4; }
+  .form-actions { margin-top: .65rem; }
+  .jump { padding: .45rem .7rem; }
+  .next-step { margin-block: .7rem; padding: .5rem .7rem; }
+  .sources-block { padding-top: .55rem; }
+  #sources { max-block-size: clamp(4.5rem, 12vh, 7rem); overflow: auto; }
+  .snippet + .snippet { margin-top: .65rem; }
+  .snippet-head { margin-bottom: .25rem; }
+  pre { padding: .5rem .7rem; font-size: .77rem; line-height: 1.45; }
+  .raw { max-block-size: clamp(9.5rem, 20vh, 13rem); overflow: auto; }
+}
+
+@media (min-width: 64rem) {
+  #lookup { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .65rem; }
+  #lookup > .field { grid-column: 1 / -1; }
+  .form-actions { align-self: center; margin-top: 0; }
+}
+
+@media (min-width: 47.001rem) and (max-height: 54rem) {
+  .masthead { min-height: 3.75rem; }
+  .intro { margin-block: 1rem .8rem; }
+  .intro h1 { font-size: clamp(2rem, 3.5vw, 2.65rem); }
+  .panel-content { padding-block: .65rem; }
+  .field { gap: .22rem; margin-bottom: .45rem; }
+  .field input, .field select { min-height: 2.3rem; }
+  .next-step { margin-block: .6rem; }
+  #sources { max-block-size: 4.75rem; }
 }

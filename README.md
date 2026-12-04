@@ -1,35 +1,46 @@
 # <img src="web/wordmark.png" width="280" alt="decline">
 
-Look up payment response codes by gateway, API, and field. Each match includes a next step, dataset version, and dated sources. [Supported processors and fields](docs/coverage.md)
+Tell a hold from a decline. Read a payment response locally and get its meaning, a suggested next step, and dated sources.
 
-## Try it
+![API Explorer showing a held Authorize.net payment and its sources](docs/explorer.png)
 
-From this folder, run `npm start` with Node 22.12 or later. Open the [API explorer](http://127.0.0.1:3000). It opens on a working example. Edit the code or response field to update the result in your browser. Copy the request URL, cURL command, or response JSON directly from the page.
+## Read a payment response
 
-```sh
-curl -s http://127.0.0.1:3000/v1/authorize.net/transactionResponse.responseCode/4
-curl -s http://127.0.0.1:3000/v1/authorize.net/aim-paypal-express/responseReasonCode/2003
-curl -s http://127.0.0.1:3000/v1/nacha/returnCode/R11
-curl -s http://127.0.0.1:3000/v1/iso8583/39/05
-curl -s http://127.0.0.1:3000/v1/stripe/error.decline_code/insufficient_funds
-curl -s http://127.0.0.1:3000/v1/stax/status/PENDING
-curl -s http://127.0.0.1:3000/v1/checkout.com/response_code/200N7
-curl -s http://127.0.0.1:3000/v1/nmi/response_code/261
-curl -s http://127.0.0.1:3000/v1/square/errors%5B%5D.code/INSUFFICIENT_FUNDS
+Install with `npm install github:pwngh/decline`. Pass your Authorize.net response body and your app’s pending screen.
+
+```js
+import { decline, lookup } from "decline";
+
+function handlePayment(body, showPending) {
+  const payment = decline.authorizeNet.transaction(body);
+  if (payment.reason === "held_for_review") return showPending();
+}
 ```
 
-Use `/v1/{processor}/{api}/{field}/{code}` to select the API profile explicitly. The explorer copies this form. The shorter `/v1/{processor}/{field}/{code}` works when exactly one profile for the processor declares the field. Offline clients use the same rule when you omit `api`.
+Already have the code? `decline.authorizeNet.status({ code: "4" })` returns `held_for_review` and `check_status_first`. `"04"` is unknown. Numeric `4` is invalid.
 
-The API returns 200 for a match, 404 with the original code for a valid miss, and 400 for invalid or ambiguous input. Input formats follow the selected field. Preserve string-valued codes exactly, including leading zeros. Authorize.net status `4` and status `04` are distinct, and an API message uses a token such as `E00007`. For a field documented as an integer, use its canonical decimal string, such as `0` for a Portico gateway header decoded as zero. The coverage endpoint counts the distinct codes each field can resolve. A match from a published numeric range includes its bounds and the exact code requested. [Coverage as JSON](http://127.0.0.1:3000/v1/processors)
+Use a [provider call](docs/javascript.md) for the body or `lookup` for a field.
 
-## Use offline
-
-Each client reads the bundled [catalog](data/catalog.json). Run an example from this folder.
-
-```sh
-node --input-type=module -e 'import { lookup } from "decline"; console.log(lookup({processor:"authorize.net",field:"transactionResponse.responseCode",code:"4"}).reason)'
-PYTHONPATH=clients/python python3 -B -c 'from decline import lookup; print(lookup(dict(processor="authorize.net", field="transactionResponse.responseCode", code="4"))["reason"])'
-php -r 'require "clients/php/decline.php"; echo Decline\lookup(["processor"=>"authorize.net","field"=>"transactionResponse.responseCode","code"=>"4"])["reason"], PHP_EOL;'
+```js
+lookup({
+  processor: "stripe", api: "v1",
+  field: "error.decline_code", code: "insufficient_funds"
+});
 ```
 
-Each prints `held_for_review`. Run `npm test` with Node, Python 3, and PHP installed to check the [shared cases](test/lookup.json) against the API and three clients. See [coverage and gaps](docs/coverage.md), the [entry schema](contracts/entry.schema.json) and [release plan](PLAN.md) for the data contract and remaining work.
+## Try it locally
+
+From a clone, run `npm ci` and `npm start` with Node 22.12+. In the [API Explorer](http://127.0.0.1:3000/), try `4` and `04`, then copy the request or response. HTTP returns `200` for a match, `404` for unknown, and `400` for invalid input.
+
+## Coverage
+
+| Coverage | Processors and standards |
+| --- | --- |
+| Card gateways | Authorize.net, NMI, USAePay, AffiniPay / LawPay, Stax |
+| Payment platforms | Stripe, Square, PayPal, Braintree, Checkout.com |
+| Acquirers | Adyen, Worldpay, Fiserv, Elavon, J.P. Morgan, Nuvei |
+| Merchant services | Clover, Heartland, QuickBooks Payments |
+| Bank payments | Dwolla, Plaid, Nacha ACH |
+| Issuer responses | [ISO 8583 field 39](docs/iso8583.md) |
+
+Find supported operations in the [field reference](docs/coverage.md). JavaScript, [Python](clients/python), and [PHP](clients/php) share one offline catalog.
