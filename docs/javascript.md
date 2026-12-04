@@ -39,7 +39,7 @@ assert payment == decline.authorize_net.status({"code": "4"})
 
 ## PHP
 
-For provider calls, use PHP 8.1 or later and load the client from your checkout. Pass JSON text, a decoded associative array, or a `stdClass` object for a JSON response. XML text requires the DOM extension.
+For provider calls, use PHP 8.1 or later and load the client from your checkout. Pass JSON text, a decoded associative array, or a `stdClass` object for a JSON response. PHP reads UTF-8 XML directly. Install the `iconv` extension for UTF-16 byte streams.
 
 ```php
 use function Decline\{decline, lookup};
@@ -59,7 +59,7 @@ Use the provider’s catalog field spelling. A valid, unfamiliar identifier retu
 | Call on `decline` | Response to pass | Default field or selection |
 | --- | --- | --- |
 | `authorizeNet.transaction(body)` | JSON create-transaction reply | `transactionResponse.responseCode`. A request-level error without a transaction status uses the API message. Approval requires the `Ok` request envelope. |
-| `authorizeNet.getTransactionDetails(body)` | JSON Get Transaction Details reply | `transaction.transactionStatus`. Select `transaction.responseReasonCode` for the reported reason code. A supplied API message envelope must report `Ok`. |
+| `authorizeNet.getTransactionDetails(body)` | [Get Transaction Details](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) reply, either unwrapped or inside `getTransactionDetailsResponse` | `transaction.transactionStatus`. Select `transaction.responseReasonCode` for the reported reason code. A supplied API message envelope must report `Ok`. |
 | `authorizeNet.acceptJs(body)` | Accept.js dispatch callback | `messages.resultCode` for tokenization. Select `messages.message[].code` for an individual callback message. |
 | `affiniPay.charge(body)` | Charge record or gateway message envelope, also used by LawPay | Charge `status`, the stored `failure_code` on a failed charge, or `messages[].code` in an error response |
 | `adyen.payment(body)` | Checkout v72 payment or payment-details reply | `resultCode`. Select `refusalReasonCode` for a refusal detail. |

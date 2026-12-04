@@ -14,6 +14,7 @@
   "authorizeNet.getTransactionDetails": {
     "processor": "authorize.net",
     "api": "json",
+    "wrapper": "getTransactionDetailsResponse",
     "primary": ["transaction.transactionStatus"],
     "extra": ["transaction.responseReasonCode"]
   },

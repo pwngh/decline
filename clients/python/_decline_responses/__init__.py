@@ -131,6 +131,11 @@ def _operation(name, spec, lookup):
         if field is not _MISSING and (not isinstance(field, str) or field not in allowed):
             return {"error": "invalid_input"}
         body = decode(body, spec.get("format", "json"))
+        wrapper = spec.get("wrapper")
+        if isinstance(body, dict) and wrapper is not None and wrapper in body:
+            if len(body) != 1 or not isinstance(body[wrapper], dict):
+                return {"error": "invalid_input"}
+            body = body[wrapper]
         if isinstance(body, dict):
             body = _prepare(name, body)
         if not isinstance(body, dict):

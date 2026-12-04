@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Decline\Internal;
 
+require_once __DIR__ . '/xml.php';
+
 /** @internal */
 enum ResponseSlot
 {
@@ -15,6 +17,14 @@ function isRecord(mixed $value): bool
     return $value instanceof \stdClass || (is_array($value) && !array_is_list($value));
 }
 
+function recordProperties(\stdClass|array $value): array
+{
+    if (is_array($value)) {
+        return $value;
+    }
+    return array_filter(get_mangled_object_vars($value), static fn ($key) => !str_starts_with((string) $key, "\0"), ARRAY_FILTER_USE_KEY);
+}
+
 function isList(mixed $value): bool
 {
     return is_array($value) && array_is_list($value);
@@ -22,10 +32,11 @@ function isList(mixed $value): bool
 
 function property(mixed $value, string $key): mixed
 {
-    if ($value instanceof \stdClass) {
-        return property_exists($value, $key) ? $value->{$key} : ResponseSlot::Missing;
+    if (!isRecord($value)) {
+        return ResponseSlot::Missing;
     }
-    return isRecord($value) && array_key_exists($key, $value) ? $value[$key] : ResponseSlot::Missing;
+    $fields = recordProperties($value);
+    return array_key_exists($key, $fields) ? $fields[$key] : ResponseSlot::Missing;
 }
 
 function optionalProperty(mixed $value, string $key): mixed
@@ -73,43 +84,16 @@ function formBody(mixed $input): mixed
     return (object) $values;
 }
 
-function xmlRoot(string $input): ?\DOMElement
+function xmlMatches(?XmlElement $node, string $name, string $uri): bool
 {
-    if ($input === '' || str_contains($input, "\0") || !class_exists(\DOMDocument::class)) {
-        return null;
-    }
-    $document = new \DOMDocument();
-    $document->resolveExternals = false;
-    $document->substituteEntities = false;
-    $document->validateOnParse = false;
-    $previous = libxml_use_internal_errors(true);
-    $priorErrors = $previous ? count(libxml_get_errors()) : 0;
-    try {
-        if (!$document->loadXML($input, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING) || $document->doctype !== null) {
-            return null;
-        }
-        // libxml can return a document despite namespace errors.
-        foreach (array_slice(libxml_get_errors(), $priorErrors) as $error) {
-            if ($error->level >= LIBXML_ERR_ERROR) {
-                return null;
-            }
-        }
-        return $document->documentElement;
-    } finally {
-        libxml_use_internal_errors($previous);
-    }
+    return $node !== null && $node->localName === $name && $node->namespaceURI === $uri;
 }
 
-function xmlMatches(?\DOMElement $node, string $name, string $uri): bool
-{
-    return $node !== null && $node->localName === $name && ($node->namespaceURI ?? '') === $uri;
-}
-
-function xmlChild(?\DOMElement $node, string $name, string $uri = ''): ?\DOMElement
+function xmlChild(?XmlElement $node, string $name, string $uri = ''): ?XmlElement
 {
     $match = null;
-    foreach ($node?->childNodes ?? [] as $child) {
-        if (!$child instanceof \DOMElement || !xmlMatches($child, $name, $uri)) {
+    foreach ($node?->children ?? [] as $child) {
+        if (!xmlMatches($child, $name, $uri)) {
             continue;
         }
         if ($match !== null) {
@@ -120,9 +104,9 @@ function xmlChild(?\DOMElement $node, string $name, string $uri = ''): ?\DOMElem
     return $match;
 }
 
-function xmlText(?\DOMElement $node): ?string
+function xmlText(?XmlElement $node): ?string
 {
-    return $node !== null && $node->childElementCount === 0 ? $node->textContent : null;
+    return $node !== null && $node->children === [] ? $node->text : null;
 }
 
 function porticoInt(mixed $value): ?string
@@ -142,7 +126,7 @@ function heartlandBody(mixed $input): ?array
     $portico = 'http://Hps.Exchange.PosGateway';
     $soap = ['http://schemas.xmlsoap.org/soap/envelope/', 'http://www.w3.org/2003/05/soap-envelope'];
     if (is_string($input)) {
-        $root = xmlRoot($input);
+        $root = ResponseXml::parse($input);
         if ($root?->localName === 'Envelope' && in_array($root->namespaceURI, $soap, true)) {
             $body = xmlChild($root, 'Body', $root->namespaceURI);
             $root = xmlChild($body, 'PosResponse', $portico);
@@ -178,7 +162,7 @@ function elavonBody(mixed $input): ?array
     if (!is_string($input)) {
         return null;
     }
-    $root = xmlRoot($input);
+    $root = ResponseXml::parse($input);
     if (!xmlMatches($root, 'txn', '')) {
         return null;
     }

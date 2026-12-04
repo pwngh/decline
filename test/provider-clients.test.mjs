@@ -72,3 +72,29 @@ foreach (json_decode(stream_get_contents(STDIN), false, 512, JSON_THROW_ON_ERROR
 echo json_encode($results, JSON_THROW_ON_ERROR);`;
   checkResults(run("php", ["-r", command, fileURLToPath(new URL("../clients/php/decline.php", import.meta.url))]));
 });
+
+test("PHP treats uninitialized fields as missing and preserves the app’s XML diagnostics", () => {
+  const script = String.raw`
+require $argv[1];
+$client = \Decline\decline();
+$record = new class extends \stdClass { public string $resultCode; };
+$invalid = ['error' => 'invalid_input'];
+if ($client->adyen->payment($record) !== $invalid) throw new Exception('Uninitialized field');
+if (function_exists('iconv')) {
+    $xml = '<?xml version="1.0" encoding="UTF-16"?><txn><ssl_result>0</ssl_result></txn>';
+    $plain = $client->elavon->sale('<txn><ssl_result>0</ssl_result></txn>');
+    foreach (['UTF-16LE' => "\xFF\xFE", 'UTF-16BE' => "\xFE\xFF"] as $encoding => $bom) {
+        $bytes = iconv('UTF-8', $encoding, $xml);
+        if ($client->elavon->sale($bom . $bytes) !== $plain) throw new Exception('UTF-16 response');
+    }
+}
+if (!class_exists(\DOMDocument::class)) { echo 'true'; return; }
+libxml_use_internal_errors(true);
+(new \DOMDocument())->loadXML('<previous>');
+$before = libxml_get_errors();
+if (!$before) throw new Exception('Missing control error');
+if ($client->elavon->sale('<txn>') !== $invalid) throw new Exception('Malformed XML');
+if (!libxml_use_internal_errors() || libxml_get_errors() != $before) throw new Exception('Changed diagnostics');
+echo 'true';`;
+  assert.equal(run("php", ["-r", script, fileURLToPath(new URL("../clients/php/decline.php", import.meta.url))]), true);
+});

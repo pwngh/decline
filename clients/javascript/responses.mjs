@@ -74,6 +74,10 @@ export function responseHelpers(lookup) {
       if (indexed && (!Number.isSafeInteger(options.index) || options.index < 0)) return invalid();
       let body = decodeBody(input, format);
       if (!record(body)) return invalid();
+      if (binding.wrapper && Object.hasOwn(body, binding.wrapper)) {
+        if (Reflect.ownKeys(body).length !== 1 || !record(body[binding.wrapper])) return invalid();
+        body = body[binding.wrapper];
+      }
       if (prepare) body = prepare(body);
       if (!record(body)) return invalid();
       const explicit = Object.hasOwn(options, "field");

@@ -1,5 +1,33 @@
 [
   {
+    "name": "Authorize.net published wrapper",
+    "provider": "authorizeNet",
+    "method": "getTransactionDetails",
+    "body": {"getTransactionDetailsResponse":{"messages":{"resultCode":"Ok"},"transaction":{"transactionStatus":"settledSuccessfully"}}},
+    "lookup": {"processor":"authorize.net","api":"json","field":"transaction.transactionStatus","code":"settledSuccessfully"}
+  },
+  {
+    "name": "Authorize.net malformed reporting wrapper",
+    "provider": "authorizeNet",
+    "method": "getTransactionDetails",
+    "body": {"getTransactionDetailsResponse":null},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Authorize.net mixed reporting roots",
+    "provider": "authorizeNet",
+    "method": "getTransactionDetails",
+    "body": {"getTransactionDetailsResponse":{"transaction":{"transactionStatus":"settledSuccessfully"}},"messages":{"resultCode":"Ok"}},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Authorize.net invalid inner reporting envelope",
+    "provider": "authorizeNet",
+    "method": "getTransactionDetails",
+    "body": {"getTransactionDetailsResponse":{"messages":{"resultCode":"Error"},"transaction":{"transactionStatus":"settledSuccessfully"}}},
+    "expected": {"error":"invalid_input"}
+  },
+  {
     "name": "Authorize.net hold remains distinct from a request error",
     "provider": "authorizeNet", "method": "transaction",
     "body": {"messages":{"resultCode":"Error","message":[{"code":"E00027"}]},"transactionResponse":{"responseCode":"4","avsResultCode":"N"}},

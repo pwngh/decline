@@ -51,13 +51,13 @@ function readResponse(string $operation, array $binding, mixed $body = null, mix
     $invalid = ['error' => 'invalid_input'];
     $scope = ['processor' => $binding['processor'], 'api' => $binding['api']];
     if ($operation === 'authorizeNet.status') {
-        $input = isRecord($body) ? (array) $body : [];
+        $input = isRecord($body) ? recordProperties($body) : [];
         $code = array_keys($input) === ['code'] ? $input['code'] : null;
         return lookup($scope + ['field' => $binding['primary'][0], 'code' => $code]);
     }
 
     if ($options instanceof \stdClass) {
-        $options = (array) $options;
+        $options = recordProperties($options);
     }
     if (!is_array($options) || array_diff(array_keys($options), ['field', 'index'])) {
         return $invalid;
@@ -70,6 +70,15 @@ function readResponse(string $operation, array $binding, mixed $body = null, mix
     $body = decodeBody($body, $binding['format'] ?? 'json');
     if (!isRecord($body)) {
         return $invalid;
+    }
+    if (isset($binding['wrapper'])) {
+        $wrapped = property($body, $binding['wrapper']);
+        if ($wrapped !== ResponseSlot::Missing) {
+            if (!isRecord($wrapped) || count(recordProperties($body)) !== 1) {
+                return $invalid;
+            }
+            $body = $wrapped;
+        }
     }
     $body = prepareResponse($operation, $body);
     if (!isRecord($body)) {
