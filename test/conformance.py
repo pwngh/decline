@@ -436,7 +436,15 @@ class Lookup(unittest.TestCase):
                 "20054", "20057", "20059", "2005C", "20061", "20062", "20063", "20065", "20068",
                 "20072", "20078", "20082", "20091", "20096", "2009G", "200N7", "200R1", "200R3",
                 "20150", "20154", "20157", "20179", "20182", "20183"}
-        self.assertEqual({code for field, code in rows if field == "response_code"}, {"10000"} | hard | soft)
+        risk = {"41101", "41201", "41202", "41203", "41204", "41205", "41206", "41301",
+                "42101", "42201", "42202", "42203", "42204", "42205", "42206", "42301",
+                "43101", "43102", "43201", "43202", "43203", "43204", "43205", "43206", "43301", "43401"}
+        self.assertEqual({code for field, code in rows if field == "response_code"}, {"10000"} | hard | soft | risk)
+        for code in risk:
+            row = rows["response_code", code]
+            self.assertEqual((row["errorKind"], row["cardStatus"]), ("gateway_rejection", "unknown"))
+            self.assertEqual(row["baseAction"], "complete_authentication" if code == "43401" else "inspect_response")
+        self.assertNotRegex(rows["response_code", "42206"]["processorText"].lower(), r"client|entity")
         self.assertEqual({code for field, code in rows if field == "status"},
                          {"Authorized", "Pending", "Card Verified", "Declined", "Retry Scheduled"})
         self.assertIn("capture", rows["response_code", "10000"]["processorText"])

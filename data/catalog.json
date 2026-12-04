@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.45.0-dev.1",
+  "dataVersion": "0.46.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -200,7 +200,7 @@
       "processor": "checkout.com",
       "api": "payments-201",
       "fields": {
-        "response_code": 50,
+        "response_code": 76,
         "status": 5
       },
       "codePatterns": {
@@ -58093,6 +58093,786 @@
         {
           "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L2710-L2718",
           "quote": "ACTION_DOES_NOT_MATCH_INTENT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "41101",
+      "processorText": "A client-level risk rule declined this payment. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Client-level_response_codes",
+          "quote": "41101",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5270",
+          "quote": "41101",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "41201",
+      "processorText": "The payment’s card number matched a client-level decline list. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Client-level_response_codes",
+          "quote": "41201",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5271",
+          "quote": "41201",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "41202",
+      "processorText": "The payment’s bank identification number (BIN) matched a client-level decline list. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Client-level_response_codes",
+          "quote": "41202",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5272",
+          "quote": "41202",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "41203",
+      "processorText": "The payment’s email address matched a client-level decline list. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Client-level_response_codes",
+          "quote": "41203",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5273",
+          "quote": "41203",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "41204",
+      "processorText": "The payment’s phone number matched a client-level decline list. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Client-level_response_codes",
+          "quote": "41204",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5274",
+          "quote": "41204",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "41205",
+      "processorText": "The payment’s IP address matched a client-level decline list. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Client-level_response_codes",
+          "quote": "41205",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5275",
+          "quote": "41205",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "41206",
+      "processorText": "The payment’s email domain matched a client-level decline list. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Client-level_response_codes",
+          "quote": "41206",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5276",
+          "quote": "41206",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "41301",
+      "processorText": "The payment’s risk score exceeded the client-level threshold. Review the risk assessment on the original payment.",
+      "reason": "suspected_fraud",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Client-level_response_codes",
+          "quote": "41301",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5277",
+          "quote": "41301",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "42101",
+      "processorText": "An entity-level risk rule declined this payment. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Entity-level_response_codes",
+          "quote": "42101",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5278",
+          "quote": "42101",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "42201",
+      "processorText": "The payment’s card number matched an entity-level decline list. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Entity-level_response_codes",
+          "quote": "42201",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5279",
+          "quote": "42201",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "42202",
+      "processorText": "The payment’s bank identification number (BIN) matched an entity-level decline list. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Entity-level_response_codes",
+          "quote": "42202",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5280",
+          "quote": "42202",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "42203",
+      "processorText": "The payment’s email address matched an entity-level decline list. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Entity-level_response_codes",
+          "quote": "42203",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5281",
+          "quote": "42203",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "42204",
+      "processorText": "The payment’s phone number matched an entity-level decline list. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Entity-level_response_codes",
+          "quote": "42204",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5282",
+          "quote": "42204",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "42205",
+      "processorText": "The payment’s IP address matched an entity-level decline list. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Entity-level_response_codes",
+          "quote": "42205",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5283",
+          "quote": "42205",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "42206",
+      "processorText": "The payment’s email domain matched a decline list. Review the risk assessment on the original payment.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Entity-level_response_codes",
+          "quote": "42206",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5284",
+          "quote": "42206",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "42301",
+      "processorText": "The payment’s risk score exceeded the entity-level threshold. Review the risk assessment on the original payment.",
+      "reason": "suspected_fraud",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Entity-level_response_codes",
+          "quote": "42301",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5285",
+          "quote": "42301",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "43101",
+      "processorText": "Checkout.com declined the payment because of its risk score. Review the declined event on the payment timeline.",
+      "reason": "suspected_fraud",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Checkout.com-level_response_codes",
+          "quote": "43101",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5286",
+          "quote": "43101",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "43102",
+      "processorText": "A Checkout.com rule or fraud model declined this payment. Read the rule group in the response summary when present. Group names can change.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Checkout.com-level_response_codes",
+          "quote": "43102",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5287",
+          "quote": "43102",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "43201",
+      "processorText": "The payment’s card number matched Checkout.com’s decline list. Review the declined event on the payment timeline.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Checkout.com-level_response_codes",
+          "quote": "43201",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5288",
+          "quote": "43201",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "43202",
+      "processorText": "The payment’s bank identification number (BIN) matched Checkout.com’s decline list. Review the declined event on the payment timeline.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Checkout.com-level_response_codes",
+          "quote": "43202",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5289",
+          "quote": "43202",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "43203",
+      "processorText": "The payment’s email address matched Checkout.com’s decline list. Review the declined event on the payment timeline.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Checkout.com-level_response_codes",
+          "quote": "43203",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5290",
+          "quote": "43203",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "43204",
+      "processorText": "The payment’s phone number matched Checkout.com’s decline list. Review the declined event on the payment timeline.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Checkout.com-level_response_codes",
+          "quote": "43204",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5291",
+          "quote": "43204",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "43205",
+      "processorText": "The payment’s IP address matched Checkout.com’s decline list. Review the declined event on the payment timeline.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Checkout.com-level_response_codes",
+          "quote": "43205",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5292",
+          "quote": "43205",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "43206",
+      "processorText": "The payment’s email domain matched Checkout.com’s decline list. Review the declined event on the payment timeline.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Checkout.com-level_response_codes",
+          "quote": "43206",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5293",
+          "quote": "43206",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "43301",
+      "processorText": "Checkout.com’s Autopilot risk system declined the payment. Review the declined event on the payment timeline.",
+      "reason": "gateway_rejected",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Checkout.com-level_response_codes",
+          "quote": "43301",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5294",
+          "quote": "43301",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "checkout.com",
+      "api": "payments-201",
+      "field": "response_code",
+      "code": "43401",
+      "processorText": "Checkout.com requires additional cardholder authentication. Confirm the original payment was declined, then use a checkout flow with 3D Secure.",
+      "reason": "authentication_required",
+      "errorKind": "gateway_rejection",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "complete_authentication",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.checkout.com/docs/developer-resources/codes/api-response-codes#Checkout.com-level_response_codes",
+          "quote": "43401",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/gox-ai/two-minute-billing/blob/c5815054e22b7aece06c54795b4956b55eec45eb/src/providers/decline-codes.ts#L5295",
+          "quote": "43401",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://support.checkout.com/hc/en-us/articles/14327088369170-Understand-transaction-response-codes",
+          "quote": "response_code",
           "checkedAt": "2026-12-03"
         }
       ]
