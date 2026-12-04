@@ -1,56 +1,81 @@
-const keys = ["processor", "api", "field", "code"];
-const required = ["processor", "field", "code"];
+const requiredKeys = ['processor', 'field', 'code'];
+const allowedKeys = [...requiredKeys, 'api'];
 
-export function lookupIn(catalog, input) {
-  if (
-    !input ||
-    typeof input !== "object" ||
-    !required.every((key) => Object.hasOwn(input, key)) ||
-    Reflect.ownKeys(input).some(
-      (key) =>
-        !keys.includes(key) ||
-        typeof input[key] !== "string" ||
-        !input[key].length ||
-        input[key].length > 128
-    )
-  ) {
-    return { error: "invalid_input" };
+function isLookupValue(value) {
+  return typeof value === 'string' && value.length > 0 && value.length <= 128;
+}
+
+function isLookupInput(input) {
+  if (input === null || typeof input !== 'object') {
+    return false;
   }
 
-  const { processor, field, code } = input;
-  const candidates = catalog.processors.filter(
-    (row) =>
-      row.processor === processor &&
-      Object.hasOwn(row.fields, field) &&
-      (!Object.hasOwn(input, "api") || row.api === input.api)
-  );
-  if (candidates.length !== 1 || /[^\x20-\x7E]/.test(code)) {
-    return { error: "invalid_input" };
-  }
-  const [source] = candidates;
-  const policies = source.codePatterns ?? {};
-  const pattern = Object.hasOwn(policies, field) ? policies[field] : "[0-9]{1,2}";
-  if (!new RegExp(`^(?:${pattern})$`, "u").test(code)) {
-    return { error: "invalid_input" };
+  if (requiredKeys.some((key) => !Object.hasOwn(input, key))) {
+    return false;
   }
 
-  let entry;
-  for (const row of catalog.entries) {
-    if (row.processor !== processor || row.api !== source.api || row.field !== field) {
+  return Reflect.ownKeys(input).every(
+      (key) => allowedKeys.includes(key) && isLookupValue(input[key]));
+}
+
+function inCodeRange(code, {first, last}) {
+  if (code.length !== first.length || !/^[0-9]+$/u.test(code)) {
+    return false;
+  }
+  return first <= code && code <= last;
+}
+
+function findEntry(entries, source, field, code) {
+  let rangeMatch;
+  for (const row of entries) {
+    if (row.processor !== source.processor || row.api !== source.api ||
+        row.field !== field) {
       continue;
     }
+
     if (row.codeRange) {
-      const { first, last } = row.codeRange;
-      if (/^[0-9]+$/.test(code) && code.length === first.length && code >= first && code <= last) {
-        entry = row;
+      if (inCodeRange(code, row.codeRange)) {
+        rangeMatch = row;
       }
     } else if (row.code === code) {
-      entry = row;
-      break;
+      return row;
     }
   }
-  const dataVersion = catalog.dataVersion;
-  return entry
-    ? { ...structuredClone(entry), code, dataVersion }
-    : { reason: "unknown", code, dataVersion };
+  return rangeMatch;
+}
+
+export function lookupIn(catalog, input) {
+  if (!isLookupInput(input)) {
+    return {error: 'invalid_input'};
+  }
+
+  const {processor, field, code} = input;
+  // A getter can return a different value after the input shape was checked.
+  if (!isLookupValue(code) || /[^\x20-\x7E]/u.test(code)) {
+    return {error: 'invalid_input'};
+  }
+
+  const hasApi = Object.hasOwn(input, 'api');
+  const candidates = catalog.processors.filter((row) =>
+      row.processor === processor &&
+      Object.hasOwn(row.fields, field) &&
+      (!hasApi || row.api === input.api));
+  if (candidates.length !== 1) {
+    return {error: 'invalid_input'};
+  }
+
+  const [source] = candidates;
+  const patterns = source.codePatterns ?? {};
+  const pattern = Object.hasOwn(patterns, field) ?
+      patterns[field] : '[0-9]{1,2}';
+  if (!new RegExp(`^(?:${pattern})$`, 'u').test(code)) {
+    return {error: 'invalid_input'};
+  }
+
+  const {dataVersion} = catalog;
+  const entry = findEntry(catalog.entries, source, field, code);
+  if (!entry) {
+    return {reason: 'unknown', code, dataVersion};
+  }
+  return {...structuredClone(entry), code, dataVersion};
 }

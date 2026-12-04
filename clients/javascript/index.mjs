@@ -1,6 +1,6 @@
-import catalog from "../../data/catalog.json" with { type: "json" };
-import { responseHelpers } from "./responses.mjs";
-import { lookupIn } from "./lookup.mjs";
+import catalog from '../../data/catalog.json' with {type: 'json'};
+import {lookupIn} from './lookup.mjs';
+import {responseHelpers} from './responses.mjs';
 
 export function processors() {
   return structuredClone(catalog.processors);

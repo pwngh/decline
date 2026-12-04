@@ -10,11 +10,20 @@ _SOAP = (
     "http://schemas.xmlsoap.org/soap/envelope/",
     "http://www.w3.org/2003/05/soap-envelope",
 )
-_CONVERGE = ("ssl_result", "ssl_result_message", "ssl_issuer_response", "errorCode")
+_CONVERGE = (
+    "ssl_result",
+    "ssl_result_message",
+    "ssl_issuer_response",
+    "errorCode",
+)
 
 
-def _property(value, key):
-    return value.get(key) if isinstance(value, dict) else None
+def _property(value, *path):
+    for key in path:
+        if not isinstance(value, dict):
+            return None
+        value = value.get(key)
+    return value
 
 
 def _reject_constant(name):
@@ -32,10 +41,12 @@ def _json(value):
 def _form(value):
     if not isinstance(value, str):
         return value if isinstance(value, dict) else None
-    result = {}
+
     query = value[1:] if value.startswith("?") else value
-    # Escape literal semicolons for urllib versions that treat them as separators.
-    for name, item in parse_qsl(query.replace(";", "%3B"), keep_blank_values=True):
+    # Older urllib versions treat literal semicolons as separators.
+    pairs = parse_qsl(query.replace(";", "%3B"), keep_blank_values=True)
+    result = {}
+    for name, item in pairs:
         if name not in result:
             result[name] = item
         elif isinstance(result[name], list):
@@ -65,9 +76,9 @@ def _child(parent, name, namespace=None):
 
 
 def _text(node):
-    if node is not None and len(node) == 0:
-        return node.text or ""
-    return None
+    if node is None or len(node):
+        return None
+    return node.text or ""
 
 
 def _portico_int(value):
@@ -75,34 +86,42 @@ def _portico_int(value):
         lexical = value.strip(" \t\r\n")
         if not re.fullmatch(r"[+-]?[0-9]+", lexical):
             return None
-        # Trimming zeros also accepts long XML integer spellings without converting huge numbers.
+        # Leading zeros don't count toward the signed 32-bit width.
         digits = lexical.lstrip("+-").lstrip("0") or "0"
         if len(digits) > 10:
             return None
         value = -int(digits) if lexical.startswith("-") else int(digits)
     if (
         type(value) in (int, float)
-        and -2147483648 <= value <= 2147483647
+        and -2_147_483_648 <= value <= 2_147_483_647
         and int(value) == value
     ):
         return str(int(value))
     return None
 
 
+def _heartland_xml_fields(value):
+    root = _xml(value)
+    for namespace in _SOAP:
+        if root.tag == f"{{{namespace}}}Envelope":
+            body = _child(root, "Body", namespace)
+            root = _child(body, "PosResponse", _PORTICO)
+            break
+    if root is None or root.tag != f"{{{_PORTICO}}}PosResponse":
+        return None, None
+
+    version = _child(root, "Ver1.0", _PORTICO)
+    header = _child(version, "Header", _PORTICO)
+    transaction = _child(version, "Transaction", _PORTICO)
+    query = _child(transaction, "CheckQuery", _PORTICO)
+    gateway = _text(_child(header, "GatewayRspCode", _PORTICO))
+    status = _text(_child(query, "TransactionStatus", _PORTICO))
+    return gateway, status
+
+
 def _heartland(value):
     if isinstance(value, str):
-        root = _xml(value)
-        for namespace in _SOAP:
-            if root.tag == f"{{{namespace}}}Envelope":
-                root = _child(_child(root, "Body", namespace), "PosResponse", _PORTICO)
-                break
-        if root is None or root.tag != f"{{{_PORTICO}}}PosResponse":
-            return None
-        version = _child(root, "Ver1.0", _PORTICO)
-        header = _child(version, "Header", _PORTICO)
-        query = _child(_child(version, "Transaction", _PORTICO), "CheckQuery", _PORTICO)
-        gateway = _text(_child(header, "GatewayRspCode", _PORTICO))
-        status = _text(_child(query, "TransactionStatus", _PORTICO))
+        gateway, status = _heartland_xml_fields(value)
     else:
         wrapped = _property(value, "PosResponse")
         if wrapped is None:
@@ -110,11 +129,12 @@ def _heartland(value):
         body = _property(wrapped, "Ver1.0")
         if body is None:
             body = wrapped
-        gateway = _property(_property(body, "Header"), "GatewayRspCode")
-        query = _property(_property(body, "Transaction"), "CheckQuery")
+        gateway = _property(body, "Header", "GatewayRspCode")
+        query = _property(body, "Transaction", "CheckQuery")
         if query is None:
             query = _property(body, "CheckQuery")
         status = _property(query, "TransactionStatus")
+
     result = {}
     code = _portico_int(gateway)
     if code is not None:
@@ -154,10 +174,15 @@ def _iso(value):
         return None
     if "mti" in response:
         mti = response["mti"]
-        if not isinstance(mti, str) or not re.fullmatch(r"0[1-8][1357][0-5]", mti):
+        if not isinstance(mti, str):
             return None
+        if not re.fullmatch(r"0[1-8][1357][0-5]", mti):
+            return None
+
     fields = response.get("fields")
-    code = _property(response if fields is None else fields, "39")
+    if fields is None:
+        fields = response
+    code = _property(fields, "39")
     return {"39": code} if isinstance(code, str) else None
 
 
