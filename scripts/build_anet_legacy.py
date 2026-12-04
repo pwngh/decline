@@ -119,6 +119,11 @@ def arb_errors(directory):
         raise ValueError("Review the February 2007 ARB error inventory")
     if "for credit card subscriptions." not in reasons:
         raise ValueError("Review the continuation of the E00021 row on page 19")
+    identity_fields = " ".join(pages[10].extract_text().split())
+    if ("Wells Fargo SecureSource program, the payment method is bank account, AND tax ID is blank" not in identity_fields
+            or "payment method is bank account AND driver’s license information is blank" not in identity_fields):
+        raise ValueError("Review the bank-account identification requirements for E00019")
+    sources["E00019"].append(cite(f"{ARB_GUIDE}#page=11", "Wells Fargo SecureSource"))
     sources["E00021"].append(cite(f"{ARB_GUIDE}#page=19", "for credit card subscriptions."))
     sources["E00023"].append(cite(f"{ARB_GUIDE}#page=9", "total occurrences"))
     return sources

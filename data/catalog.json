@@ -63238,7 +63238,7 @@
       "errorKind": "gateway_error",
       "audience": "developer",
       "baseAction": "fix_request",
-      "processorText": "A value in the subscription request is invalid. Check the field identified by the gateway against the requested method.",
+      "processorText": "A subscription field is invalid. Use any field detail in the response, or validate the request against the operation’s schema.",
       "cardStatus": "unknown",
       "rules": [],
       "sources": [
@@ -63418,7 +63418,7 @@
       "errorKind": "gateway_error",
       "audience": "developer",
       "baseAction": "fix_request",
-      "processorText": "The subscription requires customer identification. Supply the tax ID or the required driver’s license details through the payment integration.",
+      "processorText": "For a Wells Fargo SecureSource bank-account payment, supply either the tax ID or the required driver’s license details through the secure payment integration. Either form of identification satisfies this requirement.",
       "cardStatus": "unknown",
       "rules": [],
       "sources": [
@@ -63431,6 +63431,11 @@
           "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17",
           "checkedAt": "2026-12-03",
           "quote": "<message>"
+        },
+        {
+          "url": "https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=11",
+          "checkedAt": "2026-12-03",
+          "quote": "Wells Fargo SecureSource"
         },
         {
           "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1339",
@@ -63633,7 +63638,7 @@
       "errorKind": "gateway_state",
       "audience": "merchant",
       "baseAction": "check_status_first",
-      "processorText": "The gateway received no approval for the test transaction associated with this subscription request. Inspect the response before submitting another request.",
+      "processorText": "The gateway received no approval for the test transaction associated with this subscription request. Check the original request and transaction status before submitting another request.",
       "cardStatus": "unknown",
       "rules": [],
       "sources": [
