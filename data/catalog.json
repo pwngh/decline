@@ -55825,8 +55825,8 @@
       "reason": "authorization_required",
       "errorKind": "gateway_rejection",
       "audience": "merchant",
-      "baseAction": "await_consent",
-      "processorText": "PayPal requires consent for this capture. Check which account must grant permission before continuing.",
+      "baseAction": "fix_merchant_setup",
+      "processorText": "The payment recipient must grant permission for this capture. Verify the payee’s consent before continuing.",
       "cardStatus": "unknown",
       "rules": [],
       "sources": [
@@ -55838,6 +55838,11 @@
         {
           "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L2682-L2691",
           "quote": "\"issue\"",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/serversdk/php/api-endpoints/orders/errors",
+          "quote": "Payee consent needed.",
           "checkedAt": "2026-12-03"
         }
       ]
@@ -56726,7 +56731,7 @@
       "errorKind": "gateway_state",
       "audience": "merchant",
       "baseAction": "check_status_first",
-      "processorText": "PayPal has already captured this order. Retrieve the existing capture and check its status before fulfillment.",
+      "processorText": "PayPal has already captured this order. Check the capture status and amount for each purchase unit. Fulfill only what a completed capture covers.",
       "cardStatus": "unknown",
       "rules": [],
       "sources": [
@@ -56738,6 +56743,11 @@
         {
           "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/90e8041ffe02d80c452d2b476bedd59a8d219bdc/openapi/checkout_orders_v2.json#L2682-L2691",
           "quote": "\"issue\"",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/orders/v2/definitions/order_status/",
+          "quote": "purchase_units[].payments.captures[].status",
           "checkedAt": "2026-12-03"
         }
       ]

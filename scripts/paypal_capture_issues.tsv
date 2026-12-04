@@ -6,7 +6,7 @@ MISSING_REQUIRED_PARAMETER	invalid_request	gateway_error	developer	fix_request	T
 INVALID_STRING_LENGTH	invalid_request	gateway_error	developer	fix_request	A string in the capture request falls outside its length limits. Check the limit for the affected field.
 INVALID_PARAMETER_SYNTAX	invalid_request	gateway_error	developer	fix_request	A capture parameter has the wrong format. Use the error location to check the expected syntax.
 MALFORMED_REQUEST_JSON	invalid_request	gateway_error	developer	fix_request	PayPal could not parse the capture request body. Check that the serialized body is valid JSON.
-CONSENT_NEEDED	authorization_required	gateway_rejection	merchant	await_consent	PayPal requires consent for this capture. Check which account must grant permission before continuing.
+CONSENT_NEEDED	authorization_required	gateway_rejection	merchant	fix_merchant_setup	The payment recipient must grant permission for this capture. Verify the payee’s consent before continuing.
 NOT_ELIGIBLE_FOR_TOKEN_PROCESSING	merchant_config	merchant_config	merchant	fix_merchant_setup	The calling account lacks access to this token type. Ask PayPal to confirm its token-processing permissions.
 PERMISSION_DENIED	not_permitted	gateway_rejection	merchant	fix_merchant_setup	The calling account lacks permission for this operation on the order. Verify the account and its access.
 PERMISSION_DENIED_FOR_DONATION_ITEMS	merchant_config	merchant_config	merchant	fix_merchant_setup	The caller or recipient lacks permission to process items classified as donations. Check donation eligibility with the PayPal account manager.
@@ -42,7 +42,7 @@ TRANSACTION_LIMIT_EXCEEDED	limit_exceeded	gateway_rejection	merchant	inspect_res
 TRANSACTION_RECEIVING_LIMIT_EXCEEDED	limit_exceeded	gateway_rejection	merchant	inspect_response	The recipient cannot receive this amount under its account limit. Have the recipient review its receiving limit with PayPal.
 TRANSACTION_REFUSED	payment_declined	payment_decline	merchant	inspect_response	PayPal refused the transaction. Review the other error details and the order record for a more specific cause.
 REDIRECT_PAYER_FOR_ALTERNATE_FUNDING	payer_action_required	payment_decline	customer	contact_customer	The payment failed with the selected funding source. Return the buyer to PayPal to select another source.
-ORDER_ALREADY_CAPTURED	already_captured	gateway_state	merchant	check_status_first	PayPal has already captured this order. Retrieve the existing capture and check its status before fulfillment.
+ORDER_ALREADY_CAPTURED	already_captured	gateway_state	merchant	check_status_first	PayPal has already captured this order. Check the capture status and amount for each purchase unit. Fulfill only what a completed capture covers.
 TRANSACTION_BLOCKED_BY_PAYEE	gateway_rejected	gateway_rejection	merchant	stop	The recipient's fraud protection settings blocked the transaction. Review the merchant's fraud decision before any further action.
 AUTH_CAPTURE_NOT_ENABLED	merchant_config	merchant_config	merchant	fix_merchant_setup	The merchant lacks access to authorization and capture. Confirm the recipient has a verified business account and check its setup with PayPal.
 NOT_ENABLED_FOR_BANK_PROCESSING	merchant_config	merchant_config	merchant	fix_merchant_setup	The calling account lacks bank payment processing. Ask the PayPal account manager to review the caller's setup.

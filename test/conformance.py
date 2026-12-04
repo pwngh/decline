@@ -937,6 +937,17 @@ class Lookup(unittest.TestCase):
                 server.stdout.close()
         return html
 
+    def test_capture_consent_steps(self):
+        scope = ("paypal", "orders-v2-capture", "details[].issue")
+        for code, summary, step in (
+            ("APPLE_PAY_AMOUNT_MISMATCH", "Apple Pay", "checkout flow specified for this order"),
+            ("CONSENT_NEEDED", "payee’s consent", "merchant integration and configuration"),
+        ):
+            with self.subTest(code=code):
+                html = self.render_example(INDEX[(*scope, code)])
+                self.assertRegex(html, rf'id="summary"[^>]*>[^<]*{summary}')
+                self.assertRegex(html, rf'id="action"[^>]*>[^<]*{step}')
+
     def test_processor_decline_classification_heading(self):
         prefix = ("braintree", "node", "processorResponseCode")
         for code, label in (("2031", "Hard decline"), ("2001", "Soft decline")):

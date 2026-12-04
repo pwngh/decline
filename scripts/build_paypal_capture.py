@@ -103,6 +103,11 @@ def build(directory):
             sources.append(cite(f"{BLOB}#{SAMPLE_LINES[code]}", code))
         else:
             sources.append(cite(f"{BLOB}#L2682-L2691", '"issue"'))
+        if code == "CONSENT_NEEDED":
+            sources.append(cite("https://developer.paypal.com/serversdk/php/api-endpoints/orders/errors", "Payee consent needed."))
+        if code == "ORDER_ALREADY_CAPTURED":
+            sources.append(cite("https://developer.paypal.com/api/orders/v2/definitions/order_status/",
+                                "purchase_units[].payments.captures[].status"))
         entries.append({**SCOPE, "field": FIELD, **row, "cardStatus": "unknown", "rules": [], "sources": sources})
     return {"processors": [{**SCOPE, "fields": {FIELD: len(codes)}, "codePatterns": {FIELD: PATTERN}}],
             "entries": entries}

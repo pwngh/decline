@@ -66,7 +66,7 @@ const actions = {
   ask_new_card: "Ask the customer for an up-to-date payment card.",
   reconnect_bank: "Ask the account holder to complete the secure bank-linking flow.",
   reverify_card: "Ask the customer to verify the card details through the secure payment form.",
-  await_consent: "If the payer has yet to reach PayPal, direct them to the secure checkout URL from the original response. Then wait for their consent.",
+  await_consent: "Wait for the payer to approve the payment in the checkout flow specified for this order.",
   inspect_response: "Read the detailed response to determine the outcome and next step.",
   no_action: "No corrective action is needed for this response.",
   contact_customer: "Contact the customer through your usual payment support channel.",
