@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.47.0-dev.1",
+  "dataVersion": "0.48.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -496,6 +496,16 @@
       },
       "codePatterns": {
         "topic": "[a-z]+(?:_[a-z]+)+"
+      }
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-events-v1",
+      "fields": {
+        "type": 7
+      },
+      "codePatterns": {
+        "type": "[a-z]+(?:_[a-z]+)*(?:\\.[a-z]+(?:_[a-z]+)*)+"
       }
     }
   ],
@@ -59089,6 +59099,196 @@
           "url": "https://developers.dwolla.com/docs/webhook-events#customer_funding_source_removed",
           "checkedAt": "2026-12-03",
           "quote": "customer_funding_source_removed"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-events-v1",
+      "field": "type",
+      "code": "transaction.created",
+      "reason": "api_information",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway created a transaction record. Check its current status before treating the payment as authorized or captured.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#list-events",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction.created"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#event",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-events-v1",
+      "field": "type",
+      "code": "transaction.authorized",
+      "reason": "payment_accepted",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway accepted the transaction. For a charge, authorization succeeded. Confirm capture separately before fulfillment.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#transactionauthorized",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction.authorized"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#event",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
+        },
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/ILawPayApiEventType.php#L28",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction.authorized"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-events-v1",
+      "field": "type",
+      "code": "transaction.completed",
+      "reason": "processing_complete",
+      "baseAction": "check_status_first",
+      "processorText": "The processor captured the transaction and settlement has started. Read data.type to identify what was captured. The published example is a refund.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#transactioncompleted",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction.completed"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#event",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
+        },
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/ILawPayApiEventType.php#L36",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction.completed"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-events-v1",
+      "field": "type",
+      "code": "transaction.voided",
+      "reason": "voided",
+      "baseAction": "inspect_response",
+      "processorText": "The transaction was voided by the caller or the gateway. Check the affected transaction in the event data.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#transactionvoided",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction.voided"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#event",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-events-v1",
+      "field": "type",
+      "code": "transaction.failed",
+      "reason": "transaction_unsuccessful",
+      "baseAction": "inspect_response",
+      "processorText": "Processing failed after initial authorization. Read data.failure_code on the affected transaction, when present, for the specific cause.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#transactionfailed",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction.failed"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#event",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
+        },
+        {
+          "url": "https://github.com/OpenStackweb/summit-api/blob/b3c455dcd2aa0d3c1657b7e7f36395104be9c56a/app/Services/Apis/PaymentGateways/ILawPayApiEventType.php#L43",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction.failed"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-events-v1",
+      "field": "type",
+      "code": "transaction.updated",
+      "reason": "api_information",
+      "baseAction": "inspect_response",
+      "processorText": "A transaction detail changed while its status stayed the same. Review the updated details in the event data.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#transactionupdated",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction.updated"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#event",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
+        }
+      ]
+    },
+    {
+      "processor": "affinipay",
+      "api": "chargeio-events-v1",
+      "field": "type",
+      "code": "transaction.pending_parent_settlement",
+      "reason": "refund_pending",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway created a deferred eCheck refund. Follow the original refund while authorization awaits settlement of its parent charge.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.8am.com/reference/api.html#transactionpending_parent_settlement",
+          "checkedAt": "2026-12-03",
+          "quote": "transaction.pending_parent_settlement"
+        },
+        {
+          "url": "https://developers.8am.com/reference/api.html#event",
+          "checkedAt": "2026-12-03",
+          "quote": "type"
         }
       ]
     }
