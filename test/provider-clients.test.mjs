@@ -41,6 +41,25 @@ test("JavaScript reads the shared provider responses", () => {
   checkResults(cases.map(({ provider, method, body, options }) => decline[provider][method](body, options)));
 });
 
+test("JavaScript validates the code actually used for matching", () => {
+  for (const replacement of [4, Symbol("4")]) {
+    let firstRead = true;
+    const result = lookup({
+      processor: "authorize.net",
+      api: "json",
+      field: "transactionResponse.responseCode",
+      get code() {
+        if (firstRead) {
+          firstRead = false;
+          return "4";
+        }
+        return replacement;
+      },
+    });
+    assert.deepEqual(result, { error: "invalid_input" });
+  }
+});
+
 test("Python reads the shared provider responses", () => {
   const command = `
 import json, re, sys
@@ -57,6 +76,26 @@ for example in json.load(sys.stdin):
 print(json.dumps(results))`;
   checkResults(run("python3", ["-B", "-c", command], {
     PYTHONPATH: fileURLToPath(new URL("../clients/python/", import.meta.url)),
+  }));
+});
+
+test("Python reads provider fields through a dict subclass's item access", () => {
+  const script = `
+import json
+from decline import decline
+
+class SquareError(dict):
+    def __getitem__(self, key):
+        value = super().__getitem__(key)
+        return value.upper() if key == "code" else value
+
+body = {"errors": [SquareError(code="card_declined")]}
+print(json.dumps(decline.square.error(body)))`;
+  const result = run("python3", ["-B", "-c", script], {
+    PYTHONPATH: fileURLToPath(new URL("../clients/python/", import.meta.url)),
+  });
+  assert.deepEqual(result, lookup({
+    processor: "square", api: "v2", field: "errors[].code", code: "CARD_DECLINED",
   }));
 });
 
