@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.43.0-dev.1",
+  "dataVersion": "0.44.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -441,7 +441,7 @@
       "api": "converge-xml-v1",
       "fields": {
         "ssl_result": 2,
-        "ssl_result_message": 12,
+        "ssl_result_message": 18,
         "ssl_issuer_response": 15,
         "errorCode": 10
       },
@@ -53906,6 +53906,56 @@
       "processor": "elavon",
       "api": "converge-xml-v1",
       "field": "ssl_result_message",
+      "code": "AMT OVER SVC LMT",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The requested amount exceeds the service limit. Check the limit for this transaction with the processor.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "AMT OVER SVC LMT"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
+      "code": "APPROBAT",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "baseAction": "check_status_first",
+      "processorText": "Converge reports an approval in French. Check the authorized amount and capture status before completing the order.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "APPROBAT"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
       "code": "APPROVAL",
       "reason": "approved",
       "errorKind": "gateway_state",
@@ -54071,6 +54121,31 @@
       "processor": "elavon",
       "api": "converge-xml-v1",
       "field": "ssl_result_message",
+      "code": "INCORRECT PIN",
+      "reason": "pin_verification_failed",
+      "errorKind": "payment_decline",
+      "baseAction": "follow_reader_prompts",
+      "processorText": "The PIN was rejected. Keep PIN entry on the payment terminal and follow its prompts.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "INCORRECT PIN"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
       "code": "INVALID CARD",
       "reason": "invalid_card",
       "errorKind": "payment_decline",
@@ -54084,6 +54159,56 @@
           "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
           "checkedAt": "2026-12-03",
           "quote": "INVALID CARD"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
+      "code": "INVALID CAVV",
+      "reason": "cavv_failed",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "The cardholder authentication verification value was invalid. Review the authentication result for this sale.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "INVALID CAVV"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
+      "code": "MAX MONTHLY VOL",
+      "reason": "limit_exceeded",
+      "errorKind": "payment_decline",
+      "baseAction": "inspect_response",
+      "processorText": "This transaction would exceed the maximum monthly processing volume. Check the applicable limit with the processor.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "MAX MONTHLY VOL"
         },
         {
           "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
@@ -54189,6 +54314,31 @@
           "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
           "checkedAt": "2026-12-03",
           "quote": "PLEASE RETRY"
+        },
+        {
+          "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
+          "checkedAt": "2026-12-03",
+          "quote": "ssl_result_message"
+        }
+      ]
+    },
+    {
+      "processor": "elavon",
+      "api": "converge-xml-v1",
+      "field": "ssl_result_message",
+      "code": "REQ. EXCEEDS BAL.",
+      "reason": "insufficient_funds",
+      "errorKind": "payment_decline",
+      "baseAction": "contact_customer",
+      "processorText": "The amount requested exceeds the available balance. Ask the customer how they wish to pay.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.elavon.com/products/xml-api/v1/response-codes#credit-card",
+          "checkedAt": "2026-12-03",
+          "quote": "REQ. EXCEEDS BAL."
         },
         {
           "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#response",
