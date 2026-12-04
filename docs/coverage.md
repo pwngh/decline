@@ -58,6 +58,8 @@ Run `python3 -B scripts/build_boarding.py --check` with `pypdf` installed. Use `
 
 Version `0.54.0-dev.1` adds `E00023` for the February 2007 ARB XML interface. It rejected payment schedules extending more than three years from the start date. The August 2008 guide records a September 2007 change allowing subscriptions with no end date. Specify `arb-xml-2007-02` or `merchant-boarding-xml` when looking up `messages/message/code`. [February schedule](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=9) · [XML error field](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17) · [February error table](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19) · [Later revision history](https://www.smith-consulting.com/Portals/0/authorize.net_ARB_guide.pdf#page=4)
 
+Version `0.55.0-dev.1` covers all 38 common errors listed in the February 2007 ARB guide, from `E00001` to `E00038`. The error response uses the same message path for create, update, and cancel requests. For example, `E00002` identifies an unsupported XML content type and `E00027` describes an unsuccessful test transaction. [Error response](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17) · [First table page](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18) · [Table continuation](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19)
+
 ## Historical Authorize.net transaction reasons
 
 | Profile | Response field | Published scope |

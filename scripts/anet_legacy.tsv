@@ -53,3 +53,40 @@ adc-relay-v3	33	invalid_request	gateway_error	developer	fix_request	The merchant
 adc-relay-v3	34	merchant_config	merchant_config	merchant	fix_merchant_setup	The VITAL processing account identifiers were invalid. Confirm the configured account with the merchant service provider.
 adc-relay-v3	35	processing_error	processor_error	merchant	check_status_first	The processor reported a general error. Check the original transaction and contact the merchant service provider with its reference.
 arb-xml-2007-02	E00023	invalid_request	gateway_error	developer	fix_request	The February 2007 ARB interface rejected a subscription schedule that ran more than three years from its start date. For that interface, adjust the interval or total number of payments.
+arb-xml-2007-02	E00001	gateway_error	gateway_error	developer	check_status_first	The gateway encountered an internal error while processing the subscription request. Check whether the requested change took effect before sending it again.
+arb-xml-2007-02	E00002	invalid_request	gateway_error	developer	fix_request	The gateway rejected the request’s media type. Send the subscription XML with a Content-Type of text/xml or application/xml.
+arb-xml-2007-02	E00003	invalid_request	gateway_error	developer	fix_request	The gateway could not parse the subscription XML. Check the document’s syntax and the element structure before resubmitting it.
+arb-xml-2007-02	E00004	invalid_request	gateway_error	developer	fix_request	The root XML element names an unsupported ARB method. Use the request element for the subscription operation you intend to call.
+arb-xml-2007-02	E00005	merchant_config	merchant_config	developer	fix_merchant_setup	The merchantAuthentication element is missing a valid transactionKey. Check the transaction key configured for the merchant.
+arb-xml-2007-02	E00006	merchant_config	merchant_config	developer	fix_merchant_setup	The merchantAuthentication element is missing a valid name. Check the API login name configured for the merchant.
+arb-xml-2007-02	E00007	merchant_config	merchant_config	developer	fix_merchant_setup	The login name and transaction key did not authenticate the merchant. Check the credential pair for this gateway account.
+arb-xml-2007-02	E00008	merchant_config	merchant_config	merchant	fix_merchant_setup	The gateway could not authenticate an inactive account or user. Check the account and API user status.
+arb-xml-2007-02	E00009	merchant_config	merchant_config	merchant	fix_merchant_setup	This ARB method cannot run while the gateway account is in test mode. Check the account mode and intended environment.
+arb-xml-2007-02	E00010	merchant_config	merchant_config	merchant	fix_merchant_setup	The user lacks permission to access the API. Check the permissions assigned to the API user.
+arb-xml-2007-02	E00011	merchant_config	merchant_config	merchant	fix_merchant_setup	The user lacks permission to call this ARB method. Check the API user’s access to the requested operation.
+arb-xml-2007-02	E00012	duplicate	gateway_state	merchant	check_status_first	The gateway found a matching subscription that had already been submitted. Locate the existing subscription before creating another.
+arb-xml-2007-02	E00013	invalid_request	gateway_error	developer	fix_request	A subscription field is invalid. Use any field detail in the response, or validate the request against the operation’s schema.
+arb-xml-2007-02	E00014	invalid_request	gateway_error	developer	fix_request	The subscription request omits a required field. Supply the missing element for the requested method.
+arb-xml-2007-02	E00015	invalid_request	gateway_error	developer	fix_request	A submitted value has an invalid length. Check the allowed length for the affected XML element.
+arb-xml-2007-02	E00016	invalid_request	gateway_error	developer	fix_request	A submitted value has the wrong data type. Use the format required by that XML element.
+arb-xml-2007-02	E00017	invalid_request	gateway_error	developer	fix_request	The subscription start date precedes the submission date. Choose a start date on or after the day the request is submitted.
+arb-xml-2007-02	E00018	expires_before_start	gateway_error	merchant	ask_new_card	The card expires before the subscription begins. Ask for a card that will be valid on the scheduled start date.
+arb-xml-2007-02	E00019	invalid_request	gateway_error	developer	fix_request	For a Wells Fargo SecureSource bank-account payment, supply either the tax ID or the required driver’s license details through the secure payment integration. Either form of identification satisfies this requirement.
+arb-xml-2007-02	E00020	merchant_config	merchant_config	merchant	fix_merchant_setup	The merchant account lacks eCheck.Net subscription processing. Check whether recurring bank payments are enabled for this account.
+arb-xml-2007-02	E00021	merchant_config	merchant_config	merchant	fix_merchant_setup	The merchant account lacks card subscription processing. Check whether recurring card payments are enabled for this account.
+arb-xml-2007-02	E00022	invalid_request	gateway_error	developer	fix_request	The payment interval falls outside the February 2007 ARB limits. Set the interval to 7–365 days or 1–12 months.
+arb-xml-2007-02	E00024	invalid_request	gateway_error	developer	fix_request	A trial amount was supplied without a positive trial payment count. Provide trialOccurrences when scheduling trial payments.
+arb-xml-2007-02	E00025	merchant_config	merchant_config	merchant	fix_merchant_setup	Automated Recurring Billing is unavailable on the gateway account. Check the merchant’s ARB enrollment.
+arb-xml-2007-02	E00026	invalid_request	gateway_error	developer	fix_request	The trial settings are incomplete. A subscription with a trial needs both its trial amount and its number of trial payments.
+arb-xml-2007-02	E00027	transaction_unsuccessful	gateway_state	merchant	check_status_first	The gateway received no approval for the test transaction associated with this subscription request. Check the original request and transaction status before submitting another request.
+arb-xml-2007-02	E00028	invalid_request	gateway_error	developer	fix_request	The trial payment count must be smaller than the total payment count. Adjust the subscription schedule.
+arb-xml-2007-02	E00029	invalid_request	gateway_error	developer	fix_request	The request to create a subscription is missing its payment information. Include the payment details required for that subscription.
+arb-xml-2007-02	E00030	invalid_request	gateway_error	developer	fix_request	The request to create a subscription omits paymentSchedule. Provide its billing schedule.
+arb-xml-2007-02	E00031	invalid_request	gateway_error	developer	fix_request	The request to create a subscription has no payment amount. Supply the amount for the recurring payment.
+arb-xml-2007-02	E00032	invalid_request	gateway_error	developer	fix_request	The request to create a subscription has no startDate. Include the first scheduled payment date.
+arb-xml-2007-02	E00033	invalid_request	gateway_error	developer	fix_request	The update attempts to change a subscription’s original start date. Omit that change from the update.
+arb-xml-2007-02	E00034	invalid_request	gateway_error	developer	fix_request	The update attempts to change the interval of an existing subscription. Keep the interval established at creation.
+arb-xml-2007-02	E00035	record_not_found	gateway_state	merchant	check_status_first	The merchant’s account has no subscription with the supplied identifier. Check the subscription ID and merchant account.
+arb-xml-2007-02	E00036	invalid_request	gateway_error	developer	fix_request	This update switches the subscription between card and eCheck.Net payments. The February 2007 interface keeps the original payment type.
+arb-xml-2007-02	E00037	not_permitted	gateway_state	merchant	check_status_first	The requested update applies to an expired, canceled, or terminated subscription. Check the subscription status before making further changes.
+arb-xml-2007-02	E00038	not_permitted	gateway_state	merchant	check_status_first	The requested cancellation applies to an expired or terminated subscription. Check its recorded status.

@@ -98,7 +98,7 @@ def adc_relay(directory):
     return sources
 
 
-def arb_duration(directory):
+def arb_errors(directory):
     pdf = pinned("ARB_2007_guide.pdf", ARB_GUIDE, "0fa332cbdc674321b4b512aaed5cb3c33d0f9ae1f7fa4ea676eb4601b2a1b983", directory)
     pages = PdfReader(BytesIO(pdf)).pages
     schedule, error, table, reasons = [" ".join(pages[i].extract_text().split()) for i in (8, 16, 17, 18)]
@@ -108,8 +108,25 @@ def arb_duration(directory):
             or "Error Codes The following table lists the common error codes" not in table
             or "E00023 The subscription duration cannot exceed three years." not in reasons):
         raise ValueError("Review the February 2007 ARB schedule, XML error response and common error table")
-    return {"E00023": [cite(f"{ARB_GUIDE}#page=19", "E00023"), cite(f"{ARB_GUIDE}#page=17", "<message>"),
-                       cite(f"{ARB_GUIDE}#page=9", "total occurrences")]}
+    field_source = cite(f"{ARB_GUIDE}#page=17", "<message>")
+    sources = {}
+    for page in (18, 19):
+        for code in re.findall(r"^(E[0-9]{5})\b", pages[page - 1].extract_text(), re.MULTILINE):
+            if code in sources:
+                raise ValueError(f"Duplicate ARB error {code} on page {page}")
+            sources[code] = [cite(f"{ARB_GUIDE}#page={page}", code), field_source]
+    if list(sources) != [f"E{n:05d}" for n in range(1, 39)]:
+        raise ValueError("Review the February 2007 ARB error inventory")
+    if "for credit card subscriptions." not in reasons:
+        raise ValueError("Review the continuation of the E00021 row on page 19")
+    identity_fields = " ".join(pages[10].extract_text().split())
+    if ("Wells Fargo SecureSource program, the payment method is bank account, AND tax ID is blank" not in identity_fields
+            or "payment method is bank account AND driver’s license information is blank" not in identity_fields):
+        raise ValueError("Review the bank-account identification requirements for E00019")
+    sources["E00019"].append(cite(f"{ARB_GUIDE}#page=11", "Wells Fargo SecureSource"))
+    sources["E00021"].append(cite(f"{ARB_GUIDE}#page=19", "for credit card subscriptions."))
+    sources["E00023"].append(cite(f"{ARB_GUIDE}#page=9", "total occurrences"))
+    return sources
 
 
 def sim_hosted(directory):
@@ -150,7 +167,7 @@ def in_person(directory):
 
 def generate(directory):
     sources = {CP: card_present(directory), SIM: sim_hosted(directory), EMV: in_person(directory),
-               ADC: adc_relay(directory), ARB: arb_duration(directory)}
+               ADC: adc_relay(directory), ARB: arb_errors(directory)}
     decoder = wire_index(read_source("badu-errors.go", directory))
     with (ROOT / "scripts/anet_legacy.tsv").open(encoding="utf-8", newline="") as src:
         reviewed = list(csv.DictReader(src, delimiter="\t"))

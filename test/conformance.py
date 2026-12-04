@@ -308,7 +308,7 @@ class Lookup(unittest.TestCase):
         self.assertEqual(profiles, {"json": {"E00003", "2000", "35"}, "aim-paypal-express": {"2000", "2003"},
                                     "merchant-boarding-xml": {"E00003", "E00045"}, "card-present-nvp": {"84"},
                                     "sim-hosted": {"312"}, "in-person-emv": {"355"}, "adc-relay-v3": {"32", "35"},
-                                    "arb-xml-2007-02": {"E00023"}})
+                                    "arb-xml-2007-02": {"E00003", "E00023"}})
         self.assertEqual(covered, {"E00003", "E00045", "2000", "2003", "84", "312", "355", "32", "35", "E00023"})
         self.assertEqual(gaps, ["E00999"])
         boarding = [r for r in CATALOG["entries"] if r["api"] == "merchant-boarding-xml"]
@@ -319,7 +319,7 @@ class Lookup(unittest.TestCase):
         scopes = {
             ("card-present-nvp", "Reason Code"): {"84", "85", "86", "87", "88", "89", "90", "185"},
             ("sim-hosted", "x_response_reason_code"): {"312", "313"},
-            ("arb-xml-2007-02", "messages/message/code"): {"E00023"},
+            ("arb-xml-2007-02", "messages/message/code"): {f"E{n:05d}" for n in range(1, 39)},
             ("adc-relay-v3", "x_response_reason_code"): {str(n) for n in range(1, 36)},
             ("in-person-emv", "Response Reason Code"): {str(n) for n in range(355, 363)},
         }
