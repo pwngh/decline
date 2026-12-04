@@ -17,13 +17,7 @@ SIM = "sim-hosted"
 EMV = "in-person-emv"
 ADC = "adc-relay-v3"
 ARB = "arb-xml-2007-02"
-FIELDS = {
-    CP: ("Reason Code", "[0-9]{1,3}"),
-    SIM: ("x_response_reason_code", "[0-9]{1,3}"),
-    EMV: ("Response Reason Code", "[0-9]{3}"),
-    ADC: ("x_response_reason_code", "[0-9]{1,2}"),
-    ARB: ("messages/message/code", "[EI][0-9]{5}"),
-}
+ARB_RESULT = "messages/resultCode"
 EMV_SDKS = (
     ("android", "ccfc0757450eae6e4387bb0b461595e8f09650a2", "8ccbcf5bf323509cf588405869f643bf6501c7f153880fbc787820b4dd629c8d"),
     ("ios", "4e79ad2435f2605dd6e43e307aeabde9296b577d", "28900bb99544e945b8d486861bbf228e7a4311095966f720e305608eaa18de8c"),
@@ -98,16 +92,21 @@ def adc_relay(directory):
     return sources
 
 
-def arb_errors(directory):
+def arb_responses(directory):
     pdf = pinned("ARB_2007_guide.pdf", ARB_GUIDE, "0fa332cbdc674321b4b512aaed5cb3c33d0f9ae1f7fa4ea676eb4601b2a1b983", directory)
     pages = PdfReader(BytesIO(pdf)).pages
-    schedule, error, table, reasons = [" ".join(pages[i].extract_text().split()) for i in (8, 16, 17, 18)]
+    schedule, success, error, table, reasons = [" ".join(pages[i].extract_text().split()) for i in (8, 15, 16, 17, 18)]
     if ("payment schedule and total occurrences may not exceed three years" not in schedule
             or '<ErrorResponse xmlns="AnetApi/xml/v1/schema/AnetApiSchema.xsd">' not in error
             or "<messages> <resultCode>Error</resultCode> <message> <code>E00003</code>" not in error
             or "Error Codes The following table lists the common error codes" not in table
             or "E00023 The subscription duration cannot exceed three years." not in reasons):
         raise ValueError("Review the February 2007 ARB schedule, XML error response and common error table")
+    if ('<ARBCreateSubscriptionResponse xmlns="AnetApi/xml/v1/schema/AnetApiSchema.xsd">' not in success
+            or "<messages> <resultCode>Ok</resultCode> <message> <code>I00001</code>" not in success
+            or "ARBUpdateSubscriptionResponse and ARBCancelSubscriptionResponse are the same as ARBCreateSubscriptionResponse" not in error
+            or "output elements for an error response to any of the requested API methods" not in error):
+        raise ValueError("Review the February 2007 ARB success and error envelopes")
     field_source = cite(f"{ARB_GUIDE}#page=17", "<message>")
     sources = {}
     for page in (18, 19):
@@ -126,7 +125,11 @@ def arb_errors(directory):
     sources["E00019"].append(cite(f"{ARB_GUIDE}#page=11", "Wells Fargo SecureSource"))
     sources["E00021"].append(cite(f"{ARB_GUIDE}#page=19", "for credit card subscriptions."))
     sources["E00023"].append(cite(f"{ARB_GUIDE}#page=9", "total occurrences"))
-    return sources
+    other_methods = cite(f"{ARB_GUIDE}#page=17", "ARBCancelSubscriptionResponse")
+    sources["I00001"] = [cite(f"{ARB_GUIDE}#page=16", "<code>I00001</code>"), other_methods]
+    results = {"Ok": [cite(f"{ARB_GUIDE}#page=16", "<resultCode>Ok</resultCode>"), other_methods],
+               "Error": [cite(f"{ARB_GUIDE}#page=17", "<resultCode>Error</resultCode>")]}
+    return sources, results
 
 
 def sim_hosted(directory):
@@ -166,25 +169,40 @@ def in_person(directory):
 
 
 def generate(directory):
-    sources = {CP: card_present(directory), SIM: sim_hosted(directory), EMV: in_person(directory),
-               ADC: adc_relay(directory), ARB: arb_errors(directory)}
+    arb_messages, arb_results = arb_responses(directory)
+    fields = [
+        (CP, "Reason Code", "[0-9]{1,3}", card_present(directory)),
+        (SIM, "x_response_reason_code", "[0-9]{1,3}", sim_hosted(directory)),
+        (EMV, "Response Reason Code", "[0-9]{3}", in_person(directory)),
+        (ADC, "x_response_reason_code", "[0-9]{1,2}", adc_relay(directory)),
+        (ARB, "messages/message/code", "[EI][0-9]{5}", arb_messages),
+        (ARB, ARB_RESULT, "Ok|Error", arb_results),
+    ]
+    profiles, assignments = {}, {}
+    for api, field, pattern, codes in fields:
+        profile = profiles.setdefault(api, {"processor": "authorize.net", "api": api, "fields": {}, "codePatterns": {}})
+        profile["fields"][field] = len(codes)
+        profile["codePatterns"][field] = pattern
+        for code, evidence in codes.items():
+            if (api, code) in assignments:
+                raise ValueError(f"Ambiguous field for {api} code {code}")
+            assignments[api, code] = field, evidence
     decoder = wire_index(read_source("badu-errors.go", directory))
     with (ROOT / "scripts/anet_legacy.tsv").open(encoding="utf-8", newline="") as src:
         reviewed = list(csv.DictReader(src, delimiter="\t"))
-    keys = [(r["api"], r["code"]) for r in reviewed]
-    if sorted(keys) != sorted((api, code) for api, index in sources.items() for code in index):
+    if sorted((r["api"], r["code"]) for r in reviewed) != sorted(assignments):
         raise ValueError("The reviewed rows differ from the field-specific sources")
-    profiles = []
-    for api, (field, pattern) in FIELDS.items():
-        profiles.append({"processor": "authorize.net", "api": api, "fields": {field: len(sources[api])}, "codePatterns": {field: pattern}})
     entries = []
     for row in reviewed:
-        api, code = row["api"], row["code"]
-        if code not in decoder:
-            raise ValueError(f"Independent decoder has no such identifier: {code}")
-        entries.append({"processor": "authorize.net", "field": FIELDS[api][0], **row, "cardStatus": "unknown", "rules": [],
-                        "sources": [*sources[api][code], cite(ref("badu-errors.go", decoder[code]), f'"{code}"')]})
-    return {"processors": profiles, "entries": entries}
+        code = row["code"]
+        field, evidence = assignments[row["api"], code]
+        if field != ARB_RESULT:
+            if code not in decoder:
+                raise ValueError(f"Independent decoder has no such identifier: {code}")
+            evidence = [*evidence, cite(ref("badu-errors.go", decoder[code]), f'"{code}"')]
+        entries.append({"processor": "authorize.net", "field": field, **row, "cardStatus": "unknown", "rules": [],
+                        "sources": evidence})
+    return {"processors": list(profiles.values()), "entries": entries}
 
 
 def main():
@@ -196,11 +214,13 @@ def main():
         result = generate(args.upstream_dir)
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
+            apis = {p["api"] for p in result["processors"]}
             for key in result:
-                scoped = [r for r in catalog[key] if r["processor"] == "authorize.net" and r["api"] in FIELDS]
+                scoped = [r for r in catalog[key] if r["processor"] == "authorize.net" and r["api"] in apis]
                 if result[key] != scoped:
                     raise ValueError(f"Published {key} differ from the reviewed protocol sources")
-            print(f"Verified {len(result['entries'])} Authorize.net reasons in {len(FIELDS)} historical response fields.")
+            fields = sum(len(p["fields"]) for p in result["processors"])
+            print(f"Verified {len(result['entries'])} Authorize.net assignments in {fields} historical response fields.")
         else:
             print(json.dumps(result, indent=2, ensure_ascii=False))
     except (OSError, ValueError) as error:

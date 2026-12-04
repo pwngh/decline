@@ -60,6 +60,8 @@ Version `0.54.0-dev.1` adds `E00023` for the February 2007 ARB XML interface. It
 
 Version `0.55.0-dev.1` covers all 38 common errors listed in the February 2007 ARB guide, from `E00001` to `E00038`. The error response uses the same message path for create, update, and cancel requests. For example, `E00002` identifies an unsupported XML content type and `E00027` describes an unsuccessful test transaction. [Error response](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17) · [First table page](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=18) · [Table continuation](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=19)
 
+Version `0.57.0-dev.1` adds the successful message `I00001` and both `messages/resultCode` values. `Ok` confirms that the subscription operation succeeded. A successful create returns a subscription ID. Consult the scheduled payments for individual charge outcomes. For `Error`, read each `messages/message/code` and its text. Select `arb-xml-2007-02` or `merchant-boarding-xml` for lookups on either shared XML path. [Successful request](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=16) · [Update, cancel, and error responses](https://web.archive.org/web/20070216083655id_/http://www.authorize.net:80/support/ARB_guide.pdf#page=17)
+
 ## Historical Authorize.net transaction reasons
 
 | Profile | Response field | Published scope |
