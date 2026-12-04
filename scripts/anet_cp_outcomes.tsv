@@ -1,0 +1,9 @@
+field	code	reason	errorKind	audience	baseAction	processorText
+Response Code	1	approved	gateway_state	merchant	check_status_first	The gateway approved the requested operation. Check the transaction type and any captured amount in the original record.
+Response Code	2	payment_declined	payment_decline	merchant	inspect_response	The gateway reports a decline. Read the separate Reason Code and its accompanying text for details.
+Response Code	3	processing_error	gateway_state	merchant	check_status_first	An error occurred while processing the transaction. Read the separate Reason Code and check the original transaction before another submission.
+Response Code	4	held_for_review	gateway_state	merchant	check_status_first	The gateway is holding the transaction for review. Check the existing transaction and its review decision.
+Reason Code	1	approved	gateway_state	merchant	check_status_first	This reason accompanies an approved response. Check the requested operation and its capture and settlement records where applicable.
+Reason Code	2	payment_declined	issuer_decline	merchant	inspect_response	The issuer declined the transaction. Review the returned reason text and follow the merchant's issuer contact procedure for more detail.
+Reason Code	3	call_issuer	issuer_referral	merchant	inspect_response	The decline includes an issuer referral. Follow the merchant's established referral procedure with the card issuer.
+Reason Code	4	lost_or_stolen	payment_decline	merchant	stop	The decline indicates that the card was reported lost or stolen. End this payment attempt and follow the merchant's issuer contact procedure.

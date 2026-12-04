@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.64.0-dev.1",
+  "dataVersion": "0.65.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -322,10 +322,12 @@
       "processor": "authorize.net",
       "api": "card-present-nvp",
       "fields": {
-        "Reason Code": 8
+        "Reason Code": 12,
+        "Response Code": 4
       },
       "codePatterns": {
-        "Reason Code": "[0-9]{1,3}"
+        "Reason Code": "[0-9]{1,3}",
+        "Response Code": "[0-9]"
       }
     },
     {
@@ -66582,6 +66584,266 @@
           "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
           "checkedAt": "2026-12-04",
           "quote": "Pending Final Settlement"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Response Code",
+      "api": "card-present-nvp",
+      "code": "1",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway approved the requested operation. Check the transaction type and any captured amount in the original record.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=38",
+          "checkedAt": "2026-12-03",
+          "quote": "1"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "2 Response Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L171",
+          "checkedAt": "2026-12-03",
+          "quote": "response_code"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Response Code",
+      "api": "card-present-nvp",
+      "code": "2",
+      "reason": "payment_declined",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The gateway reports a decline. Read the separate Reason Code and its accompanying text for details.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=38",
+          "checkedAt": "2026-12-03",
+          "quote": "2"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "2 Response Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L171",
+          "checkedAt": "2026-12-03",
+          "quote": "response_code"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Response Code",
+      "api": "card-present-nvp",
+      "code": "3",
+      "reason": "processing_error",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "An error occurred while processing the transaction. Read the separate Reason Code and check the original transaction before another submission.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=38",
+          "checkedAt": "2026-12-03",
+          "quote": "3"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "2 Response Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L171",
+          "checkedAt": "2026-12-03",
+          "quote": "response_code"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Response Code",
+      "api": "card-present-nvp",
+      "code": "4",
+      "reason": "held_for_review",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "The gateway is holding the transaction for review. Check the existing transaction and its review decision.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=38",
+          "checkedAt": "2026-12-03",
+          "quote": "4"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "2 Response Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L171",
+          "checkedAt": "2026-12-03",
+          "quote": "response_code"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Reason Code",
+      "api": "card-present-nvp",
+      "code": "1",
+      "reason": "approved",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "baseAction": "check_status_first",
+      "processorText": "This reason accompanies an approved response. Check the requested operation and its capture and settlement records where applicable.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=39",
+          "checkedAt": "2026-12-03",
+          "quote": "1"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "3 Reason Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L172",
+          "checkedAt": "2026-12-03",
+          "quote": "response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1595",
+          "checkedAt": "2026-12-03",
+          "quote": "\"1\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Reason Code",
+      "api": "card-present-nvp",
+      "code": "2",
+      "reason": "payment_declined",
+      "errorKind": "issuer_decline",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The issuer declined the transaction. Review the returned reason text and follow the merchant's issuer contact procedure for more detail.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=39",
+          "checkedAt": "2026-12-03",
+          "quote": "2"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "3 Reason Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L172",
+          "checkedAt": "2026-12-03",
+          "quote": "response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1597",
+          "checkedAt": "2026-12-03",
+          "quote": "\"2\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Reason Code",
+      "api": "card-present-nvp",
+      "code": "3",
+      "reason": "call_issuer",
+      "errorKind": "issuer_referral",
+      "audience": "merchant",
+      "baseAction": "inspect_response",
+      "processorText": "The decline includes an issuer referral. Follow the merchant's established referral procedure with the card issuer.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=39",
+          "checkedAt": "2026-12-03",
+          "quote": "3"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "3 Reason Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L172",
+          "checkedAt": "2026-12-03",
+          "quote": "response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1599",
+          "checkedAt": "2026-12-03",
+          "quote": "\"3\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "field": "Reason Code",
+      "api": "card-present-nvp",
+      "code": "4",
+      "reason": "lost_or_stolen",
+      "errorKind": "payment_decline",
+      "audience": "merchant",
+      "baseAction": "stop",
+      "processorText": "The decline indicates that the card was reported lost or stolen. End this payment attempt and follow the merchant's issuer contact procedure.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=39",
+          "checkedAt": "2026-12-03",
+          "quote": "4"
+        },
+        {
+          "url": "https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34",
+          "checkedAt": "2026-12-03",
+          "quote": "3 Reason Code"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-php/blob/0748cc272092883ccfb07f068b15f3c18c266ecb/lib/AuthorizeNetCP.php#L172",
+          "checkedAt": "2026-12-03",
+          "quote": "response_reason_code"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1601",
+          "checkedAt": "2026-12-03",
+          "quote": "\"4\""
         }
       ]
     }

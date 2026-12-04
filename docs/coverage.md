@@ -71,11 +71,14 @@ Use `arb-xml-2007-02` for this edition of Automated Recurring Billing. It shares
 | API profile | Field | Supported response |
 | --- | --- | --- |
 | `adc-relay-v3` | `x_response_reason_code` | All 35 [ADC Relay reasons](https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=24) on the returned HTML form. `3` requests a voice referral. |
-| `card-present-nvp` | `Reason Code` | Eight reasons. For a delimited response, [column 1](https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34) is the version, column 2 the status, and column 3 the reason. |
+| `card-present-nvp` | `Response Code` | All four overall outcomes in the September 2012 guide. [Response table](https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=38) |
+| `card-present-nvp` | `Reason Code` | Twelve reasons, including `1`–`4` and the terminal, reader, ACH and VPOS reasons. [Detailed reasons](https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=39) |
 | `sim-hosted` | `x_response_reason_code` | `312` means the challenge answer did not match. `313` means the customer requested a new prompt. In a [split tender](https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf#page=89), select the relevant transaction’s value from the pipe-separated field. |
 | `in-person-emv` | `Response Reason Code` | The [Android](https://github.com/AuthorizeNet/inperson-sdk-android/blob/ccfc0757450eae6e4387bb0b461595e8f09650a2/README.md#L923-L932) and [iOS](https://github.com/AuthorizeNet/inperson-sdk-ios/blob/4e79ad2435f2605dd6e43e307aeabde9296b577d/README.md#L1209-L1218) SDKs list `355`–`362` in column 3. `361` means invalid version and `362` means missing version. |
 
 Use the exact printed field label. The SIM and ADC profiles require an explicit API on their shared path. [ADC assigns reason `32`](https://health.uconn.edu/information-technology/wp-content/uploads/sites/45/2015/10/09inauth.pdf#page=25), the later [SIM guide reserves it](https://www.authorize.net/content/dam/anet-redesign/documents/SIM_guide.pdf#page=79), and the covered Card-Present table leaves it unassigned.
+
+In delimited Card-Present replies (`x_response_format=1`), position 1 holds the version, position 2 holds `Response Code`, and position 3 holds `Reason Code`. Response `3` reports a processing error and reason `3` is an issuer referral. Response `4` is a review hold. Reason `4` accompanies a decline for a card reported lost or stolen, and the guide directs the merchant to the issuer for resolution. [Field order](https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=34) · [Detailed reasons](https://web.archive.org/web/20131010181037id_/http://www.authorize.net/support/CP_guide.pdf#page=39)
 
 ## Nacha ACH
 
@@ -419,7 +422,7 @@ Each checker identifies its own source URLs and filenames in [scripts](../script
 | Authorize.net webhooks | `build_anet_webhooks.py` | `--upstream-dir DIR` with `webhooks.html` and `credit-card-tutorial.html`. |
 | AIM PayPal | `build_aim_paypal.py` | `--upstream-dir DIR` with `PayPal_NVP_guide.pdf` and `badu-errors.go`. |
 | Merchant Boarding | `build_boarding.py` | `--upstream-dir DIR` with `mb-guide.pdf`, `responseCodes.json` and `badu-errors.go`. |
-| Historic Authorize.net and ARB | `build_anet_legacy.py` | `--upstream-dir DIR` with `09inauth.pdf`, `ARB_2007_guide.pdf`, `CP_guide.pdf`, `AuthorizeNetCP.php`, `SIM_guide.pdf`, `inperson-android.md`, `inperson-ios.md` and `badu-errors.go`. |
+| Historic Authorize.net and ARB (102 assignments across seven fields) | `build_anet_legacy.py` | `--upstream-dir DIR` with `09inauth.pdf`, `ARB_2007_guide.pdf`, `CP_guide.pdf`, `AuthorizeNetCP.php`, `SIM_guide.pdf`, `inperson-android.md`, `inperson-ios.md` and `badu-errors.go`. |
 | Nacha / ISO 8583 | `build_nacha.py` / `build_de39.py` | `--upstream FILE` with `addenda99.go` or `annotate.go` respectively. See the [ISO wire check](iso8583.md#reproduce). |
 | Stripe declines | `build_stripe.py` | `--upstream DIR` with `error.go`, `StripeDeclineCode.cs` and `decline-codes.ts`. |
 | Stripe general errors | `build_stripe_errors.py` | `--upstream-dir DIR` with `codes.md`, `spec3.json` and `error.go`. |
