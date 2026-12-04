@@ -938,6 +938,8 @@ class Lookup(unittest.TestCase):
         return html
 
     def test_capture_consent_steps(self):
+        legacy = self.render_example(INDEX["authorize.net", "json", "transactionResponse.responseCode", "5"])
+        self.assertRegex(legacy, r'id="action"[^>]*>[^<]*secure checkout URL[^<]*consent')
         scope = ("paypal", "orders-v2-capture", "details[].issue")
         for code, summary, step in (
             ("APPLE_PAY_AMOUNT_MISMATCH", "Apple Pay", "checkout flow specified for this order"),
