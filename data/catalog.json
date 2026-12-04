@@ -55803,7 +55803,7 @@
       "code": "261",
       "processorText": "The gateway reported a processing error. For Apple Pay, the gateway documents a failure during encryption. Check the original payment status before submitting it again.",
       "reason": "processing_error",
-      "errorKind": "processor_error",
+      "errorKind": "gateway_error",
       "audience": "merchant",
       "cardStatus": "unknown",
       "baseAction": "check_status_first",
