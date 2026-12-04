@@ -9,6 +9,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 SCOPE = {"processor": "paypal", "api": "payflow-gateway"}
+RAW_SCOPE = {"processor": "paypal", "api": "payflow-paypal-processor"}
 GUIDE = "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses"
 INQUIRIES = "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/submit-transactions/#submit-inquiry-transactions"
 SECTION = "result-values-and-respmsg-text"
@@ -29,6 +30,11 @@ VERIFICATION_BINDINGS = {
     "CVV2MATCH": ("credit-card-transaction-responses", 1342),
 }
 VERIFICATION_DIGEST = "7232e4bfbd160df93714fb4df094f97334fd19db57b0be2f82d119b8e8e818d8"
+RAW_TABLES = {
+    "PROCAVS": (AVS_TABLE, 1354, ("AVSADDR", "AVSZIP")),
+    "PROCCVV2": (CVV_TABLE, 1356, ("CVV2MATCH",)),
+}
+RAW_BINDINGS_DIGEST = "7ec4e11f7f23979f1d50e26a6227bffb0b874e9cfeaa8856828b196d3920bed7"
 
 
 def read(directory, name, url):
@@ -95,15 +101,24 @@ def states(guide, directory):
     return entries
 
 
+def response_field(guide, field):
+    definition, = [line for line in guide.splitlines() if re.match(rf"\| `{field}`\s*\|", line)]
+    return definition
+
+
+def guide_section(guide, anchor):
+    return guide.split(f"[#{anchor}]", 1)[1].split("\n#", 1)[0]
+
+
 def verification(guide):
     evidence = []
     assignments = set()
     for field in VERIFICATION_BINDINGS:
-        definition, = [line for line in guide.splitlines() if re.match(rf"\| `{field}`\s*\|", line)]
+        definition = response_field(guide, field)
         evidence.append(definition)
         assignments.update((field, code) for code in re.findall(r"`([A-Z])`", definition))
     for anchor in (AVS_TABLE, CVV_TABLE):
-        section = guide.split(f"[#{anchor}]", 1)[1].split("\n#", 1)[0]
+        section = guide_section(guide, anchor)
         evidence.extend(line for line in section.splitlines() if line.startswith("|"))
     normalized = "\n".join(" ".join(line.split()) for line in evidence)
     if hashlib.sha256(normalized.encode()).hexdigest() != VERIFICATION_DIGEST:
@@ -122,6 +137,44 @@ def verification(guide):
         entries.append({**SCOPE, **row, "errorKind": "gateway_state", "audience": "merchant",
                         "baseAction": "inspect_response", "cardStatus": "unknown", "rules": [], "sources": sources})
     return entries
+
+
+def raw_verification(guide):
+    evidence = []
+    mappings = {}
+    fields = {}
+    for field, (anchor, _, normalized_fields) in RAW_TABLES.items():
+        section = guide_section(guide, anchor)
+        evidence.extend((response_field(guide, field), section.split("\n|", 1)[0]))
+        table_rows = [line.strip("|").split("|") for line in section.splitlines() if line.startswith("|")]
+        fields[field] = 0
+        for cells in table_rows[2:]:
+            code, _, *flags = (cell.strip() for cell in cells)
+            if code == "All other":
+                continue
+            mappings[field, code] = dict(zip(normalized_fields, flags, strict=True))
+            fields[field] += 1
+    normalized = "\n".join(" ".join(part.split()) for part in evidence)
+    if hashlib.sha256(normalized.encode()).hexdigest() != RAW_BINDINGS_DIGEST:
+        raise ValueError("Review the PayPal processor verification field bindings and scope")
+
+    with (ROOT / "scripts/payflow_raw_verification.tsv").open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file, delimiter="\t"))
+    if len(rows) != len(mappings) or {(row["field"], row["code"]) for row in rows} != mappings.keys():
+        raise ValueError("PayPal processor verification rows differ from the published assignments")
+    entries = []
+    for row in rows:
+        field, code = row["field"], row["code"]
+        anchor, line, _ = RAW_TABLES[field]
+        flags = " and ".join(f"{name}={flag}" for name, flag in mappings[field, code].items())
+        processor_text = f"{row['processorText']} Payflow maps this to {flags}. Check RESULT for the operation outcome."
+        sources = [cite(f"{GUIDE}/#{anchor}", code, "2026-12-04"),
+                   cite(f"https://github.com/{SDK}/blob/{REV}/{MODEL}#L{line}", field, "2026-12-04")]
+        entries.append({**RAW_SCOPE, **row, "processorText": processor_text, "errorKind": "gateway_state",
+                        "audience": "merchant", "baseAction": "inspect_response", "cardStatus": "unknown",
+                        "rules": [], "sources": sources})
+    profile = {**RAW_SCOPE, "fields": fields, "codePatterns": dict.fromkeys(fields, "[ -~]")}
+    return profile, entries
 
 
 def build(directory=None):
@@ -148,14 +201,15 @@ def build(directory=None):
                         "cardStatus": "unknown", "rules": [], "sources": sources})
     state_entries = states(guide, directory)
     verification_entries = verification(guide)
+    raw_profile, raw_entries = raw_verification(guide)
     fields = {"RESULT": len(entries), "TRANSSTATE": len(state_entries)}
     patterns = dict.fromkeys(fields, "[0-9]{1,4}")
     for row in verification_entries:
         field = row["field"]
         fields[field] = fields.get(field, 0) + 1
         patterns[field] = "[A-Z]"
-    return {"processors": [{**SCOPE, "fields": fields, "codePatterns": patterns}],
-            "entries": entries + state_entries + verification_entries}
+    return {"processors": [{**SCOPE, "fields": fields, "codePatterns": patterns}, raw_profile],
+            "entries": entries + state_entries + verification_entries + raw_entries}
 
 
 if __name__ == "__main__":
@@ -167,11 +221,12 @@ if __name__ == "__main__":
         generated = build(args.upstream)
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
+            scopes = {(scope["processor"], scope["api"]) for scope in (SCOPE, RAW_SCOPE)}
             for key, group in generated.items():
-                actual = [row for row in catalog[key] if all(row.get(k) == v for k, v in SCOPE.items())]
+                actual = [row for row in catalog[key] if (row["processor"], row["api"]) in scopes]
                 if actual != group:
                     raise ValueError(f"The Payflow {key} differ from the reviewed build")
-            print(f"Verified {len(generated['entries'])} Payflow gateway assignments.")
+            print(f"Verified {len(generated['entries'])} Payflow assignments.")
         else:
             print(json.dumps(generated, ensure_ascii=False, indent=2))
     except (OSError, ValueError, IndexError) as error:
