@@ -1,12 +1,12 @@
 {
-  "dataVersion": "0.57.0-dev.1",
+  "dataVersion": "0.58.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
       "api": "json",
       "fields": {
         "transactionResponse.responseCode": 5,
-        "transactionResponse.errors[].errorCode": 17,
+        "transactionResponse.errors[].errorCode": 20,
         "messages.resultCode": 2,
         "messages.message[].code": 95,
         "transactionResponse.messages[].code": 4,
@@ -55713,6 +55713,126 @@
           "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1863",
           "checkedAt": "2026-12-03",
           "quote": "\"153\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "154",
+      "processorText": "The merchant account is not enabled for Apple Pay. Check the account’s Apple Pay setup before submitting another Apple Pay payment.",
+      "reason": "merchant_config",
+      "errorKind": "merchant_config",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "fix_merchant_setup",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395",
+          "checkedAt": "2026-12-04",
+          "quote": "154"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/in-app.html",
+          "checkedAt": "2026-12-04",
+          "quote": "createTransactionRequest"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionResponse.errors.errorCode"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L4426",
+          "checkedAt": "2026-12-04",
+          "quote": "this.setErrorCode(obj.errorCode)"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1865",
+          "checkedAt": "2026-12-04",
+          "quote": "\"154\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "156",
+      "processorText": "The gateway rejected the payment cryptogram or its combination with other request parameters. Check how the integration builds the wallet payment request.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395",
+          "checkedAt": "2026-12-04",
+          "quote": "156"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/in-app.html",
+          "checkedAt": "2026-12-04",
+          "quote": "createTransactionRequest"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionResponse.errors.errorCode"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L4426",
+          "checkedAt": "2026-12-04",
+          "quote": "this.setErrorCode(obj.errorCode)"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1869",
+          "checkedAt": "2026-12-04",
+          "quote": "\"156\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "json",
+      "field": "transactionResponse.errors[].errorCode",
+      "code": "261",
+      "processorText": "The gateway reported a processing error. For Apple Pay, the gateway documents a failure during encryption. Check the original payment status before submitting it again.",
+      "reason": "processing_error",
+      "errorKind": "gateway_error",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "check_status_first",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395",
+          "checkedAt": "2026-12-04",
+          "quote": "261"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/in-app.html",
+          "checkedAt": "2026-12-04",
+          "quote": "createTransactionRequest"
+        },
+        {
+          "url": "https://developer.authorize.net/support/faqs.html",
+          "checkedAt": "2026-12-04",
+          "quote": "transactionResponse.errors.errorCode"
+        },
+        {
+          "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L4426",
+          "checkedAt": "2026-12-04",
+          "quote": "this.setErrorCode(obj.errorCode)"
+        },
+        {
+          "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L2019",
+          "checkedAt": "2026-12-04",
+          "quote": "\"261\""
         }
       ]
     },
