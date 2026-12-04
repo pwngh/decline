@@ -566,10 +566,12 @@
       "processor": "authorize.net",
       "api": "accept-js",
       "fields": {
-        "messages.message[].code": 23
+        "messages.message[].code": 23,
+        "messages.resultCode": 2
       },
       "codePatterns": {
-        "messages.message[].code": "[EI]_WC_[0-9]{2}"
+        "messages.message[].code": "[EI]_WC_[0-9]{2}",
+        "messages.resultCode": "Ok|Error"
       }
     }
   ],
@@ -64340,7 +64342,7 @@
       "errorKind": "gateway_state",
       "audience": "developer",
       "baseAction": "inspect_response",
-      "processorText": "Tokenization succeeded. Use the returned payment nonce for the intended server-side operation and read that operation’s result for the payment outcome.",
+      "processorText": "Tokenization succeeded. Use the returned nonce for the intended server operation. For a charge, read the transaction response for its payment outcome.",
       "cardStatus": "unknown",
       "rules": [],
       "sources": [
@@ -64740,7 +64742,7 @@
       "errorKind": "gateway_error",
       "audience": "developer",
       "baseAction": "fix_merchant_setup",
-      "processorText": "Tokenization encountered a processing error. Verify that the API Login ID and script use the same sandbox or production environment.",
+      "processorText": "Tokenization encountered a processing error. Verify the API Login ID against the merchant account and check that the ID and script use the same sandbox or production environment.",
       "cardStatus": "unknown",
       "rules": [],
       "sources": [
@@ -64903,6 +64905,56 @@
           "url": "https://developer.authorize.net/api/reference/features/acceptjs.html#Examining_the_Response_for_Accept.js_Request_Status",
           "checkedAt": "2026-12-04",
           "quote": "response.messages.message[i].code"
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "accept-js",
+      "field": "messages.resultCode",
+      "code": "Ok",
+      "reason": "request_ok",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "baseAction": "inspect_response",
+      "processorText": "The tokenization request succeeded. Read the payment nonce from opaqueData for the intended API operation. A charge has its own transaction response.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/features/acceptjs.html#Examining_the_Response_for_Accept.js_Request_Status",
+          "checkedAt": "2026-12-04",
+          "quote": "resultCode"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/acceptjs.html#NonHosted_Form_Sample_Response_Object",
+          "checkedAt": "2026-12-04",
+          "quote": "\"Ok\""
+        }
+      ]
+    },
+    {
+      "processor": "authorize.net",
+      "api": "accept-js",
+      "field": "messages.resultCode",
+      "code": "Error",
+      "reason": "request_error",
+      "errorKind": "gateway_state",
+      "audience": "developer",
+      "baseAction": "inspect_response",
+      "processorText": "The tokenization request failed. Read the individual message codes and their descriptions in the callback for the cause.",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.authorize.net/api/reference/features/acceptjs.html#Examining_the_Response_for_Accept.js_Request_Status",
+          "checkedAt": "2026-12-04",
+          "quote": "resultCode"
+        },
+        {
+          "url": "https://developer.authorize.net/api/reference/features/acceptjs.html#Examining_the_Response_for_Accept.js_Request_Status",
+          "checkedAt": "2026-12-04",
+          "quote": "=== \"Error\""
         }
       ]
     }
