@@ -683,7 +683,8 @@ class Lookup(unittest.TestCase):
         for code in ("11", "30", "103", "104", "107", "109", "112", "114", "161"):
             self.assertEqual(rows[code]["baseAction"], "check_status_first", code)
         self.assertEqual(rows["126"]["reason"], "held_for_review")
-        self.assertIn("partial approval", rows["0"]["processorText"])
+        for detail in ("partial approval", "ORIGRESULT", "TRANSSTATE"):
+            self.assertIn(detail, rows["0"]["processorText"])
         self.assertNotIn("-12", rows)
 
     def test_paypal_orders(self):

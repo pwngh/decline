@@ -59310,7 +59310,7 @@
       "reason": "approved",
       "errorKind": "gateway_state",
       "baseAction": "check_status_first",
-      "processorText": "Payflow approved the requested operation. Read RESPMSG for verification, partial approval or a warning. Check the amount and capture status before fulfilling a sale.",
+      "processorText": "The Payflow request succeeded. For an inquiry, read ORIGRESULT and TRANSSTATE for the original transaction’s result and state. For a payment, check RESPMSG for verification, partial approval or a warning. Confirm the amount captured before fulfillment.",
       "audience": "merchant",
       "cardStatus": "unknown",
       "rules": [],
@@ -59328,6 +59328,11 @@
         {
           "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
           "quote": "Partial Approval",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/submit-transactions/#submit-inquiry-transactions",
+          "quote": "ORIGRESULT",
           "checkedAt": "2026-12-03"
         }
       ]

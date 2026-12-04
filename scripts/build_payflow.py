@@ -5,11 +5,12 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 SCOPE = {"processor": "paypal", "api": "payflow-gateway"}
 GUIDE = "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses"
+INQUIRIES = "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/submit-transactions/#submit-inquiry-transactions"
 SECTION = "result-values-and-respmsg-text"
 SDK = "paypal/payflow-gateway"
 REV = "7759272f9ee4b1ee53c5a0e691275bfef151b762"
@@ -21,7 +22,8 @@ TABLE_DIGEST = "d8c41ec89384ca44be1594ed278bb57f11e6acd2850a340b6b61125dd1e9e5b0
 def read(directory, name, url):
     if directory:
         return (directory / name).read_bytes()
-    with urlopen(url, timeout=25) as response:
+    request = Request(url, headers={"User-Agent": "Decline catalog source verification"})
+    with urlopen(request, timeout=25) as response:
         return response.read()
 
 
@@ -67,6 +69,7 @@ def build(directory=None):
         sources = [cite(f"{GUIDE}/#{SECTION}", row["code"]), binding]
         if row["code"] == "0":
             sources.append(cite(GUIDE + "/#credit-card-transaction-responses", "Partial Approval"))
+            sources.append(cite(INQUIRIES, "ORIGRESULT"))
         entries.append({**SCOPE, "field": "RESULT", **row, "audience": "merchant",
                         "cardStatus": "unknown", "rules": [], "sources": sources})
     return {"processors": [{**SCOPE, "fields": {"RESULT": len(entries)}, "codePatterns": {"RESULT": "[0-9]{1,4}"}}],

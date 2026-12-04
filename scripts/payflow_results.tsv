@@ -1,5 +1,5 @@
 code	reason	errorKind	baseAction	processorText
-0	approved	gateway_state	check_status_first	Payflow approved the requested operation. Read RESPMSG for verification, partial approval or a warning. Check the amount and capture status before fulfilling a sale.
+0	approved	gateway_state	check_status_first	The Payflow request succeeded. For an inquiry, read ORIGRESULT and TRANSSTATE for the original transaction’s result and state. For a payment, check RESPMSG for verification, partial approval or a warning. Confirm the amount captured before fulfillment.
 1	merchant_config	merchant_config	fix_merchant_setup	Payflow could not authenticate this merchant request. Verify the account credentials, environment and access configuration.
 2	product_not_supported	merchant_config	fix_merchant_setup	The merchant account does not accept this payment type. Check the payment methods enabled with the merchant bank.
 3	invalid_request	gateway_error	fix_request	The operation is invalid for this transaction. Check the original transaction type before requesting a credit or another follow-up operation.
