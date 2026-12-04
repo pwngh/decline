@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.49.0-dev.1",
+  "dataVersion": "0.50.0-dev.1",
   "processors": [
     {
       "processor": "authorize.net",
@@ -512,10 +512,12 @@
       "processor": "paypal",
       "api": "payflow-gateway",
       "fields": {
-        "RESULT": 74
+        "RESULT": 74,
+        "TRANSSTATE": 18
       },
       "codePatterns": {
-        "RESULT": "[0-9]{1,4}"
+        "RESULT": "[0-9]{1,4}",
+        "TRANSSTATE": "[0-9]{1,4}"
       }
     }
   ],
@@ -61158,6 +61160,461 @@
         {
           "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L370-L373",
           "quote": "RESULT",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "0",
+      "reason": "api_information",
+      "baseAction": "inspect_response",
+      "processorText": "This state can identify an account verification with no settlement or an approved void after fraud review. Read the transaction type and RESULT to determine which occurred.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "0",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "1",
+      "reason": "api_information",
+      "baseAction": "inspect_response",
+      "processorText": "Payflow reports a general error state. Fraud filters can also return this state for a decline or an authorization awaiting review. Read RESULT and the review decision.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "1",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "3",
+      "reason": "approved",
+      "baseAction": "check_status_first",
+      "processorText": "The authorization was approved. Check whether and how much was captured before fulfillment.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "3",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "4",
+      "reason": "partially_captured",
+      "baseAction": "check_status_first",
+      "processorText": "Part of the authorization was captured. Reconcile the captured amount against the order and review the remaining authorization.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "4",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "6",
+      "reason": "transaction_pending",
+      "baseAction": "check_status_first",
+      "processorText": "The transaction is scheduled for settlement. Check its eventual settlement status before reconciliation.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "6",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "7",
+      "reason": "transaction_pending",
+      "baseAction": "check_status_first",
+      "processorText": "Settlement is underway. Follow the existing settlement batch for its outcome.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "7",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "8",
+      "reason": "processing_complete",
+      "baseAction": "inspect_response",
+      "processorText": "Settlement succeeded for this transaction. Reconcile the amount and direction against the original transaction and settlement report.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "8",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "9",
+      "reason": "payment_captured",
+      "baseAction": "check_status_first",
+      "processorText": "The authorization has been captured. Check the associated capture and its settlement status.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "9",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "10",
+      "reason": "already_captured",
+      "baseAction": "check_status_first",
+      "processorText": "Capture failed because the authorization had already been captured. Locate the existing capture and verify its amount and status.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "10",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "11",
+      "reason": "settlement_failure",
+      "baseAction": "inspect_response",
+      "processorText": "The transaction failed to settle. Review the processor response and the merchant account’s card acceptance settings.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "11",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "12",
+      "reason": "settlement_failure",
+      "baseAction": "inspect_response",
+      "processorText": "Incorrect account information prevented settlement. Review the affected account and settlement details with the processor.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "12",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "14",
+      "reason": "settlement_failure",
+      "baseAction": "inspect_response",
+      "processorText": "The settlement batch containing this transaction failed. Check the batch report to identify the cause and affected transactions.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "14",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "15",
+      "reason": "payment_disputed",
+      "baseAction": "review_dispute",
+      "processorText": "A chargeback left settlement incomplete. Reconcile the affected transaction with the dispute record.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "15",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "16",
+      "reason": "settlement_failure",
+      "baseAction": "inspect_response",
+      "processorText": "Merchant ACH settlement failed. Reconcile the outstanding settlement with the processor.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "16",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "106",
+      "reason": "outcome_unconfirmed",
+      "baseAction": "check_status_first",
+      "processorText": "Payflow reports an unknown transaction status and the transaction has not settled. Check the original transaction and the settlement records.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "106",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "206",
+      "reason": "transaction_pending",
+      "baseAction": "check_status_first",
+      "processorText": "The transaction is on hold pending customer intervention. Check the original transaction for the outstanding step.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "206",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "1003",
+      "reason": "voided",
+      "baseAction": "check_status_first",
+      "processorText": "The previously approved authorization was voided. Confirm the void against the original authorization.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "1003",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "processor": "paypal",
+      "api": "payflow-gateway",
+      "field": "TRANSSTATE",
+      "code": "1006",
+      "reason": "voided",
+      "baseAction": "check_status_first",
+      "processorText": "The transaction was voided while it was awaiting settlement. Reconcile the void with the original transaction.",
+      "errorKind": "gateway_state",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://www.paypalobjects.com/en_US/pdf/WPPPF_Guide.pdf#page=91",
+          "quote": "1006",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#credit-card-transaction-responses",
+          "quote": "over 1000",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
+          "quote": "TRANSSTATE",
           "checkedAt": "2026-12-03"
         }
       ]

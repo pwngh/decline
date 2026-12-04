@@ -1,0 +1,19 @@
+code	reason	baseAction	processorText
+0	api_information	inspect_response	This state can identify an account verification with no settlement or an approved void after fraud review. Read the transaction type and RESULT to determine which occurred.
+1	api_information	inspect_response	Payflow reports a general error state. Fraud filters can also return this state for a decline or an authorization awaiting review. Read RESULT and the review decision.
+3	approved	check_status_first	The authorization was approved. Check whether and how much was captured before fulfillment.
+4	partially_captured	check_status_first	Part of the authorization was captured. Reconcile the captured amount against the order and review the remaining authorization.
+6	transaction_pending	check_status_first	The transaction is scheduled for settlement. Check its eventual settlement status before reconciliation.
+7	transaction_pending	check_status_first	Settlement is underway. Follow the existing settlement batch for its outcome.
+8	processing_complete	inspect_response	Settlement succeeded for this transaction. Reconcile the amount and direction against the original transaction and settlement report.
+9	payment_captured	check_status_first	The authorization has been captured. Check the associated capture and its settlement status.
+10	already_captured	check_status_first	Capture failed because the authorization had already been captured. Locate the existing capture and verify its amount and status.
+11	settlement_failure	inspect_response	The transaction failed to settle. Review the processor response and the merchant account’s card acceptance settings.
+12	settlement_failure	inspect_response	Incorrect account information prevented settlement. Review the affected account and settlement details with the processor.
+14	settlement_failure	inspect_response	The settlement batch containing this transaction failed. Check the batch report to identify the cause and affected transactions.
+15	payment_disputed	review_dispute	A chargeback left settlement incomplete. Reconcile the affected transaction with the dispute record.
+16	settlement_failure	inspect_response	Merchant ACH settlement failed. Reconcile the outstanding settlement with the processor.
+106	outcome_unconfirmed	check_status_first	Payflow reports an unknown transaction status and the transaction has not settled. Check the original transaction and the settlement records.
+206	transaction_pending	check_status_first	The transaction is on hold pending customer intervention. Check the original transaction for the outstanding step.
+1003	voided	check_status_first	The previously approved authorization was voided. Confirm the void against the original authorization.
+1006	voided	check_status_first	The transaction was voided while it was awaiting settlement. Reconcile the void with the original transaction.
