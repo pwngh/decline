@@ -1,6 +1,6 @@
 code	reason	baseAction	processorText
-0	api_information	inspect_response	This state can identify an account verification with no settlement or an approved void after fraud review. Read the transaction type and RESULT to determine which occurred.
-1	api_information	inspect_response	Payflow reports a general error state. Fraud filters can also return this state for a decline or an authorization awaiting review. Read RESULT and the review decision.
+0	api_information	inspect_response	This state can identify an account verification with no settlement or an approved void after fraud review. Check the original transaction type and any fraud review decision to identify the operation.
+1	api_information	inspect_response	Payflow reports a general error state. A fraud-filtered transaction may be declined or awaiting review. Check RESULT on the immediate response or ORIGRESULT on an inquiry, then read the review decision.
 3	approved	check_status_first	The authorization was approved. Check whether and how much was captured before fulfillment.
 4	partially_captured	check_status_first	Part of the authorization was captured. Reconcile the captured amount against the order and review the remaining authorization.
 6	transaction_pending	check_status_first	The transaction is scheduled for settlement. Check its eventual settlement status before reconciliation.

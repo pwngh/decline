@@ -692,7 +692,8 @@ class Lookup(unittest.TestCase):
         rows = {key[3]: row for key, row in INDEX.items() if key[:3] == scope}
         self.assertEqual(set(rows), set("0 1 3 4 6 7 8 9 10 11 12 14 15 16 106 206 1003 1006".split()))
         self.assertIn("approved void", rows["0"]["processorText"])
-        self.assertIn("awaiting review", rows["1"]["processorText"])
+        for detail in ("awaiting review", "immediate response", "ORIGRESULT"):
+            self.assertIn(detail, rows["1"]["processorText"])
         self.assertTrue(all(r["errorKind"] == "gateway_state" and r["cardStatus"] == "unknown" and
                             not r["rules"] and "tested" not in r for r in rows.values()))
 

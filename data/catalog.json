@@ -61171,7 +61171,7 @@
       "code": "0",
       "reason": "api_information",
       "baseAction": "inspect_response",
-      "processorText": "This state can identify an account verification with no settlement or an approved void after fraud review. Read the transaction type and RESULT to determine which occurred.",
+      "processorText": "This state can identify an account verification with no settlement or an approved void after fraud review. Check the original transaction type and any fraud review decision to identify the operation.",
       "errorKind": "gateway_state",
       "audience": "merchant",
       "cardStatus": "unknown",
@@ -61196,7 +61196,7 @@
       "code": "1",
       "reason": "api_information",
       "baseAction": "inspect_response",
-      "processorText": "Payflow reports a general error state. Fraud filters can also return this state for a decline or an authorization awaiting review. Read RESULT and the review decision.",
+      "processorText": "Payflow reports a general error state. A fraud-filtered transaction may be declined or awaiting review. Check RESULT on the immediate response or ORIGRESULT on an inquiry, then read the review decision.",
       "errorKind": "gateway_state",
       "audience": "merchant",
       "cardStatus": "unknown",
@@ -61210,6 +61210,11 @@
         {
           "url": "https://github.com/paypal/payflow-gateway/blob/7759272f9ee4b1ee53c5a0e691275bfef151b762/dotNET/PFProSDK/src/PayPal/Payments/DataObjects/TransactionResponse.cs#L625-L635",
           "quote": "TRANSSTATE",
+          "checkedAt": "2026-12-03"
+        },
+        {
+          "url": "https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/submit-transactions/#submit-inquiry-transactions",
+          "quote": "ORIGRESULT",
           "checkedAt": "2026-12-03"
         }
       ]

@@ -79,6 +79,8 @@ def states(guide, directory):
             sources = [cite(HISTORICAL + "#page=91", code), cite(GUIDE + "/#credit-card-transaction-responses", "over 1000"), binding]
         else:
             sources = [cite(GUIDE + "/#credit-card-transaction-responses", code), binding]
+        if code == "1":
+            sources.append(cite(INQUIRIES, "ORIGRESULT"))
         entries.append({**SCOPE, "field": "TRANSSTATE", **row, "errorKind": "gateway_state",
                         "audience": "merchant", "cardStatus": "unknown", "rules": [], "sources": sources})
     return entries
