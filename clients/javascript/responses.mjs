@@ -1,3 +1,4 @@
+import bindings from "../operations.json" with { type: "json" };
 import { decodeBody } from "./wire.mjs";
 
 const missing = Symbol("missing");
@@ -64,9 +65,8 @@ function usaEpayCode(field, value) {
 }
 
 export function responseHelpers(lookup) {
-  function operation(processor, api, primary, {
-    extra = [], format = "json", prepare, select, read = valuesAt, normalize, knownOnly = [], nullable = [],
-  } = {}) {
+  function operation(binding, { prepare, select, read = valuesAt, normalize } = {}) {
+    const { processor, api, primary, extra = [], format = "json", knownOnly = [], nullable = [] } = binding;
     const fields = new Set([...primary, ...extra]);
     return (input, options = {}) => {
       if (!record(options) || Reflect.ownKeys(options).some(k => k !== "field" && k !== "index")) return invalid();
@@ -122,81 +122,42 @@ export function responseHelpers(lookup) {
     if (status === "SUCCESS") return ["transactionState", "responseStatus"];
     return ["responseStatus", "transactionState"];
   }
-  const authorization = operation("authorize.net", "json", [status, apiMessages, apiResult], {
-    extra: ["transactionResponse.errors[].errorCode", "transactionResponse.messages[].code",
-      "transactionResponse.avsResultCode", "transactionResponse.cvvResultCode", "transactionResponse.cavvResultCode"],
-    select: transactionFields,
-    normalize: (field, value, body) => field === status && value === "1" && requestResult(body) !== "Ok" ? undefined : value,
-  });
-  return {
-    authorizeNet: {
-      transaction: authorization,
-      getTransactionDetails: operation("authorize.net", "json", ["transaction.transactionStatus"], {
-        extra: ["transaction.responseReasonCode"],
-        prepare: body => !Object.hasOwn(body, "messages") || requestResult(body) === "Ok" ? body : undefined,
-      }),
-      acceptJs: operation("authorize.net", "accept-js", [apiResult], { extra: [apiMessages] }),
-      status(input) {
-        const keys = record(input) ? Reflect.ownKeys(input) : [];
-        const code = keys.length === 1 && keys[0] === "code" ? input.code : undefined;
-        return lookup({ processor: "authorize.net", api: "json", field: status, code });
-      },
+  const handlers = {
+    "authorizeNet.transaction": {
+      select: transactionFields,
+      normalize: (field, value, body) => field === status && value === "1" && requestResult(body) !== "Ok" ? undefined : value,
     },
-    affiniPay: { charge: operation("affinipay", "chargeio-v1", ["status", "failure_code", "messages[].code"], {
-      extra: ["messages[].sub_code", "avs_result", "cvv_result"],
+    "authorizeNet.getTransactionDetails": {
+      prepare: body => !Object.hasOwn(body, "messages") || requestResult(body) === "Ok" ? body : undefined,
+    },
+    "affiniPay.charge": {
       select: body => own(body, "status") === "FAILED" ? ["failure_code", "status"] : ["status", "messages[].code", "failure_code"],
-    }) },
-    adyen: { payment: operation("adyen", "checkout-v72-payments", ["resultCode"], { extra: ["refusalReasonCode"] }) },
-    braintree: { transaction: operation("braintree", "node", ["status"], {
-      prepare: body => Object.hasOwn(body, "transaction") ? body.transaction : body,
-      extra: ["processorResponseCode", "processorResponseType", "gatewayRejectionReason", "processorSettlementResponseCode",
-        "avsPostalCodeResponseCode", "avsStreetAddressResponseCode", "avsErrorResponseCode", "cvvResponseCode", "merchantAdviceCode"],
-    }) },
-    checkout: { payment: operation("checkout.com", "payments-201", ["response_code", "status"], { normalize: checkoutCode }) },
-    clover: { chargeError: operation("clover", "ecommerce-v1", ["error.code", "error.type"]) },
-    dwolla: {
-      transfer: operation("dwolla", "ach-transfers", ["status"]),
-      failure: operation("dwolla", "ach-transfers", ["code"]),
-      event: operation("dwolla", "ach-failure-events", ["topic"]),
     },
-    elavon: { sale: operation("elavon", "converge-xml-v1", ["errorCode", "ssl_result_message", "ssl_result"], {
-      format: "elavon", extra: ["ssl_issuer_response"], knownOnly: ["ssl_result_message"],
-    }) },
-    fiserv: { payment: operation("fiserv", "ipg-rest-v2", ["transactionResult", "transactionState"]) },
-    heartland: { gateway: operation("heartland", "portico-soap-v1", ["Header.GatewayRspCode"], {
-      format: "heartland", extra: ["CheckQuery.TransactionStatus"],
-    }) },
-    jpmorgan: { payment: operation("jpmorgan", "online-payments-v2", ["responseStatus", "transactionState", "responseCode"], {
-      select: bankFields,
-    }) },
-    nmi: { payment: operation("nmi", "direct-post", ["response_code", "response"], {
-      format: "form", extra: ["avsresponse", "cvvresponse"],
-    }) },
-    nuvei: { sale: operation("nuvei", "rest-v2-card-sale", ["result.status"], {
-      extra: ["result.errors.code"],
-      prepare: body => !Object.hasOwn(body, "transactionType") || body.transactionType === "Sale" ? body : undefined,
-    }) },
-    paypal: {
-      order: operation("paypal", "orders-v2", ["status"], { read: orderValues,
-        extra: ["processor_response.response_code", "processor_response.avs_code", "processor_response.cvv_code", "processor_response.payment_advice_code"],
-      }),
-      captureError: operation("paypal", "orders-v2-capture", ["details[].issue"]),
-    },
-    plaid: { authError: operation("plaid", "auth-get-2020-09-14", ["error_code"]) },
-    quickbooks: { error: operation("quickbooks", "payments-v4", ["errors[].code"]) },
-    square: { error: operation("square", "v2", ["errors[].code"], { extra: ["errors[].category"] }) },
-    stax: { transaction: operation("stax", "stax-pay", ["status", "success", "message"], {
+    "braintree.transaction": { prepare: body => Object.hasOwn(body, "transaction") ? body.transaction : body },
+    "checkout.payment": { normalize: checkoutCode },
+    "jpmorgan.payment": { select: bankFields },
+    "nuvei.sale": { prepare: body => !Object.hasOwn(body, "transactionType") || body.transactionType === "Sale" ? body : undefined },
+    "paypal.order": { read: orderValues },
+    "stax.transaction": {
       select: body => own(body, "message") === "terminalservice.waiting" ? ["status", "message"] : ["status", "success"],
       normalize: (field, value) => field === "success" ? (typeof value === "boolean" ? String(value) : undefined) : value,
-    }) },
-    stripe: { error: operation("stripe", "v1", ["error.decline_code", "error.code", "error.type"], { nullable: ["error.decline_code", "error.code"] }) },
-    usaEpay: { transaction: operation("usaepay", "rest-v2", ["result_code", "errorcode", "error_code", "status_code"], {
-      extra: ["avs.result_code", "cvc.result_code"], normalize: usaEpayCode,
-    }) },
-    worldpay: { payment: operation("worldpay", "access-card-payments-v7", ["outcome"], {
-      extra: ["advice.code", "riskFactors[].type", "riskFactors[].risk", "riskFactors[].detail"],
-    }) },
-    nacha: { returnEntry: operation("nacha", "ach", ["returnCode"], { format: "nacha" }) },
-    iso8583: { response1987: operation("iso8583", "iso8583tool-spec87ascii", ["39"], { format: "iso" }) },
+    },
+    "usaEpay.transaction": { normalize: usaEpayCode },
   };
+
+  const helpers = {};
+  for (const [name, binding] of Object.entries(bindings)) {
+    const [provider, method] = name.split(".");
+    helpers[provider] ??= {};
+    if (name === "authorizeNet.status") {
+      helpers[provider][method] = input => {
+        const keys = record(input) ? Reflect.ownKeys(input) : [];
+        const code = keys.length === 1 && keys[0] === "code" ? input.code : undefined;
+        return lookup({ processor: binding.processor, api: binding.api, field: binding.primary[0], code });
+      };
+    } else {
+      helpers[provider][method] = operation(binding, handlers[name]);
+    }
+  }
+  return helpers;
 }

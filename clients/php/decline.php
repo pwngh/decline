@@ -3,6 +3,16 @@ declare(strict_types=1);
 
 namespace Decline;
 
+function decline(): \stdClass
+{
+    static $providers;
+    if ($providers === null) {
+        require_once __DIR__ . '/responses.php';
+        $providers = Internal\responseHelpers();
+    }
+    return (object) $providers;
+}
+
 /** @internal Only internal readers share parsed objects. */
 function catalog(bool $shared = false): \stdClass
 {

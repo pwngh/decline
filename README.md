@@ -43,4 +43,4 @@ From a clone, run `npm ci` and `npm start` with Node 22.12+. In the [API Explore
 | Bank payments | Dwolla, Plaid, Nacha ACH |
 | Issuer responses | [ISO 8583 field 39](docs/iso8583.md) |
 
-Find supported operations in the [field reference](docs/coverage.md). JavaScript, [Python](clients/python), and [PHP](clients/php) share one offline catalog.
+Find supported operations in the [field reference](docs/coverage.md). The [Python](docs/javascript.md#python) and [PHP](docs/javascript.md#php) clients offer the same provider calls and generic lookup offline.
