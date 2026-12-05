@@ -1,0 +1,39 @@
+name: Citation integrity
+on:
+  schedule:
+    - cron: '17 8 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  citations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check pinned GitHub line excerpts
+        run: python3 -B scripts/audit_citations.py --json > citation-report.json
+      - name: Summarize coverage and findings
+        run: |
+          jq -r '
+            "## Pinned GitHub line excerpts",
+            "Catalog \(.dataVersion) · \(.observedAt)",
+            "",
+            "In scope: \(.summary.pinnedLinePairs) of \(.summary.pairs) distinct citation pairs across \(.summary.pinnedDocuments) pinned files.",
+            "",
+            "| Result | Pairs |", "| --- | ---: |",
+            (.summary.statuses | to_entries[] | "| \(.key) | \(.value) |")
+          ' citation-report.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: citation-report
+          path: citation-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Flag incomplete source retrieval
+        run: jq -e '.summary.pinnedLinePairs > 0 and .summary.statuses.unavailable == 0' citation-report.json > /dev/null
