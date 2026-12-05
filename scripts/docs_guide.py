@@ -212,6 +212,12 @@ def usage(readme, schema, catalog, responses):
         'An invalid request or missing required operation returns <code>400</code>. The server returns '
         '<code>413</code> for an oversized body and <code>415</code> for an unsupported media type or encoding.</p>',
         '</section>',
+        '<section id="container"><h2>Run the API in Docker</h2>',
+        '<p>From the repository root, build the image and publish port 3000 on loopback.</p>',
+        code_example("docker build -t decline-api .\ndocker run --rm -p 127.0.0.1:3000:3000 decline-api",
+                     "shell", "Shell"),
+        '<p><code>GET /healthz</code> returns the catalog version. <code>GET /openapi.json</code> describes '
+        'the routes. Send a lookup’s <code>ETag</code> in <code>If-None-Match</code> to revalidate it.</p></section>',
         '<section><h2>Read the same code offline</h2>',
         '<div class="example-grid">', *clients, '</div></section>',
         '<section id="official-sdks"><h2>Using with official provider SDKs</h2>',

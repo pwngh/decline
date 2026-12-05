@@ -47,6 +47,11 @@
 <div class="code-block"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-option">--json</span> <span class="tok-string">'{"processor":"authorize.net","operation":"getTransactionDetails","response":{"messages":{"resultCode":"Error","message":{"code":"E00007"}}}}'</span>   <span class="tok-string">http://127.0.0.1:3000/v1/inspect</span></code></pre></div>
 <p>A complete inspection returns <code>200</code>, including when a field is unmapped. An invalid request or missing required operation returns <code>400</code>. The server returns <code>413</code> for an oversized body and <code>415</code> for an unsupported media type or encoding.</p>
 </section>
+<section id="container"><h2>Run the API in Docker</h2>
+<p>From the repository root, build the image and publish port 3000 on loopback.</p>
+<div class="code-block"><div class="code-head"><span>Shell</span></div><pre><code>docker build <span class="tok-option">-t</span> decline-api .
+docker run <span class="tok-option">--rm</span> <span class="tok-option">-p</span> 127.0.0.1:3000:3000 decline-api</code></pre></div>
+<p><code>GET /healthz</code> returns the catalog version. <code>GET /openapi.json</code> describes the routes. Send a lookup’s <code>ETag</code> in <code>If-None-Match</code> to revalidate it.</p></section>
 <section><h2>Read the same code offline</h2>
 <div class="example-grid">
 <div class="code-block"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;

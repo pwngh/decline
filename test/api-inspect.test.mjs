@@ -4,7 +4,10 @@ import {once} from 'node:events';
 import {request} from 'node:http';
 import {after, before, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {inspect} from 'decline';
+import {createHash} from 'node:crypto';
+import {inspect, lookup, processors} from 'decline';
+import entry from '../contracts/entry.schema.json' with {type: 'json'};
+import bindings from '../clients/operations.json' with {type: 'json'};
 
 let server;
 let address;
@@ -14,8 +17,10 @@ const limit = 64 * 1024;
 const jsonHeaders = {'content-type': 'application/json'};
 
 before(async () => {
+  const env = {...process.env, PORT: '0'};
+  delete env.HOST;
   server = spawn(process.execPath, [fileURLToPath(new URL('../api/server.mjs', import.meta.url))], {
-    env: {...process.env, PORT: '0'}, stdio: ['ignore', 'pipe', 'pipe'],
+    env, stdio: ['ignore', 'pipe', 'pipe'],
   });
   server.stdout.setEncoding('utf8');
   server.stdout.on('data', text => { logs += text; });
@@ -124,3 +129,121 @@ test('inspection method and query errors leave the existing GET endpoints intact
   assert.equal(existing.headers.get('allow'), 'GET');
   assert.deepEqual(await existing.json(), {error: 'method_not_allowed'});
 });
+
+test('successful GET representations have distinct validators and support weak conditional requests', async () => {
+  const status = code => '/v1/authorize.net/json/transactionResponse.responseCode/' + code;
+  const result = code => lookup({processor: 'authorize.net', api: 'json', field: 'transactionResponse.responseCode', code});
+  const checks = [
+    ['/healthz', {ok: true, dataVersion: result('4').dataVersion}],
+    ['/v1/processors', processors()], [status('4'), result('4')], [status('2'), result('2')],
+  ];
+  const seen = new Set();
+  for (const [path, expected] of checks) {
+    const response = await fetch(address + path);
+    assert.equal(response.status, 200);
+    const raw = await response.text();
+    const tag = '"' + createHash('sha256').update(raw).digest('base64url') + '"';
+    assert.deepEqual(JSON.parse(raw), expected);
+    assert.equal(response.headers.get('cache-control'), 'no-cache');
+    assert.equal(response.headers.get('etag'), tag);
+    assert.equal(seen.has(tag), false);
+    seen.add(tag);
+    for (const condition of [tag, 'W/' + tag, '"comma,inside", W/' + tag + ', "other"', '*']) {
+      const cached = await fetch(address + path, {headers: {'if-none-match': condition}});
+      assert.equal(cached.status, 304);
+      assert.equal(cached.headers.get('etag'), tag);
+      assert.equal(cached.headers.get('cache-control'), 'no-cache');
+      assert.equal(await cached.text(), '');
+    }
+  }
+  const stale = await fetch(address + status('2'), {headers: {'if-none-match': [...seen][2]}});
+  assert.equal(stale.status, 200);
+  assert.deepEqual(await stale.json(), result('2'));
+  const unknown = await fetch(address + status('04'), {headers: {'if-none-match': '*'}});
+  assert.equal(unknown.status, 404);
+  assert.equal(unknown.headers.get('etag'), null);
+});
+
+test('OpenAPI describes exact lookup fields, processor operation choices and inspection responses', async () => {
+  const response = await fetch(address + '/openapi.json');
+  assert.equal(response.status, 200);
+  const spec = await response.json();
+  assert.equal(spec.openapi, '3.1.1');
+  const route = '/v1/{processor}/{api}/{field}/{code}';
+  assert.deepEqual(Object.keys(spec.paths).sort(), [
+    '/healthz', '/openapi.json', '/v1/inspect', '/v1/processors', route, '/v1/{processor}/{field}/{code}',
+  ].sort());
+  assert.deepEqual(spec.paths[route].get.parameters.filter(p => p.in === 'path').map(p => p.name),
+      ['processor', 'api', 'field', 'code']);
+  const shapes = spec.components.schemas;
+  assert.deepEqual(shapes.Matched.required, [...entry.required, 'dataVersion']);
+  for (const [key, field] of Object.entries(entry.properties)) {
+    if (field.enum) assert.deepEqual(shapes.Matched.properties[key].enum, field.enum);
+  }
+  const choices = shapes.InspectInput.oneOf;
+  const actual = choices.map(s => [s.properties.processor.const, s.properties.operation.const]);
+  const expected = Object.entries(bindings).filter(([name]) => name !== 'authorizeNet.status')
+      .map(([name, binding]) => [binding.processor, name.split('.')[1]]);
+  assert.deepEqual(actual.sort(), expected.sort());
+  for (const choice of choices) {
+    const number = expected.filter(([processor]) => processor === choice.properties.processor.const).length;
+    assert.equal(choice.required.includes('operation'), number > 1);
+  }
+  const elavon = choices.find(s => s.properties.processor.const === 'elavon');
+  assert.equal(elavon.properties.response.type, 'string');
+  for (const [body, expectedStatus] of [[{ssl_result: '0'}, 400], ['<txn><ssl_result>0</ssl_result></txn>', 200]]) {
+    const input = {processor: 'elavon', response: body};
+    await assertReply(await post(JSON.stringify(input)), expectedStatus, inspect(input));
+  }
+  for (const response of Object.values(spec.paths['/v1/inspect'].post.responses)) {
+    assert.equal(response.headers['Cache-Control'].schema.const, 'no-store');
+  }
+  assert.equal(spec.paths['/v1/inspect'].post.responses[405].headers.Allow.schema.const, 'POST');
+  assert.equal(spec.paths['/healthz'].get.responses[405].headers.Allow.schema.const, 'GET');
+  function checkRefs(node) {
+    if (!node || typeof node !== 'object') return;
+    if (node.$ref) {
+      assert.match(node.$ref, /^#\/components\/schemas\//);
+      assert.ok(Object.hasOwn(shapes, node.$ref.split('/').at(-1)));
+    }
+    Object.values(node).forEach(checkRefs);
+  }
+  checkRefs(spec);
+  assert.deepEqual(Object.keys(spec.paths['/v1/inspect'].post.responses), ['200', '400', '405', '413', '415']);
+  assert.match(spec.paths['/v1/inspect'].post.requestBody.description, /65536/);
+  const cached = await fetch(address + '/openapi.json', {headers: {'if-none-match': response.headers.get('etag')}});
+  assert.equal(cached.status, 304);
+  const badMethod = await fetch(address + '/healthz', {method: 'POST'});
+  assert.equal(badMethod.status, 405);
+  assert.equal(badMethod.headers.get('allow'), 'GET');
+  const query = await fetch(address + '/openapi.json?x=1');
+  assert.equal(query.status, 400);
+  assert.deepEqual(await query.json(), {error: 'unexpected_query'});
+});
+
+for (const host of ['', '::1']) {
+  test('loopback binding with HOST=' + JSON.stringify(host), async t => {
+    const child = spawn(process.execPath, [fileURLToPath(new URL('../api/server.mjs', import.meta.url))], {
+      env: {...process.env, HOST: host, PORT: '0'}, stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let errors = '';
+    child.stderr.on('data', chunk => { errors += chunk.toString(); });
+    const closed = once(child, 'close');
+    try {
+      const first = await Promise.race([
+        once(child.stdout, 'data', {signal: AbortSignal.timeout(5000)}).then(([b]) => b.toString()),
+        closed.then(() => null),
+      ]);
+      if (host === '::1' && first === null && /EAFNOSUPPORT|EADDRNOTAVAIL/.test(errors)) return t.skip('IPv6 loopback unavailable');
+      const expectedHost = host ? '[::1]' : '127.0.0.1';
+      assert.equal(new URL(first.trim().split(' ').at(-1)).hostname, expectedHost);
+      const service = first.trim().split(' ').at(-1);
+      const health = await fetch(service + '/healthz');
+      assert.equal(health.status, 200);
+      assert.equal((await health.json()).ok, true);
+    } finally {
+      child.kill();
+      await closed;
+    }
+  });
+}

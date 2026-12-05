@@ -1,15 +1,53 @@
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { inspect, lookup } from "decline";
+import { openApi } from "./openapi.mjs";
 import catalog from "../data/catalog.json" with { type: "json" };
 
 const inspectionLimit = 64 * 1024;
 const jsonMediaType = /^application\/json(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?$/i;
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 
+function matchesEntityTag(header, tag) {
+  if (!header) return false;
+  if (header.trim() === "*") return true;
+  // Commas are valid inside a quoted entity tag. Weak comparison ignores W/.
+  const member = /[ \t]*(?:(?:W\/)?("[\x21\x23-\x7e\x80-\xff]*")[ \t]*)?(?:,|$)/gy;
+  let matches = false;
+  while (member.lastIndex < header.length) {
+    const match = member.exec(header);
+    if (!match || !match[0].length) return false;
+    if (match[1] === tag) matches = true;
+  }
+  return matches;
+}
+
+function representation(body) {
+  const bytes = JSON.stringify(body);
+  const tag = '"' + createHash("sha256").update(bytes).digest("base64url") + '"';
+  return { bytes, tag };
+}
+
+const references = new Map([
+  ["/healthz", representation({ ok: true, dataVersion: catalog.dataVersion })],
+  ["/openapi.json", representation(openApi(catalog.dataVersion, inspectionLimit))],
+  ["/v1/processors", representation(catalog.processors)],
+]);
+
+function read(request, response, { bytes, tag }) {
+  response.setHeader("Cache-Control", "no-cache");
+  response.setHeader("ETag", tag);
+  if (matchesEntityTag(request.headers["if-none-match"], tag)) {
+    response.writeHead(304);
+    return response.end();
+  }
+  response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+  return response.end(bytes);
+}
+
 function json(response, status, body) {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
-    "Access-Control-Allow-Origin": "*",
   });
   response.end(JSON.stringify(body));
 }
@@ -56,6 +94,7 @@ async function inspection(request, response) {
 
 const server = createServer((request, response) => {
   const { method, url } = request;
+  response.setHeader("Access-Control-Allow-Origin", "*");
   if (url === "/v1/inspect" || url.startsWith("/v1/inspect?")) return inspection(request, response);
   if (method !== "GET") {
     response.setHeader("Allow", "GET");
@@ -64,9 +103,7 @@ const server = createServer((request, response) => {
   if (url.includes("?")) {
     return json(response, 400, { error: "unexpected_query" });
   }
-  if (url === "/v1/processors") {
-    return json(response, 200, catalog.processors);
-  }
+  if (references.has(url)) return read(request, response, references.get(url));
   if (url.startsWith("/v1/")) {
     const parts = url.slice(4).split("/");
     if (parts.length >= 2 && parts.length <= 4) {
@@ -79,12 +116,15 @@ const server = createServer((request, response) => {
       }
       const result = lookup(input);
       if (result.error) return json(response, 400, result);
-      return json(response, result.sources ? 200 : 404, result);
+      if (!result.sources) return json(response, 404, result);
+      return read(request, response, representation(result));
     }
   }
   return json(response, 404, { error: "route_not_found" });
 });
 
-server.listen(Number(process.env.PORT ?? 3000), "127.0.0.1", () => {
-  console.log(`Local API at http://127.0.0.1:${server.address().port}`);
+server.listen(Number(process.env.PORT ?? 3000), process.env.HOST || "127.0.0.1", () => {
+  const { address, port, family } = server.address();
+  const host = family === "IPv6" ? `[${address}]` : address;
+  console.log(`Local API at http://${host}:${port}`);
 });

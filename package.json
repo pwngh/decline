@@ -9,6 +9,7 @@
     "clients/operations.json",
     "clients/customer-text.json",
     "data/catalog.json",
+    "contracts/entry.schema.json",
     "licenses",
     "THIRD_PARTY_NOTICES.md"
   ],
