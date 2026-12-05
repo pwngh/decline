@@ -252,6 +252,26 @@ def _operation(name, spec, lookup):
     return interpret
 
 
+def _detail_primary(rule, primary, signals):
+    if not rule or not primary:
+        return primary
+    if primary["field"] != rule["whenField"] or primary["code"] not in rule["whenCodes"]:
+        return primary
+    detail = None
+    for signal in signals:
+        if signal["field"] != rule["field"]:
+            continue
+        result = signal["result"]
+        if "sources" not in result:
+            return primary
+        if result["reason"] in rule["genericReasons"]:
+            continue
+        if detail and detail["code"] != result["code"]:
+            return primary
+        detail = result
+    return detail or primary
+
+
 def _inspect_response(name, spec, body, lookup):
     scope = {"processor": spec["processor"], "api": spec["api"]}
     priority = _priority(name, body, spec["primary"])
@@ -276,6 +296,7 @@ def _inspect_response(name, spec, body, lookup):
         read = partial(_order_values, strict=True)
     ignore_empty = spec.get("ignoreEmptyString", ())
     integer_fields = spec.get("integerFields", ())
+    detail_rule = spec.get("detailPrimary")
     primary = None
     signals = []
 
@@ -301,6 +322,8 @@ def _inspect_response(name, spec, body, lookup):
                 signal["index"] = index
             field_signals.append(signal)
 
+        if detail_rule and field == detail_rule["field"] and len(field_signals) != len(values):
+            detail_rule = None
         if not signals and field in priority and len(field_signals) == 1:
             result = field_signals[0]["result"]
             if "sources" in result and result["code"].startswith(prefix_by_field.get(field, "")):
@@ -310,7 +333,7 @@ def _inspect_response(name, spec, body, lookup):
     return {
         **scope,
         "operation": name.split(".", 1)[1],
-        "primary": primary,
+        "primary": _detail_primary(detail_rule, primary, signals),
         "signals": signals,
     }
 

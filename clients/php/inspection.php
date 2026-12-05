@@ -79,6 +79,7 @@ function inspectResponse(mixed $input): array
     $signals = [] ;
     $primary = null ;
     $primaryChosen = false ;
+    $detailRule = $binding['detailPrimary'] ?? null ;
     foreach ($fields as $field)
     {
         $start = count($signals) ;
@@ -111,6 +112,10 @@ function inspectResponse(mixed $input): array
         }
 
         $found = count($signals) - $start ;
+        if ($field === ($detailRule['field'] ?? null) && $found !== count($values))
+        {
+            $detailRule = null ;
+        }
         if (!$primaryChosen && $found > 0 && in_array($field, $priority, true))
         {
             $primaryChosen = true ;
@@ -125,7 +130,40 @@ function inspectResponse(mixed $input): array
             }
         }
     }
+    $primary = detailPrimary($detailRule, $primary, $signals) ;
     return $scope + ['operation' => $method, 'primary' => $primary, 'signals' => $signals] ;
+}
+
+function detailPrimary(?array $rule, ?array $primary, array $signals): ?array
+{
+    if ($rule === null || $primary === null || $primary['field'] !== $rule['whenField']
+        || !in_array($primary['code'], $rule['whenCodes'], true))
+    {
+        return $primary ;
+    }
+    $detail = null ;
+    foreach ($signals as $signal)
+    {
+        if ($signal['field'] !== $rule['field'])
+        {
+            continue ;
+        }
+        $result = $signal['result'] ;
+        if (!isset($result['sources']))
+        {
+            return $primary ;
+        }
+        if (in_array($result['reason'], $rule['genericReasons'], true))
+        {
+            continue ;
+        }
+        if ($detail !== null && $detail['code'] !== $result['code'])
+        {
+            return $primary ;
+        }
+        $detail = $result ;
+    }
+    return $detail ?? $primary ;
 }
 
 function inspectionProperty(mixed $body, string $path): mixed

@@ -1,8 +1,6 @@
 import {presentIndices, responseFields} from './responses.mjs';
 
-function readSignals(name, binding, response, field, lookup) {
-  const values = response.values(field, true);
-  if (!values) return;
+function readSignals(name, binding, response, field, values, lookup) {
   const indexed = field.includes('[]') || (name === 'paypal.order' && field !== 'status');
   const signals = [];
   for (const index of presentIndices(values)) {
@@ -45,14 +43,33 @@ export function inspectResponse(bindings, lookup, input) {
     ...(binding.requestEnvelope?.fields ?? [])]);
   const signals = [];
   let primary = null;
+  let detailRule = binding.detailPrimary;
   for (const field of fields) {
-    const items = readSignals(name, binding, response, field, lookup);
-    if (!items) return {error: 'invalid_input'};
+    const values = response.values(field, true);
+    if (!values) return {error: 'invalid_input'};
+    const items = readSignals(name, binding, response, field, values, lookup);
+    if (field === detailRule?.field && items.length !== values.length) detailRule = null;
     if (!signals.length && priority.includes(field) && items.length === 1 && items[0].result.sources &&
         response.permitsPrimary(field, items[0].result.code)) {
       primary = items[0].result;
     }
     for (const item of items) signals.push(item);
   }
+  primary = detailPrimary(detailRule, primary, signals);
   return {processor, api: binding.api, operation, primary, signals};
+}
+
+function detailPrimary(rule, primary, signals) {
+  if (!rule || primary?.field !== rule.whenField || !rule.whenCodes.includes(primary.code)) {
+    return primary;
+  }
+  let detail = null;
+  for (const {field, result} of signals) {
+    if (field !== rule.field) continue;
+    if (!result.sources) return primary;
+    if (rule.genericReasons.includes(result.reason)) continue;
+    if (detail && detail.code !== result.code) return primary;
+    detail = result;
+  }
+  return detail ?? primary;
 }
