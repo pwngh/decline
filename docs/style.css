@@ -263,6 +263,10 @@ tbody > tr:target { background: #fff3d5; }
     }
   }
 }
+.decision-fields { max-width: 74ch; }
+.decision-fields td { font-weight: 400; }
+.table-scroll.decision-fields table { table-layout: auto; }
+
 .table-scroll table { table-layout: fixed; }
 .code-table thead th:first-child { width: 17%; }
 .code-table thead th:nth-child(2) { width: 33%; }
@@ -335,6 +339,7 @@ a[target="_blank"]:active { color: #12386e; }
       padding: .9rem;
     }
     .table-scroll tbody tr:first-child { border-top: 0; }
+    .decision-fields :is(th, td) { grid-column: 1 / -1; padding: 0; }
     .table-scroll :is(th, td)[data-label] { min-width: 0; padding: 0; }
     .table-scroll tbody th, .code-table td:nth-child(2), .code-table td:last-child {
       grid-column: 1 / -1;
