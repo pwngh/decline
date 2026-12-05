@@ -4,6 +4,7 @@ from http.client import HTTPConnection
 from hashlib import sha256
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 import subprocess
@@ -12,7 +13,7 @@ from tempfile import TemporaryDirectory
 from threading import Timer
 import unittest
 from urllib.error import HTTPError
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from urllib.request import urlopen
 from xml.etree import ElementTree
 
@@ -305,6 +306,48 @@ class Inspection(unittest.TestCase):
         self.cases.append(("ambiguous operation", {"processor": "authorize.net", "response": {}}, {
             "error": "operation_required", "operations": ["transaction", "getTransactionDetails", "acceptJs"],
         }))
+        self.assert_inspections()
+
+    def test_dwolla_and_nacha_return_attribution(self):
+        def cites_dwolla_failure_resource(source):
+            url = urlsplit(source["url"])
+            if url.hostname == "developers.dwolla.com":
+                return url.path.rstrip("/") == "/docs/transfer-failures"
+            return (url.hostname in {"github.com", "raw.githubusercontent.com"}
+                    and url.path.lower().startswith("/dwolla/dwolla-openapi/")
+                    and url.path.endswith("/specs/resources/transfers/retrieveTransferFailureReason.yml"))
+
+        def assert_citation(row, prefixes):
+            self.assertTrue(any(
+                source["url"].startswith(prefixes) and re.search(rf"\b{row['code']}\b", source["quote"])
+                for source in row["sources"]
+            ), f"Missing {row['processor']} evidence for {row['code']}")
+
+        for code, reason, action in [
+            ("R01", "insufficient_funds", "check_status_first"),
+            ("R18", "invalid_request", "fix_request"),
+            ("R24", "duplicate", "check_status_first"),
+            ("R80", "invalid_request", "fix_request"),
+            ("R85", "invalid_request", "fix_request"),
+        ]:
+            nacha = {**INDEX["nacha", "ach", "returnCode", code], "dataVersion": VERSION}
+            self.assertEqual((nacha["reason"], nacha["baseAction"]), (reason, action), code)
+            assert_citation(nacha, ("https://www.nacha.org/", "https://github.com/moov-io/ach/blob/"))
+            self.add_case(f"Nacha return {code}", "returnEntry", {"returnCode": code},
+                          [signal("returnCode", nacha)], nacha, processor="nacha", api="ach")
+
+            if code == "R01":
+                dwolla = {**INDEX["dwolla", "ach-transfers", "code", code], "dataVersion": VERSION}
+                self.assertEqual((dwolla["reason"], dwolla["baseAction"]), (reason, action), code)
+                assert_citation(dwolla, "https://developers.dwolla.com/docs/transfer-failures#")
+                primary = dwolla
+            else:
+                self.assertFalse(any(cites_dwolla_failure_resource(source) for source in nacha["sources"]),
+                                 f"Dwolla's failure resource does not document {code}")
+                dwolla = {"reason": "unknown", "code": code, "dataVersion": VERSION}
+                primary = None
+            self.add_case(f"Dwolla failure {code}", "failure", {"code": code},
+                          [signal("code", dwolla)], primary, processor="dwolla", api="ach-transfers")
         self.assert_inspections()
 
     def test_braintree_optional_checks_and_advice(self):
