@@ -274,6 +274,31 @@ const report = result.success === false && result.transaction
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">merchant advice</a> '
         '<code>03</code> says to stop attempts on this payment. Advice <code>21</code> says to stop the '
         'recurring payment it applies to.</p>',
+        '<h3 id="square-payment-errors">Inspect Square payment errors</h3>',
+        '<p>With an initialized Square Node 46.1.0 client, '
+        'read request errors from the reply and card errors from the returned payment. '
+        'The SDK decodes <code>card_details</code> as '
+        '<a href="https://github.com/square/square-nodejs-sdk/blob/196754a1a80b441f5ab80728076dba82d0e8a79e/src/serialization/types/Payment.ts#L42-L43" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>cardDetails</code></a>.</p>',
+        code_example("""import { decline } from "decline";
+
+const reply = await client.payments.get({ paymentId });
+const payment = reply.payment;
+const card = payment?.sourceType === "CARD" ? payment.cardDetails : null;
+const requestReport = decline.inspect({ processor: "square", response: reply });
+const cardReport = card ? decline.inspect({ processor: "square", response: card }) : null;""",
+                     "javascript", "Square · JavaScript"),
+        '<p>Read <code>payment?.status</code> for the payment state. Each entry in <code>signals</code> '
+        'identifies the field and zero-based error index. A valid unmapped code keeps its value and returns '
+        '<code>reason: "unknown"</code>. An empty error list yields zero signals.</p>',
+        '<p>In the request’s <code>catch (err)</code> block, use the original body from '
+        '<a href="https://github.com/square/square-nodejs-sdk/blob/196754a1a80b441f5ab80728076dba82d0e8a79e/src/errors/SquareError.ts#L38-L65" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>SquareError</code></a>. '
+        'Import it from <code>"square"</code>. The SDK can synthesize a fallback error when the response has no v2 error list.</p>',
+        code_example("""if (!(err instanceof SquareError) || !Array.isArray(err.body?.errors)) throw err;
+const requestReport = decline.inspect({ processor: "square", response: err.body });
+if (!requestReport.signals.some(({ result }) => "reason" in result)) throw err;""",
+                     "javascript", "Square · request failure"),
         '<h3 id="plaid-auth-error">Catch a Plaid Auth Get error</h3>',
         '<p>Inside <code>catch (err)</code> for <code>await client.auth.get(request)</code> on API version <code>2020-09-14</code>, check for the '
         '<a href="https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/errors/PlaidError.ts" '
