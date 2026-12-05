@@ -27,6 +27,17 @@ const payment = decline.authorizeNet.transaction(body);
 const address = decline.authorizeNet.transaction(body, { field: "transactionResponse.avsResultCode" });
 ```
 
+## Terminal
+
+After installing the npm package locally, pipe an exact lookup request or gateway response to the included command.
+
+```sh
+echo '{"processor":"iso8583","api":"iso8583tool-spec87ascii","field":"39","code":"05"}' | ./node_modules/.bin/decline lookup
+echo '{"transactionResponse":{"responseCode":"4"}}' | ./node_modules/.bin/decline inspect --processor authorize.net --operation transaction
+```
+
+Add `--ndjson` to process one JSON value per nonblank line. Results go to stdout in input order. Unknown codes are valid results. A malformed JSON record produces `{"error":"invalid_json"}`. Record errors go to stderr and produce exit status 1 after processing. Invalid command options exit with status 2.
+
 ## Python
 
 In your app’s virtual environment, run `python -m pip install git+https://github.com/pwngh/decline.git`. With a local checkout, `python -m pip install --no-index /path/to/decline` also builds and installs offline. The package includes its catalog and provider definitions. To run straight from source, add the checkout’s `clients/python` directory to `PYTHONPATH`.

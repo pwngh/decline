@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import {spawn, spawnSync} from 'node:child_process';
+import {once} from 'node:events';
+import {createInterface} from 'node:readline';
+import test from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {inspect, lookup} from 'decline';
+
+const cli = fileURLToPath(new URL('../bin/decline.mjs', import.meta.url));
+const scope = {processor: 'authorize.net', api: 'json', field: 'transactionResponse.responseCode'};
+const inspectArgs = ['inspect', '--processor', scope.processor, '--operation', 'transaction'];
+
+function run(args, input = '') {
+  const result = spawnSync(process.execPath, [cli, ...args], {input, encoding: 'utf8', timeout: 5000});
+  assert.ifError(result.error);
+  return result;
+}
+
+test('lookup preserves leading zeros and raw numeric input', () => {
+  for (const code of ['4', '04', 4]) {
+    const request = {...scope, code};
+    const result = run(['lookup'], JSON.stringify(request, null, 2));
+    assert.deepEqual(JSON.parse(result.stdout), lookup(request));
+    assert.equal(result.status, code === 4 ? 1 : 0);
+    assert.equal(result.stderr, code === 4 ? 'input: invalid_input\n' : '');
+  }
+});
+
+test('scoped inspect retains matched and unmapped signals and operation errors', () => {
+  const response = {transactionResponse: {responseCode: '4', errors: [{errorCode: '9999'}]}};
+  const result = run(inspectArgs, JSON.stringify(response));
+  assert.deepEqual(JSON.parse(result.stdout), inspect({processor: scope.processor, operation: 'transaction', response}));
+  assert.equal(result.status, 0);
+  assert.equal(result.stderr, '');
+  const unspecified = run(['inspect', '--processor', scope.processor], JSON.stringify(response));
+  assert.deepEqual(JSON.parse(unspecified.stdout), inspect({processor: scope.processor, response}));
+  assert.equal(unspecified.status, 1);
+  assert.equal(unspecified.stderr, 'input: operation_required\n');
+});
+
+test('NDJSON continues past bad records and counts physical input lines', () => {
+  const input = [JSON.stringify({...scope, code: '4'}), '', '{"private":"DO_NOT_ECHO",',
+    JSON.stringify({...scope, code: 4}), JSON.stringify({...scope, code: '04'})].join('\r\n');
+  const runBatch = run(['lookup', '--ndjson'], input);
+  assert.equal(runBatch.status, 1);
+  assert.equal(runBatch.stderr, 'line 3: invalid JSON\nline 4: invalid_input\n');
+  assert.deepEqual(runBatch.stdout.trimEnd().split('\n').map(line => JSON.parse(line)), [
+    lookup({...scope, code: '4'}), {error: 'invalid_json'}, {error: 'invalid_input'}, lookup({...scope, code: '04'}),
+  ]);
+  const malformed = run(inspectArgs, '{"private":"DO_NOT_ECHO",');
+  assert.equal(malformed.status, 1);
+  assert.deepEqual(JSON.parse(malformed.stdout), {error: 'invalid_json'});
+  assert.equal(malformed.stderr, 'input: invalid JSON\n');
+});
+
+test('NDJSON emits a result while stdin is still open', {timeout: 6000}, async t => {
+  const child = spawn(process.execPath, [cli, ...inspectArgs, '--ndjson'], {stdio: ['pipe', 'pipe', 'pipe']});
+  t.after(() => child.kill());
+  const closed = once(child, 'close');
+  const lines = createInterface({input: child.stdout})[Symbol.asyncIterator]();
+  child.stdin.write('{"transactionResponse":{"responseCode":"4"}}\n');
+  const first = await lines.next();
+  assert.equal(JSON.parse(first.value).primary.reason, 'held_for_review');
+  child.stdin.end('\n');
+  assert.deepEqual(await closed, [0, null]);
+  assert.equal((await lines.next()).done, true);
+});
+
+test('bad options fail before reading input and empty NDJSON is a successful empty batch', () => {
+  for (const args of [[], ['inspect'], ['lookup', '--processor', 'private-value'],
+    ['inspect', '--processor', 'stripe', '--processor', 'other'], ['inspect', '--operation'],
+    ['inspect', '--processor', 'private-value', '--ndjson'],
+    ['inspect', '--processor', 'stripe', '--operation', 'private-value', '--ndjson'],
+    ['inspect', '--processor', 'authorize.net', '--operation', 'status', '--ndjson']]) {
+    const result = run(args);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /^Usage: decline lookup /u);
+    assert.doesNotMatch(result.stderr, /private-value/u);
+  }
+  const empty = run(['lookup', '--ndjson'], '\n \n');
+  assert.deepEqual([empty.status, empty.stdout, empty.stderr], [0, '', '']);
+});
+
+test('closing the output pipe ends a streaming lookup with stdin open', {timeout: 5000}, async t => {
+  const child = spawn(process.execPath, [cli, 'lookup', '--ndjson']);
+  t.after(() => child.kill());
+  const closed = once(child, 'close');
+  const row = JSON.stringify({...scope, code: '4'}) + '\n';
+  child.stdin.write(row);
+  await once(child.stdout, 'data');
+  child.stdout.destroy();
+  child.stdin.write(row);
+  assert.deepEqual(await closed, [0, null]);
+});

@@ -32,6 +32,9 @@ const text = decline.customerText(JSON.parse(process.env.DECLINE_CHECKOUT));
 console.log(JSON.stringify({sale, statuses, inspection, text}));
 JS
 
+echo '{"transactionResponse":{"responseCode":"4"}}' | ./node_modules/.bin/decline inspect --processor authorize.net --operation transaction > cli-inspect.json
+echo '{"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode","code":"4"}' | ./node_modules/.bin/decline lookup > cli-lookup.json
+
 python3 -m venv venv
 sdist=$(PYTHONPATH="$root/scripts" venv/bin/python -B -c 'from build_python import build_sdist; print(build_sdist("."))')
 venv/bin/python -m pip wheel --wheel-dir . "./$sdist"
@@ -112,6 +115,7 @@ statuses = results["statuses"]
 for named, generic in statuses:
     assert named == generic, "Named status differs from generic lookup"
 held, unknown, invalid = (named for named, generic in statuses)
+assert result("cli-lookup") == result("cli-inspect")["primary"] == held
 assert held["code"] == "4" and held["reason"] == "held_for_review"
 assert held["baseAction"] == "check_status_first" and held["sources"]
 assert held["dataVersion"] == payment["dataVersion"]
