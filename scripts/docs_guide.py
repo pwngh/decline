@@ -340,6 +340,29 @@ except ApiError as error:
         '<p>For <code>ITEM_LOGIN_REQUIRED</code>, the result has <code>reason = authentication_required</code> '
         'and <code>baseAction = reconnect_bank</code>. A valid, unmapped code keeps its original value '
         'and returns <code>reason = unknown</code>.</p>',
+        '<h3 id="dwolla-transfer-failure">Read the reason for a failed Dwolla bank transfer</h3>',
+        '<p>Use your <a href="https://developers.dwolla.com/docs/sdks-tools/python#responses" target="_blank" '
+        'rel="noopener noreferrer" aria-describedby="external">dwollav2 2.3.0 application token</a> and the '
+        'transfer URL from your payment record. For a verified <code>customer_transfer_failed</code> webhook, '
+        'use <code>event["_links"]["resource"]["href"]</code> as the transfer URL. The event topic tells you '
+        'that the transfer failed. The <a href="https://developers.dwolla.com/docs/transfer-failures" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">failure resource</a> '
+        'contains the bank’s return code.</p>',
+        code_example("""from decline import decline
+
+transfer = app_token.get(transfer_url).body
+state = decline.dwolla.transfer(transfer)
+failure = None
+if transfer["status"] == "failed":
+    failure_url = transfer.get("_links", {}).get("failure", {}).get("href")
+    if failure_url:
+        failure = decline.dwolla.failure(app_token.get(failure_url).body)""", "python", "Dwolla · Python"),
+        '<p><code>state</code> describes the transfer. Without a failure link, <code>failure</code> stays '
+        '<code>None</code>. For <code>R01</code>, <code>failure["reason"]</code> is '
+        '<code>insufficient_funds</code>. An unmapped return code keeps its value and gives '
+        '<code>reason = unknown</code>. A <a href="https://developers.dwolla.com/docs/api-reference/transfers/retrieve-a-transfer-failure-reason" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">403 or 404 response</a> '
+        'raises <code>dwollav2.Error</code> in your request handler.</p>',
         '<h3 id="adyen-checkout">Read an Adyen Checkout payment response</h3>',
         '<p>Pass the <code>paymentResponse</code> returned by <code>PaymentsApi.payments()</code> or '
         '<code>PaymentsApi.paymentsDetails()</code> in <a href="https://github.com/Adyen/adyen-node-api-library/blob/'
