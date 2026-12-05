@@ -95,7 +95,13 @@ payment = decline.stripe.<span class="tok-name">error</span>(err.json_body)</cod
 <div class="code-block"><div class="code-head"><span>Plaid · JavaScript</span></div><pre><code><span class="tok-name">if</span> (!(err instanceof PlaidError)) throw err;
 <span class="tok-keyword">const</span> failure = decline.plaid.<span class="tok-name">authError</span>({ <span class="tok-name">error_code</span>: err.body?.error_code });
 <span class="tok-name">if</span> (failure.error) throw err;</code></pre></div>
-<p>For <code>ITEM_LOGIN_REQUIRED</code>, <code>failure.reason</code> is <code>authentication_required</code> and <code>failure.baseAction</code> is <code>reconnect_bank</code>. A valid, unmapped code sets <code>failure.reason</code> to <code>unknown</code>.</p></section>
+<p>For <code>ITEM_LOGIN_REQUIRED</code>, <code>failure.reason</code> is <code>authentication_required</code> and <code>failure.baseAction</code> is <code>reconnect_bank</code>. A valid, unmapped code sets <code>failure.reason</code> to <code>unknown</code>.</p>
+<h3 id="adyen-checkout">Read an Adyen Checkout payment response</h3>
+<p>Pass the <code>paymentResponse</code> returned by <code>PaymentsApi.payments()</code> or <code>PaymentsApi.paymentsDetails()</code> in <a href="https://github.com/Adyen/adyen-node-api-library/blob/71f66e15a6aa41e7aee7b7ec4e11d58d0a0566c6/src/services/checkout/paymentsApi.ts" target="_blank" rel="noopener noreferrer" aria-describedby="external">Adyen Node 32.3.0 (Checkout v72)</a>.</p>
+<div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">const</span> { primary, signals } = decline.<span class="tok-name">inspect</span>({
+  <span class="tok-name">processor</span>: <span class="tok-string">"adyen"</span>, <span class="tok-name">operation</span>: <span class="tok-string">"payment"</span>, <span class="tok-name">response</span>: paymentResponse
+});</code></pre></div>
+<p>For <code>resultCode="Refused"</code>, <code>primary.reason</code> is <code>payment_declined</code>. A <code>refusalReasonCode</code> of <code>"12"</code> adds an <code>insufficient_funds</code> signal. Handle the authorization outcome in your verified <a href="https://docs.adyen.com/development-resources/webhooks/webhook-types" target="_blank" rel="noopener noreferrer" aria-describedby="external">Standard webhook</a> using the <code>AUTHORISATION</code> event’s <code>success</code> field.</p></section>
 <section id="response-contract"><h2>Response contract &amp; integration patterns</h2>
 <p>A match returns the catalog entry plus <code>dataVersion</code>. A range match echoes the code you supplied. An unknown code returns <code>reason</code> set to <code>unknown</code>, the original <code>code</code>, and <code>dataVersion</code>. Invalid lookup parameters return <code>error</code> set to <code>invalid_input</code>.</p>
 <h3 id="lookup-result">Result for the request above</h3>
