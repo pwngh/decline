@@ -95,3 +95,33 @@
   .search-actions { gap: .35rem; }
   .search-actions button { padding-inline: .45rem; }
 }
+
+.search-dialog [hidden] { display: none; }
+.search-tools { display: flex; gap: .4rem; }
+.paste-layout {
+  max-height: calc(100dvh - 1.75rem);
+  overflow: auto;
+  padding: clamp(.8rem, 2.5vw, 1.4rem);
+}
+.paste-layout > * + * { margin-block-start: .8rem; }
+.paste-layout label { display: block; font-size: .87rem; font-weight: 650; }
+.paste-layout select, .paste-layout textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: .25rem;
+  padding: .45rem .6rem;
+  border: 1px solid #78999a;
+  border-radius: .3rem;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.paste-layout textarea { resize: vertical; font: .86rem/1.5 var(--mono); }
+.paste-layout .paste-note { color: var(--muted); font-size: .83rem; }
+.paste-layout [data-inspect]:enabled { color: white; background: var(--accent); }
+.paste-results h3 { margin: .8rem 0 .25rem; font-size: .95rem; }
+.paste-results ul { list-style: none; padding: 0; }
+.paste-results li { padding: .45rem 0; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
+.paste-results li > span { display: block; font-size: .86rem; color: var(--muted); }

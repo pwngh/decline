@@ -329,7 +329,7 @@ def build(check):
     schema = (ROOT / "contracts/entry.schema.json").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for asset in ("style.css", "code-blocks.css", "copy-code.js", "search.css", "search.js",
-                  "row-links.js", "wordmark.webp", "icon.png"):
+                  "row-links.js", "paste.mjs", "wordmark.webp", "icon.png"):
         if not (DOCS / asset).is_file():
             raise FileNotFoundError(DOCS / asset)
     fields = field_rows(catalog)
@@ -337,6 +337,13 @@ def build(check):
     output, index = pages(catalog, schema, readme, fields, responses)
     page_count = len(output)
     output["search-index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n"
+    # The browser loads the same inspector and field mappings as the offline client.
+    for module in ("inspection.mjs", "responses.mjs", "wire.mjs", "lookup.mjs"):
+        output[f"inspect/{module}"] = (ROOT / "clients/javascript" / module).read_text(encoding="utf-8")
+    bindings = json.loads((ROOT / "clients/operations.json").read_bytes())
+    output["inspect/data.json"] = json.dumps(
+        {"bindings": bindings, "catalog": catalog}, ensure_ascii=False, separators=(",", ":")
+    ) + "\n"
     output.update(responses)
     output[".nojekyll"] = ""
     changed = []
