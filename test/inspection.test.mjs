@@ -65,6 +65,19 @@ test('incomplete and contradictory responses retain the source of each decision'
   assert.equal(decline.paypal.order(malformedOrder.response).code, 'COMPLETED');
 });
 
+test('PHP associative decoding preserves PayPal indices across empty records', () => {
+  const input = {processor: 'paypal', operation: 'order', response: {
+    status: 'COMPLETED', purchase_units: [{}, {payments: {}}, capture('5120')],
+  }};
+  const php = fileURLToPath(new URL('../clients/php/decline.php', import.meta.url));
+  const script = String.raw`require $argv[1];
+    echo json_encode(\Decline\inspect(json_decode(stream_get_contents(STDIN), true)), JSON_THROW_ON_ERROR);`;
+  const run = spawnSync('php', ['-r', script, php], {input: JSON.stringify(input), encoding: 'utf8'});
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(JSON.parse(run.stdout), inspect(input));
+  assert.equal(inspect(input).signals[1].index, 0);
+});
+
 test('approval guards, invalid inputs, repeated fields and leading zeros survive inspection', () => {
   const guarded = inspect(auth({
     messages: {resultCode: 'Error', message: [{code: 'E00027'}]}, transactionResponse: {responseCode: '1'},

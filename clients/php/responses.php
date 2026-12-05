@@ -298,7 +298,7 @@ function orderValues(mixed $order, string $field, bool $nativeArrays, bool $stri
     $values = [] ;
     foreach ($units as $unit)
     {
-        if (!$strict && $nativeArrays && $unit === [])
+        if ($nativeArrays && $unit === [])
         {
             continue ;
         }
@@ -307,7 +307,7 @@ function orderValues(mixed $order, string $field, bool $nativeArrays, bool $stri
             return $invalid ;
         }
         $payments = property($unit, 'payments') ;
-        if ($payments === ResponseSlot::Missing || (!$strict && $nativeArrays && $payments === []))
+        if ($payments === ResponseSlot::Missing || ($nativeArrays && $payments === []))
         {
             continue ;
         }
