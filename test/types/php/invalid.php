@@ -14,3 +14,6 @@ if (isset($payment['sources']))
     $wrong = $payment['sources'][0]['sourceChecked'] ;
     $retry = $payment['baseAction'] === 'auto_retry' ;
 }
+
+$stripe = decline()->stripe->error(['error' => ['code' => 'card_declined']]) ;
+$multiple = ($stripe['error'] ?? null) === 'multiple_matches' ;

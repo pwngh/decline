@@ -10,7 +10,7 @@ interface AuthorizeNetOperations
     public function transaction($body, $options = []): array ;
     /** @param DeclineBody $body
      *  @param array{field?: 'transaction.transactionStatus'|'transaction.responseReasonCode', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function getTransactionDetails($body, $options = []): array ;
     /** @param DeclineBody $body
      *  @param array{field?: 'messages.resultCode'|'messages.message[].code', index?: int<0, max>}|\stdClass $options
@@ -33,7 +33,7 @@ interface AdyenOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'resultCode'|'refusalReasonCode', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function payment($body, $options = []): array ;
 }
 
@@ -41,7 +41,7 @@ interface BraintreeOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'status'|'processorResponseCode'|'processorResponseType'|'gatewayRejectionReason'|'processorSettlementResponseCode'|'avsPostalCodeResponseCode'|'avsStreetAddressResponseCode'|'avsErrorResponseCode'|'cvvResponseCode'|'merchantAdviceCode', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function transaction($body, $options = []): array ;
 }
 
@@ -49,7 +49,7 @@ interface CheckoutOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'response_code'|'status', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function payment($body, $options = []): array ;
 }
 
@@ -57,7 +57,7 @@ interface CloverOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'error.code'|'error.type', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function chargeError($body, $options = []): array ;
 }
 
@@ -65,15 +65,15 @@ interface DwollaOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'status', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function transfer($body, $options = []): array ;
     /** @param DeclineBody $body
      *  @param array{field?: 'code', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function failure($body, $options = []): array ;
     /** @param DeclineBody $body
      *  @param array{field?: 'topic', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function event($body, $options = []): array ;
 }
 
@@ -81,7 +81,7 @@ interface ElavonOperations
 {
     /** @param string $body
      *  @param array{field?: 'errorCode'|'ssl_result_message'|'ssl_result'|'ssl_issuer_response', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function sale($body, $options = []): array ;
 }
 
@@ -89,7 +89,7 @@ interface FiservOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'transactionResult'|'transactionState', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function payment($body, $options = []): array ;
 }
 
@@ -97,7 +97,7 @@ interface HeartlandOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'Header.GatewayRspCode'|'CheckQuery.TransactionStatus', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function gateway($body, $options = []): array ;
 }
 
@@ -105,7 +105,7 @@ interface JpmorganOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'responseStatus'|'transactionState'|'responseCode', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function payment($body, $options = []): array ;
 }
 
@@ -113,7 +113,7 @@ interface NmiOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'response_code'|'response'|'avsresponse'|'cvvresponse', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function payment($body, $options = []): array ;
 }
 
@@ -121,7 +121,7 @@ interface NuveiOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'result.status'|'result.errors.code', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function sale($body, $options = []): array ;
 }
 
@@ -141,7 +141,7 @@ interface PlaidOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'error_code', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function authError($body, $options = []): array ;
 }
 
@@ -165,7 +165,7 @@ interface StaxOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'status'|'success'|'message', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function transaction($body, $options = []): array ;
 }
 
@@ -173,7 +173,7 @@ interface StripeOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'error.decline_code'|'error.code'|'error.type', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function error($body, $options = []): array ;
 }
 
@@ -181,7 +181,7 @@ interface UsaEpayOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'result_code'|'errorcode'|'error_code'|'status_code'|'avs.result_code'|'cvc.result_code', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function transaction($body, $options = []): array ;
 }
 
@@ -197,7 +197,7 @@ interface NachaOperations
 {
     /** @param DeclineBody $body
      *  @param array{field?: 'returnCode', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function returnEntry($body, $options = []): array ;
 }
 
@@ -205,7 +205,7 @@ interface Iso8583Operations
 {
     /** @param DeclineBody $body
      *  @param array{field?: '39', index?: int<0, max>}|\stdClass $options
-     *  @return DeclineResponse */
+     *  @return DeclineLookup */
     public function response1987($body, $options = []): array ;
 }
 

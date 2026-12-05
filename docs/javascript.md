@@ -93,9 +93,13 @@ const report = inspect({
   response: { processorResponseCode: "2001", merchantAdviceCode: "21" }
 });
 
-report.primary?.reason;  // "insufficient_funds"
-report.signals.map(({ field, result }) => [field, result.baseAction]);
-// [["processorResponseCode", "contact_customer"], ["merchantAdviceCode", "stop_recurring"]]
+if ("signals" in report) {
+  for (const {field, result} of report.signals) {
+    if ("sources" in result) console.log(field, result.baseAction);
+  }
+}
+// processorResponseCode contact_customer
+// merchantAdviceCode stop_recurring
 ```
 
 Python exposes `from decline import inspect`. PHP exposes `\Decline\inspect($input)`. All three accept the same keys. Supply the catalog’s `processor` and the original `response`. For a processor with several operations, also supply `operation` using the method spelling in the table below, such as `"getTransactionDetails"`. Omitting it returns `operation_required` with the available operation names. The code-only `authorizeNet.status` shorthand takes an extracted code.

@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Optional, TypedDict
 
 from decline import customer_text, decline, inspect, lookup, processors
 from decline._types import BaseAction
@@ -37,3 +37,15 @@ decline.elavon.sale("<txn><ssl_result>0</ssl_result></txn>")
 inspect({"processor": "authorize.net", "response": response})
 assert processors()[0]["fields"]
 copy: Optional[str] = customer_text({"processor": "stripe", "response": {}})
+
+class StripeError(TypedDict):
+    code: str
+
+
+class StripeResponse(TypedDict):
+    error: StripeError
+
+
+stripe_error: StripeResponse = {"error": {"code": "card_declined"}}
+mapped = decline.stripe.error(stripe_error)
+assert "sources" in mapped and mapped["reason"] == "card_declined"

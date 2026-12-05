@@ -23,11 +23,11 @@ php -r '
     $report = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR) ;
     $file = array_values($report["files"]) ;
     $messages = $file[0]["messages"] ?? [] ;
-    $expected = ["argument.type", "argument.type", "method.notFound", "argument.type", "offsetAccess.notFound", "identical.alwaysFalse"] ;
+    $expected = ["argument.type", "argument.type", "method.notFound", "argument.type", "offsetAccess.notFound", "identical.alwaysFalse", "identical.alwaysFalse"] ;
     if ($report["errors"] || count($file) !== 1 || array_column($messages, "identifier") !== $expected)
     {
         fwrite(STDERR, json_encode($report) . PHP_EOL) ;
         exit(1) ;
     }
-    echo "PHPStan rejected the numeric codes, invalid field, missing method, mistyped source key and invented action." . PHP_EOL ;
+    echo "PHPStan rejected the numeric codes, invalid field, missing method, mistyped source key, invented action and impossible Stripe result." . PHP_EOL ;
 ' "$scratch/errors.json"

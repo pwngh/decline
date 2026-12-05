@@ -23,7 +23,7 @@ elseif (isset($payment['reason']))
     echo $payment['code'] ;
 }
 
-$gateway = decline()->stripe->error(['error' => ['code' => 'card_declined']], ['field' => 'error.code']) ;
+$gateway = decline()->square->error(['errors' => [['code' => 'CARD_DECLINED'], ['code' => 'CVV_FAILURE']]]) ;
 if (($gateway['error'] ?? null) === 'multiple_matches')
 {
     echo $gateway['count'] ;

@@ -76,11 +76,13 @@ def render(schema, operations):
                 declarations.extend([r"    /** @param array{code: string}|\stdClass $body",
                                      "     *  @return DeclineLookup */", "    public function status($body): array ;"])
             else:
-                fields = literals([*binding["primary"], *binding.get("extra", [])])
-                options = "array{field?: " + fields + r", index?: int<0, max>}|\stdClass"
+                fields = [*binding["primary"], *binding.get("extra", [])]
+                repeated = (provider, method) == ("paypal", "order") or any("[]" in field for field in fields)
+                result = "DeclineResponse" if repeated else "DeclineLookup"
+                options = "array{field?: " + literals(fields) + r", index?: int<0, max>}|\stdClass"
                 body = "string" if binding.get("format") == "elavon" else "DeclineBody"
                 declarations.extend([f"    /** @param {body} $body", f"     *  @param {options} $options",
-                                     "     *  @return DeclineResponse */",
+                                     f"     *  @return {result} */",
                                      f"    public function {method}($body, $options = []): array ;"])
         declarations.extend(["}", ""])
     aliases["DeclineProviders"] = r"\stdClass&object{" + ", ".join(directory) + "}"
