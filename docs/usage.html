@@ -145,7 +145,20 @@ payment = decline.stripe.<span class="tok-name">error</span>(err.json_body)</cod
 <div class="code-block"><div class="code-head"><span>Plaid · JavaScript</span></div><pre><code><span class="tok-name">if</span> (!(err instanceof PlaidError)) throw err;
 <span class="tok-keyword">const</span> failure = decline.plaid.<span class="tok-name">authError</span>({ <span class="tok-name">error_code</span>: err.body?.error_code });
 <span class="tok-name">if</span> (failure.error) throw err;</code></pre></div>
-<p>For <code>ITEM_LOGIN_REQUIRED</code>, <code>failure.reason</code> is <code>authentication_required</code> and <code>failure.baseAction</code> is <code>reconnect_bank</code>. A valid, unmapped code sets <code>failure.reason</code> to <code>unknown</code>.</p>
+<p>With <a href="https://github.com/plaid/plaid-python/blob/00e9611950656a60d72bc2b46f113ca2670321c3/MIGRATION.md#update-error-handling" target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-python 48.0.0</a>, read the error code from the SDK’s parsed response body.</p>
+<div class="code-block"><div class="code-head"><span>Plaid · Python</span></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> decline
+<span class="tok-keyword">from</span> plaid <span class="tok-keyword">import</span> PlaidError
+<span class="tok-keyword">from</span> plaid.core.api_error <span class="tok-keyword">import</span> ApiError
+
+try:
+    accounts = client.auth.<span class="tok-name">get</span>(access_token=access_token)
+except ApiError as error:
+    if not <span class="tok-name">isinstance</span>(error.body, PlaidError):
+        raise
+    failure = decline.plaid.<span class="tok-name">auth_error</span>({<span class="tok-string">"error_code"</span>: error.body.error_code})
+    if <span class="tok-string">"error"</span> in failure:
+        raise</code></pre></div>
+<p>For <code>ITEM_LOGIN_REQUIRED</code>, the result has <code>reason = authentication_required</code> and <code>baseAction = reconnect_bank</code>. A valid, unmapped code keeps its original value and returns <code>reason = unknown</code>.</p>
 <h3 id="adyen-checkout">Read an Adyen Checkout payment response</h3>
 <p>Pass the <code>paymentResponse</code> returned by <code>PaymentsApi.payments()</code> or <code>PaymentsApi.paymentsDetails()</code> in <a href="https://github.com/Adyen/adyen-node-api-library/blob/71f66e15a6aa41e7aee7b7ec4e11d58d0a0566c6/src/services/checkout/paymentsApi.ts" target="_blank" rel="noopener noreferrer" aria-describedby="external">Adyen Node 32.3.0 (Checkout v72)</a>.</p>
 <div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">const</span> { primary, signals } = decline.<span class="tok-name">inspect</span>({
