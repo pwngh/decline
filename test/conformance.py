@@ -1350,6 +1350,7 @@ class Lookup(unittest.TestCase):
         row = {**key, "api": "v1", "sources": [{"quote": "old"}]}
         fixture = json.dumps({"dataVersion": "old", "processors": [profile], "entries": [row]})
         python = """import json, os, sys
+from pathlib import Path
 sys.path.insert(0, 'clients/python')
 from decline import lookup, processors
 key = json.load(sys.stdin)
@@ -1358,6 +1359,10 @@ del processors()[0]['fields']['0']
 print(lookup(key)['sources'][0]['quote'])
 os.replace('data/next.json', 'data/catalog.json')
 print(lookup(key)['sources'][0]['quote'], lookup(key)['dataVersion'])
+path = Path('data/catalog.json')
+path.write_bytes(path.read_bytes().replace(b'"new"', b'"now"'))
+updated = lookup(key)
+assert (updated['sources'][0]['quote'], updated['dataVersion']) == ('now', 'now')
 """
         php = r"""require 'clients/php/decline.php';
         $key = json_decode(stream_get_contents(STDIN), true);
@@ -1383,6 +1388,54 @@ print(lookup(key)['sources'][0]['quote'], lookup(key)['dataVersion'])
                     result = subprocess.run(command, cwd=root, input=json.dumps(key), text=True,
                                             capture_output=True, check=True, timeout=10)
                     self.assertEqual(result.stdout.splitlines(), ["old", "new new"])
+
+    def test_python_catalog_warm_reads(self):
+        script = """import os, sys
+sys.path.insert(0, 'clients/python')
+from decline import inspect, lookup, processors
+
+catalog = os.path.abspath('data/catalog.json')
+reads = []
+def observe(frame, event, call):
+    if event == 'c_call' and call.__name__ in ('read', 'readinto', 'readall'):
+        if getattr(call.__self__, 'name', None) == catalog:
+            reads.append(call.__name__)
+
+key = {'processor': 'nacha', 'api': 'ach', 'field': 'returnCode', 'code': 'R01'}
+request = {'processor': 'nacha', 'operation': 'returnEntry', 'response': {'returnCode': 'R01'}}
+sys.setprofile(observe)
+assert lookup(key)['reason'] == 'insufficient_funds'
+assert len(reads) == 1, reads
+for _ in range(2):
+    assert processors()
+    assert inspect(request)['primary']['reason'] == 'insufficient_funds'
+    assert lookup(key)['reason'] == 'insufficient_funds'
+sys.setprofile(None)
+assert len(reads) == 1, reads
+"""
+        subprocess.run([sys.executable, "-B", "-c", script], cwd=ROOT, check=True, timeout=10)
+
+    @unittest.skipUnless(hasattr(os, "fork"), "requires POSIX fork")
+    def test_python_catalog_in_forked_worker(self):
+        script = """import json, os, signal, sys
+sys.path.insert(0, 'clients/python')
+from decline import processors
+
+load = json.load
+def fork_during_load(source):
+    json.load = load
+    child = os.fork()
+    if child == 0:
+        signal.alarm(3)
+        os._exit(0 if processors() else 1)
+    _, status = os.waitpid(child, 0)
+    assert status == 0, status
+    return load(source)
+
+json.load = fork_during_load
+assert processors()
+"""
+        subprocess.run([sys.executable, "-B", "-c", script], cwd=ROOT, check=True, timeout=10)
 
     def test_javascript_authorizenet_status(self):
         script = """
