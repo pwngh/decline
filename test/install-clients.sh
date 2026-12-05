@@ -122,3 +122,5 @@ assert inspection["primary"]["reason"] == "insufficient_funds"
 assert inspection["signals"][1]["result"]["baseAction"] == "stop_recurring"
 print("All three installed clients passed lookup, wire, inspection and customer guidance checks.")
 PY
+
+venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/docs/merchant-test-vectors.json"

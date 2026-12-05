@@ -129,6 +129,54 @@ $payment = \Decline\decline()->stripe->error($err->getJsonBody()) ;"""),
     return [code_example(source, label.lower(), label) for label, source in examples]
 
 
+def merchant_vectors(catalog):
+    path = Path(__file__).resolve().parents[1] / "docs/merchant-test-vectors.json"
+    suite = json.loads(path.read_bytes())
+    if suite["dataVersion"] != catalog["dataVersion"]:
+        raise ValueError("Review merchant test vectors against the current catalog and update dataVersion.")
+
+    decisions = []
+    for case in suite["cases"]:
+        expected = case["expected"]
+        if case["method"] == "lookup":
+            decisions.append(expected)
+        else:
+            if expected.get("primary"):
+                decisions.append(expected["primary"])
+            decisions.extend(signal["result"] for signal in expected.get("signals", []))
+
+    coverage = []
+    remaining = []
+    for field, label in (("reason", "reasons"), ("baseAction", "actions")):
+        values = {row[field] for row in catalog["entries"]}
+        covered = values.intersection(result.get(field) for result in decisions)
+        coverage.append(f"{len(covered)} of {len(values)} {label}")
+        names = ", ".join(f"<code>{escape(value)}</code>" for value in sorted(values - covered))
+        if names:
+            remaining.append(f"<p>Other {label}: {names}.</p>")
+
+    return "\n".join([
+        '<h3 id="merchant-test-vectors">Test payment handling in your app</h3>',
+        '<p>Download the <a href="merchant-test-vectors.json" download>merchant test vectors (JSON)</a>. '
+        'Pin the fixture file and the client to the same Git commit in CI. Each case gives the method, '
+        'input, expected fields and origin. Compare error objects and unknown-code results in full. '
+        'For other objects, match the listed fields recursively. Arrays must match in order and length. '
+        'Cases with <code>httpStatus</code> also run through the self-hosted GET API.</p>',
+        code_example('''import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { lookup } from "decline";
+
+const suite = JSON.parse(readFileSync("merchant-test-vectors.json", "utf8"));
+const hold = suite.cases.find(test => test.id === "authorize-net-hold");
+const payment = lookup(hold.input);
+
+assert.equal(payment.dataVersion, suite.dataVersion);
+assert.equal(payment.baseAction, hold.expected.baseAction);''', "javascript", "JavaScript"),
+        f'<p>These {len(suite["cases"])} cases exercise {" and ".join(coverage)} in the catalog.</p>',
+        '<details><summary>Catalog outcomes outside this sample</summary>', *remaining, '</details>',
+    ])
+
+
 def usage(readme, schema, catalog, responses):
     parts = readme_sections(readme)
     service = parts["Local HTTP API"]
@@ -240,6 +288,7 @@ const report = result.success === false && result.transaction
         'If a response helper finds several matches, select the relevant one. '
         'For a matched code, apply any saved-card instruction, then route the payment action.</p>',
         code_example(handler, "javascript", "JavaScript"),
+        merchant_vectors(catalog),
         '<h3>Validate a catalog entry</h3>',
         '<p>Validate entries from the '
         '<a href="https://github.com/pwngh/decline/blob/main/data/catalog.json" target="_blank" '

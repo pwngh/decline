@@ -1143,6 +1143,7 @@ for (const input of [null, {}, Object.create({ code: "4" }), { code: "4", extra:
             for name in ("scripts", "clients", "contracts", "data"):
                 shutil.copytree(ROOT / name, root / name)
             shutil.copytree(ROOT / "docs/examples", docs / "examples")
+            shutil.copyfile(ROOT / "docs/merchant-test-vectors.json", docs / "merchant-test-vectors.json")
             for asset in (ROOT / "docs").iterdir():
                 if asset.suffix in (".css", ".js", ".mjs", ".png", ".webp"):
                     shutil.copyfile(asset, docs / asset.name)

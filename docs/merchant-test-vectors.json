@@ -1,0 +1,150 @@
+{
+  "formatVersion": 1,
+  "dataVersion": "0.65.0-dev.1",
+  "cases": [
+    {
+      "id": "authorize-net-hold",
+      "provenance": {"kind": "synthetic", "note": "A merchant receives transaction status 4 and checks the payment before acting."},
+      "method": "lookup",
+      "input": {"processor": "authorize.net", "api": "json", "field": "transactionResponse.responseCode", "code": "4"},
+      "expected": {
+        "field": "transactionResponse.responseCode", "code": "4", "reason": "held_for_review",
+        "baseAction": "check_status_first", "errorKind": "gateway_state", "cardStatus": "unknown", "audience": "merchant"
+      },
+      "httpStatus": 200
+    },
+    {
+      "id": "authorize-net-leading-zero",
+      "provenance": {"kind": "synthetic", "note": "A zero-padded variant exercises the unknown-code fallback."},
+      "method": "lookup",
+      "input": {"processor": "authorize.net", "api": "json", "field": "transactionResponse.responseCode", "code": "04"},
+      "expected": {"reason": "unknown", "code": "04", "dataVersion": "0.65.0-dev.1"},
+      "httpStatus": 404
+    },
+    {
+      "id": "authorize-net-numeric-code",
+      "provenance": {"kind": "synthetic", "note": "The caller supplies a JSON number to the exact-string lookup."},
+      "method": "lookup",
+      "input": {"processor": "authorize.net", "api": "json", "field": "transactionResponse.responseCode", "code": 4},
+      "expected": {"error": "invalid_input"}
+    },
+    {
+      "id": "authorize-net-sandbox-validation",
+      "provenance": {
+        "kind": "sandbox_observation",
+        "note": "Code excerpt from the recorded response to an empty authenticateTestRequest. The fixture performs a local lookup.",
+        "observedAt": "2026-12-03",
+        "endpoint": "https://apitest.authorize.net/xml/v1/request.api",
+        "url": "https://github.com/pwngh/decline/blob/b4607d60edd9eb1561bbe0bef443889b90ea9cc9/scripts/check_authorizenet_sandbox.py#L8-L24"
+      },
+      "method": "lookup",
+      "input": {"processor": "authorize.net", "api": "json", "field": "messages.message[].code", "code": "E00003"},
+      "expected": {
+        "field": "messages.message[].code", "code": "E00003", "reason": "invalid_request",
+        "baseAction": "fix_request", "errorKind": "gateway_error", "cardStatus": "unknown", "audience": "developer"
+      },
+      "httpStatus": 200
+    },
+    {
+      "id": "elavon-partial-approval",
+      "provenance": {
+        "kind": "documented_excerpt",
+        "note": "Exact ssl_result_message from the Converge partial-approval sale example.",
+        "url": "https://developer-uat.elavon.com/products/converge/v1/ccsale#sale-with-partial-approval"
+      },
+      "method": "lookup",
+      "input": {"processor": "elavon", "api": "converge-xml-v1", "field": "ssl_result_message", "code": "PARTIAL APPROVAL"},
+      "expected": {
+        "field": "ssl_result_message", "code": "PARTIAL APPROVAL", "reason": "partial_approval",
+        "baseAction": "check_status_first", "errorKind": "gateway_state", "cardStatus": "unknown", "audience": "merchant"
+      },
+      "httpStatus": 200
+    },
+    {
+      "id": "stripe-cardholder-authentication",
+      "provenance": {"kind": "synthetic", "note": "The issuer requires cardholder authentication for this payment."},
+      "method": "lookup",
+      "input": {"processor": "stripe", "api": "v1", "field": "error.decline_code", "code": "authentication_required"},
+      "expected": {
+        "field": "error.decline_code", "code": "authentication_required", "reason": "authentication_required",
+        "baseAction": "complete_authentication", "errorKind": "issuer_decline", "cardStatus": "unknown", "audience": "merchant"
+      },
+      "httpStatus": 200
+    },
+    {
+      "id": "nmi-reverify-card",
+      "provenance": {"kind": "synthetic", "note": "An NMI Direct Post response reports a card-code mismatch."},
+      "method": "lookup",
+      "input": {"processor": "nmi", "api": "direct-post", "field": "cvvresponse", "code": "N"},
+      "expected": {
+        "field": "cvvresponse", "code": "N", "reason": "cvv_mismatch",
+        "baseAction": "reverify_card", "errorKind": "gateway_state", "cardStatus": "reverify", "audience": "merchant"
+      },
+      "httpStatus": 200
+    },
+    {
+      "id": "nacha-debit-return",
+      "provenance": {"kind": "synthetic", "note": "An ACH debit was returned for insufficient funds."},
+      "method": "lookup",
+      "input": {"processor": "nacha", "api": "ach", "field": "returnCode", "code": "R01"},
+      "expected": {
+        "field": "returnCode", "code": "R01", "reason": "insufficient_funds",
+        "baseAction": "check_status_first", "errorKind": "ach_return", "cardStatus": "unknown", "audience": "merchant"
+      },
+      "httpStatus": 200
+    },
+    {
+      "id": "nacha-malformed-return-code",
+      "provenance": {"kind": "synthetic", "note": "A truncated code exercises invalid input in clients and HTTP."},
+      "method": "lookup",
+      "input": {"processor": "nacha", "api": "ach", "field": "returnCode", "code": "R1"},
+      "expected": {"error": "invalid_input"},
+      "httpStatus": 400
+    },
+    {
+      "id": "braintree-decline-range",
+      "provenance": {"kind": "synthetic", "note": "A code inside the published 2109–2999 range retains its exact digits."},
+      "method": "lookup",
+      "input": {"processor": "braintree", "api": "node", "field": "processorResponseCode", "code": "2555"},
+      "expected": {
+        "field": "processorResponseCode", "code": "2555", "codeRange": {"first": "2109", "last": "2999"},
+        "reason": "payment_declined", "baseAction": "contact_customer", "errorKind": "payment_decline",
+        "cardStatus": "unknown", "audience": "merchant"
+      },
+      "httpStatus": 200
+    },
+    {
+      "id": "braintree-recurring-advice",
+      "provenance": {"kind": "synthetic", "note": "The processor decline describes this payment and the advice applies to its recurring arrangement."},
+      "method": "inspect",
+      "input": {
+        "processor": "braintree", "operation": "transaction",
+        "response": {"transaction": {"processorResponseCode": "2001", "merchantAdviceCode": "21"}}
+      },
+      "expected": {
+        "processor": "braintree", "api": "node", "operation": "transaction",
+        "primary": {"field": "processorResponseCode", "code": "2001", "reason": "insufficient_funds", "baseAction": "contact_customer"},
+        "signals": [
+          {"field": "processorResponseCode", "result": {"code": "2001", "reason": "insufficient_funds", "baseAction": "contact_customer", "errorKind": "payment_decline"}},
+          {"field": "merchantAdviceCode", "result": {"code": "21", "reason": "payment_stopped", "baseAction": "stop_recurring", "errorKind": "network_advice"}}
+        ]
+      }
+    },
+    {
+      "id": "square-mixed-errors",
+      "provenance": {"kind": "synthetic", "note": "The second error uses an invented identifier to exercise unmapped input at a known field."},
+      "method": "inspect",
+      "input": {
+        "processor": "square", "operation": "error",
+        "response": {"errors": [{"code": "CARD_EXPIRED"}, {"code": "UNMAPPED_TEST_CODE"}]}
+      },
+      "expected": {
+        "processor": "square", "api": "v2", "operation": "error", "primary": null,
+        "signals": [
+          {"field": "errors[].code", "index": 0, "result": {"code": "CARD_EXPIRED", "reason": "expired_card", "baseAction": "ask_new_card", "cardStatus": "retire"}},
+          {"field": "errors[].code", "index": 1, "result": {"code": "UNMAPPED_TEST_CODE", "reason": "unknown", "dataVersion": "0.65.0-dev.1"}}
+        ]
+      }
+    }
+  ]
+}
