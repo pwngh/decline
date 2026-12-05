@@ -100,7 +100,18 @@ $payment = decline()->authorizeNet->transaction($body) ;
 $held = decline()->authorizeNet->status(['code' => '4']) ;
 ```
 
-For an offline checkout, use `require_once '/path/to/decline/clients/php/decline.php' ;` in place of the Composer autoloader. Pass JSON text, a decoded associative array, or a `stdClass` object for a JSON response. For [Converge](https://developer.elavon.com/products/xml-api/v1/api-reference) and [Portico](https://posgateway.secureexchange.net/Hps.Exchange.PosGateway/PosGatewayService.asmx?op=DoTransaction), pass the provider’s XML 1.0 response as UTF-8 text. PHP also accepts UTF-16 byte streams with `iconv`.
+For an offline checkout, use `require_once '/path/to/decline/clients/php/decline.php' ;` in place of the Composer autoloader.
+
+Pass the original JSON response text directly to `inspect`.
+
+```php
+$json = '{"errors":[{"category":"PAYMENT_METHOD_ERROR","code":"INSUFFICIENT_FUNDS"}]}' ;
+$report = \Decline\inspect(['processor' => 'square', 'response' => $json]) ;
+```
+
+If you decode the body yourself, pass `json_decode($json, false, 512, JSON_THROW_ON_ERROR)` as `response` to preserve JSON objects and lists. Associative arrays work for ordinary records. In associative mode, `{}` and `[]` both become an empty array, and `{"0":"x"}` and `["x"]` both become the same list.
+
+For [Converge](https://developer.elavon.com/products/xml-api/v1/api-reference) and [Portico](https://posgateway.secureexchange.net/Hps.Exchange.PosGateway/PosGatewayService.asmx?op=DoTransaction), pass the provider’s XML 1.0 response as UTF-8 text. PHP also accepts UTF-16 byte streams with `iconv`.
 
 In both languages, the generic `lookup` takes a map with `processor`, `api`, `field`, and `code`. To choose one of several errors in a Square reply, pass `field="errors[].code", index=1` in Python or `['field' => 'errors[].code', 'index' => 1]` in PHP.
 
@@ -135,7 +146,7 @@ Authorize.net transaction inspection accepts a single message or error object at
 
 Authorize.net distinguishes the overall transaction status from the errors that explain it. For status `"2"` (declined) or `"3"` (error), `inspect` selects a specific transaction error as `primary` when every error item includes a recognized code and exactly one distinct code gives a specific cause. Repetitions of that code and generic errors can accompany it. Missing, unknown, invalid or conflicting details keep the overall status primary. Every signal retains its original field and index where applicable. [Authorize.net transaction response fields](https://developer.authorize.net/api/reference/index.html#payment-transactions-charge-a-credit-card)
 
-For a reporting call, pass the decoded body, `getTransactionDetailsResponse` or the gateway's `ErrorResponse` to `inspect`. A failed report uses the request error for its primary signal. Transaction fields included in that response stay available for diagnosis. A repeated, unknown or contradictory preferred message leaves the primary unresolved. The [Authorize.net reference](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) describes the request result separately from the stored transaction. In PHP, pass the raw JSON or use object-mode `json_decode($json)` to retain the distinction between empty objects and empty arrays on malformed input.
+For a reporting call, pass the response body, `getTransactionDetailsResponse` or the gateway's `ErrorResponse` to `inspect`. A failed report uses the request error for its primary signal. Transaction fields included in that response stay available for diagnosis. A repeated, unknown or contradictory preferred message leaves the primary unresolved. The [Authorize.net reference](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) describes the request result separately from the stored transaction.
 
 `primary` is the matched result for the first eligible outcome field. It is `null` when the outcome is absent, repeated, unmapped or invalid. An empty recognized-field set produces an empty `signals` list. Malformed PayPal payment collections return `invalid_input` because the item positions cannot be established. When Braintree omits its transaction status, inspection can use the processor code as the primary outcome only in the absence of other gateway, response-type or settlement evidence. Read all signals before acting: a transaction outcome and an instruction about future payments can both apply. Inspection runs locally and initiates no payment action.
 
