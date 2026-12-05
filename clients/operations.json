@@ -3,6 +3,11 @@
     "processor": "authorize.net",
     "api": "json",
     "primary": ["transactionResponse.responseCode", "messages.message[].code", "messages.resultCode"],
+    "inspectWrappers": {
+      "createTransactionResponse": true,
+      "getTransactionDetailsResponse": false,
+      "ErrorResponse": {"messages.resultCode": "Error"}
+    },
     "singletonLists": ["messages.message[]", "transactionResponse.errors[]", "transactionResponse.messages[]"],
     "ignoreEmptyString": ["transactionResponse.avsResultCode", "transactionResponse.cvvResultCode", "transactionResponse.cavvResultCode"],
     "extra": [
@@ -18,6 +23,19 @@
     "api": "json",
     "wrapper": "getTransactionDetailsResponse",
     "primary": ["transaction.transactionStatus"],
+    "inspectWrappers": {
+      "getTransactionDetailsResponse": true,
+      "createTransactionResponse": false,
+      "ErrorResponse": {"messages.resultCode": "Error"}
+    },
+    "requestEnvelope": {
+      "status": "messages.resultCode",
+      "ok": "Ok",
+      "error": "Error",
+      "fields": ["messages.message[].code", "messages.resultCode"],
+      "errorPrefix": "E"
+    },
+    "singletonLists": ["messages.message[]"],
     "integerFields": ["transaction.responseReasonCode"],
     "extra": ["transaction.responseReasonCode"]
   },

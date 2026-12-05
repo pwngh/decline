@@ -47,14 +47,31 @@ function inspectResponse(mixed $input): array
     $name = $operations[$method] ;
     $binding = responseBindings()[$name] ;
     $nativeArrays = is_array($input['response']) ;
-    $body = responseBody($name, $binding, $input['response']) ;
+    $body = inspectionBody($name, $binding, $input['response']) ;
     if (!isRecord($body))
     {
         return $invalid ;
     }
 
-    $priority = inspectionFields($name, $body, $binding['primary']) ;
-    $fields = array_unique([...$priority, ...$binding['primary'], ...($binding['extra'] ?? [])]) ;
+    $envelope = $binding['requestEnvelope'] ?? null ;
+    $requestError = false ;
+    if ($envelope !== null)
+    {
+        $statusPath = $envelope['status'] ;
+        $root = explode('.', $statusPath, 2)[0] ;
+        if (property($body, $root) !== ResponseSlot::Missing)
+        {
+            $status = inspectionProperty($body, $statusPath) ;
+            $requestError = $status === $envelope['error'] ;
+            if (!$requestError && $status !== $envelope['ok'])
+            {
+                return $invalid ;
+            }
+        }
+    }
+
+    $priority = $requestError ? $envelope['fields'] : inspectionFields($name, $body, $binding['primary']) ;
+    $fields = array_unique([...$priority, ...$binding['primary'], ...($binding['extra'] ?? []), ...($envelope['fields'] ?? [])]) ;
     $scope = ['processor' => $binding['processor'], 'api' => $binding['api']] ;
     $catalog = null ;
     $signals = [] ;
@@ -97,11 +114,64 @@ function inspectResponse(mixed $input): array
             $primaryChosen = true ;
             if ($found === 1 && isset($signals[$start]['result']['sources']))
             {
-                $primary = $signals[$start]['result'] ;
+                $candidate = $signals[$start]['result'] ;
+                $errorDetail = $requestError && $field === $envelope['fields'][0] ;
+                if (!$errorDetail || str_starts_with($candidate['code'], $envelope['errorPrefix']))
+                {
+                    $primary = $candidate ;
+                }
             }
         }
     }
     return $scope + ['operation' => $method, 'primary' => $primary, 'signals' => $signals] ;
+}
+
+function inspectionProperty(mixed $body, string $path): mixed
+{
+    foreach (explode('.', $path) as $key)
+    {
+        $body = property($body, $key) ;
+    }
+    return $body ;
+}
+
+function inspectionBody(string $name, array $binding, mixed $input): mixed
+{
+    $wrappers = $binding['inspectWrappers'] ?? null ;
+    if ($wrappers === null)
+    {
+        return responseBody($name, $binding, $input) ;
+    }
+    $body = decodeBody($input, $binding['format'] ?? 'json') ;
+    if (!isRecord($body))
+    {
+        return null ;
+    }
+    $properties = recordProperties($body) ;
+    foreach (array_intersect_key($wrappers, $properties) as $wrapper => $rule)
+    {
+        $inner = $properties[$wrapper] ;
+        if ($rule === false || count($properties) !== 1 || !isRecord($inner))
+        {
+            return null ;
+        }
+        if (array_intersect_key($wrappers, recordProperties($inner)))
+        {
+            return null ;
+        }
+        if (is_array($rule))
+        {
+            foreach ($rule as $path => $required)
+            {
+                if (inspectionProperty($inner, $path) !== $required)
+                {
+                    return null ;
+                }
+            }
+        }
+        $body = $inner ;
+    }
+    return isset($binding['requestEnvelope']) ? $body : prepareResponse($name, $body) ;
 }
 
 function inspectionValue(array $binding, string $field, mixed $value): mixed

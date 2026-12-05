@@ -85,6 +85,8 @@ Each signal identifies its field and contains the full lookup result, including 
 
 Authorize.net transaction inspection accepts a single message or error object at index 0 and omits empty AVS, CVV and CAVV check strings. Reporting inspection accepts a numeric `transaction.responseReasonCode`; a supplied string keeps its original digits. Exact-field lookup continues to require a string code.
 
+For a reporting call, pass the decoded body, `getTransactionDetailsResponse` or the gateway's `ErrorResponse` to `inspect`. A failed report uses the request error for its primary signal. Transaction fields included in that response stay available for diagnosis. A repeated, unknown or contradictory preferred message leaves the primary unresolved. The [Authorize.net reference](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) describes the request result separately from the stored transaction.
+
 `primary` is the matched result for the first eligible outcome field. It is `null` when the outcome is absent, repeated, unmapped or invalid. An empty recognized-field set produces an empty `signals` list. Malformed PayPal payment collections return `invalid_input` because the item positions cannot be established. When Braintree omits its transaction status, inspection can use the processor code as the primary outcome only in the absence of other gateway, response-type or settlement evidence. Read all signals before acting: a transaction outcome and an instruction about future payments can both apply. Inspection runs locally and initiates no payment action.
 
 ## Customer guidance during checkout

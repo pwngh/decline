@@ -85,18 +85,39 @@ def _nested(body, parent, key):
     return node.get(key) if isinstance(node, dict) else None
 
 
-def _response_body(name, spec, raw):
+def _inspect_wrapper(body, wrappers):
+    names = wrappers.keys() & body.keys()
+    if not names:
+        return body
+    if len(body) != 1:
+        return None
+    name, = names
+    inner = body[name]
+    rule = wrappers[name]
+    if rule is False or not isinstance(inner, dict) or wrappers.keys() & inner.keys():
+        return None
+    if isinstance(rule, dict) and any(_values(inner, field) != [value] for field, value in rule.items()):
+        return None
+    return inner
+
+
+def _response_body(name, spec, raw, *, inspection=False):
     body = decode(raw, spec.get("format", "json"))
     if not isinstance(body, dict):
         return None
 
     wrapper = spec.get("wrapper")
-    if wrapper is not None and wrapper in body:
+    if inspection and "inspectWrappers" in spec:
+        body = _inspect_wrapper(body, spec["inspectWrappers"])
+        if body is None:
+            return None
+    elif wrapper is not None and wrapper in body:
         if len(body) != 1 or not isinstance(body[wrapper], dict):
             return None
         body = body[wrapper]
 
-    if name == "authorizeNet.getTransactionDetails" and "messages" in body:
+    if (name == "authorizeNet.getTransactionDetails" and "messages" in body
+            and not (inspection and "requestEnvelope" in spec)):
         if _nested(body, "messages", "resultCode") != "Ok":
             return None
     if name == "nuvei.sale" and "transactionType" in body:
@@ -236,7 +257,17 @@ def _inspect_response(name, spec, body, lookup):
     priority = _priority(name, body, spec["primary"])
     if name == "braintree.transaction" and all(body.get(key) is None for key in _BRAINTREE_CONTEXT):
         priority = [*priority, "processorResponseCode"]
-    fields = dict.fromkeys([*priority, *spec["primary"], *spec.get("extra", ())])
+    envelope = spec.get("requestEnvelope", {})
+    envelope_fields = envelope.get("fields", ())
+    prefix_by_field = {}
+    if envelope and envelope["status"].split(".", 1)[0] in body:
+        status, = _values(body, envelope["status"])
+        if status not in (envelope["ok"], envelope["error"]):
+            return {"error": "invalid_input"}
+        if status == envelope["error"]:
+            priority = envelope_fields
+            prefix_by_field[priority[0]] = envelope["errorPrefix"]
+    fields = dict.fromkeys([*priority, *spec["primary"], *spec.get("extra", ()), *envelope_fields])
     nullable = spec.get("nullable", ())
     known_only = spec.get("knownOnly", ())
     read = partial(_values, singleton_lists=spec.get("singletonLists", ()))
@@ -271,7 +302,7 @@ def _inspect_response(name, spec, body, lookup):
 
         if not signals and field in priority and len(field_signals) == 1:
             result = field_signals[0]["result"]
-            if "sources" in result:
+            if "sources" in result and result["code"].startswith(prefix_by_field.get(field, "")):
                 primary = result
         signals.extend(field_signals)
 
@@ -304,7 +335,7 @@ def _inspect(by_processor, make_lookup, request=None):
         return {"error": "operation_required", "operations": list(operations)}
 
     name, spec = operations[method]
-    body = _response_body(name, spec, request["response"])
+    body = _response_body(name, spec, request["response"], inspection=True)
     if not isinstance(body, dict):
         return {"error": "invalid_input"}
     return _inspect_response(name, spec, body, make_lookup())

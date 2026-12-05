@@ -61,6 +61,12 @@ def check(browser, url):
         run("stripe.error", pair)
         expect(section("Suggested fields")).to_contain_text("error.decline_code")
         expect(pane.get_by_role("heading", name="Matched fields", exact=True)).to_have_count(0)
+    run("authorizeNet.getTransactionDetails", json.dumps({"ErrorResponse": {
+        "messages": {"resultCode": "Error", "message": {"code": "E00007", "text": marker}},
+    }}))
+    expect(section("Matched fields")).to_contain_text('messages.message[].code [item 0] = "E00007"')
+    expect(section("Unmatched fields")).to_have_text("ErrorResponse.messages.message.text")
+    expect(pane.locator(".paste-results")).not_to_contain_text(marker)
     run("nmi.payment", "response_code=201&response=2")
     expect(section("Matched fields")).to_contain_text("response_code")
     expect(section("Matched fields")).to_contain_text('response = "2"')

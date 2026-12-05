@@ -38,16 +38,18 @@ export function inspectResponse(bindings, lookup, input) {
   if (!candidate) return {error: 'invalid_input'};
 
   const [name, binding] = candidate;
-  const response = responseFields(name, binding, input.response);
+  const response = responseFields(name, binding, input.response, true);
   if (!response) return {error: 'invalid_input'};
-  const priority = response.priority(true);
-  const fields = new Set([...priority, ...binding.primary, ...(binding.extra ?? [])]);
+  const priority = response.priority();
+  const fields = new Set([...priority, ...binding.primary, ...(binding.extra ?? []),
+    ...(binding.requestEnvelope?.fields ?? [])]);
   const signals = [];
   let primary = null;
   for (const field of fields) {
     const items = readSignals(name, binding, response, field, lookup);
     if (!items) return {error: 'invalid_input'};
-    if (!signals.length && priority.includes(field) && items.length === 1 && items[0].result.sources) {
+    if (!signals.length && priority.includes(field) && items.length === 1 && items[0].result.sources &&
+        response.permitsPrimary(field, items[0].result.code)) {
       primary = items[0].result;
     }
     for (const item of items) signals.push(item);

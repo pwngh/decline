@@ -146,3 +146,14 @@ test('reporting inspection accepts a wire integer while exact lookup keeps the o
   }
   assert.deepEqual(lookup({processor, api: 'json', field, code: 8}), {error: 'invalid_input'});
 });
+
+test('a failed transaction details request reports its own error in one inspection', () => {
+  const messages = {resultCode: 'Error', message: {code: 'E00007'}};
+  const transaction = {transactionStatus: 'settledSuccessfully'};
+  const input = {processor: 'authorize.net', operation: 'getTransactionDetails'};
+  const result = inspect({...input, response: {getTransactionDetailsResponse: {messages, transaction}}});
+  assert.deepEqual(result.primary, lookup({
+    processor: input.processor, api: 'json', field: 'messages.message[].code', code: 'E00007',
+  }));
+  assert.deepEqual(result.signals.map(signal => signal.result.code), ['E00007', 'Error', 'settledSuccessfully']);
+});

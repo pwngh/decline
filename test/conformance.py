@@ -91,18 +91,40 @@ def client_results(command, inputs, root):
     return json.loads(result.stdout)
 
 
+def published(field, code):
+    row = PUBLISHED[("authorize.net", "json", field, code)]
+    return {**row, "code": code, "dataVersion": VERSION}
+
+
+def signal(field, result, index=None):
+    item = {"field": field, "result": result}
+    if index is not None:
+        item["index"] = index
+    return item
+
+
 class Inspection(unittest.TestCase):
-    def assert_inspections(self, cases):
-        inputs = [request for _, request, _ in cases]
+    def setUp(self):
+        self.cases = []
+
+    def add_case(self, label, operation, body, signals, primary=None, *, processor="authorize.net", api="json"):
+        request = {"processor": processor, "operation": operation, "response": body}
+        want = {"processor": processor, "api": api, "operation": operation,
+                "primary": primary, "signals": signals}
+        self.cases.append((label, request, want))
+
+    def assert_inspections(self):
+        inputs = [request for _, request, _ in self.cases]
         for client, command in client_commands("inspect").items():
             with self.subTest(client=client):
                 results = client_results(command, inputs, ROOT)
-                self.assertEqual(len(results), len(cases))
-                for (label, _, want), result in zip(cases, results):
+                self.assertEqual(len(results), len(self.cases))
+                for (label, _, want), result in zip(self.cases, results):
                     with self.subTest(case=label):
                         self.assertEqual(result, want)
 
     def test_authorizenet_wire_values(self):
+        add = self.add_case
         reason = "transaction.responseReasonCode"
         status = "transactionResponse.responseCode"
         message = "messages.message[].code"
@@ -110,24 +132,6 @@ class Inspection(unittest.TestCase):
         tx_error = "transactionResponse.errors[].errorCode"
         tx_message = "transactionResponse.messages[].code"
         invalid = {"error": "invalid_input"}
-        cases = []
-
-        def published(field, code):
-            row = PUBLISHED[("authorize.net", "json", field, code)]
-            return {**row, "code": code, "dataVersion": VERSION}
-
-        def signal(field, result, index=None):
-            item = {"field": field, "result": result}
-            if index is not None:
-                item["index"] = index
-            return item
-
-        def add(label, operation, body, signals, primary=None, *, processor="authorize.net", api="json"):
-            request = {"processor": processor, "operation": operation, "response": body}
-            want = {"processor": processor, "api": api, "operation": operation,
-                    "primary": primary, "signals": signals}
-            cases.append((label, request, want))
-
         expired = published(reason, "8")
         for raw, want in [
             (8, expired), (8.0, expired), ("8", expired),
@@ -165,7 +169,73 @@ class Inspection(unittest.TestCase):
         add("Square requires an array", "error", {"errors": {"code": "CARD_DECLINED"}},
             [signal("errors[].code", invalid, 0), signal("errors[].category", invalid, 0)],
             processor="square", api="v2")
-        self.assert_inspections(cases)
+        self.assert_inspections()
+
+    def test_authorizenet_reporting_envelopes(self):
+        add = self.add_case
+        report = "getTransactionDetails"
+        wrapper = "getTransactionDetailsResponse"
+        create = "createTransactionResponse"
+        message = "messages.message[].code"
+        result_code = "messages.resultCode"
+        status = "transaction.transactionStatus"
+        reason = "transaction.responseReasonCode"
+        info = published(message, "I00001")
+        auth_error = published(message, "E00007")
+        error = published(result_code, "Error")
+        approved = published(status, "authorizedPendingCapture")
+        stored = {"transaction": {"transactionStatus": "authorizedPendingCapture", "responseReasonCode": 1}}
+        stored_signals = [signal(status, approved), signal(reason, published(reason, "1"))]
+        ok = {"messages": {"resultCode": "Ok", "message": {"code": "I00001"}}}
+        failure = {"messages": {"resultCode": "Error", "message": {"code": "E00007"}}}
+        ok_signals = [signal(message, info, 0), signal(result_code, published(result_code, "Ok"))]
+        error_signals = [signal(message, auth_error, 0), signal(result_code, error)]
+
+        add("report without envelope", report, stored, stored_signals, approved)
+        add("wrapped successful report", report, {wrapper: {**ok, **stored}},
+            [*stored_signals, *ok_signals], approved)
+        add("request succeeded without a transaction", report, ok, ok_signals)
+        for name in (None, wrapper, "ErrorResponse"):
+            body = {**failure, **stored}
+            add(f"failed report with stored approval ({name})", report, {name: body} if name else body,
+                [*error_signals, *stored_signals], auth_error)
+        add("error envelope without report data", report, {"ErrorResponse": failure}, error_signals, auth_error)
+        add("failed report without a detail", report, {**stored, "messages": {"resultCode": "Error"}},
+            [signal(result_code, error), *stored_signals], error)
+        for details, signals in [
+            ({"code": "E99999"}, [signal(message, {"code": "E99999", "reason": "unknown", "dataVersion": VERSION}, 0)]),
+            ({"code": 7}, [signal(message, {"error": "invalid_input"}, 0)]),
+            ({"code": "I00001"}, [signal(message, info, 0)]),
+            ([{}, {"code": "E00007"}, {"code": "E00003"}],
+             [signal(message, auth_error, 1), signal(message, published(message, "E00003"), 2)]),
+        ]:
+            body = {**stored, "messages": {"resultCode": "Error", "message": details}}
+            add(f"detail cannot resolve the failed report ({details})", report, body,
+                [*signals, signal(result_code, error), *stored_signals])
+
+        tx_status = "transactionResponse.responseCode"
+        held = published(tx_status, "4")
+        transaction = {"transactionResponse": {"responseCode": "4"}}
+        add("wrapped transaction", "transaction", {create: transaction}, [signal(tx_status, held)], held)
+        add("generic transaction error", "transaction", {"ErrorResponse": failure}, error_signals, auth_error)
+
+        for operation, label, body in [
+            (report, "missing status", {"messages": {}}),
+            (report, "null envelope", {"messages": None}),
+            (report, "wrong status spelling", {"messages": {"resultCode": "OK"}}),
+            (report, "status of wrong type", {"messages": {"resultCode": ["Error"]}}),
+            (report, "wrong operation wrapper", {create: failure}),
+            ("transaction", "wrong operation wrapper", {wrapper: failure}),
+            (report, "mixed wrapper and flat record", {wrapper: failure, **stored}),
+            ("transaction", "mixed operation wrappers", {create: transaction, "ErrorResponse": failure}),
+            (report, "nested wrapper", {wrapper: {"ErrorResponse": failure}}),
+            (report, "invalid inner body", {wrapper: False}),
+            (report, "generic wrapper claims success", {"ErrorResponse": ok}),
+            ("transaction", "generic wrapper lacks discriminator", {"ErrorResponse": transaction}),
+        ]:
+            request = {"processor": "authorize.net", "operation": operation, "response": body}
+            self.cases.append((label, request, {"error": "invalid_input"}))
+        self.assert_inspections()
 
 
 class Lookup(unittest.TestCase):
