@@ -307,9 +307,27 @@ if (!requestReport.signals.some(({ result }) => "reason" in result)) throw err;"
         code_example('if (!(err instanceof PlaidError)) throw err;\n'
                      'const failure = decline.plaid.authError({ error_code: err.body?.error_code });\n'
                      'if (failure.error) throw err;', "javascript", "Plaid · JavaScript"),
-        '<p>For <code>ITEM_LOGIN_REQUIRED</code>, <code>failure.reason</code> is <code>authentication_required</code> '
-        'and <code>failure.baseAction</code> is <code>reconnect_bank</code>. A valid, unmapped code sets '
-        '<code>failure.reason</code> to <code>unknown</code>.</p>',
+        '<p>With <a href="https://github.com/plaid/plaid-python/blob/00e9611950656a60d72bc2b46f113ca2670321c3/MIGRATION.md#update-error-handling" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-python 48.0.0</a>, '
+        'read the error code from the SDK’s parsed response body.</p>',
+        code_example("""from decline import decline
+from plaid import PlaidError
+from plaid.core.api_error import ApiError
+
+try:
+    response = client.auth.get(access_token=access_token)
+except ApiError as error:
+    body = error.body
+    if not isinstance(body, PlaidError):
+        raise
+    if not isinstance(body.error_type, str) or not body.error_type.strip():
+        raise
+    failure = decline.plaid.auth_error({"error_code": body.error_code})
+    if "error" in failure:
+        raise""", "python", "Plaid · Python"),
+        '<p>For <code>ITEM_LOGIN_REQUIRED</code>, the result has <code>reason = authentication_required</code> '
+        'and <code>baseAction = reconnect_bank</code>. A valid, unmapped code keeps its original value '
+        'and returns <code>reason = unknown</code>.</p>',
         '<h3 id="adyen-checkout">Read an Adyen Checkout payment response</h3>',
         '<p>Pass the <code>paymentResponse</code> returned by <code>PaymentsApi.payments()</code> or '
         '<code>PaymentsApi.paymentsDetails()</code> in <a href="https://github.com/Adyen/adyen-node-api-library/blob/'
