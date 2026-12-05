@@ -1,0 +1,138 @@
+"""Run against a served docs URL with Python Playwright and Chromium installed."""
+
+import json
+import sys
+from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+
+CODES = (
+    ("braintree", "node", "processorResponseCode", "2000"),
+    ("stripe", "v1", "error.decline_code", "do_not_honor"),
+    ("iso8583", "iso8583tool-spec87ascii", "39", "05"),
+)
+ANCHORS = ["code:" + ":".join(key) for key in CODES]
+MARKER = "PRIVATE_DEBUG_TEXT_381"
+
+
+def check_table(page, keys):
+    catalog = json.loads((Path(__file__).resolve().parents[1] / "data/catalog.json").read_bytes())
+    rows = {tuple(row[k] for k in ("processor", "api", "field", "code")): row for row in catalog["entries"]}
+    pane = page.get_by_role("dialog", name="Compare codes")
+    table = pane.get_by_role("table")
+    expect(table).to_be_visible()
+    expect(table.locator("thead a")).to_have_text([key[3] for key in keys])
+    fields = {"Processor": "processor", "API": "api", "Field": "field", "Meaning": "processorText", "Reason": "reason",
+              "Next step": "baseAction", "Error kind": "errorKind", "Card status": "cardStatus", "Audience": "audience"}
+    for label, field in fields.items():
+        cells = table.get_by_role("rowheader", name=label, exact=True).locator("..").get_by_role("cell")
+        expect(cells).to_have_text([rows[key][field] for key in keys])
+    sources = table.get_by_role("rowheader", name="Sources", exact=True).locator("..").get_by_role("cell")
+    for i, key in enumerate(keys):
+        expected = rows[key]["sources"]
+        cell = sources.nth(i)
+        expect(cell.locator("blockquote")).to_have_text([s["quote"] for s in expected])
+        expect(cell.get_by_role("link")).to_have_count(len(expected))
+        for link, source in zip(cell.get_by_role("link").all(), expected):
+            expect(link).to_have_attribute("href", source["url"])
+            expect(cell).to_contain_text(source["checkedAt"])
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert pane.evaluate("e => e.scrollWidth <= e.clientWidth")
+    return pane
+
+
+def check_focus_clearance(table):
+    links = table.get_by_role("link").all()
+    for link in [*links, *reversed(links[:-1])]:
+        link.focus()
+        assert link.evaluate("""link => {
+            const scroll = link.closest(".compare-scroll");
+            const pinned = scroll.querySelector("th").getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(link);
+            const text = range.getBoundingClientRect();
+            const right = scroll.getBoundingClientRect().left + scroll.clientLeft + scroll.clientWidth;
+            return text.left >= pinned.right - 1 && text.right <= right + 1;
+        }"""), link.inner_text()
+
+
+def check(browser, url, width=1280):
+    chromium = browser.browser_type.name == "chromium"
+    options = {"permissions": ["clipboard-read", "clipboard-write"]} if chromium else {}
+    context = browser.new_context(viewport={"width": width, "height": 820}, **options)
+    if not chromium:
+        context.add_init_script("""Object.defineProperty(navigator, "clipboard",
+            {value: {writeText: async text => { window.copied = text; }}});""")
+    try:
+        page = context.new_page()
+        requests = []
+        page.on("request", lambda r: requests.append(r.url + (r.post_data or "")))
+        page.goto(url)
+        page.keyboard.press("/")
+        query = page.get_by_role("combobox")
+        query.fill(MARKER)
+        expect(page.get_by_text("No matching codes.", exact=True)).to_be_visible()
+        add = page.get_by_role("button", name="Add to comparison", exact=True)
+        for i, (processor, _, field, code) in enumerate(CODES):
+            query.fill(f"processor:{processor} field:{field} {code}")
+            expect(page.locator("[role=option] .search-code").first).to_have_text(code)
+            add.focus()
+            page.keyboard.press("Enter")
+            expect(add).to_be_disabled()
+            if i == 0:
+                expect(page.get_by_role("button", name="Compare 1 code")).to_be_disabled()
+
+        query.fill("processor:braintree field:processorResponseCode 2001")
+        expect(page.locator("[role=option] .search-code").first).to_have_text("2001")
+        expect(add).to_be_disabled()
+        assert not any("compare.mjs" in req or "/inspect/" in req for req in requests)
+        page.route("**/compare.mjs", lambda route: route.abort())
+        page.get_by_role("button", name="Compare 3 codes").click()
+        reload = page.get_by_role("button", name="Reload comparison")
+        expect(reload).to_be_visible()
+        page.unroute("**/compare.mjs")
+        reload.click()
+        pane = check_table(page, CODES)
+        check_focus_clearance(pane.get_by_role("table"))
+        assert parse_qsl(urlsplit(page.url).query) == [("compare", a) for a in ANCHORS]
+        copy = pane.get_by_role("button", name="Copy comparison link")
+        copy.click()
+        shared = page.evaluate("navigator.clipboard.readText()" if chromium else "window.copied")
+        assert parse_qsl(urlsplit(shared).query) == [("compare", a) for a in ANCHORS]
+        assert not urlsplit(shared).fragment and urlsplit(shared).netloc == urlsplit(url).netloc
+        assert all(MARKER not in req for req in requests)
+        assert MARKER not in page.url and MARKER not in shared
+        assert page.evaluate("sessionStorage.length + localStorage.length") == 0
+
+        page.goto(shared)
+        pane = check_table(page, CODES)
+        pane.get_by_role("button", name="Back to search").click()
+        page.get_by_role("button", name="Remove Stripe", exact=False).click()
+        page.get_by_role("button", name="Compare 2 codes").click()
+        check_table(page, (CODES[0], CODES[2]))
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+
+        root = urljoin(shared, ".")
+        missing = urlencode([("compare", ANCHORS[2]), ("compare", "missing-code-id")])
+        page.goto(root + "?" + missing)
+        expect(page.get_by_role("dialog", name="Search codes")).to_be_visible()
+        expect(page.get_by_role("button", name="Compare 1 code")).to_be_disabled()
+        expect(page.get_by_role("dialog")).not_to_contain_text("missing-code-id")
+        page.goto(root + "?q=R01")
+        expect(page.get_by_role("combobox")).to_have_value("R01")
+        page.get_by_role("button", name="Paste response").click()
+        expect(page.get_by_label("Response", exact=True)).to_be_visible()
+    finally:
+        context.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        for width in (390, 1280):
+            check(browser, sys.argv[1], width)
+        browser.close()
+        print("Comparison selection, full entries, links, clipboard and navigation passed.")

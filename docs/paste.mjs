@@ -1,20 +1,6 @@
 import { inspectResponse } from "./inspect/inspection.mjs";
 import { lookupIn } from "./inspect/lookup.mjs";
-
-// Only static assets are fetched. Keep the submitted response in the open pane.
-const dataUrl = new URL("./inspect/data.json", import.meta.url);
-let catalogData;
-
-function loadCatalog() {
-  catalogData ??= fetch(dataUrl).then(response => {
-    if (!response.ok) throw new Error("Could not load the catalog.");
-    return response.json();
-  }).catch(error => {
-    catalogData = undefined;
-    throw error;
-  });
-  return catalogData;
-}
+import { loadCatalog } from "./load-catalog.mjs";
 
 function element(tag, text) {
   const result = document.createElement(tag);

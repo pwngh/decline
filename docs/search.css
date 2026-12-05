@@ -125,3 +125,80 @@
 .paste-results ul { list-style: none; padding: 0; }
 .paste-results li { padding: .45rem 0; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
 .paste-results li > span { display: block; font-size: .86rem; color: var(--muted); }
+
+.search-dialog:has(.compare-layout:not([hidden])) {
+  width: min(67rem, calc(100% - 1.5rem));
+}
+.compare-layout {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  max-height: calc(100dvh - 1.75rem);
+  padding: clamp(.75rem, 2vw, 1.25rem);
+}
+.compare-scroll {
+  --label-width: 7rem;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-inline: var(--label-width) .25rem;
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+}
+.compare-scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+.compare-scroll :is(th, td) {
+  min-width: 0;
+  padding: .5rem .65rem;
+  border-block-end: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.compare-scroll thead th {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: var(--wash);
+}
+.compare-scroll tr > th:first-child {
+  position: sticky;
+  left: 0;
+  width: var(--label-width);
+  background: var(--wash);
+  border-inline-end: 1px solid var(--rule);
+  font-size: .8rem;
+}
+.compare-scroll thead th:first-child { z-index: 3; }
+.compare-scroll thead a { display: block; width: fit-content; max-width: 100%; }
+.compare-scroll td { font-size: .88rem; }
+.compare-scroll .compare-reason {
+  padding: 0;
+  border: 0;
+  font: .9em var(--mono);
+  text-align: start;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.compare-scroll ul { list-style: none; padding: 0; }
+.compare-scroll li + li { margin-top: .65rem; }
+.compare-scroll blockquote { margin: 0 0 .15rem; }
+.compare-scroll time, .compare-status { color: var(--muted); font-size: .8rem; }
+.compare-layout .search-feedback:empty { display: none; }
+@media (max-width: 45rem) {
+  .compare-scroll table { min-width: 34rem; }
+  .compare-scroll table:has(thead th:nth-child(4)) { min-width: 47rem; }
+  .compare-scroll { --label-width: 5.5rem; }
+}
+.compare-picks, .compare-picks [role="group"] {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+.compare-picks button {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
