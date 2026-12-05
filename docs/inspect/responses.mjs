@@ -1,0 +1,321 @@
+import {decodeBody} from './wire.mjs';
+
+const missing = Symbol('missing');
+const transactionStatus = 'transactionResponse.responseCode';
+const apiMessages = 'messages.message[].code';
+const apiResult = 'messages.resultCode';
+
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function own(value, key) {
+  if (isRecord(value) && Object.hasOwn(value, key)) {
+    return value[key];
+  }
+}
+
+function invalidInput() {
+  return {error: 'invalid_input'};
+}
+
+// Keep missing slots so an index always identifies the same provider item.
+function valuesAt(body, field) {
+  let values = [body];
+  for (const part of field.split('.')) {
+    const repeated = part.endsWith('[]');
+    const key = repeated ? part.slice(0, -2) : part;
+    const next = [];
+    for (const value of values) {
+      const record = isRecord(value);
+      if (value === missing || (record && !Object.hasOwn(value, key))) {
+        next.push(missing);
+      } else if (!record) {
+        next.push(undefined);
+      } else if (!repeated) {
+        next.push(value[key]);
+      } else if (Array.isArray(value[key])) {
+        for (const item of value[key]) {
+          next.push(item);
+        }
+      } else {
+        next.push(undefined);
+      }
+    }
+    values = next;
+  }
+  return values;
+}
+
+function orderValues(order, field, strict = false) {
+  if (field === 'status') {
+    return valuesAt(order, field);
+  }
+  const units = own(order, 'purchase_units');
+  if (!Array.isArray(units)) {
+    return strict && Object.hasOwn(order, 'purchase_units') ? undefined : [];
+  }
+
+  const values = [];
+  for (const unit of units) {
+    if (!isRecord(unit)) {
+      return strict ? undefined : [undefined];
+    }
+    if (!Object.hasOwn(unit, 'payments')) {
+      continue;
+    }
+    const payments = unit.payments;
+    if (!isRecord(payments)) {
+      return strict ? undefined : [undefined];
+    }
+
+    for (const kind of ['authorizations', 'captures']) {
+      if (!Object.hasOwn(payments, kind)) {
+        continue;
+      }
+      const group = payments[kind];
+      if (!Array.isArray(group)) {
+        return strict ? undefined : [undefined];
+      }
+      for (const payment of group) {
+        values.push(...valuesAt(payment, field));
+      }
+    }
+  }
+  return values;
+}
+
+function requestResult(body) {
+  return own(own(body, 'messages'), 'resultCode');
+}
+
+function transactionFields(body) {
+  const result = requestResult(body);
+  const code = own(own(body, 'transactionResponse'), 'responseCode');
+  if (code === '1' && result !== 'Ok') {
+    return result === 'Error' ? [apiMessages, apiResult] : [];
+  }
+  if (result === 'Error') {
+    return [transactionStatus, apiMessages, apiResult];
+  }
+  return [transactionStatus];
+}
+
+function bankFields(body) {
+  switch (own(body, 'responseStatus')) {
+    case 'DENIED':
+      return ['responseCode', 'responseStatus'];
+    case 'SUCCESS':
+      return ['transactionState', 'responseStatus'];
+    default:
+      return ['responseStatus', 'transactionState'];
+  }
+}
+
+const handlers = {
+  'authorizeNet.transaction': {
+    select: transactionFields,
+    normalize(field, value, body) {
+      const approved = field === transactionStatus && value === '1';
+      if (approved && requestResult(body) !== 'Ok') {
+        return undefined;
+      }
+      return value;
+    },
+  },
+  'authorizeNet.getTransactionDetails': {
+    prepare(body) {
+      if (Object.hasOwn(body, 'messages') && requestResult(body) !== 'Ok') {
+        return undefined;
+      }
+      return body;
+    },
+  },
+  'affiniPay.charge': {
+    select(body) {
+      if (own(body, 'status') === 'FAILED') {
+        return ['failure_code', 'status'];
+      }
+      return ['status', 'messages[].code', 'failure_code'];
+    },
+  },
+  'braintree.transaction': {
+    prepare: (body) =>
+        Object.hasOwn(body, 'transaction') ? body.transaction : body,
+  },
+  'checkout.payment': {
+    normalize(field, value) {
+      // Numeric response codes are usable only if all five digits survived.
+      if (field === 'response_code' && Number.isInteger(value) &&
+          value >= 10000 && value <= 99999) {
+        return String(value);
+      }
+      return value;
+    },
+  },
+  'jpmorgan.payment': {select: bankFields},
+  'nuvei.sale': {
+    prepare(body) {
+      if (Object.hasOwn(body, 'transactionType') &&
+          body.transactionType !== 'Sale') {
+        return undefined;
+      }
+      return body;
+    },
+  },
+  'paypal.order': {read: orderValues},
+  'stax.transaction': {
+    select(body) {
+      return own(body, 'message') === 'terminalservice.waiting' ?
+          ['status', 'message'] : ['status', 'success'];
+    },
+    normalize(field, value) {
+      if (field === 'success') {
+        return typeof value === 'boolean' ? String(value) : undefined;
+      }
+      return value;
+    },
+  },
+  'usaEpay.transaction': {
+    normalize(field, value) {
+      const errorCode = field === 'errorcode' || field === 'error_code';
+      return errorCode && Number.isSafeInteger(value) ? String(value) : value;
+    },
+  },
+};
+
+function validOptions(options) {
+  if (!isRecord(options)) {
+    return false;
+  }
+  const keys = Reflect.ownKeys(options);
+  if (keys.some((key) => key !== 'field' && key !== 'index')) {
+    return false;
+  }
+  if (Object.hasOwn(options, 'index')) {
+    return Number.isSafeInteger(options.index) && options.index >= 0;
+  }
+  return true;
+}
+
+function responseBody(input, binding, prepare) {
+  let body = decodeBody(input, binding.format ?? 'json');
+  if (!isRecord(body)) {
+    return undefined;
+  }
+
+  const {wrapper} = binding;
+  if (wrapper && Object.hasOwn(body, wrapper)) {
+    if (Reflect.ownKeys(body).length !== 1 || !isRecord(body[wrapper])) {
+      return undefined;
+    }
+    body = body[wrapper];
+  }
+  return prepare ? prepare(body) : body;
+}
+
+function multipleMatches(field, indices) {
+  const result = {error: 'multiple_matches', field, count: indices.length};
+  if (indices.some((sourceIndex, index) => sourceIndex !== index)) {
+    result.indices = indices;
+  }
+  return result;
+}
+
+// Both the single-result helper and inspection read the same prepared response.
+export function responseFields(name, binding, input) {
+  const {prepare, select, read = valuesAt, normalize} = handlers[name] ?? {};
+  const body = responseBody(input, binding, prepare);
+  if (!isRecord(body)) return;
+
+  return {
+    priority(inspecting = false) {
+      const fields = select ? select(body) : binding.primary;
+      if (inspecting && name === 'braintree.transaction' &&
+          ['gatewayRejectionReason', 'processorSettlementResponseCode', 'processorResponseType']
+              .every(key => own(body, key) == null)) {
+        return [...fields, 'processorResponseCode'];
+      }
+      return fields;
+    },
+    values: (field, strict = false) => read(body, field, strict),
+    code: (field, value) => normalize ? normalize(field, value, body) : value,
+  };
+}
+
+export function presentIndices(values) {
+  const indices = [];
+  for (const [index, value] of values.entries()) {
+    if (value !== missing) indices.push(index);
+  }
+  return indices;
+}
+
+function operation(lookup, name, binding) {
+  const {processor, api, primary, extra = []} = binding;
+  const {knownOnly = [], nullable = []} = binding;
+  const allowedFields = new Set([...primary, ...extra]);
+
+  return (input, options = {}) => {
+    if (!validOptions(options)) {
+      return invalidInput();
+    }
+    const response = responseFields(name, binding, input);
+    if (!response) {
+      return invalidInput();
+    }
+
+    const explicit = Object.hasOwn(options, 'field');
+    const indexed = Object.hasOwn(options, 'index');
+    const fields = explicit ? [options.field] : response.priority();
+    for (const field of fields) {
+      if (!allowedFields.has(field)) {
+        return invalidInput();
+      }
+      const values = response.values(field);
+      const indices = presentIndices(values);
+      if (indices.length === 0) {
+        continue;
+      }
+      if (indices.length > 1 && !indexed) {
+        return multipleMatches(field, indices);
+      }
+      const value = values[indexed ? options.index : indices[0]];
+      if (!explicit && value === null && nullable.includes(field)) {
+        continue;
+      }
+      const code = response.code(field, value);
+      const result = lookup({processor, api, field, code});
+      // A free-text field may contain the merchant's own message.
+      if (knownOnly.includes(field) && !result.sources) {
+        continue;
+      }
+      return result;
+    }
+    return invalidInput();
+  };
+}
+
+function statusLookup(lookup, binding) {
+  const {processor, api, primary: [field]} = binding;
+  return (input) => {
+    const keys = isRecord(input) ? Reflect.ownKeys(input) : [];
+    const codeOnly = keys.length === 1 && keys[0] === 'code';
+    const code = codeOnly ? input.code : undefined;
+    return lookup({processor, api, field, code});
+  };
+}
+
+export function responseHelpers(lookup, bindings) {
+  const helpers = {};
+  for (const [name, binding] of Object.entries(bindings)) {
+    const [provider, method] = name.split('.');
+    helpers[provider] ??= {};
+    if (name === 'authorizeNet.status') {
+      helpers[provider][method] = statusLookup(lookup, binding);
+    } else {
+      helpers[provider][method] = operation(lookup, name, binding);
+    }
+  }
+  return helpers;
+}

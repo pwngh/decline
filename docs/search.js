@@ -13,7 +13,10 @@
     <div class="search-layout">
       <div class="search-heading">
         <h2 id="search-title">Search codes</h2>
-        <button type="button" data-close aria-label="Close search">Close</button>
+        <div class="search-tools">
+          <button type="button" data-paste>Paste response</button>
+          <button type="button" data-close aria-label="Close search">Close</button>
+        </div>
       </div>
       <input type="search" aria-label="Code or meaning" role="combobox" autocomplete="off"
              autocapitalize="none" spellcheck="false" maxlength="256"
@@ -37,6 +40,48 @@
     </div>`;
   document.body.append(dialog);
 
+  const layout = dialog.querySelector(".search-layout");
+  const pasteButton = dialog.querySelector("[data-paste]");
+  let pasteView;
+  let openingPaste = 0;
+
+  function leavePaste() {
+    openingPaste++;
+    pasteButton.disabled = false;
+    pasteView?.clear();
+    layout.hidden = false;
+    dialog.setAttribute("aria-labelledby", "search-title");
+  }
+
+  function closeDialog() {
+    leavePaste();
+    dialog.close();
+  }
+
+  pasteButton.addEventListener("click", async () => {
+    const request = ++openingPaste;
+    pasteButton.disabled = true;
+    feedback.textContent = "Loading response inspector…";
+    try {
+      if (!pasteView) {
+        const { createPasteView } = await import(new URL("paste.mjs", root));
+        if (!dialog.open || request !== openingPaste) return;
+        pasteView = createPasteView(dialog, () => {
+          leavePaste();
+          input.focus();
+        }, closeDialog);
+      }
+      input.value = "";
+      render();
+      layout.hidden = true;
+      dialog.setAttribute("aria-labelledby", "paste-title");
+      pasteView.open();
+    } catch {
+      feedback.textContent = "Could not load the response inspector. Open the hosted docs or serve them on localhost.";
+    } finally {
+      if (request === openingPaste) pasteButton.disabled = false;
+    }
+  });
   const input = dialog.querySelector("input");
   const list = dialog.querySelector("[role=listbox]");
   const count = dialog.querySelector(".search-count");
@@ -274,12 +319,15 @@
   trigger.setAttribute("aria-keyshortcuts", "Control+k Meta+k /");
   summary.setAttribute("aria-keyshortcuts", "Control+Enter Meta+Enter");
   trigger.addEventListener("click", () => openSearch());
-  dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
+  dialog.querySelector("[data-close]").addEventListener("click", closeDialog);
+  dialog.addEventListener("cancel", leavePaste);
   dialog.addEventListener("close", () => {
+    leavePaste();
     input.value = "";
     render();
     returnFocus?.focus({ preventScroll: true });
   });
+  window.addEventListener("pagehide", () => { if (dialog.open) dialog.close(); leavePaste(); });
   input.addEventListener("input", render);
   retry.addEventListener("click", loadIndex);
   more.addEventListener("click", () => {
@@ -308,9 +356,10 @@
     if (event.isComposing) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      dialog.close();
+      closeDialog();
       return;
     }
+    if (layout.hidden) return;
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
       event.preventDefault();
       copySummary();

@@ -1,0 +1,242 @@
+import { inspectResponse } from "./inspect/inspection.mjs";
+import { lookupIn } from "./inspect/lookup.mjs";
+
+// Only static assets are fetched. Keep the submitted response in the open pane.
+const dataUrl = new URL("./inspect/data.json", import.meta.url);
+let catalogData;
+
+function loadCatalog() {
+  catalogData ??= fetch(dataUrl).then(response => {
+    if (!response.ok) throw new Error("Could not load the catalog.");
+    return response.json();
+  }).catch(error => {
+    catalogData = undefined;
+    throw error;
+  });
+  return catalogData;
+}
+
+function element(tag, text) {
+  const result = document.createElement(tag);
+  result.textContent = text;
+  return result;
+}
+
+function group(container, title, rows) {
+  if (!rows.length) return;
+  const list = document.createElement("ul");
+  for (const [label, detail] of rows) {
+    const item = document.createElement("li");
+    item.append(element("code", label));
+    if (detail) item.append(element("span", detail));
+    list.append(item);
+  }
+  container.append(element("h3", title), list);
+}
+
+function signalLabel({field, index, result}) {
+  const position = index === undefined ? "" : " [item " + index + "]";
+  return field + position + (result.code === undefined ? "" : " = " + JSON.stringify(result.code));
+}
+
+// Label submitted paths independently of interpretation. Values come only from inspectResponse.
+function inputPaths(value) {
+  const paths = new Set();
+  let nodes = 0;
+  function visit(value, path, depth) {
+    if (++nodes > 2048 || depth > 32) throw new Error("response too large");
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, path + "[]", depth + 1);
+    } else if (value !== null && typeof value === "object") {
+      for (const [key, child] of Object.entries(value)) {
+        const component = /^[\w-]+$/.test(key) ? (path ? "." : "") + key : "[" + JSON.stringify(key) + "]";
+        visit(child, path + component, depth + 1);
+      }
+    } else {
+      paths.add(path);
+    }
+  }
+  visit(value, "", 0);
+  return [...paths];
+}
+
+function fieldPath(path, name, binding) {
+  if (binding.wrapper && path.startsWith(binding.wrapper + ".")) return path.slice(binding.wrapper.length + 1);
+  switch (name) {
+    case "braintree.transaction": return path.replace(/^transaction\./, "");
+    case "paypal.order": return path.replace(/^purchase_units\[\]\.payments\.(authorizations|captures)\[\]\./, "");
+    case "iso8583.response1987": return path.replace(/^fields\./, "");
+    case "heartland.gateway":
+      return path.replace(/^PosResponse(?:\.|(?=\[))/, "").replace(/^\["Ver1\.0"\]\./, "")
+        .replace(/^Transaction\.CheckQuery\./, "CheckQuery.");
+    default: return path;
+  }
+}
+
+function barePair(text) {
+  const match = /^([\w.[\]-]+)\s*[:=]\s*(.+)$/u.exec(text);
+  if (!match) return;
+  let value = match[2].trim();
+  if (value.startsWith('"')) {
+    try { value = JSON.parse(value); } catch { return; }
+  }
+  return [match[1], value];
+}
+
+function suggestions(pair, binding, fields, lookup) {
+  if (!pair) return [];
+  const [key, code] = pair;
+  return fields.filter(field => field === key || field.endsWith("." + key)).flatMap(field => {
+    const result = lookup({ processor: binding.processor, api: binding.api, field, code });
+    return result.sources ? [[signalLabel({field, result})]] : [];
+  });
+}
+
+function renderResponse(container, status, data, name, text) {
+  const binding = data.bindings[name];
+  const fields = [...binding.primary, ...(binding.extra ?? [])];
+  const lookup = input => lookupIn(data.catalog, input);
+  let response = text;
+  let paths = [];
+  let pair;
+  if (text.startsWith("{")) {
+    try {
+      response = JSON.parse(text);
+      paths = inputPaths(response);
+    } catch {
+      status.textContent = "Use a valid JSON object with up to 2,048 items and 32 nested levels.";
+      return;
+    }
+  } else if (binding.format === "form" && text.includes("=") && text.includes("&")) {
+    paths = [...new Set(new URLSearchParams(text).keys())];
+  } else {
+    pair = barePair(text);
+    if (!pair && (!binding.format || binding.format === "iso")) {
+      status.textContent = "Paste one JSON response object or one field and value.";
+      return;
+    }
+  }
+
+  const operation = name.split(".")[1];
+  const inspected = pair ? null : inspectResponse(data.bindings, lookup, {
+    processor: binding.processor, operation, response,
+  });
+  const signals = inspected?.signals ?? [];
+  const matched = signals.filter(s => s.result.sources);
+  const unresolved = signals.filter(s => !s.result.sources);
+  const matchedFields = new Set(signals.map(s => s.field));
+  let unmatched = paths.filter(path => !matchedFields.has(fieldPath(path, name, binding)));
+
+  // An isolated leaf without its enclosing object can suggest a field, never establish a match.
+  if (!signals.length && !pair && typeof response === "object" && Object.keys(response).length === 1) {
+    const [key, value] = Object.entries(response)[0];
+    if (typeof value === "string" && (key.includes(".") || !fields.includes(key))) pair = [key, value];
+  }
+  const suggested = suggestions(pair, binding, fields, lookup);
+  if (pair) unmatched = suggested.length ? [] : [pair[0]];
+
+  status.textContent = matched.length ? matched.length + (matched.length === 1 ? " matched field." : " matched fields.") :
+    suggested.length ? "Possible fields. Confirm the full response path." :
+    inspected?.error ? "This response does not match the selected operation." : "No catalog match.";
+  if (matched.length && !inspected.primary) status.textContent += " No primary outcome was selected.";
+  group(container, "Matched fields", matched.map(signal => [
+    signalLabel(signal),
+    (signal.result === inspected.primary ? "Primary · " : "") + signal.result.reason + " · " + signal.result.baseAction,
+  ]));
+  group(container, "Unresolved codes", unresolved.map(signal => [
+    signalLabel(signal), signal.result.error ? "Invalid for this field." : "Unknown code for this field.",
+  ]));
+  group(container, "Suggested fields", suggested);
+  group(container, "Unmatched fields", unmatched.map(path => [path]));
+}
+
+export function createPasteView(dialog, back, close) {
+  const pane = document.createElement("div");
+  pane.className = "paste-layout";
+  pane.hidden = true;
+  pane.innerHTML = `
+    <div class="search-heading">
+      <h2 id="paste-title">Paste response</h2>
+      <div class="search-tools">
+        <button type="button" data-back>Back to search</button>
+        <button type="button" data-close>Close</button>
+      </div>
+    </div>
+    <p class="paste-note" id="paste-help">Pasted responses stay in this browser. Closing this view clears your input.</p>
+    <label>Provider and operation<select disabled><option value="">Choose an operation</option></select></label>
+    <label>Response<textarea rows="5" spellcheck="false" autocomplete="off"
+      autocapitalize="none" aria-describedby="paste-help" placeholder="Paste a response or a field and value"></textarea></label>
+    <div class="search-actions"><button type="button" data-inspect disabled>Inspect response</button>
+      <button type="button" data-retry hidden>Retry loading catalog</button></div>
+    <p role="status" class="paste-note"></p><div class="paste-results"></div>`;
+  dialog.append(pane);
+  const scope = pane.querySelector("select");
+  const input = pane.querySelector("textarea");
+  const inspect = pane.querySelector("[data-inspect]");
+  const retry = pane.querySelector("[data-retry]");
+  const status = pane.querySelector("[role=status]");
+  const results = pane.querySelector(".paste-results");
+  let data;
+
+  async function load() {
+    if (data) return;
+    retry.hidden = true;
+    status.textContent = "Loading catalog…";
+    try {
+      data = await loadCatalog();
+      if (scope.options.length === 1) {
+        for (const [name, binding] of Object.entries(data.bindings)) {
+          if (name === "authorizeNet.status") continue;
+          scope.add(new Option(binding.processor + " / " + name.split(".")[1], name));
+        }
+      }
+      scope.disabled = false;
+      status.textContent = "";
+    } catch {
+      status.textContent = "Could not load the catalog.";
+      retry.hidden = false;
+    }
+  }
+
+  function resetResults() {
+    results.replaceChildren();
+    inspect.disabled = !scope.value || !input.value.trim();
+    if (data) status.textContent = "";
+  }
+
+  function run() {
+    if (inspect.disabled) return;
+    results.replaceChildren();
+    if (input.value.length > 32768) {
+      status.textContent = "Use a response of 32,768 characters or fewer.";
+      return;
+    }
+    renderResponse(results, status, data, scope.value, input.value.trim());
+  }
+
+  pane.querySelector("[data-back]").addEventListener("click", back);
+  pane.querySelector("[data-close]").addEventListener("click", close);
+  retry.addEventListener("click", load);
+  scope.addEventListener("change", resetResults);
+  input.addEventListener("input", resetResults);
+  inspect.addEventListener("click", run);
+  input.addEventListener("keydown", event => {
+    if (!event.isComposing && (event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      run();
+    }
+  });
+  return {
+    open() {
+      pane.hidden = false;
+      load();
+      (scope.disabled ? input : scope).focus();
+    },
+    clear() {
+      input.value = "";
+      scope.selectedIndex = 0;
+      resetResults();
+      pane.hidden = true;
+    },
+  };
+}

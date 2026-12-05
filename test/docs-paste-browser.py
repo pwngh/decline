@@ -1,0 +1,111 @@
+"""Exercise the published paste view. Run with a docs URL and Python Playwright."""
+
+import json
+import sys
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def check(browser, url):
+    context = browser.new_context(viewport={"width": 390, "height": 844})
+    context.add_init_script("""window.clipboardWrites = [];
+        Object.defineProperty(navigator, "clipboard", {value: {
+          writeText: async text => { window.clipboardWrites.push(text); }
+        }});""")
+    page = context.new_page()
+    requests = []
+    page.on("request", lambda r: requests.append((r.url, r.post_data)))
+    page.goto(url)
+    page.keyboard.press("/")
+    expect(page.get_by_text("Enter a code or meaning to search the catalog.")).to_be_visible()
+    assert not any("/inspect/" in path or "paste.mjs" in path for path, _ in requests)
+    page.get_by_role("button", name="Paste response").click()
+    pane = page.get_by_role("dialog", name="Paste response")
+    scope = pane.get_by_label("Provider and operation")
+    body = pane.get_by_label("Response", exact=True)
+    status = pane.locator(".paste-layout [role=status]")
+    inspect = pane.get_by_role("button", name="Inspect response")
+    expect(scope).to_be_enabled()
+    before = len(requests)
+    marker = "PRIVATE_PASTE_TEST_123456"
+
+    def run(operation, value):
+        scope.select_option(operation)
+        body.fill(value)
+        body.press("Control+Enter")
+
+    def section(name):
+        return pane.get_by_role("heading", name=name, exact=True).locator("xpath=following-sibling::ul[1]")
+
+    for code, outcome in [("4", "held_for_review"), ("04", "Unknown code"), (4, "Invalid for this field")]:
+        run("authorizeNet.transaction", json.dumps({"transactionResponse": {"responseCode": code}}))
+        expect(pane.locator(".paste-results")).to_contain_text(outcome)
+    run("stripe.error", json.dumps({"error": {
+        "decline_code": "do_not_honor", "code": "card_declined", "network_decline_code": marker
+    }}))
+    expect(section("Matched fields")).to_contain_text("error.decline_code")
+    expect(section("Matched fields")).to_contain_text("do_not_honor")
+    expect(section("Matched fields")).to_contain_text("error.code")
+    expect(section("Unmatched fields")).to_have_text("error.network_decline_code")
+    expect(pane.locator(".paste-results")).not_to_contain_text(marker)
+    for pair in ['decline_code: "do_not_honor"', '{"decline_code":"do_not_honor"}', '{"error.decline_code":"do_not_honor"}']:
+        run("stripe.error", pair)
+        expect(section("Suggested fields")).to_contain_text("error.decline_code")
+        expect(pane.get_by_role("heading", name="Matched fields", exact=True)).to_have_count(0)
+    run("nmi.payment", "response_code=201&response=2")
+    expect(section("Matched fields")).to_contain_text("response_code")
+    expect(section("Matched fields")).to_contain_text('response = "2"')
+    run("braintree.transaction", '{"processorResponseCode":"2001","merchantAdviceCode":"03"}')
+    expect(section("Matched fields")).to_contain_text("insufficient_funds")
+    expect(section("Matched fields")).to_contain_text("stop")
+    run("stripe.error", '{"error":{"unknown_field":"' + marker + '"}}')
+    expect(section("Unmatched fields")).to_have_text("error.unknown_field")
+    expect(pane.get_by_role("button", name="Copy summary")).to_have_count(0)
+    assert page.evaluate("window.clipboardWrites.length") == 0
+    assert len(requests) == before, requests[before:]
+    assert marker not in page.url
+    assert page.evaluate("sessionStorage.length + localStorage.length") == 0
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert pane.evaluate("e => e.scrollWidth <= e.clientWidth")
+
+    body.fill("x" * 32769)
+    inspect.click()
+    expect(status).to_have_text("Use a response of 32,768 characters or fewer.")
+    body.fill(marker)
+    pane.get_by_role("button", name="Back to search").click()
+    expect(page.get_by_role("combobox")).to_be_focused()
+    page.get_by_role("combobox").fill("processor:iso8583 51")
+    page.get_by_role("button", name="Copy summary").click()
+    assert page.evaluate("window.clipboardWrites.length === 1 && !window.clipboardWrites[0].includes('PRIVATE_PASTE')")
+    for dismissal in ("Escape", "Close"):
+        page.get_by_role("button", name="Paste response").click()
+        expect(body).to_have_value("")
+        expect(scope).to_have_value("")
+        expect(pane.locator(".paste-results")).to_be_empty()
+        body.fill(marker)
+        if dismissal == "Escape":
+            body.press("Escape")
+        else:
+            pane.get_by_role("button", name="Close", exact=True).click()
+        expect(page.get_by_role("dialog")).to_have_count(0)
+        assert page.locator(".paste-layout textarea").input_value() == ""
+        page.keyboard.press("/")
+    assert all(marker not in (path + (posted or "")) for path, posted in requests)
+    assert all(urlsplit(path).netloc == urlsplit(url).netloc for path, _ in requests)
+    context.close()
+
+    plain = browser.new_context(java_script_enabled=False)
+    public = plain.new_page()
+    public.goto(url)
+    expect(public.get_by_role("heading", level=1)).to_be_visible()
+    expect(public.get_by_role("button", name="Paste response")).to_have_count(0)
+    plain.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch()
+        check(browser, sys.argv[1])
+        browser.close()
+        print("Paste responses, scope selection, suggestions, clearing, privacy and mobile checks passed.")
