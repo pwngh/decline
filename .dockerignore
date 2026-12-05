@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!package.json
+!THIRD_PARTY_NOTICES.md
+!api/
+!api/**
+!clients/
+!clients/javascript/
+!clients/javascript/**
+!clients/operations.json
+!clients/customer-text.json
+!contracts/
+!contracts/entry.schema.json
+!data/
+!data/catalog.json
+!licenses/
+!licenses/**
