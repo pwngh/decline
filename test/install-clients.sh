@@ -14,6 +14,7 @@ export COMPOSER_HOME="$scratch/composer-home" COMPOSER_DISABLE_NETWORK=1
 export COMPOSER_MIRROR_PATH_REPOS=1
 export DECLINE_XML='<txn><ssl_result>0</ssl_result><ssl_result_message>PARTIAL APPROVAL</ssl_result_message></txn>'
 export DECLINE_INSPECTION='{"processor":"braintree","response":{"processorResponseCode":"2001","merchantAdviceCode":"21"}}'
+export DECLINE_CHECKOUT='{"processor":"stripe","response":{"error":{"type":"card_error","code":"card_declined","decline_code":"incorrect_cvc"}}}'
 export DECLINE_SCOPE='{"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode"}'
 
 archive=$(cd "$root" && npm pack --silent --pack-destination "$scratch")
@@ -27,7 +28,8 @@ const statuses = ['4', '04', 4].map((code) => [
   lookup({...scope, code}),
 ]);
 const inspection = decline.inspect(JSON.parse(process.env.DECLINE_INSPECTION));
-console.log(JSON.stringify({sale, statuses, inspection}));
+const text = decline.customerText(JSON.parse(process.env.DECLINE_CHECKOUT));
+console.log(JSON.stringify({sale, statuses, inspection, text}));
 JS
 
 python3 -m venv venv
@@ -46,7 +48,8 @@ for code in ("4", "04", 4):
     named = decline.authorize_net.status({"code": code})
     statuses.append([named, lookup({**scope, "code": code})])
 inspection = inspect(json.loads(os.environ["DECLINE_INSPECTION"]))
-print(json.dumps({"sale": sale, "statuses": statuses, "inspection": inspection}))
+text = decline.customer_text(json.loads(os.environ["DECLINE_CHECKOUT"]))
+print(json.dumps({"sale": sale, "statuses": statuses, "inspection": inspection, "text": text}))
 PY
 
 composer --working-dir="$root" archive --format=zip --file=decline-composer --dir="$scratch" --no-interaction
@@ -67,7 +70,8 @@ foreach (['4', '04', 4] as $code)
     $statuses[] = [$named, \Decline\lookup($scope + ['code' => $code])] ;
 }
 $inspection = \Decline\inspect(json_decode(getenv('DECLINE_INSPECTION'), false, 512, JSON_THROW_ON_ERROR)) ;
-echo json_encode(['sale' => $sale, 'statuses' => $statuses, 'inspection' => $inspection], JSON_THROW_ON_ERROR) ;
+$text = \Decline\customerText(json_decode(getenv('DECLINE_CHECKOUT'), false, 512, JSON_THROW_ON_ERROR)) ;
+echo json_encode(['sale' => $sale, 'statuses' => $statuses, 'inspection' => $inspection, 'text' => $text], JSON_THROW_ON_ERROR) ;
 PHP
 
 python3 -I - "$archive" "$sdist" <<'PY'
@@ -99,6 +103,7 @@ results = result("js")
 for language in ("python", "php"):
     assert results == result(language), f"{language} differs from JavaScript"
 
+assert results["text"] == "Please check your card’s security code."
 payment = results["sale"]
 assert payment["reason"] == "partial_approval"
 assert payment["sources"] and payment["dataVersion"]
@@ -115,5 +120,5 @@ assert invalid == {"error": "invalid_input"}
 inspection = results["inspection"]
 assert inspection["primary"]["reason"] == "insufficient_funds"
 assert inspection["signals"][1]["result"]["baseAction"] == "stop_recurring"
-print("All three installed clients passed the lookup, wire and inspection checks.")
+print("All three installed clients passed lookup, wire, inspection and customer guidance checks.")
 PY

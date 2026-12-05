@@ -1,0 +1,17 @@
+{
+  "messages": {
+    "neutral": "Your payment could not be completed.",
+    "cvc": "Please check your card’s security code.",
+    "expired": "Please update the payment method for this payment.",
+    "authentication": "Please complete the verification step for this payment."
+  },
+  "declines": {
+    "fraudulent": "neutral",
+    "lost_card": "neutral",
+    "stolen_card": "neutral",
+    "incorrect_cvc": "cvc",
+    "expired_card": "expired",
+    "authentication_required": "authentication"
+  },
+  "diagnosticFields": ["message", "doc_url", "request_log_url", "charge", "param"]
+}

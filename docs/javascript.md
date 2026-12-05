@@ -85,6 +85,20 @@ Each signal identifies its field and contains the full lookup result, including 
 
 `primary` is the matched result for the first eligible outcome field. It is `null` when the outcome is absent, repeated, unmapped or invalid. An empty recognized-field set produces an empty `signals` list. Malformed PayPal payment collections return `invalid_input` because the item positions cannot be established. When Braintree omits its transaction status, inspection can use the processor code as the primary outcome only in the absence of other gateway, response-type or settlement evidence. Read all signals before acting: a transaction outcome and an instruction about future payments can both apply. Inspection runs locally and initiates no payment action.
 
+## Customer guidance during checkout
+
+Pass the original response to `customerText` for optional, fixed English checkout copy. JavaScript exposes `decline.customerText`, Python exposes `decline.customer_text`, and PHP exposes the function `\Decline\customerText`. The host decides whether and where to display the message.
+
+```js
+const text = decline.customerText({
+  processor: "stripe",
+  response: { error: { type: "card_error", code: "card_declined", decline_code: "incorrect_cvc" } }
+});
+// "Please check your card’s security code."
+```
+
+Coverage starts with six Stripe card declines. Lost, stolen and fraudulent cards share one neutral message. Incorrect CVC, expired card and authentication required each have a specific prompt. Pass the complete parsed error envelope. JSON text, additional payment or advice fields, conflicting signals, and unsupported responses produce `null` (`None` in Python). Use `inspect` for the operator-facing reasons and sources.
+
 ## Operations
 
 Use the provider’s catalog field spelling. A valid, unfamiliar identifier returns `unknown` with its original code and data version. A missing or unsupported field, malformed body or invalid code returns `{ error: "invalid_input" }`. For Elavon, an unfamiliar `ssl_result_message` is skipped during default selection. Selecting that field explicitly returns `invalid_input` for unfamiliar text. String-valued codes keep their original spelling. A field documented as a boolean or integer has its own conversion.
