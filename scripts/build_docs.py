@@ -375,6 +375,21 @@ def llms_index(version):
 """
 
 
+def obsolete_inspector_files(output):
+    directory = DOCS / "inspect"
+    extra = sorted(path for path in directory.glob("*")
+                   if path.suffix in {".mjs", ".json"} and (path.is_symlink() or path.is_file())
+                   and path.relative_to(DOCS).as_posix() not in output)
+    if extra:
+        # Mirrored client files have no marker. Only a byte-identical copy is safe to remove.
+        generated = {text.encode("utf-8") for name, text in output.items() if name.startswith("inspect/")}
+        unknown = [path.relative_to(DOCS).as_posix() for path in extra
+                   if directory.is_symlink() or path.is_symlink() or path.read_bytes() not in generated]
+        if unknown:
+            raise SystemExit("Move or remove unrecognized files before rebuilding docs: " + ", ".join(unknown))
+    return extra
+
+
 def build(check):
     catalog = json.loads((ROOT / "data/catalog.json").read_bytes())
     schema = (ROOT / "contracts/entry.schema.json").read_text(encoding="utf-8")
@@ -399,6 +414,7 @@ def build(check):
     ) + "\n"
     output.update(responses)
     output[".nojekyll"] = ""
+    obsolete = obsolete_inspector_files(output)
     changed = []
     for relative, content in output.items():
         path = DOCS / relative
@@ -412,16 +428,15 @@ def build(check):
     for folder in ("providers", "categories"):
         for path in sorted((DOCS / folder).glob("*.html")):
             relative = path.relative_to(DOCS).as_posix()
-            if relative not in output and MARKER in path.read_text(encoding="utf-8")[:160]:
-                changed.append(relative)
-                if not check:
-                    path.unlink()
+            if relative not in output and path.is_file() and MARKER in path.read_text(encoding="utf-8")[:160]:
+                obsolete.append(path)
     for path in sorted((DOCS / STATUS_DIRECTORY).glob("*/index.json")):
-        relative = path.relative_to(DOCS).as_posix()
-        if relative not in responses:
-            changed.append(relative)
-            if not check:
-                path.unlink()
+        if path.is_file() and path.relative_to(DOCS).as_posix() not in responses:
+            obsolete.append(path)
+    for path in obsolete:
+        changed.append(path.relative_to(DOCS).as_posix())
+        if not check:
+            path.unlink()
     if check and changed:
         raise SystemExit("Run npm run docs:build to update: " + ", ".join(changed))
     print(f"{page_count} documentation pages and {len(responses)} JSON responses "
