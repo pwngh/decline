@@ -109,6 +109,22 @@ def _data_at(body, path):
     return body
 
 
+def _event_body(body, spec):
+    rule = spec["inspectEvent"]
+    kind = body.get("type")
+    data = body.get("data")
+    matched = isinstance(data, dict) and all(data.get(key) == value for key, value in rule["data"].items())
+    if not isinstance(kind, str) or "." not in kind:
+        return None if matched else body
+
+    fields = (*spec["primary"], *spec.get("extra", ()))
+    if any(field.partition(".")[0].removesuffix("[]") in body for field in fields):
+        return None
+    if kind != rule["type"]:
+        return body
+    return data if matched else None
+
+
 def _projected_error(body, sources):
     kind = body.get("object")
     source = sources.get(kind) if isinstance(kind, str) else None
@@ -140,6 +156,8 @@ def _response_body(name, spec, raw, *, inspection=False):
 
     if inspection and "inspectErrorSources" in spec:
         return _projected_error(body, spec["inspectErrorSources"])
+    if inspection and "inspectEvent" in spec:
+        return _event_body(body, spec)
     wrapper = spec.get("wrapper")
     if inspection and "inspectWrappers" in spec:
         body = _inspect_wrapper(body, spec["inspectWrappers"])

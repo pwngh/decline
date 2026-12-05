@@ -153,6 +153,77 @@ class Inspection(unittest.TestCase):
                         self.assertEqual(response.headers.get_content_type(), "application/json")
                         self.assertEqual(json.load(response), want)
 
+    def test_affinipay_failed_charge_event(self):
+        def row(field, code):
+            return {**INDEX["affinipay", "chargeio-v1", field, code], "dataVersion": VERSION}
+
+        def report(signals=(), primary=None):
+            return {"processor": "affinipay", "api": "chargeio-v1", "operation": "charge",
+                    "signals": list(signals), "primary": primary}
+
+        def add(label, body, want, *, explicit=False):
+            request = {"processor": "affinipay", "response": body}
+            if explicit:
+                request["operation"] = "charge"
+            self.cases.append((label, request, want))
+
+        charge = {
+            "type": "CHARGE", "status": "FAILED", "failure_code": "settlement_failed",
+            "messages": [{"code": "invalid_data", "sub_code": "invalid_length", "message": "private detail"},
+                         {"code": "new_gateway_message", "sub_code": "not_blank"}],
+            "avs_result": "NO_MATCH", "cvv_result": "NOT_MATCHED", "id": "private charge ID",
+        }
+        event = {"type": "transaction.failed", "data": charge, "id": "private event ID"}
+        primary = row("failure_code", "settlement_failed")
+        self.assertEqual((primary["reason"], primary["baseAction"]), ("settlement_failure", "check_status_first"))
+        unknown = {"reason": "unknown", "code": "new_gateway_message", "dataVersion": VERSION}
+        signals = [
+            signal("failure_code", primary), signal("status", row("status", "FAILED")),
+            signal("messages[].code", row("messages[].code", "invalid_data"), 0),
+            signal("messages[].code", unknown, 1),
+            signal("messages[].sub_code", row("messages[].sub_code", "invalid_length"), 0),
+            signal("messages[].sub_code", row("messages[].sub_code", "not_blank"), 1),
+            signal("avs_result", row("avs_result", "NO_MATCH")),
+            signal("cvv_result", row("cvv_result", "NOT_MATCHED")),
+        ]
+        known = report(signals, primary)
+        add("direct charge", charge, known, explicit=True)
+        add("failed charge event", event, known)
+        add("serialized failed charge event", json.dumps(event), known, explicit=True)
+        future_charge = {**charge, "failure_code": "future_failure"}
+        future_signal = signal("failure_code", {"reason": "unknown", "code": "future_failure", "dataVersion": VERSION})
+        add("unknown failure with other known fields", {**event, "data": future_charge},
+            report([future_signal, *signals[1:]]))
+
+        invalid = {"error": "invalid_input"}
+        outer_fields = {"status": "COMPLETED", "failure_code": "card_declined",
+                        "messages": [{"code": "not_authorized"}], "avs_result": "ADDRESS", "cvv_result": "MATCHED"}
+        for field, value in outer_fields.items():
+            add(f"outer charge field {field}", {**event, field: value}, invalid)
+        add("missing data", {"type": "transaction.failed"}, invalid)
+        for label, data in [
+            ("null data", None), ("wrong data shape", [charge]),
+            ("refund", {**charge, "type": "REFUND"}), ("missing charge type", {"status": "FAILED"}),
+            ("charge already completed", {**charge, "status": "COMPLETED"}),
+            ("missing charge status", {"type": "CHARGE"}),
+        ]:
+            add(label, {"type": "transaction.failed", "data": data}, invalid, explicit=True)
+        refund = {"type": "transaction.pending_parent_settlement", "data": {"type": "REFUND", "status": "PENDING"}}
+        add("related refund awaiting settlement", refund, report())
+        occurrence = {"type": "recurring_charge.occurrence.failed",
+                      "data": {"status": "FAILED", "transactions": [charge, charge]}}
+        add("recurring occurrence with multiple attempts", occurrence, report())
+        add("outer charge status on an occurrence", {**occurrence, "status": "COMPLETED"}, invalid)
+        add("outer null charge field on a refund event", {**refund, "failure_code": None}, invalid, explicit=True)
+        message = row("messages[].code", "card_declined")
+        add("message-only failure with incidental metadata",
+            {"messages": [{"code": "card_declined"}], "data": {"request_id": "private"}},
+            report([signal("messages[].code", message, 0)], message))
+        add("direct fields alongside opaque metadata", {"status": "FAILED", "failure_code": "settlement_failed",
+            "data": {"status": "unrelated"}}, report(signals[:2], primary), explicit=True)
+        add("undiscriminated competing nested charge", {"status": "COMPLETED", "data": charge}, invalid)
+        self.assert_inspections()
+
     def test_braintree_primary_from_failed_stage(self):
         auth = "processorResponseCode"
         kind = "processorResponseType"

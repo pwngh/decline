@@ -67,6 +67,7 @@
   "affiniPay.charge": {
     "processor": "affinipay",
     "api": "chargeio-v1",
+    "inspectEvent": {"type": "transaction.failed", "data": {"type": "CHARGE", "status": "FAILED"}},
     "primary": ["status", "failure_code", "messages[].code"],
     "extra": ["messages[].sub_code", "avs_result", "cvv_result"]
   },

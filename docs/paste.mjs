@@ -147,8 +147,10 @@ function renderResponse(container, status, data, name, raw) {
   const lookup = input => lookupIn(data.catalog, input);
   let response = raw;
   let errorPath;
+  let eventPath;
   const resolveField = path => {
     if (errorPath) return path.startsWith(errorPath + ".") ? "error" + path.slice(errorPath.length) : undefined;
+    if (eventPath) return path.startsWith(eventPath + ".") ? path.slice(eventPath.length + 1) : undefined;
     return fieldPath(path, name, binding, response);
   };
   let xml = [];
@@ -158,6 +160,7 @@ function renderResponse(container, status, data, name, raw) {
     try {
       response = JSON.parse(text);
       errorPath = responses.inspectionErrorPath?.(response, binding.inspectErrorSources);
+      eventPath = responses.inspectionEventPath?.(response, binding);
       paths = inputPaths(response, binding, resolveField);
     } catch {
       status.textContent = "Use a valid JSON object with up to 2,048 items and 32 nested levels.";
@@ -208,6 +211,9 @@ function renderResponse(container, status, data, name, raw) {
   if (matched.length && !inspected.primary) status.textContent += " No primary outcome was selected.";
   if (errorPath && signals.length) {
     container.append(element("p", "Catalog error fields read from " + errorPath + "."));
+  }
+  if (eventPath && signals.length) {
+    container.append(element("p", "Catalog charge fields read from " + eventPath + "."));
   }
   group(container, "Matched fields", matched.map(signal => [
     signalLabel(signal),

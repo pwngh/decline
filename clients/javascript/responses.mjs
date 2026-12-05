@@ -223,6 +223,24 @@ function dataAt(body, path) {
     isRecord(node) ? Object.getOwnPropertyDescriptor(node, key)?.value : undefined, body);
 }
 
+// An event and a direct charge must never supply competing outcomes.
+export function inspectionEventPath(body, binding) {
+  const rule = binding.inspectEvent;
+  if (!rule || !isRecord(body)) return;
+  const kind = dataAt(body, 'type');
+  const data = dataAt(body, 'data');
+  const matched = Object.entries(rule.data).every(([key, value]) => dataAt(data, key) === value);
+  if (typeof kind !== 'string' || !kind.includes('.')) {
+    // A charge may carry unrelated metadata in data. A nested failed charge needs its event type.
+    return matched ? null : undefined;
+  }
+
+  const fields = [...binding.primary, ...(binding.extra ?? [])];
+  if (fields.some(field => Object.hasOwn(body, field.split(/[.\[]/, 1)[0]))) return null;
+  if (kind !== rule.type) return;
+  return matched ? 'data' : null;
+}
+
 export function inspectionErrorPath(body, sources) {
   if (!sources || !isRecord(body)) return;
   const kind = dataAt(body, 'object');
@@ -257,6 +275,11 @@ function responseBody(input, binding, prepare, inspecting) {
 
   if (inspecting && binding.inspectErrorSources) {
     return projectedError(body, binding.inspectErrorSources);
+  }
+  if (inspecting && binding.inspectEvent) {
+    const path = inspectionEventPath(body, binding);
+    if (path === null) return;
+    if (path) body = dataAt(body, path);
   }
   const {wrapper} = binding;
   if (inspecting && binding.inspectWrappers) {
