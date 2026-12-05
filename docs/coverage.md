@@ -399,7 +399,7 @@ Use settlement records to confirm receipt of funds. Nuvei’s [`Auth` flow](http
 
 When `result.status` is `declined`, inspection reports the recognized `result.errors.code` as primary. Code `1000.1162` means an invalid transaction and `1000.1167` means a formatting problem. Both the status and the detail appear in `signals`. The status stays primary if the detail is missing, unknown or malformed, or if the sale was approved.
 
-Nuvei groups both under [HTTP 200 issuer declines](https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#1000-decline-statuses-with-http-status-code-200), while the operation’s [OpenAPI definition](https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json) lists 201 as its only successful HTTP status. The test guide names the scenarios. Their actual HTTP status and dotted codes have yet to be observed together in a test response.
+Nuvei groups both under [HTTP 200 issuer declines](https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#1000-decline-statuses-with-http-status-code-200), while the operation’s [OpenAPI definition](https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json) lists 201 as its only successful HTTP status. The Decline fixtures reconstruct those two cases from the [Nuvei test-card scenarios](https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/testing-cards/#cards-that-return-declined) and the issuer-code table. Nuvei’s HTTP status and dotted codes have yet to be observed together in a test response.
 
 ## Reproducing & Auditing the Dataset
 
