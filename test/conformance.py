@@ -274,6 +274,44 @@ class Inspection(unittest.TestCase):
         add("new_status", {auth: "2001"}, None)
         self.assert_inspections()
 
+    def test_nuvei_declined_sale_detail(self):
+        status, detail = "result.status", "result.errors.code"
+
+        def row(field, code):
+            return {**INDEX["nuvei", "rest-v2-card-sale", field, code], "dataVersion": VERSION}
+
+        def add(result, signals, primary):
+            body = {"transactionType": "Sale", "result": result}
+            expected = {"processor": "nuvei", "api": "rest-v2-card-sale", "operation": "sale",
+                        "signals": signals, "primary": primary}
+            for options in ({}, {"operation": "sale"}):
+                request = {"processor": "nuvei", "response": body, **options}
+                self.cases.append((str(request), request, expected))
+
+        declined, approved = row(status, "declined"), row(status, "approved")
+        for code in ("1000.1162", "1000.1167"):
+            leaf = row(detail, code)
+            for outcome, primary in ((declined, leaf), (approved, approved)):
+                add({"status": outcome["code"], "errors": {"code": code}},
+                    [signal(status, outcome), signal(detail, leaf)], primary)
+
+        unknown = {"reason": "unknown", "code": "1000.1999", "dataVersion": VERSION}
+        invalid = {"error": "invalid_input"}
+        for outcome in (declined, approved):
+            result = {"status": outcome["code"]}
+            outcome_signals = [signal(status, outcome)]
+            add(result, outcome_signals, outcome)
+            for code, decision in (("1000.1999", unknown), ("1167", invalid), (None, invalid)):
+                add({**result, "errors": {"code": code}}, [*outcome_signals, signal(detail, decision)], outcome)
+
+        leaf = row(detail, "1000.1167")
+        errors = {"code": leaf["code"]}
+        add({"errors": errors}, [signal(detail, leaf)], None)
+        pending = {"reason": "unknown", "code": "pending", "dataVersion": VERSION}
+        add({"status": "pending", "errors": errors}, [signal(status, pending), signal(detail, leaf)], None)
+        add({"status": None, "errors": errors}, [signal(status, invalid), signal(detail, leaf)], None)
+        self.assert_inspections()
+
     def test_http_matches_every_public_response_field(self):
         bindings = json.loads((ROOT / "clients/operations.json").read_bytes())
         fixtures = json.loads((ROOT / "test/provider-responses.json").read_bytes())
