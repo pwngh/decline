@@ -59,3 +59,41 @@ For the integration’s `type = "credit"`, `status = "processor_declined"`, `pro
 Put every new 8B/8C case in [shared conformance](test/conformance.py). Deep-compare the full expected result through JS, Python, PHP and self-hosted HTTP.
 
 **4B fixture follow-up.** The [published vectors](docs/merchant-test-vectors.json) already include `2001` + `21` without a status and the range member `2555`. At the next export, include the status-bearing cases above and exercise exact `2108`, range first/interior/last `2109`/`2500`/`2999`, and exact `3000`. Assert the original digits and range metadata on the three range hits.
+
+## Slices 7B and 8 · Plaid and Dwolla ACH integration
+
+A Python 3.11+ integration reported these cases against `6bb8c8e`. The catalog counts and lookup behavior also reproduce at `44c73c4`.
+
+### 8A · Provider coverage
+
+- **Plaid.** The eight `authError` entries omit `INVALID_ACCESS_TOKEN`. Verify a dated, field-specific citation for the top-level `error_code`. Plaid classifies this as `INVALID_INPUT`. Keep it distinct from the Item login error that sends a customer back to Link. [Plaid invalid-input errors](https://plaid.com/docs/errors/invalid-input/#invalid_access_token)
+- **Dwolla.** Its seven event topics omit `customer_transfer_cancelled` and `customer_bank_transfer_cancelled`. Scope these documented cancellations as lifecycle events while preserving the existing `ach-failure-events` profile and the separate transfer `status = "cancelled"` lookup. [Dwolla webhook events](https://developers.dwolla.com/docs/webhook-events)
+- **ACH returns.** Dwolla documents 25 codes on the linked failure resource. All 25 agree with Nacha on `reason`, `baseAction`, `cardStatus`, `audience` and `errorKind`. Keep the other 45 in the Nacha profile. If the host independently identifies an ACH return, show a second lookup against `nacha / ach / returnCode` with its own sources. Test `R18`, `R24`, `R80` and `R85` as unknown in Dwolla and known in Nacha. [Dwolla return codes](https://developers.dwolla.com/docs/transfer-failures#list-of-possible-return-codes-descriptions-and-actions) · [Existing coverage guidance](docs/coverage.md#dwolla-ach-transfers)
+
+### 8B · Bind the documented response shapes
+
+Declare each shape in [the operation manifest](clients/operations.json) and exercise it in [shared conformance](test/conformance.py). Cover existing top-level Plaid errors with both an explicit and an omitted operation.
+
+| Input | Field and acceptance case |
+| --- | --- |
+| Plaid `/auth/get` API error | Read top-level `error_code`. |
+| Plaid `/item/get` response | Read `item.error.error_code` when populated. A null Item error yields no error signal. |
+| Plaid Item webhook | Read `error.error_code` for `webhook_type = ITEM` and `webhook_code = ERROR`. Exercise `ITEM_LOGIN_REQUIRED` and an unknown code. |
+| Plaid Auth webhook | Require `webhook_type = AUTH` for `AUTOMATICALLY_VERIFIED`, `VERIFICATION_EXPIRED`, `DEFAULT_UPDATE` and `SMS_MICRODEPOSITS_VERIFICATION`. Exercise an unrelated webhook with the same code. |
+| Dwolla event or failure resource | Read cancellation from the event's `topic`. Read an ACH return from the failure resource's top-level `code`. |
+
+Plaid documents a populated Item error on `/item/get`. Use that endpoint for the nested-error fixture. [Plaid Items and Item webhooks](https://plaid.com/docs/api/items/) · [Plaid Auth webhooks](https://plaid.com/docs/api/products/auth/#webhooks)
+
+### 8C · Keep each signal tied to its stage
+
+For SMS microdeposits, assert both `status = MANUALLY_VERIFIED` and `status = VERIFICATION_FAILED`. Missing or unknown status leaves verification unresolved. `DEFAULT_UPDATE` concerns changes to Auth data. Test that neither account verification nor a data update implies the transfer settled. A Dwolla cancellation establishes cancellation only. The explicit Nacha fallback must preserve Dwolla's unknown result and identify Nacha as the source of the second result. [Plaid SMS verification](https://plaid.com/docs/api/products/auth/#sms_microdeposits_verification)
+
+### 8D · Python catalog reads and runtime parity
+
+Three valid lookups and three independent inspections read the 2,464,923-byte catalog six times and parsed it once. Cache the loaded snapshot per catalog path. Require one cold read and zero full-catalog reads on unchanged warm lookups and inspections. Keep one snapshot per inspection. After an in-place edit or a same-size, same-mtime atomic replacement, the next call must see the new catalog. Mutating a returned row must leave later results intact. Run the 8B and 8C result fixtures across JS, Python, PHP and self-hosted HTTP. [Existing refresh and isolation test](test/conformance.py)
+
+### 7B · Installed Python interface
+
+Document `decline.nacha.return_entry({"returnCode": "R01"})` and the supported 94-character type-99 addenda record. A bare `"R01"` returns `invalid_input` from this helper. Use exact-field `lookup` for an extracted code. A string annotation also covers fixed-width text, so exercise record validity at runtime.
+
+Check the wheel's `py.typed` marker, generated `TypedDict` and `Literal` types, and result narrowing under strict mypy and Pyright. Use `from decline import decline, lookup, inspect, customer_text` and call `decline.plaid.auth_error`, `decline.dwolla.failure` and `decline.nacha.return_entry` through the imported namespace. Include these cases in the [7B types work](https://github.com/pwngh/decline/pull/100).
