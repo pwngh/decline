@@ -1,4 +1,5 @@
 from collections import Counter, defaultdict
+from hashlib import sha256
 import json
 import os
 import shutil
@@ -1124,6 +1125,74 @@ for (const input of [null, {}, Object.create({ code: "4" }), { code: "4", extra:
                 head = (docs / path).read_text(encoding="utf-8").split("</head>", 1)[0]
                 self.assertIn(f'<link rel="canonical" href="{url}">', head)
                 self.assertIn(f'<meta property="og:url" content="{url}">', head)
+
+    def test_docs_build_reproducibility_and_repair(self):
+        def run(root, seed, *args):
+            return subprocess.run([sys.executable, "-B", "scripts/build_docs.py", *args], cwd=root,
+                                  env={**os.environ, "PYTHONHASHSEED": seed}, capture_output=True,
+                                  text=True, timeout=30)
+
+        def snapshot(docs):
+            return {p.relative_to(docs).as_posix(): sha256(p.read_bytes()).digest()
+                    for p in docs.rglob("*") if p.is_file()}
+
+        def clean_build(root, seed):
+            docs = root / "docs"
+            docs.mkdir(parents=True)
+            shutil.copyfile(ROOT / "README.md", root / "README.md")
+            for name in ("scripts", "clients", "contracts", "data"):
+                shutil.copytree(ROOT / name, root / name)
+            shutil.copytree(ROOT / "docs/examples", docs / "examples")
+            for asset in (ROOT / "docs").iterdir():
+                if asset.suffix in (".css", ".js", ".mjs", ".png", ".webp"):
+                    shutil.copyfile(asset, docs / asset.name)
+            for note in ("providers/guide.html", "inspect/notes.md", "examples/guide.mjs"):
+                path = docs / note
+                path.parent.mkdir(exist_ok=True)
+                path.write_text("hand-authored", encoding="utf-8")
+            build = run(root, seed)
+            self.assertEqual(build.returncode, 0, build.stderr)
+            return docs
+
+        with TemporaryDirectory() as tmp:
+            expected = snapshot(clean_build(Path(tmp) / "first", "1"))
+            root = Path(tmp) / "second"
+            docs = clean_build(root, "42")
+            self.assertEqual(snapshot(docs), expected)
+            (docs / "search-index.json").write_text("stale", encoding="utf-8")
+            (docs / "sitemap.xml").unlink()
+            empty_dir = docs / "inspect/empty.mjs"
+            empty_dir.mkdir()
+            shutil.copyfile(docs / "providers/stripe.html", docs / "providers/retired.html")
+            shutil.copyfile(docs / "inspect/wire.mjs", docs / "inspect/retired.mjs")
+            shutil.copyfile(docs / "inspect/data.json", docs / "inspect/retired.json")
+            before_check = snapshot(docs)
+            checked = run(root, "42", "--check")
+            self.assertNotEqual(checked.returncode, 0)
+            for name in ("search-index.json", "sitemap.xml", "providers/retired.html",
+                         "inspect/retired.mjs", "inspect/retired.json"):
+                self.assertIn(name, checked.stderr)
+            self.assertEqual(snapshot(docs), before_check)
+
+            unknown_files = ("inspect/custom.mjs", "inspect/custom.json")
+            for name in unknown_files:
+                (docs / name).write_text("hand-authored", encoding="utf-8")
+            with_unknown = snapshot(docs)
+            for args in (("--check",), ()):
+                protected = run(root, "42", *args)
+                self.assertNotEqual(protected.returncode, 0)
+                for name in unknown_files:
+                    self.assertIn(name, protected.stderr)
+                self.assertEqual(snapshot(docs), with_unknown)
+            for name in unknown_files:
+                (docs / name).unlink()
+
+            rebuilt = run(root, "42")
+            self.assertEqual(rebuilt.returncode, 0, rebuilt.stderr)
+            self.assertEqual(snapshot(docs), expected)
+            self.assertTrue(empty_dir.is_dir())
+            checked = run(root, "42", "--check")
+            self.assertEqual(checked.returncode, 0, checked.stderr)
 
     def test_http(self):
         server = subprocess.Popen(["node", "api/server.mjs"], cwd=ROOT, env={**os.environ, "PORT": "0"},
