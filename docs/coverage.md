@@ -255,7 +255,7 @@ For a client or entity [risk decision](https://www.checkout.com/docs/developer-r
 
 `dwolla / ach-transfers` covers four transfer `status` values and 25 `code` values on the linked failure resource. The [transfer lifecycle](https://developers.dwolla.com/docs/transfer-lifecycle#transfer-statuses) allows a return after `processed`, including when wallet funds were available.
 
-Follow the [failure link](https://developers.dwolla.com/docs/transfer-failures#list-of-possible-return-codes-descriptions-and-actions) for the actual return code. Check related events for changes to the customer or funding source. Other independently identified ACH reasons can be looked up under Nacha.
+Follow the [failure link](https://developers.dwolla.com/docs/transfer-failures#list-of-possible-return-codes-descriptions-and-actions) for the actual return code. Check related events for changes to the customer or funding source. For a code outside Dwolla’s transfer-failure table, the [Python example](javascript.md#ach-returns-in-python) keeps the Dwolla result and looks up an independently confirmed ACH return under Nacha.
 
 ### ACH failure event topics
 

@@ -52,6 +52,35 @@ payment = decline.authorize_net.transaction(body)
 assert payment == decline.authorize_net.status({"code": "4"})
 ```
 
+### ACH returns in Python
+
+Pass a decoded dictionary with a `returnCode` key or a single type-99 addenda record of 94 printable ASCII characters to `return_entry`. A bare `"R01"` gives `{"error": "invalid_input"}`. Use `lookup` when you already have the code.
+
+```python
+from decline import decline, lookup
+
+decoded = decline.nacha.return_entry({"returnCode": "R01"})
+record = "799R01".ljust(94)  # Synthetic record for this lookup
+exact = lookup({"processor": "nacha", "api": "ach", "field": "returnCode", "code": "R01"})
+assert decline.nacha.return_entry(record) == decoded
+assert exact == decoded
+```
+
+For a Dwolla transfer, pass the linked failure resource to `decline.dwolla.failure`. Its `code` is at the root. Keep the provider result when an independently confirmed ACH return supplies additional network guidance.
+
+```python
+from decline import decline
+
+dwolla = decline.dwolla.failure({"code": "R24"})
+assert dwolla["reason"] == "unknown"
+
+# The ACH return record separately confirms R24.
+nacha = decline.nacha.return_entry({"returnCode": "R24"})
+assert nacha["processor"] == "nacha"
+assert nacha["reason"] == "duplicate"
+assert nacha["baseAction"] == "check_status_first"
+```
+
 ## PHP
 
 Use PHP 8.1 or later. In an app with a `composer.json`, register the GitHub repository once and require the package. For a new Composer project, run `composer init` first.
