@@ -204,7 +204,21 @@ const report = result.success === false && result.transaction
                      'if (failure.error) throw err;', "javascript", "Plaid · JavaScript"),
         '<p>For <code>ITEM_LOGIN_REQUIRED</code>, <code>failure.reason</code> is <code>authentication_required</code> '
         'and <code>failure.baseAction</code> is <code>reconnect_bank</code>. A valid, unmapped code sets '
-        '<code>failure.reason</code> to <code>unknown</code>.</p></section>',
+        '<code>failure.reason</code> to <code>unknown</code>.</p>',
+        '<h3 id="adyen-checkout">Read an Adyen Checkout payment response</h3>',
+        '<p>Pass the <code>paymentResponse</code> returned by <code>PaymentsApi.payments()</code> or '
+        '<code>PaymentsApi.paymentsDetails()</code> in <a href="https://github.com/Adyen/adyen-node-api-library/blob/'
+        '71f66e15a6aa41e7aee7b7ec4e11d58d0a0566c6/src/services/checkout/paymentsApi.ts" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">Adyen Node 32.3.0 (Checkout v72)</a>.</p>',
+        code_example('const { primary, signals } = decline.inspect({\n'
+                     '  processor: "adyen", operation: "payment", response: paymentResponse\n'
+                     '});', "javascript", "JavaScript"),
+        '<p>For <code>resultCode="Refused"</code>, <code>primary.reason</code> is <code>payment_declined</code>. '
+        'A <code>refusalReasonCode</code> of <code>"12"</code> adds an <code>insufficient_funds</code> signal. '
+        'Handle the authorization outcome in your verified '
+        '<a href="https://docs.adyen.com/development-resources/webhooks/webhook-types" target="_blank" '
+        'rel="noopener noreferrer" aria-describedby="external">Standard webhook</a> using the '
+        '<code>AUTHORISATION</code> event’s <code>success</code> field.</p></section>',
         '<section id="response-contract"><h2>Response contract &amp; integration patterns</h2>',
         '<p>A match returns the catalog entry plus <code>dataVersion</code>. '
         'A range match echoes the code you supplied. An unknown code returns '
