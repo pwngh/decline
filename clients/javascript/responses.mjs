@@ -1,4 +1,3 @@
-import bindings from '../operations.json' with {type: 'json'};
 import {decodeBody} from './wire.mjs';
 
 const missing = Symbol('missing');
@@ -223,35 +222,50 @@ function multipleMatches(field, indices) {
   return result;
 }
 
-function operation(lookup, binding, handler = {}) {
+// Both the single-result helper and inspection read the same prepared response.
+export function responseFields(name, binding, input) {
+  const {prepare, select, read = valuesAt, normalize} = handlers[name] ?? {};
+  const body = responseBody(input, binding, prepare);
+  if (!isRecord(body)) return;
+
+  return {
+    priority: () => select ? select(body) : binding.primary,
+    values: (field) => read(body, field),
+    code: (field, value) => normalize ? normalize(field, value, body) : value,
+  };
+}
+
+export function presentIndices(values) {
+  const indices = [];
+  for (const [index, value] of values.entries()) {
+    if (value !== missing) indices.push(index);
+  }
+  return indices;
+}
+
+function operation(lookup, name, binding) {
   const {processor, api, primary, extra = []} = binding;
   const {knownOnly = [], nullable = []} = binding;
-  const {prepare, select = () => primary, read = valuesAt, normalize} = handler;
   const allowedFields = new Set([...primary, ...extra]);
 
   return (input, options = {}) => {
     if (!validOptions(options)) {
       return invalidInput();
     }
-    const body = responseBody(input, binding, prepare);
-    if (!isRecord(body)) {
+    const response = responseFields(name, binding, input);
+    if (!response) {
       return invalidInput();
     }
 
     const explicit = Object.hasOwn(options, 'field');
     const indexed = Object.hasOwn(options, 'index');
-    const fields = explicit ? [options.field] : select(body);
+    const fields = explicit ? [options.field] : response.priority();
     for (const field of fields) {
       if (!allowedFields.has(field)) {
         return invalidInput();
       }
-      const values = read(body, field);
-      const indices = [];
-      for (const [index, value] of values.entries()) {
-        if (value !== missing) {
-          indices.push(index);
-        }
-      }
+      const values = response.values(field);
+      const indices = presentIndices(values);
       if (indices.length === 0) {
         continue;
       }
@@ -262,7 +276,7 @@ function operation(lookup, binding, handler = {}) {
       if (!explicit && value === null && nullable.includes(field)) {
         continue;
       }
-      const code = normalize ? normalize(field, value, body) : value;
+      const code = response.code(field, value);
       const result = lookup({processor, api, field, code});
       // A free-text field may contain the merchant's own message.
       if (knownOnly.includes(field) && !result.sources) {
@@ -284,7 +298,7 @@ function statusLookup(lookup, binding) {
   };
 }
 
-export function responseHelpers(lookup) {
+export function responseHelpers(lookup, bindings) {
   const helpers = {};
   for (const [name, binding] of Object.entries(bindings)) {
     const [provider, method] = name.split('.');
@@ -292,7 +306,7 @@ export function responseHelpers(lookup) {
     if (name === 'authorizeNet.status') {
       helpers[provider][method] = statusLookup(lookup, binding);
     } else {
-      helpers[provider][method] = operation(lookup, binding, handlers[name]);
+      helpers[provider][method] = operation(lookup, name, binding);
     }
   }
   return helpers;

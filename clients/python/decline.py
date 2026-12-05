@@ -3,7 +3,7 @@
 import json
 import re
 from copy import deepcopy
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
@@ -70,6 +70,10 @@ def _find_entry(entries, scope, code):
 
 def lookup(input=None) -> dict:
     """Resolve an exact processor field and code against the local catalog."""
+    return _lookup_in(input)
+
+
+def _lookup_in(input, catalog=None):
     if not _valid_lookup_input(input):
         return {"error": "invalid_input"}
 
@@ -79,7 +83,8 @@ def lookup(input=None) -> dict:
     if not re.fullmatch(r"[\x20-\x7E]+", code):
         return {"error": "invalid_input"}
 
-    catalog = _catalog()
+    if catalog is None:
+        catalog = _catalog()
     candidates = [
         row
         for row in catalog["processors"]
@@ -103,15 +108,27 @@ def lookup(input=None) -> dict:
     return result
 
 
-def __getattr__(name):
-    if name != "decline":
-        raise AttributeError(name)
+def _inspection_lookup():
+    """Use the same catalog snapshot for every signal in a single response."""
+    return partial(_lookup_in, catalog=_catalog())
 
+
+@lru_cache(maxsize=1)
+def _response_helpers():
     if __package__:
         from ._decline_responses import response_helpers
     else:
         from _decline_responses import response_helpers
 
-    helpers = response_helpers(lookup, _OPERATIONS)
-    globals()["decline"] = helpers
-    return helpers
+    return response_helpers(lookup, _OPERATIONS, _inspection_lookup)
+
+
+def inspect(input=None) -> dict:
+    """Inspect all supported fields in a single provider operation response."""
+    return _response_helpers().inspect(input)
+
+
+def __getattr__(name):
+    if name == "decline":
+        return _response_helpers()
+    raise AttributeError(name)

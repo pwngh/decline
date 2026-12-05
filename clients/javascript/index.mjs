@@ -1,4 +1,6 @@
 import catalog from '../../data/catalog.json' with {type: 'json'};
+import bindings from '../operations.json' with {type: 'json'};
+import {inspectResponse} from './inspection.mjs';
 import {lookupIn} from './lookup.mjs';
 import {responseHelpers} from './responses.mjs';
 
@@ -10,4 +12,8 @@ export function lookup(input) {
   return lookupIn(catalog, input);
 }
 
-export const decline = responseHelpers(lookup);
+export function inspect(input) {
+  return inspectResponse(bindings, lookup, input);
+}
+
+export const decline = {...responseHelpers(lookup, bindings), inspect};
