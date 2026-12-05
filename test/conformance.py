@@ -215,6 +215,13 @@ class Inspection(unittest.TestCase):
         add("recurring occurrence with multiple attempts", occurrence, report())
         add("outer charge status on an occurrence", {**occurrence, "status": "COMPLETED"}, invalid)
         add("outer null charge field on a refund event", {**refund, "failure_code": None}, invalid, explicit=True)
+        message = row("messages[].code", "card_declined")
+        add("message-only failure with incidental metadata",
+            {"messages": [{"code": "card_declined"}], "data": {"request_id": "private"}},
+            report([signal("messages[].code", message, 0)], message))
+        add("direct fields alongside opaque metadata", {"status": "FAILED", "failure_code": "settlement_failed",
+            "data": {"status": "unrelated"}}, report(signals[:2], primary), explicit=True)
+        add("undiscriminated competing nested charge", {"status": "COMPLETED", "data": charge}, invalid)
         self.assert_inspections()
 
     def test_braintree_primary_from_failed_stage(self):

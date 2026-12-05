@@ -112,19 +112,17 @@ def _data_at(body, path):
 def _event_body(body, spec):
     rule = spec["inspectEvent"]
     kind = body.get("type")
-    named_event = isinstance(kind, str) and "." in kind
-    if kind == rule["data"]["type"] or (not named_event and "data" not in body):
-        return body
+    data = body.get("data")
+    matched = isinstance(data, dict) and all(data.get(key) == value for key, value in rule["data"].items())
+    if not isinstance(kind, str) or "." not in kind:
+        return None if matched else body
 
     fields = (*spec["primary"], *spec.get("extra", ()))
-    if not named_event or any(field.partition(".")[0].removesuffix("[]") in body for field in fields):
+    if any(field.partition(".")[0].removesuffix("[]") in body for field in fields):
         return None
     if kind != rule["type"]:
         return body
-    data = body.get("data")
-    if isinstance(data, dict) and all(data.get(key) == value for key, value in rule["data"].items()):
-        return data
-    return None
+    return data if matched else None
 
 
 def _projected_error(body, sources):

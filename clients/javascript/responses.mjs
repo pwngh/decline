@@ -228,15 +228,17 @@ export function inspectionEventPath(body, binding) {
   const rule = binding.inspectEvent;
   if (!rule || !isRecord(body)) return;
   const kind = dataAt(body, 'type');
-  if (kind === rule.data.type) return;
-  const namedEvent = typeof kind === 'string' && kind.includes('.');
-  if (!namedEvent && !Object.hasOwn(body, 'data')) return;
+  const data = dataAt(body, 'data');
+  const matched = Object.entries(rule.data).every(([key, value]) => dataAt(data, key) === value);
+  if (typeof kind !== 'string' || !kind.includes('.')) {
+    // A charge may carry unrelated metadata in data. A nested failed charge needs its event type.
+    return matched ? null : undefined;
+  }
 
   const fields = [...binding.primary, ...(binding.extra ?? [])];
-  if (!namedEvent || fields.some(field => Object.hasOwn(body, field.split(/[.\[]/, 1)[0]))) return null;
+  if (fields.some(field => Object.hasOwn(body, field.split(/[.\[]/, 1)[0]))) return null;
   if (kind !== rule.type) return;
-  const data = dataAt(body, 'data');
-  return Object.entries(rule.data).every(([key, value]) => dataAt(data, key) === value) ? 'data' : null;
+  return matched ? 'data' : null;
 }
 
 export function inspectionErrorPath(body, sources) {

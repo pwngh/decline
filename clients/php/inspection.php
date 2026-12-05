@@ -198,15 +198,19 @@ function inspectionEventBody(mixed $body, array $binding): mixed
 {
     $rule = $binding['inspectEvent'] ;
     $kind = property($body, 'type') ;
-    $namedEvent = is_string($kind) && str_contains($kind, '.') ;
     $data = property($body, 'data') ;
-    if ($kind === $rule['data']['type'] || (!$namedEvent && $data === ResponseSlot::Missing))
+    $matched = true ;
+    foreach ($rule['data'] as $key => $value)
     {
-        return $body ;
+        if (property($data, $key) !== $value)
+        {
+            $matched = false ;
+            break ;
+        }
     }
-    if (!$namedEvent)
+    if (!is_string($kind) || !str_contains($kind, '.'))
     {
-        return null ;
+        return $matched ? null : $body ;
     }
     foreach ([...$binding['primary'], ...($binding['extra'] ?? [])] as $field)
     {
@@ -220,14 +224,7 @@ function inspectionEventBody(mixed $body, array $binding): mixed
     {
         return $body ;
     }
-    foreach ($rule['data'] as $key => $value)
-    {
-        if (property($data, $key) !== $value)
-        {
-            return null ;
-        }
-    }
-    return $data ;
+    return $matched ? $data : null ;
 }
 
 function projectedError(mixed $body, array $sources): mixed
