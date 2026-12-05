@@ -161,7 +161,8 @@ def merchant_vectors(catalog):
         'Pin the fixture file and the client to the same Git commit in CI. Each case gives the method, '
         'input, expected fields and origin. Compare error objects and unknown-code results in full. '
         'For other objects, match the listed fields recursively. Arrays must match in order and length. '
-        'Cases with <code>httpStatus</code> also run through GET lookup. Inspection cases run through POST on the self-hosted API.</p>',
+        'For lookups, <code>codeRange</code> appears only on range matches. Cases with <code>httpStatus</code> '
+        'also run through GET lookup. Inspection cases run through POST on the self-hosted API.</p>',
         code_example('''import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lookup } from "decline";
