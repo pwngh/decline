@@ -1,0 +1,3 @@
+/docs export-ignore
+/scripts/build_docs.py export-ignore
+/scripts/docs_guide.py export-ignore

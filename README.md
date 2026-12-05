@@ -1,4 +1,4 @@
-# <img src="docs/wordmark.png" width="280" alt="decline">
+# <img src="https://raw.githubusercontent.com/pwngh/decline/main/docs/wordmark.png" width="280" alt="decline">
 
 **Tell a hold from a decline.** Look up payment responses from 20+ processors, acquirers, and banking standards. Get the reason, a suggested next step, and dated sources. Use it offline in JavaScript, Python, or PHP, or run the HTTP API yourself.
 
@@ -37,7 +37,7 @@ $payment['reason'] ;     // 'held_for_review'
 $payment['baseAction'] ; // 'check_status_first'
 ```
 
-Use the exact code the gateway sent. `"04"` is unknown and numeric `4` is invalid. If you have the whole response body, pass it to the [provider’s transaction helper](docs/javascript.md).
+Use the exact code the gateway sent. `"04"` is unknown and numeric `4` is invalid. If you have the whole response body, pass it to the [provider’s transaction helper](https://github.com/pwngh/decline/blob/main/docs/javascript.md).
 
 ## Install
 
@@ -45,7 +45,23 @@ Use the exact code the gateway sent. `"04"` is unknown and numeric `4` is invali
 | --- | --- |
 | JavaScript | `npm install github:pwngh/decline` |
 | Python | `python -m pip install git+https://github.com/pwngh/decline.git` |
-| PHP | [Register the repository with Composer](docs/javascript.md#php), then `composer require pwngh/decline:dev-main` |
+| PHP | `composer config repositories.decline '{"type":"vcs","url":"https://github.com/pwngh/decline.git","no-api":true}'`, then `composer require --prefer-dist pwngh/decline:dev-main` |
+
+### Install from a local checkout
+
+For an offline install, run the commands for your language in your app directory. Replace `/path/to/decline` with the downloaded checkout. For PHP, start in a project with a `composer.json`.
+
+```sh
+# JavaScript
+npm install --offline --install-links /path/to/decline
+
+# Python
+python -m pip install --no-index /path/to/decline
+
+# PHP
+composer config repositories.decline path /path/to/decline
+COMPOSER_DISABLE_NETWORK=1 COMPOSER_MIRROR_PATH_REPOS=1 composer require 'pwngh/decline:@dev'
+```
 
 ## Look up an exact field
 
@@ -62,7 +78,13 @@ lookup({
 
 ## Local HTTP API
 
-From a clone, run `npm start` with Node 22.12+, then look up a code by its exact field.
+From the checkout root, start the API with Node 22.12+.
+
+```sh
+npm start
+```
+
+In another terminal, look up a code by its exact field.
 
 ```sh
 curl http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4
@@ -79,6 +101,6 @@ The API returns `200` for a match, `404` for an unknown code, and `400` for inva
 | Acquirers | Adyen, Worldpay, Fiserv, Elavon, J.P. Morgan, Nuvei |
 | Merchant services | Clover, Heartland, QuickBooks Payments |
 | Bank payments | Dwolla, Plaid, Nacha ACH |
-| Issuer responses | [ISO 8583 field 39](docs/iso8583.md) |
+| Issuer responses | [ISO 8583 field 39](https://github.com/pwngh/decline/blob/main/docs/iso8583.md) |
 
-See the [field reference](docs/coverage.md) for supported operations. Found a missing code? [Open an issue](https://github.com/pwngh/decline/issues/new) with the processor, response field, code, and a public source.
+See the [field reference](https://github.com/pwngh/decline/blob/main/docs/coverage.md) for supported operations. Found a missing code? [Open an issue](https://github.com/pwngh/decline/issues/new) with the processor, response field, code, and a public source.

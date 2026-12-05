@@ -11,4 +11,5 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - run: npm run docs:check
       - run: bash test/install-clients.sh
