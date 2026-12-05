@@ -217,12 +217,47 @@ function unwrapInspection(body, wrappers) {
   return nested;
 }
 
+// Inspect only decoded data properties along the paths named in the manifest.
+function dataAt(body, path) {
+  return path.split('.').reduce((node, key) =>
+    isRecord(node) ? Object.getOwnPropertyDescriptor(node, key)?.value : undefined, body);
+}
+
+export function inspectionErrorPath(body, sources) {
+  if (!sources || !isRecord(body)) return;
+  const kind = dataAt(body, 'object');
+  const source = typeof kind === 'string' && Object.hasOwn(sources, kind) ? sources[kind] : undefined;
+  const apiError = Object.hasOwn(body, 'error');
+  if (apiError && Object.hasOwn(body, 'object')) return null;
+  if (!apiError && !source) return;
+  for (const other of Object.values(sources)) {
+    if (other === source) continue;
+    if (dataAt(body, other.marker) !== undefined ||
+        Object.entries(other.when ?? {}).some(([path, value]) => dataAt(body, path) === value)) return null;
+  }
+  if (source && Object.entries(source.when ?? {}).every(([path, expected]) => dataAt(body, path) === expected)) {
+    return source.path;
+  }
+}
+
+function projectedError(body, sources) {
+  const path = inspectionErrorPath(body, sources);
+  if (path === null) return;
+  if (path === undefined) return body;
+  const error = dataAt(body, path);
+  if (error == null || (Array.isArray(error) && !error.length)) return {};
+  if (isRecord(error)) return {error};
+}
+
 function responseBody(input, binding, prepare, inspecting) {
   let body = decodeBody(input, binding.format ?? 'json');
   if (!isRecord(body)) {
     return undefined;
   }
 
+  if (inspecting && binding.inspectErrorSources) {
+    return projectedError(body, binding.inspectErrorSources);
+  }
   const {wrapper} = binding;
   if (inspecting && binding.inspectWrappers) {
     body = unwrapInspection(body, binding.inspectWrappers);

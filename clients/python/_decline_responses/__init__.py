@@ -101,11 +101,45 @@ def _inspect_wrapper(body, wrappers):
     return inner
 
 
+def _data_at(body, path):
+    for key in path.split("."):
+        if not isinstance(body, dict):
+            return _MISSING
+        body = body.get(key, _MISSING)
+    return body
+
+
+def _projected_error(body, sources):
+    kind = body.get("object")
+    source = sources.get(kind) if isinstance(kind, str) else None
+    api_error = "error" in body
+    if api_error and "object" in body:
+        return None
+    if not api_error and source is None:
+        return body
+
+    for other in sources.values():
+        if other is source:
+            continue
+        if _data_at(body, other["marker"]) is not _MISSING:
+            return None
+        if any(_data_at(body, path) == value for path, value in other.get("when", {}).items()):
+            return None
+    if source is None or any(_data_at(body, field) != value for field, value in source.get("when", {}).items()):
+        return body
+    error = _data_at(body, source["path"])
+    if error is _MISSING or error is None or (isinstance(error, list) and not error):
+        return {}
+    return {"error": error} if isinstance(error, dict) else None
+
+
 def _response_body(name, spec, raw, *, inspection=False):
     body = decode(raw, spec.get("format", "json"))
     if not isinstance(body, dict):
         return None
 
+    if inspection and "inspectErrorSources" in spec:
+        return _projected_error(body, spec["inspectErrorSources"])
     wrapper = spec.get("wrapper")
     if inspection and "inspectWrappers" in spec:
         body = _inspect_wrapper(body, spec["inspectWrappers"])

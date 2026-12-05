@@ -33,6 +33,10 @@ function isList(mixed $value): bool
 
 function property(mixed $value, string $key): mixed
 {
+    if ($value instanceof \stdClass && $value::class === \stdClass::class)
+    {
+        return property_exists($value, $key) ? $value->{$key} : ResponseSlot::Missing ;
+    }
     if (!isRecord($value))
     {
         return ResponseSlot::Missing ;

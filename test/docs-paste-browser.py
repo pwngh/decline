@@ -73,6 +73,22 @@ def check(browser, url):
     expect(section("Matched fields")).to_contain_text("error.code")
     expect(section("Unmatched fields")).to_have_text("error.network_decline_code")
     expect(pane.locator(".paste-results")).not_to_contain_text(marker)
+    intent = {"object": "payment_intent", "last_payment_error": {
+        "decline_code": "insufficient_funds", "code": "card_declined", "type": "card_error",
+        "network_decline_code": marker,
+    }}
+    snapshot = {"object": "event", "type": "payment_intent.payment_failed", "data": {
+        "object": intent, "previous_attributes": {"last_payment_error": {"decline_code": marker}},
+    }}
+    for payload, prefix in [(intent, "last_payment_error"), (snapshot, "data.object.last_payment_error")]:
+        run("stripe.error", json.dumps(payload))
+        expect(pane.get_by_text("Catalog error fields read from " + prefix + ".", exact=True)).to_be_visible()
+        expect(section("Matched fields").locator("li")).to_have_count(3)
+        expect(section("Matched fields")).to_contain_text('error.decline_code = "insufficient_funds"')
+        expect(section("Unmatched fields")).to_contain_text(prefix + ".network_decline_code")
+        expect(section("Unmatched fields")).not_to_contain_text(prefix + ".decline_code")
+        expect(pane.locator(".paste-results")).not_to_contain_text(marker)
+    expect(section("Unmatched fields")).to_contain_text("data.previous_attributes.last_payment_error.decline_code")
     for pair in ['decline_code: "do_not_honor"', '{"decline_code":"do_not_honor"}', '{"error.decline_code":"do_not_honor"}']:
         run("stripe.error", pair)
         expect(section("Suggested fields")).to_contain_text("error.decline_code")
