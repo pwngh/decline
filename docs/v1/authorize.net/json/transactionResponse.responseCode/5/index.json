@@ -1,0 +1,31 @@
+{
+  "processor": "authorize.net",
+  "api": "json",
+  "field": "transactionResponse.responseCode",
+  "code": "5",
+  "processorText": "In the Authorize.net PayPal flow, this status means the payer still needs to approve the payment. The original response supplies the secure PayPal redirect URL for this step.",
+  "reason": "authorization_required",
+  "errorKind": "gateway_state",
+  "audience": "merchant",
+  "cardStatus": "unknown",
+  "baseAction": "await_consent",
+  "rules": [],
+  "sources": [
+    {
+      "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonAimPaypalTest.php#L225-L235",
+      "checkedAt": "2026-12-03",
+      "quote": "STATUS_PAYPAL_NEED_CONSENT"
+    },
+    {
+      "url": "https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/src/Authnetjson/AuthnetJsonResponse.php#L90-L95",
+      "checkedAt": "2026-12-03",
+      "quote": "STATUS_PAYPAL_NEED_CONSENT = 5"
+    },
+    {
+      "url": "https://developer.authorize.net/api/reference/features/paypal.html",
+      "checkedAt": "2026-12-03",
+      "quote": "a secure URL with a token appended to it"
+    }
+  ],
+  "dataVersion": "0.65.0-dev.1"
+}

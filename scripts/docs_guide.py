@@ -114,11 +114,14 @@ def example_result(command, catalog):
     raise ValueError(f"README example {path!r} has no exact catalog entry")
 
 
-def usage(readme, schema, catalog):
+def usage(readme, schema, catalog, responses):
     parts = readme_sections(readme)
     service = parts["Local HTTP API"]
     _, command = fences(service)
     entry = example_result(command, catalog)
+    path = urlsplit(command.removeprefix("curl ")).path.lstrip("/") + "/index.json"
+    published = (f'<p><a href="{escape(path)}">Open this response as JSON</a></p>'
+                 if path in responses else "")
     clients = [
         code_example(fences(parts[language])[0], language.lower(), language, heading=True)
         for language in ("JavaScript", "Python", "PHP")
@@ -142,7 +145,7 @@ def usage(readme, schema, catalog):
         'and <code>dataVersion</code>. Invalid lookup parameters return '
         '<code>error</code> set to <code>invalid_input</code>.</p>',
         '<h3>Result for the request above</h3>',
-        code_example(json.dumps(entry, ensure_ascii=False, indent=2), "json", "JSON"), '</section>',
+        code_example(json.dumps(entry, ensure_ascii=False, indent=2), "json", "JSON"), published, '</section>',
         '<section><h2>Catalog entry schema</h2>',
         '<p>These fields are defined in <code>contracts/entry.schema.json</code>. '
         'Each <code>sources</code> item records a URL, the date it was checked and a short quote.</p>',
