@@ -1,4 +1,4 @@
-// The catalog and its row anchors are built together. Search never sends input to a server.
+// Typing filters the local index. Users can explicitly share recognized catalog terms in a URL.
 (() => {
   const trigger = document.querySelector(".search-trigger");
   if (!trigger || typeof HTMLDialogElement === "undefined") return;
@@ -83,7 +83,7 @@
 
   function score(record, text, needle) {
     if (!text || record.code === text) return 0;
-    if (/^[0-9]+$/.test(text)) return -1;
+    if (/^[+-]?[0-9]+$/.test(text)) return -1;
     if (record.code.toLowerCase() === text.toLowerCase()) return 1;
     if (record.codeWords === needle || record.reasonWords === needle) return 2;
     if (record.codeWords.startsWith(needle)) return 3;
@@ -95,17 +95,16 @@
     const { text, scopes } = parseQuery(query);
     const needle = words(text);
     const groups = [[], [], [], [], []];
-    const exact = [];
     if (scopes.length || needle) {
       for (const record of records) {
         if (!scopes.every(([key, value]) => record[key].toLowerCase() === value)) continue;
         const rank = score(record, text, needle);
         if (rank < 0) continue;
         groups[rank].push(record);
-        if (record.code === text) exact.push(record);
       }
     }
     matches = groups.flat();
+    const exact = text ? groups[0].concat(groups[1]) : [];
     const reasons = new Set(exact.map(r => r.reason));
     const actions = new Set(exact.map(r => r.action));
     let message = "";
