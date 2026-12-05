@@ -379,6 +379,12 @@
     "lookup": {"processor":"nuvei","api":"rest-v2-card-sale","field":"result.status","code":"approved"}
   },
   {
+    "name": "Nuvei sale helper returns the decline status when the response includes a mapped reason",
+    "provider": "nuvei", "method": "sale",
+    "body": {"transactionType":"Sale","result":{"status":"declined","errors":{"code":"1000.1162"}}},
+    "lookup": {"processor":"nuvei","api":"rest-v2-card-sale","field":"result.status","code":"declined"}
+  },
+  {
     "name": "Nuvei keeps a dotted reason code as a single string",
     "provider": "nuvei", "method": "sale",
     "body": {"transactionType":"Sale","result":{"status":"declined","errors":{"code":"1000.1167"}}},

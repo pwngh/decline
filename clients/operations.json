@@ -175,6 +175,13 @@
     "processor": "nuvei",
     "api": "rest-v2-card-sale",
     "primary": ["result.status"],
+    "detailPrimary": {
+      "whenField": "result.status",
+      "whenCodes": ["declined"],
+      "field": "result.errors.code",
+      "codePrefix": "1000.",
+      "genericReasons": []
+    },
     "extra": ["result.errors.code"]
   },
   "paypal.order": {
