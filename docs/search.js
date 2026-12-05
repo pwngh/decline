@@ -1,0 +1,344 @@
+// Typing filters the local index. Users can explicitly share recognized catalog terms in a URL.
+(() => {
+  const trigger = document.querySelector(".search-trigger");
+  if (!trigger || typeof HTMLDialogElement === "undefined") return;
+
+  const root = new URL(".", document.currentScript.src);
+  const shareRoot = root.protocol === "file:" ? new URL("https://pwngh.github.io/decline/") : root;
+  const pageSize = 30;
+  const dialog = document.createElement("dialog");
+  dialog.className = "search-dialog";
+  dialog.setAttribute("aria-labelledby", "search-title");
+  dialog.innerHTML = `
+    <div class="search-layout">
+      <div class="search-heading">
+        <h2 id="search-title">Search codes</h2>
+        <button type="button" data-close aria-label="Close search">Close</button>
+      </div>
+      <input type="search" aria-label="Code or meaning" role="combobox" autocomplete="off"
+             autocapitalize="none" spellcheck="false" maxlength="256"
+             aria-controls="code-results" aria-autocomplete="list" aria-expanded="false"
+             aria-describedby="search-help" placeholder="Code or meaning">
+      <p id="search-help">Narrow with <code>processor:stripe</code> or <code>field:error.decline_code</code>.</p>
+      <p class="search-warning" role="status" hidden></p>
+      <div class="search-count" role="status"></div>
+      <div class="search-scroll">
+        <ul id="code-results" role="listbox" aria-label="Matching codes"></ul>
+        <button type="button" data-more hidden>Show more results</button>
+        <button type="button" data-retry hidden>Retry loading codes</button>
+      </div>
+      <div class="search-actions">
+        <button type="button" data-open>Open row</button>
+        <button type="button" data-summary title="Ctrl or Cmd + Enter">Copy summary</button>
+        <button type="button" data-share>Copy search link</button>
+      </div>
+      <div class="search-note"><span>Search runs in your browser.</span>
+        <span class="search-feedback" role="status"></span></div>
+    </div>`;
+  document.body.append(dialog);
+
+  const input = dialog.querySelector("input");
+  const list = dialog.querySelector("[role=listbox]");
+  const count = dialog.querySelector(".search-count");
+  const warning = dialog.querySelector(".search-warning");
+  const feedback = dialog.querySelector(".search-feedback");
+  const more = dialog.querySelector("[data-more]");
+  const retry = dialog.querySelector("[data-retry]");
+  const openRow = dialog.querySelector("[data-open]");
+  const summary = dialog.querySelector("[data-summary]");
+  const share = dialog.querySelector("[data-share]");
+
+  let records;
+  let loading;
+  let matches = [];
+  let selected = -1;
+  let limit = pageSize;
+  let shareQuery = "";
+  let returnFocus = trigger;
+  let copySequence = 0;
+
+  function words(value) {
+    return value.toLowerCase().replace(/[_\s-]+/g, " ").trim();
+  }
+
+  function parseQuery(query) {
+    const scopes = [];
+    const text = query.replace(/(?:^|\s)(processor|field):(?:"([^"]+)"|(\S+))/gi,
+      (_, key, quoted, plain) => {
+        scopes.push([key.toLowerCase(), (quoted ?? plain).toLowerCase()]);
+        return " ";
+      }).trim().replace(/^(["'])(.*)\1$/, "$2");
+    return { text, scopes };
+  }
+
+  function unpack(index) {
+    return index.rows.map(([scope, code, reason, meaning, action, audience, kind, card, anchor]) => {
+      const [processor, api, field, display, path] = index.scopes[scope];
+      return {
+        code, reason, meaning, action, audience, kind, card, anchor, processor, api, field, display, path,
+        codeWords: words(code), reasonWords: words(reason), meaningWords: words(meaning),
+      };
+    });
+  }
+
+  function score(record, text, needle) {
+    if (!text || record.code === text) return 0;
+    if (/^[+-]?[0-9]+$/.test(text)) return -1;
+    if (record.code.toLowerCase() === text.toLowerCase()) return 1;
+    if (record.codeWords === needle || record.reasonWords === needle) return 2;
+    if (record.codeWords.startsWith(needle)) return 3;
+    if (record.reasonWords.includes(needle) || record.meaningWords.includes(needle)) return 4;
+    return -1;
+  }
+
+  function search(query) {
+    const { text, scopes } = parseQuery(query);
+    const needle = words(text);
+    const groups = [[], [], [], [], []];
+    if (scopes.length || needle) {
+      for (const record of records) {
+        if (!scopes.every(([key, value]) => record[key].toLowerCase() === value)) continue;
+        const rank = score(record, text, needle);
+        if (rank < 0) continue;
+        groups[rank].push(record);
+      }
+    }
+    matches = groups.flat();
+    const exact = text ? groups[0].concat(groups[1]) : [];
+    const reasons = new Set(exact.map(r => r.reason));
+    const actions = new Set(exact.map(r => r.action));
+    let message = "";
+    if (reasons.size > 1) message = "Meaning depends on processor and field.";
+    else if (actions.size > 1) message = "Same reason, different next steps.";
+    warning.textContent = message;
+    warning.hidden = !message;
+
+    // Build shareable queries from recognized catalog terms only.
+    const sample = matches.find(r => !text || r.codeWords === needle || r.reasonWords === needle);
+    shareQuery = "";
+    if (sample && !/[\r\n\t]/.test(text)) {
+      const terms = scopes.map(([key]) => {
+        const value = sample[key];
+        return key + ":" + (/\s/.test(value) ? '"' + value + '"' : value);
+      });
+      // A recognized spelling can change ranking. Keep its case and separators.
+      if (text) terms.push(text);
+      shareQuery = terms.join(" ");
+    }
+  }
+
+  function fragmentUrl(record, base) {
+    const url = new URL(record.path, base);
+    url.hash = record.anchor;
+    return url;
+  }
+
+  function part(tag, value, className) {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = value;
+    return element;
+  }
+
+  function setSelected(index, scroll = false) {
+    copySequence++;
+    feedback.textContent = "";
+    list.children[selected]?.setAttribute("aria-selected", "false");
+    selected = index;
+    const option = list.children[selected];
+    if (option) {
+      option.setAttribute("aria-selected", "true");
+      input.setAttribute("aria-activedescendant", option.id);
+      if (scroll) option.scrollIntoView({ block: "nearest" });
+    } else {
+      input.removeAttribute("aria-activedescendant");
+    }
+    openRow.disabled = summary.disabled = !option;
+  }
+
+  function appendOptions() {
+    const fragment = document.createDocumentFragment();
+    for (let i = list.children.length; i < Math.min(limit, matches.length); i++) {
+      const r = matches[i];
+      const option = document.createElement("li");
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      option.setAttribute("aria-posinset", String(i + 1));
+      option.setAttribute("aria-setsize", String(matches.length));
+      option.id = "search-result-" + i;
+      option.dataset.index = String(i);
+      option.append(
+        part("code", r.code, "search-code"),
+        part("span", r.display + " · " + r.api + " · " + r.field, "search-scope"),
+        part("span", r.meaning, "search-meaning"),
+        part("span", r.reason + " · Next step: " + r.action, "search-action")
+      );
+      fragment.append(option);
+    }
+    list.append(fragment);
+    more.hidden = list.children.length >= matches.length;
+    input.setAttribute("aria-expanded", String(matches.length > 0));
+  }
+
+  function render() {
+    const query = input.value.trim();
+    matches = [];
+    shareQuery = "";
+    if (records && query) search(query);
+    else warning.hidden = true;
+    feedback.textContent = "";
+    list.replaceChildren();
+    list.parentElement.scrollTop = 0;
+    limit = pageSize;
+    appendOptions();
+    setSelected(matches.length ? 0 : -1);
+    share.disabled = !shareQuery;
+    if (!records) {
+      if (retry.hidden) count.textContent = "Loading codes…";
+      else if (root.protocol === "file:") {
+        count.textContent = "To search, serve the docs on localhost or open the live Decline docs. You can still browse the local tables.";
+      } else count.textContent = "The search index could not be loaded.";
+    } else if (!query) {
+      count.textContent = "Enter a code or meaning to search the catalog.";
+    } else {
+      count.textContent = matches.length ? matches.length + (matches.length === 1 ? " result" : " results") : "No matching codes.";
+    }
+  }
+
+  async function loadIndex() {
+    if (records || loading) return;
+    retry.hidden = true;
+    render();
+    loading = fetch(new URL("search-index.json", root)).then(response => {
+      if (!response.ok) throw new Error();
+      return response.json();
+    });
+    try {
+      records = unpack(await loading);
+    } catch {
+      retry.hidden = false;
+    } finally {
+      loading = null;
+      if (dialog.open) render();
+    }
+  }
+
+  function openSearch(query = "") {
+    if (!dialog.open) {
+      returnFocus = document.activeElement === document.body ? trigger : document.activeElement;
+      input.value = query;
+      dialog.showModal();
+      render();
+      loadIndex();
+    }
+    input.focus();
+  }
+
+  function navigate() {
+    const record = matches[selected];
+    if (!record) return;
+    dialog.close();
+    location.assign(fragmentUrl(record, root));
+  }
+
+  async function copy(text, success) {
+    const sequence = ++copySequence;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (sequence === copySequence) feedback.textContent = success;
+    } catch {
+      if (sequence !== copySequence) return;
+      feedback.textContent = "Clipboard unavailable. Select the text to copy it.";
+      const output = document.createElement("textarea");
+      output.readOnly = true;
+      output.value = text;
+      output.setAttribute("aria-label", "Text to copy");
+      feedback.append(output);
+      output.focus();
+      output.select();
+    }
+  }
+
+  function copySummary() {
+    const r = matches[selected];
+    if (!r) return;
+    const terms = [r.display, r.api, r.field + "=" + JSON.stringify(r.code), r.reason,
+      "Next step: " + r.action, "Error kind: " + r.kind];
+    if (r.card !== "unknown") terms.push("Card status: " + r.card);
+    terms.push(fragmentUrl(r, shareRoot).href);
+    copy(terms.join(" · "), "Ticket summary copied.");
+  }
+
+  trigger.hidden = false;
+  trigger.setAttribute("aria-haspopup", "dialog");
+  trigger.setAttribute("aria-keyshortcuts", "Control+k Meta+k /");
+  summary.setAttribute("aria-keyshortcuts", "Control+Enter Meta+Enter");
+  trigger.addEventListener("click", () => openSearch());
+  dialog.querySelector("[data-close]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    input.value = "";
+    render();
+    returnFocus?.focus({ preventScroll: true });
+  });
+  input.addEventListener("input", render);
+  retry.addEventListener("click", loadIndex);
+  more.addEventListener("click", () => {
+    const next = list.children.length;
+    limit += pageSize;
+    appendOptions();
+    setSelected(next, true);
+    input.focus({ preventScroll: true });
+  });
+  list.addEventListener("click", event => {
+    const option = event.target.closest("[role=option]");
+    if (option) {
+      setSelected(Number(option.dataset.index));
+      input.focus({ preventScroll: true });
+    }
+  });
+  openRow.addEventListener("click", navigate);
+  summary.addEventListener("click", copySummary);
+  share.addEventListener("click", () => {
+    if (!shareQuery) return;
+    const url = new URL(shareRoot);
+    url.searchParams.set("q", shareQuery);
+    copy(url.href, "Search link copied.");
+  });
+  dialog.addEventListener("keydown", event => {
+    if (event.isComposing) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      dialog.close();
+      return;
+    }
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+      event.preventDefault();
+      copySummary();
+      return;
+    }
+    if (event.target !== input) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      navigate();
+    } else if (matches.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      const next = Math.max(0, Math.min(matches.length - 1, selected + (event.key === "ArrowDown" ? 1 : -1)));
+      if (next >= list.children.length) {
+        limit += pageSize;
+        appendOptions();
+      }
+      setSelected(next, true);
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.repeat || dialog.open) return;
+    if (event.target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])")) return;
+    const command = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
+    if (command || (event.key === "/" && !event.ctrlKey && !event.metaKey)) {
+      event.preventDefault();
+      openSearch();
+    }
+  });
+  const incoming = new URLSearchParams(location.search).get("q");
+  if (incoming) openSearch(incoming.slice(0, input.maxLength));
+})();
