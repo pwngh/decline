@@ -5,6 +5,7 @@ import re
 from copy import deepcopy
 from functools import lru_cache, partial
 from pathlib import Path
+from typing import Optional
 
 _HERE = Path(__file__).resolve().parent
 if __name__ == __package__:  # Installed as decline/__init__.py.
@@ -126,6 +127,11 @@ def _response_helpers():
 def inspect(input=None) -> dict:
     """Inspect all supported fields in a single provider operation response."""
     return _response_helpers().inspect(input)
+
+
+def customer_text(input=None) -> Optional[str]:
+    """Return reviewed checkout text for a supported response, or None."""
+    return _response_helpers().customer_text(input)
 
 
 def __getattr__(name):

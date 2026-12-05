@@ -5,6 +5,7 @@ import re
 from functools import partial
 from types import SimpleNamespace
 
+from .guidance import customer_text
 from .wire import decode
 
 _MISSING = object()  # Keep the original index of an absent array field.
@@ -311,4 +312,5 @@ def response_helpers(lookup, manifest, make_lookup):
             methods = by_processor.setdefault(spec["processor"], {})
             methods[name.split(".", 1)[1]] = (name, spec)
     inspect = partial(_inspect, by_processor, make_lookup)
-    return SimpleNamespace(**namespaces, inspect=inspect)
+    guidance = partial(customer_text, inspect, manifest.with_name("customer-text.json"))
+    return SimpleNamespace(**namespaces, inspect=inspect, customer_text=guidance)

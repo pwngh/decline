@@ -20,6 +20,13 @@ function inspect(mixed $input = null): array
     return Internal\inspectResponse($input) ;
 }
 
+/** Return reviewed checkout text for a supported response, or null. */
+function customerText(mixed $input = null): ?string
+{
+    require_once __DIR__ . '/customer-text.php' ;
+    return Internal\stripeCustomerText($input) ;
+}
+
 /** @internal Only internal readers share parsed objects. */
 function catalog(bool $shared = false): \stdClass
 {
