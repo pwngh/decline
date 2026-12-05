@@ -64,6 +64,24 @@
 .code-block .tok-string { color: #176744; }
 .code-block .tok-value, .code-block .tok-option { color: #8d411d; }
 .code-block .tok-comment { color: #52645e; font-style: italic; }
+
+/* Let citations wrap with the JSON. The shared SVG mask adds no clipboard text. */
+.code-block a.json-source {
+  display: inline;
+  color: #1a0dab;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.code-block a.json-source:is(:hover, :focus-visible) { color: #1a73e8; }
+
+.code-block a.json-source::after {
+  display: inline-block;
+  margin-inline-start: .2em;
+  vertical-align: -.06em;
+  user-select: none;
+}
+
 .code-status {
   position: absolute;
   width: 1px;

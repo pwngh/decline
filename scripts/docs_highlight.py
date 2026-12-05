@@ -1,5 +1,6 @@
 """Color the tokens used in the guide's examples while preserving their source text."""
 
+import json
 import re
 from html import escape
 
@@ -53,14 +54,24 @@ LANGUAGES = {
 }
 
 
-def highlight(source, language):
+def highlight(source, language, *, source_urls=()):
     """Return HTML text and token spans. No markup from the example is trusted."""
+    urls = {
+        json.dumps(url, ensure_ascii=False): escape(url, quote=True)
+        for url in source_urls if url.startswith(("https://", "http://"))
+    }
     parts = []
     start = 0
+    url_value = False
     for match in LANGUAGES[language].finditer(source):
         parts.append(escape(source[start:match.start()], quote=False))
         token = escape(match[0], quote=False)
+        if url_value and match.lastgroup == "string" and match[0] in urls:
+            link = (f'<a class="json-source" href="{urls[match[0]]}" target="_blank" '
+                    f'rel="noopener noreferrer" aria-describedby="external">{token[1:-1]}</a>')
+            token = f'"{link}"'
         parts.append(f'<span class="tok-{match.lastgroup}">{token}</span>')
+        url_value = match.lastgroup == "name" and match[0] == '"url"'
         start = match.end()
     parts.append(escape(source[start:], quote=False))
     return "".join(parts)

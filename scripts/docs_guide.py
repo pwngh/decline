@@ -30,12 +30,12 @@ def inline(text):
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
 
 
-def code_example(source, language, label, *, heading=False):
+def code_example(source, language, label, *, heading=False, source_urls=()):
     tag = "h3" if heading else "span"
     return (
         '<div class="code-block">'
         f'<div class="code-head"><{tag}>{escape(label)}</{tag}></div>'
-        f'<pre><code>{highlight(source, language)}</code></pre></div>'
+        f'<pre><code>{highlight(source, language, source_urls=source_urls)}</code></pre></div>'
     )
 
 
@@ -144,8 +144,10 @@ def usage(readme, schema, catalog, responses):
         '<code>reason</code> set to <code>unknown</code>, the original <code>code</code>, '
         'and <code>dataVersion</code>. Invalid lookup parameters return '
         '<code>error</code> set to <code>invalid_input</code>.</p>',
-        '<h3>Result for the request above</h3>',
-        code_example(json.dumps(entry, ensure_ascii=False, indent=2), "json", "JSON"), published, '</section>',
+        '<h3 id="lookup-result">Result for the request above</h3>',
+        code_example(json.dumps(entry, ensure_ascii=False, indent=2), "json", "JSON",
+                     source_urls=[source["url"] for source in entry["sources"]]),
+        published, '</section>',
         '<section><h2>Catalog entry schema</h2>',
         '<p>These fields are defined in <code>contracts/entry.schema.json</code>. '
         'Each <code>sources</code> item records a URL, the date it was checked and a short quote.</p>',
