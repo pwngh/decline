@@ -403,6 +403,12 @@ Nuvei groups both under [HTTP 200 issuer declines](https://docs.nuvei.com/docume
 
 ## Reproducing & Auditing the Dataset
 
+### Compare catalog snapshots
+
+Run `python3 -B scripts/diff_catalog.py before.json after.json` to compare two local catalog files. For example, `git show 8f8f0c6:data/catalog.json > before.json` extracts the version at commit `8f8f0c6`.
+
+The JSON report identifies each file by its data version and SHA-256 hash. Changed entries show the old and new values, including accompanying source edits. The classification distinguishes evidence (`sources`, `tested`), description (`processorText`), and behavior. Field profiles report lookup patterns and declared counts. Each stored range appears once, with any exact-code overrides listed separately when they change.
+
 ### Verify a cited passage
 
 The [weekly citation report](https://github.com/pwngh/decline/actions/workflows/citation-audit.yml) checks verbatim excerpts in GitHub files pinned to a commit and line range. Download the JSON artifact for the affected catalog fields and codes. The summary also counts citations outside the pilot, including publisher web pages and PDFs.
