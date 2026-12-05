@@ -3,6 +3,12 @@
     "processor": "authorize.net",
     "api": "json",
     "primary": ["transactionResponse.responseCode", "messages.message[].code", "messages.resultCode"],
+    "detailPrimary": {
+      "whenField": "transactionResponse.responseCode",
+      "whenCodes": ["2", "3"],
+      "field": "transactionResponse.errors[].errorCode",
+      "genericReasons": ["payment_declined", "gateway_error", "request_error", "processing_error"]
+    },
     "inspectWrappers": {
       "createTransactionResponse": true,
       "getTransactionDetailsResponse": false,

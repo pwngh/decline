@@ -153,7 +153,7 @@ class Inspection(unittest.TestCase):
         declined = published(status, "2")
         add("status and singleton details", "transaction",
             {"transactionResponse": {"responseCode": "2", **leaves}},
-            [signal(status, declined), *leaf_signals], declined)
+            [signal(status, declined), *leaf_signals], published(tx_error, "27"))
         add("sparse array with unknown and mapped errors", "transaction",
             {"transactionResponse": {"errors": [{}, {"errorCode": "9999"}, {"errorCode": "27"}]}},
             [signal(tx_error, {"reason": "unknown", "code": "9999", "dataVersion": VERSION}, 1),
@@ -169,6 +169,92 @@ class Inspection(unittest.TestCase):
         add("Square requires an array", "error", {"errors": {"code": "CARD_DECLINED"}},
             [signal("errors[].code", invalid, 0), signal("errors[].category", invalid, 0)],
             processor="square", api="v2")
+        self.assert_inspections()
+
+    def test_authorizenet_transaction_detail_primary(self):
+        status = "transactionResponse.responseCode"
+        detail = "transactionResponse.errors[].errorCode"
+        wrapper = "messages.resultCode"
+        invalid = {"error": "invalid_input"}
+        unknown = {"code": "9999", "reason": "unknown", "dataVersion": VERSION}
+
+        for label, outer, codes, chosen in [
+            ("one specific decline", "2", ["27"], "27"),
+            ("one specific transaction error", "3", ["154"], "154"),
+            ("repeated identical detail", "2", ["27", "27"], "27"),
+            ("generic before specific", "3", ["153", "27"], "27"),
+            ("specific before generic", "3", ["27", "153"], "27"),
+            ("generic details only", "3", ["2", "153", "261"], None),
+            ("no details", "2", [], None),
+            ("different specific causes", "2", ["27", "11"], None),
+            ("different codes with the same reason", "3", ["154", "2001"], None),
+            ("unknown before specific", "2", ["9999", "27"], None),
+            ("unknown after specific", "2", ["27", "9999"], None),
+            ("invalid after specific", "3", ["154", 27], None),
+            ("held for review", "4", ["27"], None),
+            ("confirmed approval", "1", ["27"], None),
+            ("missing transaction status", None, ["27"], None),
+        ]:
+            transaction = {"errors": [{"errorCode": value} for value in codes]}
+            body = {"transactionResponse": transaction}
+            signals = []
+            primary = None
+            if outer is not None:
+                transaction["responseCode"] = outer
+                primary = published(status, outer)
+                signals.append(signal(status, primary))
+            if outer == "1":
+                body["messages"] = {"resultCode": "Ok"}
+                signals.append(signal(wrapper, published(wrapper, "Ok")))
+            for index, value in enumerate(codes):
+                if isinstance(value, int):
+                    row = invalid
+                elif value == "9999":
+                    row = unknown
+                else:
+                    row = published(detail, value)
+                signals.append(signal(detail, row, index))
+            if chosen is not None:
+                primary = published(detail, chosen)
+            self.add_case(label, "transaction", body, signals, primary)
+
+        declined = published(status, "2")
+        outer_signal = signal(status, declined)
+        second = signal(detail, published(detail, "27"), 1)
+        for missing in ({}, {"errorText": "Other error"}):
+            body = {"transactionResponse": {"responseCode": "2", "errors": [missing, {"errorCode": "27"}]}}
+            self.add_case(f"omitted error code in {missing!r}", "transaction", body,
+                          [outer_signal, second], declined)
+
+        malformed = {"transactionResponse": {"responseCode": "2", "errors": [[], {"errorCode": "27"}]}}
+        self.add_case("empty array slot in raw JSON", "transaction", json.dumps(malformed),
+                      [outer_signal, signal(detail, invalid, 0), second], declined)
+
+        # Associative PHP decoding turns both {} and [] into []. Preserve its known
+        # diagnostics, and require the same conservative primary in every client.
+        request = {"processor": "authorize.net", "operation": "transaction", "response": malformed}
+        for client, command in client_commands("inspect").items():
+            with self.subTest(client=client, case="decoded empty array slot"):
+                signals = [outer_signal]
+                if client != "PHP":
+                    signals.append(signal(detail, invalid, 0))
+                signals.append(second)
+                want = {"processor": "authorize.net", "api": "json", "operation": "transaction",
+                        "primary": declined, "signals": signals}
+                self.assertEqual(client_results(command, [request], ROOT), [want])
+
+        leaf = signal(detail, published(detail, "27"), 0)
+        for raw, result in [(2, invalid), ("02", {"code": "02", "reason": "unknown", "dataVersion": VERSION})]:
+            body = {"transactionResponse": {"responseCode": raw, "errors": {"errorCode": "27"}}}
+            self.add_case(f"unresolved status {raw!r}", "transaction", body, [signal(status, result), leaf])
+
+        message = "messages.message[].code"
+        request_error = published(message, "E00027")
+        body = {"messages": {"resultCode": "Error", "message": {"code": "E00027"}},
+                "transactionResponse": {"responseCode": "1", "errors": {"errorCode": "27"}}}
+        self.add_case("guarded approval leaves request error primary", "transaction", body,
+                      [signal(message, request_error, 0), signal(wrapper, published(wrapper, "Error")),
+                       signal(status, invalid), leaf], request_error)
         self.assert_inspections()
 
     def test_authorizenet_reporting_envelopes(self):

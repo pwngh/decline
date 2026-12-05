@@ -157,3 +157,19 @@ test('a failed transaction details request reports its own error in one inspecti
   }));
   assert.deepEqual(result.signals.map(signal => signal.result.code), ['E00007', 'Error', 'settledSuccessfully']);
 });
+
+test('Authorize.net inspection refines a decline and retains each original signal', () => {
+  const response = {transactionResponse: {
+    responseCode: '2', errors: [{errorCode: '2'}, {errorCode: '27'}],
+  }};
+  const detail = 'transactionResponse.errors[].errorCode';
+  const at = (field, code) => lookup({processor: 'authorize.net', api: 'json', field, code});
+  const {primary, signals} = inspect(auth(response));
+  assert.deepEqual(primary, at(detail, '27'));
+  assert.deepEqual(signals, [
+    {field, result: at(field, '2')},
+    {field: detail, index: 0, result: at(detail, '2')},
+    {field: detail, index: 1, result: at(detail, '27')},
+  ]);
+  assert.deepEqual(decline.authorizeNet.transaction(response), at(field, '2'));
+});
