@@ -256,7 +256,7 @@ def _inspect_response(name, spec, body, lookup):
         for index, value in enumerate(values):
             if value is _MISSING or (value is None and field in nullable):
                 continue
-            if value == "" and field in ignore_empty:
+            if field in ignore_empty and type(value) is str and value == "":
                 continue
             code = _normalize(name, field, value, body)
             if field in integer_fields and _integer(code, -_SAFE_INTEGER, _SAFE_INTEGER):

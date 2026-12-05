@@ -134,3 +134,15 @@ test('all three public clients agree on every response operation, wire fixture a
     actual.forEach((r, i) => assert.deepEqual(r, expected[i], cmd + ': ' + JSON.stringify(inputs[i])));
   }
 });
+
+test('reporting inspection accepts a wire integer while exact lookup keeps the original code type', () => {
+  const processor = 'authorize.net';
+  const field = 'transaction.responseReasonCode';
+  const operation = 'getTransactionDetails';
+  for (const [wire, code] of [[8, '8'], ['08', '08']]) {
+    const response = {transaction: {responseReasonCode: wire}};
+    const decision = lookup({processor, api: 'json', field, code});
+    assert.deepEqual(decline.inspect({processor, operation, response}).signals, [{field, result: decision}]);
+  }
+  assert.deepEqual(lookup({processor, api: 'json', field, code: 8}), {error: 'invalid_input'});
+});
