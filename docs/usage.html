@@ -49,7 +49,7 @@ payment[<span class="tok-string">"baseAction"</span>]  <span class="tok-comment"
 <span class="tok-name">$payment</span>[<span class="tok-string">'reason'</span>] ;     <span class="tok-comment">// 'held_for_review'</span>
 <span class="tok-name">$payment</span>[<span class="tok-string">'baseAction'</span>] ; <span class="tok-comment">// 'check_status_first'</span></code></pre></div>
 </div></section>
-<section><h2>Lookup response</h2>
+<section id="response-contract"><h2>Response contract &amp; integration patterns</h2>
 <p>A match returns the catalog entry plus <code>dataVersion</code>. A range match echoes the code you supplied. An unknown code returns <code>reason</code> set to <code>unknown</code>, the original <code>code</code>, and <code>dataVersion</code>. Invalid lookup parameters return <code>error</code> set to <code>invalid_input</code>.</p>
 <h3 id="lookup-result">Result for the request above</h3>
 <div class="code-block"><div class="code-head"><span>JSON</span></div><pre><code>{
@@ -78,28 +78,35 @@ payment[<span class="tok-string">"baseAction"</span>]  <span class="tok-comment"
   ],
   <span class="tok-name">"dataVersion"</span>: <span class="tok-string">"0.65.0-dev.1"</span>
 }</code></pre></div>
+<p><strong>Lookup key.</strong> Read <code>processor</code>, <code>api</code>, <code>field</code> and <code>code</code> together. Here, <code>"4"</code> belongs to the Authorize.net JSON transaction status field.</p>
+<p><strong>Decision.</strong> <code>held_for_review</code> is a gateway state. Check the transaction status before another attempt. Leave the saved card unchanged.</p>
 <p><a href="v1/authorize.net/json/transactionResponse.responseCode/4/index.json">Open this response as JSON</a></p>
-</section>
-<section><h2>Catalog entry schema</h2>
-<p>These fields are defined in <code>contracts/entry.schema.json</code>. Each <code>sources</code> item records a URL, the date it was checked and a short quote.</p>
-<div class="table-scroll"><table role="table"><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Presence</th></tr></thead><tbody><tr><th scope="row" data-label="Field"><code>processor</code></th><td data-label="Type">string</td><td data-label="Presence">Required</td></tr>
-<tr><th scope="row" data-label="Field"><code>api</code></th><td data-label="Type">string</td><td data-label="Presence">Required</td></tr>
-<tr><th scope="row" data-label="Field"><code>field</code></th><td data-label="Type">string</td><td data-label="Presence">Required</td></tr>
-<tr><th scope="row" data-label="Field"><code>code</code><br>Use the exact value of a string field, including leading zeros. For a field documented as an integer, use its canonical decimal string.</th><td data-label="Type">string</td><td data-label="Presence">Required</td></tr>
-<tr><th scope="row" data-label="Field"><code>codeRange</code><br>Inclusive bounds for equal-width ASCII decimal codes. The stored code is the first value. A lookup returns the requested value.</th><td data-label="Type">object (first, last)</td><td data-label="Presence">Optional</td></tr>
-<tr><th scope="row" data-label="Field"><code>processorText</code><br>A paraphrase of the published meaning.</th><td data-label="Type">string</td><td data-label="Presence">Required</td></tr>
-<tr><th scope="row" data-label="Field"><code>processorDeclineType</code><br>The processor’s published classification for this code.</th><td data-label="Type">string (enum)</td><td data-label="Presence">Optional</td></tr>
-<tr><th scope="row" data-label="Field"><code>reason</code></th><td data-label="Type">string (enum)</td><td data-label="Presence">Required</td></tr>
-<tr><th scope="row" data-label="Field"><code>errorKind</code></th><td data-label="Type">string (enum)</td><td data-label="Presence">Required</td></tr>
-<tr><th scope="row" data-label="Field"><code>audience</code></th><td data-label="Type">string (enum)</td><td data-label="Presence">Required</td></tr>
-<tr><th scope="row" data-label="Field"><code>cardStatus</code></th><td data-label="Type">string (enum)</td><td data-label="Presence">Required</td></tr>
-<tr><th scope="row" data-label="Field"><code>issuerCode</code></th><td data-label="Type">string</td><td data-label="Presence">Optional</td></tr>
-<tr><th scope="row" data-label="Field"><code>baseAction</code><br>Action with no context. Retry requires an applicable rule and sufficient context.</th><td data-label="Type">string (enum)</td><td data-label="Presence">Required</td></tr>
-<tr><th scope="row" data-label="Field"><code>rules</code></th><td data-label="Type">array of object (id, effectiveFrom, effectiveTo)</td><td data-label="Presence">Required</td></tr>
-<tr><th scope="row" data-label="Field"><code>sources</code></th><td data-label="Type">array of object (url, checkedAt, quote)</td><td data-label="Presence">Required</td></tr>
-<tr><th scope="row" data-label="Field"><code>tested</code></th><td data-label="Type">object (sandbox, endpoint, date)</td><td data-label="Presence">Optional</td></tr>
-<tr><th scope="row" data-label="Field"><code>effectiveFrom</code></th><td data-label="Type">date</td><td data-label="Presence">Optional</td></tr>
-<tr><th scope="row" data-label="Field"><code>effectiveTo</code></th><td data-label="Type">date</td><td data-label="Presence">Optional</td></tr></tbody></table></div>
+<h3>Fields to use in your app</h3>
+<div class="table-scroll decision-fields"><table aria-label="Matched response fields"><thead><tr><th scope="col">Field</th><th scope="col">How to use it</th></tr></thead><tbody><tr><th scope="row"><code>reason</code></th><td>Compare the normalized outcome across processors, such as <code>held_for_review</code>.</td></tr>
+<tr><th scope="row"><code>baseAction</code></th><td>Choose the next step with the information in this response. A retry requires an applicable rule and sufficient context.</td></tr>
+<tr><th scope="row"><code>cardStatus</code></th><td><code>retire</code> — stop using the saved card.<br><code>reverify</code> — confirm the card details before using it again.<br><code>unknown</code> — leave the stored card’s status unchanged.</td></tr>
+<tr><th scope="row"><code>errorKind</code></th><td>Identify the kind of signal, such as an issuer decline, gateway state or ACH return.</td></tr>
+<tr><th scope="row"><code>audience</code></th><td><code>customer</code> — guide the payer through the next step.<br><code>merchant</code> — route the action to payment operations.<br><code>developer</code> — route the diagnostic to the integration owner.</td></tr>
+<tr><th scope="row"><code>sources</code></th><td>Read each cited <code>url</code>, its <code>checkedAt</code> date and the supporting <code>quote</code>.</td></tr></tbody></table></div>
+<h3>Route a lookup result</h3>
+<p>Pass the lookup result and your app’s handlers for the current transaction. If a response helper finds several matches, select the relevant one. For a matched code, apply any saved-card instruction, then route the payment action.</p>
+<div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code>export async function <span class="tok-name">routePayment</span>(payment, app) {
+  <span class="tok-name">if</span> (payment.error === <span class="tok-string">"multiple_matches"</span>) <span class="tok-keyword">return</span> app.<span class="tok-name">selectResponseMatch</span>(payment);
+  <span class="tok-name">if</span> (payment.error === <span class="tok-string">"invalid_input"</span>) <span class="tok-keyword">return</span> app.<span class="tok-name">fixLookupInput</span>(payment);
+  <span class="tok-name">if</span> (!(<span class="tok-string">"baseAction"</span> in payment)) <span class="tok-keyword">return</span> app.<span class="tok-name">reviewUnmappedCode</span>(payment);
+
+  <span class="tok-name">if</span> (payment.cardStatus === <span class="tok-string">"retire"</span>) await app.<span class="tok-name">retireSavedCard</span>();
+  <span class="tok-name">if</span> (payment.cardStatus === <span class="tok-string">"reverify"</span>) await app.<span class="tok-name">flagCardForVerification</span>();
+
+  <span class="tok-name">switch</span> (payment.baseAction) {
+    case <span class="tok-string">"check_status_first"</span>: <span class="tok-keyword">return</span> app.<span class="tok-name">checkPaymentStatus</span>();
+    case <span class="tok-string">"contact_customer"</span>: <span class="tok-keyword">return</span> app.<span class="tok-name">contactCustomer</span>();
+    case <span class="tok-string">"complete_authentication"</span>: <span class="tok-keyword">return</span> app.<span class="tok-name">completeAuthentication</span>();
+    <span class="tok-name">default</span>: <span class="tok-keyword">return</span> app.<span class="tok-name">handleOtherAction</span>(payment);
+  }
+}</code></pre></div>
+<h3>Validate a catalog entry</h3>
+<p>Validate entries from the <a href="https://github.com/pwngh/decline/blob/main/data/catalog.json" target="_blank" rel="noopener noreferrer" aria-describedby="external">catalog</a> against the <a href="https://github.com/pwngh/decline/blob/main/contracts/entry.schema.json" target="_blank" rel="noopener noreferrer" aria-describedby="external">entry schema</a>. For a matched lookup response, remove the added <code>dataVersion</code> first.</p>
 <details><summary>Full JSON Schema, including allowed values</summary>
 <div class="code-block"><div class="code-head"><span>JSON Schema</span></div><pre><code>{
   <span class="tok-name">"$schema"</span>: <span class="tok-string">"https://json-schema.org/draft/2020-12/schema"</span>,
@@ -107,330 +114,105 @@ payment[<span class="tok-string">"baseAction"</span>]  <span class="tok-comment"
   <span class="tok-name">"type"</span>: <span class="tok-string">"object"</span>,
   <span class="tok-name">"additionalProperties"</span>: <span class="tok-value">false</span>,
   <span class="tok-name">"required"</span>: [
-    <span class="tok-string">"processor"</span>,
-    <span class="tok-string">"api"</span>,
-    <span class="tok-string">"field"</span>,
-    <span class="tok-string">"code"</span>,
-    <span class="tok-string">"processorText"</span>,
-    <span class="tok-string">"reason"</span>,
-    <span class="tok-string">"errorKind"</span>,
-    <span class="tok-string">"audience"</span>,
-    <span class="tok-string">"cardStatus"</span>,
-    <span class="tok-string">"baseAction"</span>,
-    <span class="tok-string">"rules"</span>,
-    <span class="tok-string">"sources"</span>
+    <span class="tok-string">"processor"</span>, <span class="tok-string">"api"</span>, <span class="tok-string">"field"</span>, <span class="tok-string">"code"</span>, <span class="tok-string">"processorText"</span>, <span class="tok-string">"reason"</span>, <span class="tok-string">"errorKind"</span>,
+    <span class="tok-string">"audience"</span>, <span class="tok-string">"cardStatus"</span>, <span class="tok-string">"baseAction"</span>, <span class="tok-string">"rules"</span>, <span class="tok-string">"sources"</span>
   ],
   <span class="tok-name">"properties"</span>: {
-    <span class="tok-name">"processor"</span>: {
-      <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span>
-    },
-    <span class="tok-name">"api"</span>: {
-      <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span>
-    },
-    <span class="tok-name">"field"</span>: {
-      <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span>
-    },
-    <span class="tok-name">"code"</span>: {
-      <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span>,
-      <span class="tok-name">"description"</span>: <span class="tok-string">"Use the exact value of a string field, including leading zeros. For a field documented as an integer, use its canonical decimal string."</span>
-    },
+    <span class="tok-name">"processor"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span> },
+    <span class="tok-name">"api"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span> },
+    <span class="tok-name">"field"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span> },
+    <span class="tok-name">"code"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span>, <span class="tok-name">"description"</span>: <span class="tok-string">"Use the exact value of a string field, including leading zeros. For a field documented as an integer, use its canonical decimal string."</span> },
     <span class="tok-name">"codeRange"</span>: {
       <span class="tok-name">"description"</span>: <span class="tok-string">"Inclusive bounds for equal-width ASCII decimal codes. The stored code is the first value. A lookup returns the requested value."</span>,
       <span class="tok-name">"type"</span>: <span class="tok-string">"object"</span>,
       <span class="tok-name">"additionalProperties"</span>: <span class="tok-value">false</span>,
-      <span class="tok-name">"required"</span>: [
-        <span class="tok-string">"first"</span>,
-        <span class="tok-string">"last"</span>
-      ],
+      <span class="tok-name">"required"</span>: [<span class="tok-string">"first"</span>, <span class="tok-string">"last"</span>],
       <span class="tok-name">"properties"</span>: {
-        <span class="tok-name">"first"</span>: {
-          <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/decimalCode"</span>
-        },
-        <span class="tok-name">"last"</span>: {
-          <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/decimalCode"</span>
-        }
+        <span class="tok-name">"first"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/decimalCode"</span> },
+        <span class="tok-name">"last"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/decimalCode"</span> }
       }
     },
-    <span class="tok-name">"processorText"</span>: {
-      <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span>,
-      <span class="tok-name">"description"</span>: <span class="tok-string">"A paraphrase of the published meaning."</span>
-    },
-    <span class="tok-name">"processorDeclineType"</span>: {
-      <span class="tok-name">"enum"</span>: [
-        <span class="tok-string">"hard"</span>,
-        <span class="tok-string">"soft"</span>
-      ],
-      <span class="tok-name">"description"</span>: <span class="tok-string">"The processor’s published classification for this code."</span>
-    },
+    <span class="tok-name">"processorText"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span>, <span class="tok-name">"description"</span>: <span class="tok-string">"A paraphrase of the published meaning."</span> },
+    <span class="tok-name">"processorDeclineType"</span>: { <span class="tok-name">"enum"</span>: [<span class="tok-string">"hard"</span>, <span class="tok-string">"soft"</span>], <span class="tok-name">"description"</span>: <span class="tok-string">"The processor’s published classification for this code."</span> },
     <span class="tok-name">"reason"</span>: {
       <span class="tok-name">"enum"</span>: [
-        <span class="tok-string">"already_captured"</span>,
-        <span class="tok-string">"already_voided"</span>,
-        <span class="tok-string">"authentication_required"</span>,
-        <span class="tok-string">"authorization_required"</span>,
-        <span class="tok-string">"expires_before_start"</span>,
-        <span class="tok-string">"transaction_unsuccessful"</span>,
-        <span class="tok-string">"transaction_pending"</span>,
-        <span class="tok-string">"outcome_unconfirmed"</span>,
-        <span class="tok-string">"invalid_request"</span>,
-        <span class="tok-string">"record_not_found"</span>,
-        <span class="tok-string">"institution_unavailable"</span>,
-        <span class="tok-string">"no_eligible_account"</span>,
-        <span class="tok-string">"product_not_supported"</span>,
-        <span class="tok-string">"verification_pending"</span>,
-        <span class="tok-string">"verification_result_unavailable"</span>,
-        <span class="tok-string">"verification_mismatch"</span>,
-        <span class="tok-string">"verification_data_missing"</span>,
-        <span class="tok-string">"verification_failed"</span>,
-        <span class="tok-string">"api_information"</span>,
-        <span class="tok-string">"request_ok"</span>,
-        <span class="tok-string">"request_error"</span>,
-        <span class="tok-string">"approved"</span>,
-        <span class="tok-string">"payment_declined"</span>,
-        <span class="tok-string">"insufficient_funds"</span>,
-        <span class="tok-string">"card_declined"</span>,
-        <span class="tok-string">"do_not_honor"</span>,
-        <span class="tok-string">"expired_card"</span>,
-        <span class="tok-string">"invalid_card"</span>,
-        <span class="tok-string">"payer_approved"</span>,
-        <span class="tok-string">"payer_action_required"</span>,
-        <span class="tok-string">"network_advice"</span>,
-        <span class="tok-string">"lost_or_stolen"</span>,
-        <span class="tok-string">"suspected_fraud"</span>,
-        <span class="tok-string">"limit_exceeded"</span>,
-        <span class="tok-string">"not_permitted"</span>,
-        <span class="tok-string">"cvv_match"</span>,
-        <span class="tok-string">"cvv_not_processed"</span>,
-        <span class="tok-string">"cvv_missing"</span>,
-        <span class="tok-string">"cvv_unavailable"</span>,
-        <span class="tok-string">"cvv_mismatch"</span>,
-        <span class="tok-string">"cavv_not_validated"</span>,
-        <span class="tok-string">"cavv_failed"</span>,
-        <span class="tok-string">"cavv_verified"</span>,
-        <span class="tok-string">"cavv_informational"</span>,
-        <span class="tok-string">"avs_match"</span>,
-        <span class="tok-string">"avs_partial_match"</span>,
-        <span class="tok-string">"avs_ambiguous"</span>,
-        <span class="tok-string">"avs_unavailable"</span>,
-        <span class="tok-string">"avs_not_applicable"</span>,
-        <span class="tok-string">"avs_mismatch"</span>,
-        <span class="tok-string">"call_issuer"</span>,
-        <span class="tok-string">"account_closed"</span>,
-        <span class="tok-string">"no_account"</span>,
-        <span class="tok-string">"invalid_account"</span>,
-        <span class="tok-string">"account_restricted"</span>,
-        <span class="tok-string">"account_transferred"</span>,
-        <span class="tok-string">"authorization_terms_mismatch"</span>,
-        <span class="tok-string">"institution_return"</span>,
-        <span class="tok-string">"payee_unavailable"</span>,
-        <span class="tok-string">"return_contested"</span>,
-        <span class="tok-string">"return_requested"</span>,
-        <span class="tok-string">"routing_error"</span>,
-        <span class="tok-string">"settlement_failure"</span>,
-        <span class="tok-string">"uncollected_funds"</span>,
-        <span class="tok-string">"unauthorized"</span>,
-        <span class="tok-string">"authorization_revoked"</span>,
-        <span class="tok-string">"payment_stopped"</span>,
-        <span class="tok-string">"held_for_review"</span>,
-        <span class="tok-string">"fraud_review_approved"</span>,
-        <span class="tok-string">"payment_disputed"</span>,
-        <span class="tok-string">"expired_payment_method"</span>,
-        <span class="tok-string">"card_retention_requested"</span>,
-        <span class="tok-string">"conditional_approval"</span>,
-        <span class="tok-string">"partial_approval"</span>,
-        <span class="tok-string">"pin_verification_failed"</span>,
-        <span class="tok-string">"processing_error"</span>,
-        <span class="tok-string">"reentry_requested"</span>,
-        <span class="tok-string">"security_error"</span>,
-        <span class="tok-string">"rate_limited"</span>,
-        <span class="tok-string">"cvv_invalid"</span>,
-        <span class="tok-string">"gateway_rejected"</span>,
-        <span class="tok-string">"duplicate"</span>,
-        <span class="tok-string">"timeout_or_unknown"</span>,
-        <span class="tok-string">"gateway_error"</span>,
-        <span class="tok-string">"merchant_config"</span>,
-        <span class="tok-string">"unknown"</span>,
-        <span class="tok-string">"payment_pending"</span>,
-        <span class="tok-string">"payment_canceled"</span>,
-        <span class="tok-string">"payment_captured"</span>,
-        <span class="tok-string">"partially_captured"</span>,
-        <span class="tok-string">"processing_complete"</span>,
-        <span class="tok-string">"voided"</span>,
-        <span class="tok-string">"refund_declined"</span>,
-        <span class="tok-string">"refund_pending"</span>,
-        <span class="tok-string">"authentication_complete"</span>,
-        <span class="tok-string">"authentication_not_required"</span>,
-        <span class="tok-string">"payment_returned"</span>,
-        <span class="tok-string">"refunded"</span>,
-        <span class="tok-string">"payment_reinitiated"</span>,
-        <span class="tok-string">"funding_source_removed"</span>,
-        <span class="tok-string">"funding_source_unverified"</span>,
-        <span class="tok-string">"authorization_expired"</span>,
-        <span class="tok-string">"partially_refunded"</span>,
-        <span class="tok-string">"payment_accepted"</span>,
-        <span class="tok-string">"reversal_canceled"</span>
+        <span class="tok-string">"already_captured"</span>, <span class="tok-string">"already_voided"</span>, <span class="tok-string">"authentication_required"</span>, <span class="tok-string">"authorization_required"</span>, <span class="tok-string">"expires_before_start"</span>, <span class="tok-string">"transaction_unsuccessful"</span>, <span class="tok-string">"transaction_pending"</span>, <span class="tok-string">"outcome_unconfirmed"</span>, <span class="tok-string">"invalid_request"</span>, <span class="tok-string">"record_not_found"</span>,
+        <span class="tok-string">"institution_unavailable"</span>, <span class="tok-string">"no_eligible_account"</span>, <span class="tok-string">"product_not_supported"</span>, <span class="tok-string">"verification_pending"</span>,
+        <span class="tok-string">"verification_result_unavailable"</span>, <span class="tok-string">"verification_mismatch"</span>, <span class="tok-string">"verification_data_missing"</span>, <span class="tok-string">"verification_failed"</span>,
+        <span class="tok-string">"api_information"</span>, <span class="tok-string">"request_ok"</span>, <span class="tok-string">"request_error"</span>, <span class="tok-string">"approved"</span>, <span class="tok-string">"payment_declined"</span>, <span class="tok-string">"insufficient_funds"</span>, <span class="tok-string">"card_declined"</span>, <span class="tok-string">"do_not_honor"</span>, <span class="tok-string">"expired_card"</span>, <span class="tok-string">"invalid_card"</span>,
+        <span class="tok-string">"payer_approved"</span>, <span class="tok-string">"payer_action_required"</span>, <span class="tok-string">"network_advice"</span>, <span class="tok-string">"lost_or_stolen"</span>, <span class="tok-string">"suspected_fraud"</span>, <span class="tok-string">"limit_exceeded"</span>, <span class="tok-string">"not_permitted"</span>, <span class="tok-string">"cvv_match"</span>, <span class="tok-string">"cvv_not_processed"</span>, <span class="tok-string">"cvv_missing"</span>, <span class="tok-string">"cvv_unavailable"</span>, <span class="tok-string">"cvv_mismatch"</span>,
+        <span class="tok-string">"cavv_not_validated"</span>, <span class="tok-string">"cavv_failed"</span>, <span class="tok-string">"cavv_verified"</span>, <span class="tok-string">"cavv_informational"</span>,
+        <span class="tok-string">"avs_match"</span>, <span class="tok-string">"avs_partial_match"</span>, <span class="tok-string">"avs_ambiguous"</span>, <span class="tok-string">"avs_unavailable"</span>, <span class="tok-string">"avs_not_applicable"</span>, <span class="tok-string">"avs_mismatch"</span>, <span class="tok-string">"call_issuer"</span>, <span class="tok-string">"account_closed"</span>, <span class="tok-string">"no_account"</span>, <span class="tok-string">"invalid_account"</span>,
+        <span class="tok-string">"account_restricted"</span>, <span class="tok-string">"account_transferred"</span>, <span class="tok-string">"authorization_terms_mismatch"</span>, <span class="tok-string">"institution_return"</span>, <span class="tok-string">"payee_unavailable"</span>,
+        <span class="tok-string">"return_contested"</span>, <span class="tok-string">"return_requested"</span>, <span class="tok-string">"routing_error"</span>, <span class="tok-string">"settlement_failure"</span>, <span class="tok-string">"uncollected_funds"</span>,
+        <span class="tok-string">"unauthorized"</span>, <span class="tok-string">"authorization_revoked"</span>, <span class="tok-string">"payment_stopped"</span>, <span class="tok-string">"held_for_review"</span>, <span class="tok-string">"fraud_review_approved"</span>, <span class="tok-string">"payment_disputed"</span>, <span class="tok-string">"expired_payment_method"</span>,
+        <span class="tok-string">"card_retention_requested"</span>, <span class="tok-string">"conditional_approval"</span>, <span class="tok-string">"partial_approval"</span>,
+        <span class="tok-string">"pin_verification_failed"</span>, <span class="tok-string">"processing_error"</span>, <span class="tok-string">"reentry_requested"</span>, <span class="tok-string">"security_error"</span>, <span class="tok-string">"rate_limited"</span>, <span class="tok-string">"cvv_invalid"</span>, <span class="tok-string">"gateway_rejected"</span>,
+        <span class="tok-string">"duplicate"</span>, <span class="tok-string">"timeout_or_unknown"</span>, <span class="tok-string">"gateway_error"</span>, <span class="tok-string">"merchant_config"</span>, <span class="tok-string">"unknown"</span>, <span class="tok-string">"payment_pending"</span>, <span class="tok-string">"payment_canceled"</span>, <span class="tok-string">"payment_captured"</span>, <span class="tok-string">"partially_captured"</span>, <span class="tok-string">"processing_complete"</span>, <span class="tok-string">"voided"</span>, <span class="tok-string">"refund_declined"</span>, <span class="tok-string">"refund_pending"</span>, <span class="tok-string">"authentication_complete"</span>, <span class="tok-string">"authentication_not_required"</span>,
+        <span class="tok-string">"payment_returned"</span>, <span class="tok-string">"refunded"</span>, <span class="tok-string">"payment_reinitiated"</span>, <span class="tok-string">"funding_source_removed"</span>, <span class="tok-string">"funding_source_unverified"</span>,
+        <span class="tok-string">"authorization_expired"</span>, <span class="tok-string">"partially_refunded"</span>, <span class="tok-string">"payment_accepted"</span>, <span class="tok-string">"reversal_canceled"</span>
       ]
     },
     <span class="tok-name">"errorKind"</span>: {
-      <span class="tok-name">"enum"</span>: [
-        <span class="tok-string">"network_response"</span>,
-        <span class="tok-string">"network_advice"</span>,
-        <span class="tok-string">"payment_decline"</span>,
-        <span class="tok-string">"issuer_decline"</span>,
-        <span class="tok-string">"gateway_state"</span>,
-        <span class="tok-string">"gateway_error"</span>,
-        <span class="tok-string">"processor_error"</span>,
-        <span class="tok-string">"merchant_config"</span>,
-        <span class="tok-string">"client_diagnostic"</span>,
-        <span class="tok-string">"ach_return"</span>,
-        <span class="tok-string">"issuer_referral"</span>,
-        <span class="tok-string">"gateway_rejection"</span>,
-        <span class="tok-string">"communication_error"</span>
-      ]
+      <span class="tok-name">"enum"</span>: [<span class="tok-string">"network_response"</span>, <span class="tok-string">"network_advice"</span>, <span class="tok-string">"payment_decline"</span>, <span class="tok-string">"issuer_decline"</span>, <span class="tok-string">"gateway_state"</span>, <span class="tok-string">"gateway_error"</span>, <span class="tok-string">"processor_error"</span>, <span class="tok-string">"merchant_config"</span>, <span class="tok-string">"client_diagnostic"</span>, <span class="tok-string">"ach_return"</span>, <span class="tok-string">"issuer_referral"</span>, <span class="tok-string">"gateway_rejection"</span>, <span class="tok-string">"communication_error"</span>]
     },
-    <span class="tok-name">"audience"</span>: {
-      <span class="tok-name">"enum"</span>: [
-        <span class="tok-string">"customer"</span>,
-        <span class="tok-string">"merchant"</span>,
-        <span class="tok-string">"developer"</span>
-      ]
-    },
-    <span class="tok-name">"cardStatus"</span>: {
-      <span class="tok-name">"enum"</span>: [
-        <span class="tok-string">"retire"</span>,
-        <span class="tok-string">"reverify"</span>,
-        <span class="tok-string">"unknown"</span>
-      ]
-    },
-    <span class="tok-name">"issuerCode"</span>: {
-      <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span>
-    },
+    <span class="tok-name">"audience"</span>: { <span class="tok-name">"enum"</span>: [<span class="tok-string">"customer"</span>, <span class="tok-string">"merchant"</span>, <span class="tok-string">"developer"</span>] },
+    <span class="tok-name">"cardStatus"</span>: { <span class="tok-name">"enum"</span>: [<span class="tok-string">"retire"</span>, <span class="tok-string">"reverify"</span>, <span class="tok-string">"unknown"</span>] },
+    <span class="tok-name">"issuerCode"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span> },
     <span class="tok-name">"baseAction"</span>: {
       <span class="tok-name">"description"</span>: <span class="tok-string">"Action with no context. Retry requires an applicable rule and sufficient context."</span>,
       <span class="tok-name">"enum"</span>: [
-        <span class="tok-string">"complete_authentication"</span>,
-        <span class="tok-string">"follow_reader_prompts"</span>,
-        <span class="tok-string">"await_consent"</span>,
-        <span class="tok-string">"inspect_response"</span>,
-        <span class="tok-string">"no_action"</span>,
-        <span class="tok-string">"check_status_first"</span>,
-        <span class="tok-string">"ask_new_card"</span>,
-        <span class="tok-string">"reverify_card"</span>,
-        <span class="tok-string">"ask_new_bank"</span>,
-        <span class="tok-string">"reconnect_bank"</span>,
-        <span class="tok-string">"contact_customer"</span>,
-        <span class="tok-string">"stop_recurring"</span>,
-        <span class="tok-string">"pause_customer_transfers"</span>,
-        <span class="tok-string">"call_issuer"</span>,
-        <span class="tok-string">"fix_request"</span>,
-        <span class="tok-string">"fix_merchant_setup"</span>,
-        <span class="tok-string">"treat_as_dispute"</span>,
-        <span class="tok-string">"review_dispute"</span>,
-        <span class="tok-string">"stop"</span>
+        <span class="tok-string">"complete_authentication"</span>, <span class="tok-string">"follow_reader_prompts"</span>, <span class="tok-string">"await_consent"</span>, <span class="tok-string">"inspect_response"</span>, <span class="tok-string">"no_action"</span>, <span class="tok-string">"check_status_first"</span>, <span class="tok-string">"ask_new_card"</span>, <span class="tok-string">"reverify_card"</span>, <span class="tok-string">"ask_new_bank"</span>, <span class="tok-string">"reconnect_bank"</span>,
+        <span class="tok-string">"contact_customer"</span>, <span class="tok-string">"stop_recurring"</span>, <span class="tok-string">"pause_customer_transfers"</span>, <span class="tok-string">"call_issuer"</span>, <span class="tok-string">"fix_request"</span>, <span class="tok-string">"fix_merchant_setup"</span>,
+        <span class="tok-string">"treat_as_dispute"</span>, <span class="tok-string">"review_dispute"</span>, <span class="tok-string">"stop"</span>
       ]
     },
-    <span class="tok-name">"rules"</span>: {
-      <span class="tok-name">"type"</span>: <span class="tok-string">"array"</span>,
-      <span class="tok-name">"uniqueItems"</span>: <span class="tok-value">true</span>,
-      <span class="tok-name">"items"</span>: {
-        <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/ruleRef"</span>
-      }
-    },
-    <span class="tok-name">"sources"</span>: {
-      <span class="tok-name">"type"</span>: <span class="tok-string">"array"</span>,
-      <span class="tok-name">"minItems"</span>: <span class="tok-value">1</span>,
-      <span class="tok-name">"items"</span>: {
-        <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/source"</span>
-      }
-    },
+    <span class="tok-name">"rules"</span>: { <span class="tok-name">"type"</span>: <span class="tok-string">"array"</span>, <span class="tok-name">"uniqueItems"</span>: <span class="tok-value">true</span>, <span class="tok-name">"items"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/ruleRef"</span> } },
+    <span class="tok-name">"sources"</span>: { <span class="tok-name">"type"</span>: <span class="tok-string">"array"</span>, <span class="tok-name">"minItems"</span>: <span class="tok-value">1</span>, <span class="tok-name">"items"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/source"</span> } },
     <span class="tok-name">"tested"</span>: {
       <span class="tok-name">"type"</span>: <span class="tok-string">"object"</span>,
       <span class="tok-name">"additionalProperties"</span>: <span class="tok-value">false</span>,
-      <span class="tok-name">"required"</span>: [
-        <span class="tok-string">"sandbox"</span>,
-        <span class="tok-string">"endpoint"</span>,
-        <span class="tok-string">"date"</span>
-      ],
+      <span class="tok-name">"required"</span>: [<span class="tok-string">"sandbox"</span>, <span class="tok-string">"endpoint"</span>, <span class="tok-string">"date"</span>],
       <span class="tok-name">"properties"</span>: {
-        <span class="tok-name">"sandbox"</span>: {
-          <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span>
-        },
-        <span class="tok-name">"endpoint"</span>: {
-          <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span>
-        },
-        <span class="tok-name">"date"</span>: {
-          <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/date"</span>
-        }
+        <span class="tok-name">"sandbox"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span> },
+        <span class="tok-name">"endpoint"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span> },
+        <span class="tok-name">"date"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/date"</span> }
       }
     },
-    <span class="tok-name">"effectiveFrom"</span>: {
-      <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/date"</span>
-    },
-    <span class="tok-name">"effectiveTo"</span>: {
-      <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/date"</span>
-    }
+    <span class="tok-name">"effectiveFrom"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/date"</span> },
+    <span class="tok-name">"effectiveTo"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/date"</span> }
   },
   <span class="tok-name">"$defs"</span>: {
-    <span class="tok-name">"decimalCode"</span>: {
-      <span class="tok-name">"type"</span>: <span class="tok-string">"string"</span>,
-      <span class="tok-name">"not"</span>: {
-        <span class="tok-name">"pattern"</span>: <span class="tok-string">"[^0-9]"</span>
-      },
-      <span class="tok-name">"minLength"</span>: <span class="tok-value">1</span>,
-      <span class="tok-name">"maxLength"</span>: <span class="tok-value">128</span>
-    },
-    <span class="tok-name">"text"</span>: {
-      <span class="tok-name">"type"</span>: <span class="tok-string">"string"</span>,
-      <span class="tok-name">"pattern"</span>: <span class="tok-string">"\\S"</span>
-    },
-    <span class="tok-name">"date"</span>: {
-      <span class="tok-name">"type"</span>: <span class="tok-string">"string"</span>,
-      <span class="tok-name">"format"</span>: <span class="tok-string">"date"</span>
-    },
+    <span class="tok-name">"decimalCode"</span>: { <span class="tok-name">"type"</span>: <span class="tok-string">"string"</span>, <span class="tok-name">"not"</span>: { <span class="tok-name">"pattern"</span>: <span class="tok-string">"[^0-9]"</span> }, <span class="tok-name">"minLength"</span>: <span class="tok-value">1</span>, <span class="tok-name">"maxLength"</span>: <span class="tok-value">128</span> },
+    <span class="tok-name">"text"</span>: { <span class="tok-name">"type"</span>: <span class="tok-string">"string"</span>, <span class="tok-name">"pattern"</span>: <span class="tok-string">"\\S"</span> },
+    <span class="tok-name">"date"</span>: { <span class="tok-name">"type"</span>: <span class="tok-string">"string"</span>, <span class="tok-name">"format"</span>: <span class="tok-string">"date"</span> },
     <span class="tok-name">"ruleRef"</span>: {
       <span class="tok-name">"type"</span>: <span class="tok-string">"object"</span>,
       <span class="tok-name">"additionalProperties"</span>: <span class="tok-value">false</span>,
-      <span class="tok-name">"required"</span>: [
-        <span class="tok-string">"id"</span>,
-        <span class="tok-string">"effectiveFrom"</span>
-      ],
+      <span class="tok-name">"required"</span>: [<span class="tok-string">"id"</span>, <span class="tok-string">"effectiveFrom"</span>],
       <span class="tok-name">"properties"</span>: {
-        <span class="tok-name">"id"</span>: {
-          <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span>
-        },
-        <span class="tok-name">"effectiveFrom"</span>: {
-          <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/date"</span>
-        },
-        <span class="tok-name">"effectiveTo"</span>: {
-          <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/date"</span>
-        }
+        <span class="tok-name">"id"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span> },
+        <span class="tok-name">"effectiveFrom"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/date"</span> },
+        <span class="tok-name">"effectiveTo"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/date"</span> }
       }
     },
     <span class="tok-name">"source"</span>: {
       <span class="tok-name">"type"</span>: <span class="tok-string">"object"</span>,
       <span class="tok-name">"additionalProperties"</span>: <span class="tok-value">false</span>,
-      <span class="tok-name">"required"</span>: [
-        <span class="tok-string">"url"</span>,
-        <span class="tok-string">"checkedAt"</span>,
-        <span class="tok-string">"quote"</span>
-      ],
+      <span class="tok-name">"required"</span>: [<span class="tok-string">"url"</span>, <span class="tok-string">"checkedAt"</span>, <span class="tok-string">"quote"</span>],
       <span class="tok-name">"properties"</span>: {
         <span class="tok-name">"url"</span>: {
           <span class="tok-name">"type"</span>: <span class="tok-string">"string"</span>,
           <span class="tok-name">"format"</span>: <span class="tok-string">"uri"</span>,
           <span class="tok-name">"pattern"</span>: <span class="tok-string">"^https?://(?:[^/?#@\\s]*@)?(?:\\[[^\\]]+\\]|[^/?#@:\\s\\[\\]]+)(?::[0-9]+)?(?:[/?#]|$)"</span>
         },
-        <span class="tok-name">"checkedAt"</span>: {
-          <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/date"</span>
-        },
-        <span class="tok-name">"quote"</span>: {
-          <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span>,
-          <span class="tok-name">"description"</span>: <span class="tok-string">"A short excerpt from the cited passage."</span>
-        }
+        <span class="tok-name">"checkedAt"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/date"</span> },
+        <span class="tok-name">"quote"</span>: { <span class="tok-name">"$ref"</span>: <span class="tok-string">"#/$defs/text"</span>, <span class="tok-name">"description"</span>: <span class="tok-string">"A short excerpt from the cited passage."</span> }
       }
     }
   }
-}</code></pre></div>
+}
+</code></pre></div>
 </details></section>
 <footer>Catalog <code>0.65.0-dev.1</code></footer>
 </main>

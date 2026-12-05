@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
-import { decline, processors } from "decline";
+import { decline, lookup, processors } from "decline";
+import { routePayment } from "../docs/examples/route-payment.mjs";
 
 test("each published Authorize.net status matches the public client", async () => {
   const field = "transactionResponse.responseCode";
@@ -32,4 +33,44 @@ test("the copyable JSON example links each source and retains the exact response
     assert.ok(attributes.includes('rel="noopener noreferrer"'));
   }
   assert.equal(block.replace(/<[^>]+>/g, ""), escapeText(JSON.stringify(entry, null, 2)));
+});
+
+test("the guide handles invalid and unmapped lookups separately from a held payment", async () => {
+  const app = {
+    fixLookupInput: () => "fix input",
+    reviewUnmappedCode: () => "review code",
+    checkPaymentStatus: () => "check status",
+  };
+  assert.equal(await routePayment(decline.authorizeNet.status({ code: 4 }), app), "fix input");
+  assert.equal(await routePayment(decline.authorizeNet.status({ code: "04" }), app), "review code");
+  assert.equal(await routePayment(decline.authorizeNet.status({ code: "4" }), app), "check status");
+});
+
+test("the guide applies the saved-card instruction before routing the transaction", async () => {
+  for (const [input, expectedCard, expectedAction] of [
+    [{ processor: "iso8583", api: "iso8583tool-spec87ascii", field: "39", code: "41" }, "retire", "stop"],
+    [{ processor: "affinipay", api: "chargeio-v1", field: "messages[].code", code: "card_number_incorrect" },
+      "reverify", "fix_request"],
+  ]) {
+    const { promise, resolve } = Promise.withResolvers();
+    const calls = [];
+    const app = {
+      async retireSavedCard() { await promise; calls.push("retire"); },
+      async flagCardForVerification() { await promise; calls.push("reverify"); },
+      handleOtherAction(payment) { calls.push(payment.baseAction); },
+    };
+    const routed = routePayment(lookup(input), app);
+    assert.deepEqual(calls, []);
+    resolve();
+    await routed;
+    assert.deepEqual(calls, [expectedCard, expectedAction]);
+  }
+});
+
+test("the guide lets the app select a repeated response field", async () => {
+  const field = "transactionResponse.errors[].errorCode";
+  const body = { transactionResponse: { errors: [{ errorCode: "153" }, { errorCode: "155" }] } };
+  const result = decline.authorizeNet.transaction(body, { field });
+  const diagnostic = await routePayment(result, { selectResponseMatch: value => value });
+  assert.deepEqual(diagnostic, { error: "multiple_matches", field, count: 2 });
 });

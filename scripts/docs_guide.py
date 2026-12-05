@@ -3,6 +3,7 @@
 import json
 import re
 from html import escape
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from docs_highlight import highlight
@@ -72,35 +73,28 @@ def overview(readme, _catalog):
     ])
 
 
-def schema_type(prop, definitions):
-    if "$ref" in prop:
-        return schema_type(definitions[prop["$ref"].rsplit("/", 1)[1]], definitions)
-    if "enum" in prop:
-        return "string (enum)"
-    if "items" in prop:
-        return "array of " + schema_type(prop["items"], definitions)
-    if "properties" in prop:
-        names = ", ".join(prop["properties"])
-        return f"object ({names})"
-    return prop.get("format", prop["type"])
-
-
-def entry_table(schema):
+def decision_table():
+    fields = {
+        "reason": ("Compare the normalized outcome across processors, such as `held_for_review`.",),
+        "baseAction": ("Choose the next step with the information in this response. A retry requires "
+                       "an applicable rule and sufficient context.",),
+        "cardStatus": ("`retire` — stop using the saved card.",
+                       "`reverify` — confirm the card details before using it again.",
+                       "`unknown` — leave the stored card’s status unchanged."),
+        "errorKind": ("Identify the kind of signal, such as an issuer decline, gateway state or ACH return.",),
+        "audience": ("`customer` — guide the payer through the next step.",
+                     "`merchant` — route the action to payment operations.",
+                     "`developer` — route the diagnostic to the integration owner."),
+        "sources": ("Read each cited `url`, its `checkedAt` date and the supporting `quote`.",),
+    }
     rows = []
-    for name, prop in schema["properties"].items():
-        kind = schema_type(prop, schema["$defs"])
-        required = "Required" if name in schema["required"] else "Optional"
-        field = f'<code>{escape(name)}</code>'
-        if "description" in prop:
-            field += f'<br>{escape(prop["description"])}'
-        rows.append(
-            f'<tr><th scope="row" data-label="Field">{field}</th>'
-            f'<td data-label="Type">{escape(kind)}</td><td data-label="Presence">{required}</td></tr>'
-        )
+    for field, notes in fields.items():
+        description = "<br>".join(inline(note) for note in notes)
+        rows.append(f'<tr><th scope="row"><code>{field}</code></th><td>{description}</td></tr>')
     return (
-        '<div class="table-scroll"><table role="table"><thead><tr><th scope="col">Field</th>'
-        '<th scope="col">Type</th><th scope="col">Presence</th>'
-        '</tr></thead><tbody>' + "\n".join(rows) + '</tbody></table></div>'
+        '<div class="table-scroll decision-fields"><table aria-label="Matched response fields"><thead><tr>'
+        '<th scope="col">Field</th><th scope="col">How to use it</th></tr></thead><tbody>'
+        + "\n".join(rows) + '</tbody></table></div>'
     )
 
 
@@ -119,6 +113,8 @@ def usage(readme, schema, catalog, responses):
     service = parts["Local HTTP API"]
     _, command = fences(service)
     entry = example_result(command, catalog)
+    example_path = Path(__file__).resolve().parents[1] / "docs/examples/route-payment.mjs"
+    handler = example_path.read_text(encoding="utf-8").rstrip("\n")
     path = urlsplit(command.removeprefix("curl ")).path.lstrip("/") + "/index.json"
     published = (f'<p><a href="{escape(path)}">Open this response as JSON</a></p>'
                  if path in responses else "")
@@ -138,7 +134,7 @@ def usage(readme, schema, catalog, responses):
         code_example(command, "shell", "curl"), f'<p>{inline(service.splitlines()[-1])}</p>', '</section>',
         '<section><h2>Read the same code offline</h2>',
         '<div class="example-grid">', *clients, '</div></section>',
-        '<section><h2>Lookup response</h2>',
+        '<section id="response-contract"><h2>Response contract &amp; integration patterns</h2>',
         '<p>A match returns the catalog entry plus <code>dataVersion</code>. '
         'A range match echoes the code you supplied. An unknown code returns '
         '<code>reason</code> set to <code>unknown</code>, the original <code>code</code>, '
@@ -147,12 +143,26 @@ def usage(readme, schema, catalog, responses):
         '<h3 id="lookup-result">Result for the request above</h3>',
         code_example(json.dumps(entry, ensure_ascii=False, indent=2), "json", "JSON",
                      source_urls=[source["url"] for source in entry["sources"]]),
-        published, '</section>',
-        '<section><h2>Catalog entry schema</h2>',
-        '<p>These fields are defined in <code>contracts/entry.schema.json</code>. '
-        'Each <code>sources</code> item records a URL, the date it was checked and a short quote.</p>',
-        entry_table(schema),
+        '<p><strong>Lookup key.</strong> Read <code>processor</code>, <code>api</code>, '
+        '<code>field</code> and <code>code</code> together. Here, <code>"4"</code> belongs '
+        'to the Authorize.net JSON transaction status field.</p>',
+        '<p><strong>Decision.</strong> <code>held_for_review</code> is a gateway state. '
+        'Check the transaction status before another attempt. Leave the saved card unchanged.</p>',
+        published,
+        '<h3>Fields to use in your app</h3>', decision_table(),
+        '<h3>Route a lookup result</h3>',
+        '<p>Pass the lookup result and your app’s handlers for the current transaction. '
+        'If a response helper finds several matches, select the relevant one. '
+        'For a matched code, apply any saved-card instruction, then route the payment action.</p>',
+        code_example(handler, "javascript", "JavaScript"),
+        '<h3>Validate a catalog entry</h3>',
+        '<p>Validate entries from the '
+        '<a href="https://github.com/pwngh/decline/blob/main/data/catalog.json" target="_blank" '
+        'rel="noopener noreferrer" aria-describedby="external">catalog</a> against the '
+        '<a href="https://github.com/pwngh/decline/blob/main/contracts/entry.schema.json" target="_blank" '
+        'rel="noopener noreferrer" aria-describedby="external">entry schema</a>. '
+        'For a matched lookup response, remove the added <code>dataVersion</code> first.</p>',
         '<details><summary>Full JSON Schema, including allowed values</summary>',
-        code_example(json.dumps(schema, ensure_ascii=False, indent=2), "json", "JSON Schema"),
+        code_example(schema, "json", "JSON Schema"),
         '</details></section>',
     ])

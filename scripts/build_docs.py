@@ -326,7 +326,7 @@ def pages(catalog, schema, readme, fields, responses):
 
 def build(check):
     catalog = json.loads((ROOT / "data/catalog.json").read_bytes())
-    schema = json.loads((ROOT / "contracts/entry.schema.json").read_bytes())
+    schema = (ROOT / "contracts/entry.schema.json").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for asset in ("style.css", "code-blocks.css", "copy-code.js", "search.css", "search.js",
                   "row-links.js", "wordmark.webp", "icon.png"):
