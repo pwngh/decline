@@ -1,0 +1,112 @@
+name: Compare upstream field definitions
+on:
+  workflow_call:
+    inputs:
+      feed:
+        required: true
+        type: string
+      heading:
+        required: true
+        type: string
+      spec_url:
+        required: true
+        type: string
+      spec_path:
+        required: true
+        type: string
+      fields:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  FEED: ${{ inputs.feed }}
+  HEADING: ${{ inputs.heading }}
+
+jobs:
+  compare:
+    if: ${{ inputs.feed == 'square' || inputs.feed == 'stripe' }}
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      fingerprint: ${{ steps.summary.outputs.fingerprint }}
+      reviewed: ${{ steps.summary.outputs.reviewed }}
+      upstream: ${{ steps.summary.outputs.upstream }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare reviewed and current field definitions
+        id: audit
+        run: python3 -B "scripts/audit_$FEED.py" --json > "$FEED-report.json"
+      - name: Summarize field coverage
+        id: summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH_REF: ${{ format('refs/heads/{0}', github.event.repository.default_branch) }}
+        if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
+        run: |
+          jq -r --arg heading "$HEADING" '
+            "## \($heading)",
+            "Result: \(.status) · \(.observedAt)",
+            "Reviewed: \(.reviewedRevision) · Upstream: \(.upstreamRevision // "unavailable")",
+            "",
+            (.fields // {} | to_entries[] |
+              "\(.key): \(.value.mappedUpstreamCount)/\(.value.upstreamCount) mapped, \(.value.added | length) added, \(.value.removed | length) removed, \(.value.changed | length) changed")
+          ' "$FEED-report.json" >> "$GITHUB_STEP_SUMMARY"
+
+          if jq -e '.status == "incomplete"' "$FEED-report.json" > /dev/null; then
+            last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$FEED-audit.yml" --branch "$GITHUB_REF_NAME" \
+              --status success --limit 1 --json updatedAt,url --jq '.[0] | select(.) | "[Last successful run](\(.url)) · \(.updatedAt)"')
+            echo "${last:-No earlier successful run.}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [[ "$GITHUB_REF" == "$DEFAULT_BRANCH_REF" ]] && jq -e '.status == "changed"' "$FEED-report.json" > /dev/null; then
+            fingerprint=$(jq -cS '[.reviewedRevision, (.fields | map_values({added,removed,changed}))]' "$FEED-report.json" | sha256sum | cut -d ' ' -f 1)
+            echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+            jq -r '"reviewed=\(.reviewedRevision)", "upstream=\(.upstreamRevision)"' "$FEED-report.json" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
+        with:
+          name: ${{ inputs.feed }}-report
+          path: ${{ inputs.feed }}-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+  notify:
+    needs: compare
+    if: ${{ needs.compare.outputs.fingerprint != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    concurrency: ${{ inputs.feed }}-upstream-${{ needs.compare.outputs.fingerprint }}
+    steps:
+      - name: Open one review issue per distinct change set
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SPEC_URL: ${{ inputs.spec_url }}
+          SPEC_PATH: ${{ inputs.spec_path }}
+          FIELDS: ${{ inputs.fields }}
+          FINGERPRINT: ${{ needs.compare.outputs.fingerprint }}
+          REVIEWED: ${{ needs.compare.outputs.reviewed }}
+          UPSTREAM: ${{ needs.compare.outputs.upstream }}
+        run: |
+          marker="<!-- decline-${FEED}-audit:$FINGERPRINT -->"
+          issues=$(gh api --method GET --paginate --slurp "repos/$GITHUB_REPOSITORY/issues" \
+            -f state=all -f 'creator=github-actions[bot]' -F per_page=100)
+          if jq -e --arg marker "$marker" 'any(.[][]; (.body // "") | contains($marker))' <<< "$issues" > /dev/null; then
+            exit 0
+          fi
+          report="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Review changes to $HEADING" \
+            --body "Review the field-level differences in the [upstream audit report]($report) before updating the catalog.
+
+          $FIELDS: [reviewed specification]($SPEC_URL/blob/$REVIEWED/$SPEC_PATH) · [observed specification]($SPEC_URL/blob/$UPSTREAM/$SPEC_PATH).
+
+          $marker"
