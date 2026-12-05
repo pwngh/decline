@@ -75,6 +75,12 @@ For an offline checkout, use `require_once '/path/to/decline/clients/php/decline
 
 In both languages, the generic `lookup` takes a map with `processor`, `api`, `field`, and `code`. To choose one of several errors in a Square reply, pass `field="errors[].code", index=1` in Python or `['field' => 'errors[].code', 'index' => 1]` in PHP.
 
+## Type checking
+
+The npm package includes TypeScript declarations. The Python wheel includes annotated dictionary shapes and a `py.typed` marker. In each language, check for `sources` before reading `baseAction`: an unmapped code carries its original code and catalog version.
+
+Composer includes PHPStan signatures for the named helpers and generic lookup. If you configure PHPStan extensions manually, add `vendor/pwngh/decline/clients/php/phpstan/extension.neon` to your configuration’s `includes` list.
+
 ## Inspect all fields in a response
 
 Use `inspect` when a single response includes several signals. This Braintree transaction carries a processor outcome and separate advice for recurring payments.

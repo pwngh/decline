@@ -128,3 +128,12 @@ print("All three installed clients passed lookup, wire, inspection and customer 
 PY
 
 venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/docs/merchant-test-vectors.json"
+
+if [[ ${1:-} == --types ]]; then
+    cp "$root/test/types/javascript/consumer.mts" .
+    "${TSC:-tsc}" --strict --noEmit --module NodeNext --moduleResolution NodeNext consumer.mts
+    cp "$root/test/types/python/"*.py .
+    venv/bin/python -I positive.py
+    "${MYPY:-mypy}" --strict --warn-unused-ignores --python-executable "$PWD/venv/bin/python" positive.py negative.py
+    sh "$root/test/types/php/check.sh"
+fi

@@ -8,6 +8,11 @@
     "suggest": {
         "ext-iconv": "Read UTF-16 XML responses from Elavon and Heartland."
     },
+    "extra": {
+        "phpstan": {
+            "includes": ["clients/php/phpstan/extension.neon"]
+        }
+    },
     "archive": {
         "exclude": ["/docs", "/scripts/build_docs.py", "/scripts/docs_guide.py"]
     },

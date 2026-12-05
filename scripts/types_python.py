@@ -1,0 +1,212 @@
+"""Render the annotations for the installed Python client."""
+import json
+import re
+from textwrap import wrap
+
+
+def type_name(key):
+    return key[:1].upper() + key[1:]
+
+
+def snake_case(name):
+    return re.sub(r"([a-z])([A-Z])", r"\1_\2", name).lower()
+
+
+def literal(values):
+    body = ", ".join(json.dumps(value) for value in values)
+    if len(body) < 70:
+        return f"Literal[{body}]"
+    lines = wrap(body, width=90, break_long_words=False, break_on_hyphens=False)
+    return "Literal[\n" + "\n".join("    " + line for line in lines) + ",\n]"
+
+
+def catalog_types(schema):
+    """Emit referenced and nested schema types before their users."""
+    definitions = []
+
+    def annotation(name, node):
+        if "$ref" in node:
+            key = node["$ref"].split("/")[-1]
+            target = schema["$defs"][key]
+            return "str" if target.get("type") == "string" else type_name(key)
+        if "enum" in node:
+            definitions.append(f"{name} = {literal(node['enum'])}")
+            return name
+        kind = node["type"]
+        if kind == "string":
+            return "str"
+        if kind == "array":
+            return f"List[{annotation(name + 'Item', node['items'])}]"
+        if kind != "object":
+            raise ValueError(f"Unsupported type {kind!r} on {name}")
+
+        fields = {key: annotation(type_name(key), value) for key, value in node["properties"].items()}
+        required = set(node.get("required", []))
+        optional = [f"    {k}: {v}" for k, v in fields.items() if k not in required]
+        base = "TypedDict"
+        if optional:
+            base = f"_{name}Options"
+            definitions.append("\n".join([f"class {base}(TypedDict, total=False):", *optional]))
+        body = [f"    {k}: {v}" for k, v in fields.items() if k in required]
+        definitions.append("\n".join([f"class {name}({base}):", *(body or ["    pass"])]))
+        return name
+
+    for name, definition in schema["$defs"].items():
+        annotation(type_name(name), definition)
+    annotation("CatalogEntry", schema)
+    return "\n\n\n".join(definitions)
+
+
+RESULTS = '''@final
+class Matched(CatalogEntry):
+    dataVersion: str
+
+
+@final
+class Unknown(TypedDict):
+    reason: Literal["unknown"]
+    code: str
+    dataVersion: str
+
+
+@final
+class InvalidInput(TypedDict):
+    error: Literal["invalid_input"]
+
+
+class _Indices(TypedDict, total=False):
+    indices: List[int]
+
+
+@final
+class MultipleMatches(_Indices):
+    error: Literal["multiple_matches"]
+    field: str
+    count: int
+
+
+LookupResult = Union[Matched, Unknown, InvalidInput]
+ProviderResult = Union[LookupResult, MultipleMatches]
+
+
+class _ItemIndex(TypedDict, total=False):
+    index: int
+
+
+class Signal(_ItemIndex):
+    field: str
+    result: LookupResult
+
+
+@final
+class Inspection(TypedDict):
+    processor: str
+    api: str
+    operation: str
+    primary: Optional[Matched]
+    signals: List[Signal]
+
+
+@final
+class OperationRequired(TypedDict):
+    error: Literal["operation_required"]
+    operations: List[str]
+
+
+InspectionResult = Union[Inspection, OperationRequired, InvalidInput]
+
+
+class CodeInput(TypedDict):
+    code: str
+
+
+class _Api(TypedDict, total=False):
+    api: str
+
+
+class LookupInput(CodeInput, _Api):
+    processor: str
+    field: str
+
+
+class _Patterns(TypedDict, total=False):
+    codePatterns: Dict[str, str]
+
+
+class ProcessorProfile(_Patterns):
+    processor: str
+    api: str
+    fields: Dict[str, int]'''
+
+
+def inspection_input(operations):
+    methods = {}
+    for name, binding in operations.items():
+        if name != "authorizeNet.status":
+            provider, method = name.split(".")
+            methods.setdefault((provider, binding["processor"]), []).append(method)
+
+    processors = [processor for _, processor in methods]
+    blocks = ["class _Response(TypedDict):\n    response: object",
+              f"ProcessorName = {literal(processors)}",
+              "class _AutomaticRequest(_Response):\n    processor: ProcessorName"]
+    inputs = ["_AutomaticRequest"]
+    for (provider, processor), names in methods.items():
+        request = f"_{type_name(provider)}Request"
+        inputs.append(request)
+        blocks.append(f"class {request}(_Response):\n"
+                      f"    processor: {literal([processor])}\n    operation: {literal(names)}")
+    blocks.append("InspectInput = Union[\n"
+                  + "\n".join("    " + line for line in wrap(", ".join(inputs), width=90))
+                  + ",\n]")
+    return "\n\n\n".join(blocks)
+
+
+def provider_stubs(operations):
+    aliases = []
+    providers = {}
+    for name, binding in operations.items():
+        provider, method = name.split(".")
+        methods = providers.setdefault(provider, [])
+        if name == "authorizeNet.status":
+            methods.append("def status(self, body: CodeInput) -> LookupResult: ...")
+            continue
+
+        fields = [*binding["primary"], *binding.get("extra", [])]
+        alias = f"_{type_name(provider)}{type_name(method)}Field"
+        aliases.append(f"{alias} = {literal(fields)}")
+        repeated = name == "paypal.order" or any("[]" in field for field in fields)
+        result = "ProviderResult" if repeated else "LookupResult"
+        body = "str" if binding.get("format") == "elavon" else "_Body"
+        methods.append(f"def {snake_case(method)}(self, body: {body}, *, "
+                       f"field: {alias} = ..., index: int = ...) -> {result}: ...")
+
+    blocks = [*aliases]
+    for name, methods in providers.items():
+        blocks.append("\n".join([f"class _{type_name(name)}:", *("    " + method for method in methods)]))
+    namespace = ["class _Decline:"]
+    namespace.extend(f"    {snake_case(name)}: _{type_name(name)}" for name in providers)
+    namespace.extend([
+        "    def inspect(self, request: Optional[InspectInput] = ...) -> InspectionResult: ...",
+        "    def customer_text(self, input: Optional[InspectInput] = ...) -> Optional[str]: ...",
+    ])
+    blocks.append("\n".join(namespace))
+    return "\n\n".join(blocks)
+
+
+def render(schema, operations):
+    header = "# Generated by scripts/build_types.py.\n"
+    types = (header + "from typing import Dict, List, Literal, Optional, TypedDict, Union, final\n\n\n"
+             + catalog_types(schema) + "\n\n\n" + RESULTS + "\n\n\n" + inspection_input(operations) + "\n")
+    stub = (header + "from typing import Any, Dict, List, Literal, Optional, Union\n"
+            "from ._types import (\n"
+            "    CodeInput, InspectionResult, InspectInput, LookupInput, LookupResult, ProcessorProfile, ProviderResult,\n"
+            ")\n\n"
+            "_Body = Union[str, Dict[str, Any]]\n\n"
+            "def lookup(input: Optional[LookupInput] = ...) -> LookupResult: ...\n"
+            "def inspect(input: Optional[InspectInput] = ...) -> InspectionResult: ...\n"
+            "def customer_text(input: Optional[InspectInput] = ...) -> Optional[str]: ...\n"
+            "def processors() -> List[ProcessorProfile]: ...\n\n"
+            + provider_stubs(operations) + "\n\ndecline: _Decline\n")
+    directory = "clients/python/decline/"
+    return {directory + "_types.py": types, directory + "__init__.pyi": stub, directory + "py.typed": ""}

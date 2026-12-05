@@ -1,0 +1,16 @@
+<?php
+declare(strict_types=1) ;
+
+use function Decline\decline ;
+use function Decline\lookup ;
+
+decline()->authorizeNet->status(['code' => 4]) ;
+decline()->stripe->error([], ['field' => 'transaction.responseReasonCode']) ;
+decline()->stripe->getTransactionDetails([]) ;
+lookup(['processor' => 'iso8583', 'field' => '39', 'code' => 4]) ;
+$payment = decline()->authorizeNet->status(['code' => '4']) ;
+if (isset($payment['sources']))
+{
+    $wrong = $payment['sources'][0]['sourceChecked'] ;
+    $retry = $payment['baseAction'] === 'auto_retry' ;
+}

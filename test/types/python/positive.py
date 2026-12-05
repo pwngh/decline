@@ -1,0 +1,39 @@
+from typing import Optional
+
+from decline import customer_text, decline, inspect, lookup, processors
+from decline._types import BaseAction
+
+payment = decline.authorize_net.status({"code": "4"})
+if "sources" in payment:
+    action: BaseAction = payment["baseAction"]
+    checked: str = payment["sources"][0]["checkedAt"]
+    if "tested" in payment:
+        endpoint: str = payment["tested"]["endpoint"]
+
+matched = lookup({"processor": "iso8583", "field": "39", "code": "05"})
+if "error" not in matched and "sources" not in matched:
+    original: str = matched["code"]
+
+response = {"transaction": {"responseReasonCode": 8}}
+report = inspect({"processor": "authorize.net", "operation": "getTransactionDetails", "response": response})
+if "signals" in report:
+    if report["primary"] is not None:
+        status: str = report["primary"]["cardStatus"]
+    for signal in report["signals"]:
+        if "index" in signal:
+            position: int = signal["index"]
+else:
+    if report["error"] == "operation_required":
+        available: str = report["operations"][0]
+
+result = decline.paypal.order({}, field="processor_response.response_code", index=1)
+if "error" in result and result["error"] == "multiple_matches":
+    count: int = result["count"]
+
+decline.heartland.gateway({"Header": {"GatewayRspCode": 0}})
+decline.nacha.return_entry({"returnCode": "R01"})
+decline.iso8583.response1987({"fields": {"39": "05"}})
+decline.elavon.sale("<txn><ssl_result>0</ssl_result></txn>")
+inspect({"processor": "authorize.net", "response": response})
+assert processors()[0]["fields"]
+copy: Optional[str] = customer_text({"processor": "stripe", "response": {}})

@@ -12,6 +12,19 @@ jobs:
           node-version: 22
       - run: npm test
       - run: npm run docs:check
-      - run: bash test/install-clients.sh
+      - name: Install downstream type checkers
+        run: |
+          tools="$RUNNER_TEMP/decline-types"
+          mkdir -p "$tools/php"
+          npm install --prefix "$tools/js" --no-audit --no-fund --ignore-scripts typescript@5.9.3
+          python3 -m venv "$tools/python"
+          "$tools/python/bin/pip" install mypy==2.4.1
+          composer require --working-dir="$tools/php" --no-interaction --no-plugins --no-scripts phpstan/phpstan:2.4.0
+      - name: Test the installed clients and their public types
+        env:
+          TSC: ${{ runner.temp }}/decline-types/js/node_modules/.bin/tsc
+          MYPY: ${{ runner.temp }}/decline-types/python/bin/mypy
+          PHPSTAN_BIN: ${{ runner.temp }}/decline-types/php/vendor/bin/phpstan
+        run: bash test/install-clients.sh --types
       - run: sh test/mcp-sdk.sh
       - run: bash test/container.sh

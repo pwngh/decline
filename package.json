@@ -2,7 +2,11 @@
   "name": "decline",
   "version": "0.1.0-dev.1",
   "private": true,
-  "exports": "./clients/javascript/index.mjs",
+  "types": "./clients/javascript/index.d.ts",
+  "exports": {
+    "types": "./clients/javascript/index.d.ts",
+    "default": "./clients/javascript/index.mjs"
+  },
   "bin": {
     "decline": "./bin/decline.mjs"
   },
@@ -22,7 +26,9 @@
   },
   "scripts": {
     "start": "node api/server.mjs",
-    "test": "python3 -B test/conformance.py && python3 -B -m unittest discover -s test && node --test test/*.test.mjs",
+    "types:build": "python3 -B scripts/build_types.py",
+    "types:check": "python3 -B scripts/build_types.py --check",
+    "test": "npm run types:check && python3 -B test/conformance.py && python3 -B -m unittest discover -s test && node --test test/*.test.mjs",
     "docs:build": "python3 -B scripts/build_docs.py",
     "docs:check": "python3 -B scripts/build_docs.py --check"
   }

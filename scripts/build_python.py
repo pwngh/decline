@@ -41,6 +41,8 @@ def _client_files():
     """Map checkout paths to their paths inside the installed package."""
     client = Path("clients/python")
     yield client / "decline.py", "decline/__init__.py"
+    for name in ("__init__.pyi", "_types.py", "py.typed"):
+        yield client / "decline" / name, f"decline/{name}"
     for path in sorted((ROOT / client / "_decline_responses").glob("*.py")):
         destination = Path("decline") / path.relative_to(ROOT / client)
         yield path.relative_to(ROOT), destination.as_posix()
