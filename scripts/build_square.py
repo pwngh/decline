@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 import re
 import sys
-from urllib.request import urlopen
+
+from upstream_audit import fetch_spec
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "square/connect-api-specification"
@@ -21,12 +22,7 @@ CODE_PATTERN = TOKEN + "|V1_ACCESS_TOKEN|V1_APPLICATION|EXPECTED_BASE64_ENCODED_
 
 
 def fetch_source(revision):
-    with urlopen(f"https://raw.githubusercontent.com/{REPO}/{revision}/api.json", timeout=30) as source:
-        limit = 16 * 1024 * 1024
-        data = source.read(limit + 1)
-        if len(data) > limit:
-            raise ValueError("Square api.json exceeds the audit size limit")
-        return data
+    return fetch_spec(REPO, revision, "api.json")
 
 
 def read_source(path):

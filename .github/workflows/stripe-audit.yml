@@ -1,0 +1,19 @@
+name: Stripe upstream changes
+on:
+  schedule:
+    - cron: '47 8 * * 1'
+  workflow_dispatch:
+
+jobs:
+  audit:
+    uses: ./.github/workflows/upstream-audit.yml
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    with:
+      feed: stripe
+      heading: Stripe v1 error.type values
+      spec_url: https://github.com/stripe/openapi
+      spec_path: openapi/spec3.json
+      fields: Stripe v1 error.type

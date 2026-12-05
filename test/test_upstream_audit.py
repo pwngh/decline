@@ -1,5 +1,8 @@
-"""Exercise the Square publisher audit without a network request."""
+"""Exercise the publisher audits without a network request."""
+from contextlib import redirect_stdout
 from copy import deepcopy
+from hashlib import sha256
+from io import StringIO
 import json
 from pathlib import Path
 import sys
@@ -8,7 +11,9 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import audit_square
+import audit_stripe
 import build_square
+from upstream_audit import report_cli
 
 
 def example():
@@ -86,6 +91,103 @@ class SquareFeed(unittest.TestCase):
 
         with patch.object(build_square, "fetch_source", return_value=b"unreviewed source"):
             self.assertEqual(audit_square.audit(build_square.REV)["status"], "incomplete")
+
+
+def stripe_spec(values):
+    properties = {"type": {"type": "string", "enum": values}}
+    envelope = {"type": "object", "required": ["error"], "properties": {"error": {"$ref": "#/components/schemas/api_errors"}}}
+    schemas = {"error": envelope, "api_errors": {"type": "object", "required": ["type"], "properties": properties}}
+    response = {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/error"}}}}
+    return {"openapi": "3.0.0", "components": {"schemas": schemas}, "paths": {"/v1/payment_intents": {
+        "post": {"responses": {"default": response}}}}}
+
+
+class StripeFeed(unittest.TestCase):
+    def setUp(self):
+        self.reviewed = json.dumps(stripe_spec(["api_error", "card_error"])).encode()
+        digest = patch.object(audit_stripe, "SHA256", sha256(self.reviewed).hexdigest())
+        digest.start()
+        self.addCleanup(digest.stop)
+
+    def compare(self, spec):
+        with patch.object(audit_stripe, "fetch_spec", side_effect=[self.reviewed, json.dumps(spec).encode()]):
+            return audit_stripe.audit("a" * 40)
+
+    def test_added_and_removed_types_are_qualified(self):
+        spec = stripe_spec(["new_error", "card_error"])
+        spec["components"]["schemas"]["api_errors"]["properties"]["code"] = {"enum": ["unrelated"]}
+        report = self.compare(spec)
+        self.assertEqual((report["processor"], report["api"], report["status"]), ("stripe", "v1", "changed"))
+        self.assertEqual(report["fields"], {"error.type": {
+            "reviewedCount": 2, "upstreamCount": 2, "catalogCount": 4, "mappedUpstreamCount": 1,
+            "added": [{"code": "new_error"}], "removed": [{"code": "api_error"}], "changed": [],
+        }})
+        self.assertEqual(self.compare(stripe_spec(["card_error", "api_error"]))["status"], "unchanged")
+
+    def test_missing_binding_or_malformed_enum_does_not_report_removals(self):
+        wrong_binding = stripe_spec(["api_error"])
+        wrong_binding["components"]["schemas"]["error"]["properties"]["error"]["$ref"] = "#/components/schemas/other"
+        for spec in [{}, wrong_binding, *(stripe_spec(x) for x in ([], ["x", "x"], [1], "bad"))]:
+            with self.subTest(spec=spec):
+                report = self.compare(spec)
+                self.assertEqual(report["status"], "incomplete")
+                self.assertNotIn("fields", report)
+
+    def test_unsupported_binding_changes_are_incomplete(self):
+        for target, change in [
+            ("root", {"openapi": "3.1.0"}),
+            ("response", {"$ref": "#/components/responses/Other"}),
+            ("error", {"type": "string"}),
+            ("error", {"allOf": [{"$ref": "#/components/schemas/Other"}]}),
+            ("api_errors", {"type": "array"}),
+            ("api_errors", {"oneOf": [{"type": "null"}]}),
+            ("type", {"not": {"enum": ["card_error"]}}),
+            ("type", {"$ref": "#/components/schemas/Other"}),
+            ("type", {"enum": ["api_error", "card_error"], "const": "api_error"}),
+            ("type", {"pattern": "^card_error$"}),
+        ]:
+            with self.subTest(target=target, change=change):
+                spec = stripe_spec(["api_error", "card_error"])
+                schemas = spec["components"]["schemas"]
+                targets = {**schemas, "root": spec, "type": schemas["api_errors"]["properties"]["type"],
+                           "response": spec["paths"]["/v1/payment_intents"]["post"]["responses"]["default"]}
+                targets[target].update(change)
+                report = self.compare(spec)
+                self.assertEqual(report["status"], "incomplete")
+                self.assertNotIn("fields", report)
+
+        spec = stripe_spec(["api_error", "card_error"])
+        spec["openapi"] = "3.0.3"
+        leaf = spec["components"]["schemas"]["api_errors"]["properties"]["type"]
+        leaf.update({"title": "An updated label", "description": "New wording", "example": "card_error",
+                     "deprecated": False, "x-publisher-note": "Updated reference"})
+        self.assertEqual(self.compare(spec)["status"], "unchanged")
+
+    def test_deeply_nested_source_exits_with_an_incomplete_json_report(self):
+        nested = b"[" * 5000 + b"0" + b"]" * 5000
+        # Decoder recursion limits vary with the Python build and process stack.
+        for upstream in (nested, RecursionError("decoder recursion limit")):
+            with patch.object(audit_stripe, "fetch_spec", side_effect=[self.reviewed, upstream]), \
+                 patch.object(sys, "argv", ["audit_stripe.py", "--revision", "a" * 40, "--json"]), \
+                 redirect_stdout(StringIO()) as output:
+                status = report_cli(audit_stripe.audit, "Stripe v1 error.type", "")
+            report = json.loads(output.getvalue())
+            self.assertEqual((status, report["status"]), (1, "incomplete"))
+            self.assertNotIn("fields", report)
+            self.assertIn("error", report)
+
+    def test_pinned_revision_checks_digest_and_fetches_once(self):
+        with patch.object(audit_stripe, "publisher_revision", return_value=audit_stripe.REV), \
+             patch.object(audit_stripe, "fetch_spec", return_value=self.reviewed) as fetch:
+            report = audit_stripe.audit()
+            self.assertEqual(report["status"], "unchanged")
+            self.assertEqual(report["upstreamRevision"], report["reviewedRevision"])
+            fetch.assert_called_once_with(audit_stripe.REPO, audit_stripe.REV, audit_stripe.PATH)
+        for side_effect in ([b"unreviewed"], [self.reviewed, OSError("offline")]):
+            with self.subTest(side_effect=side_effect), patch.object(audit_stripe, "fetch_spec", side_effect=side_effect):
+                report = audit_stripe.audit("a" * 40)
+                self.assertEqual(report["status"], "incomplete")
+                self.assertNotIn("fields", report)
 
 
 if __name__ == "__main__":
