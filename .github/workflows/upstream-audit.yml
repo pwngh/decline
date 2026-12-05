@@ -27,7 +27,7 @@ env:
 
 jobs:
   compare:
-    if: ${{ inputs.feed == 'square' || inputs.feed == 'stripe' }}
+    if: ${{ inputs.feed == 'square' || inputs.feed == 'stripe' || inputs.feed == 'braintree' }}
     permissions:
       contents: read
       actions: read

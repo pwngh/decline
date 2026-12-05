@@ -1,0 +1,19 @@
+name: Braintree Node SDK upstream changes
+on:
+  schedule:
+    - cron: '57 8 * * 1'
+  workflow_dispatch:
+
+jobs:
+  audit:
+    uses: ./.github/workflows/upstream-audit.yml
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    with:
+      feed: braintree
+      heading: Braintree Node SDK transaction constants
+      spec_url: https://github.com/braintree/braintree_node
+      spec_path: lib/braintree/transaction.js
+      fields: Braintree Node SDK Transaction.Status and Transaction.GatewayRejectionReason
