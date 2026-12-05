@@ -8,8 +8,11 @@ function readSignals(name, binding, response, field, lookup) {
   for (const index of presentIndices(values)) {
     const value = values[index];
     if (value === null && binding.nullable?.includes(field)) continue;
+    if (value === '' && binding.ignoreEmptyString?.includes(field)) continue;
+    const code = binding.integerFields?.includes(field) && Number.isSafeInteger(value) ?
+        String(value) : response.code(field, value);
     const result = lookup({
-      processor: binding.processor, api: binding.api, field, code: response.code(field, value),
+      processor: binding.processor, api: binding.api, field, code,
     });
     if (binding.knownOnly?.includes(field) && !result.sources) continue;
     signals.push(indexed ? {field, index, result} : {field, result});

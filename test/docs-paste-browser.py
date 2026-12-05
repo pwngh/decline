@@ -41,6 +41,14 @@ def check(browser, url):
     for code, outcome in [("4", "held_for_review"), ("04", "Unknown code"), (4, "Invalid for this field")]:
         run("authorizeNet.transaction", json.dumps({"transactionResponse": {"responseCode": code}}))
         expect(pane.locator(".paste-results")).to_contain_text(outcome)
+    run("authorizeNet.transaction", json.dumps({
+        "messages": {"resultCode": "Error", "message": {"code": "E00027", "text": marker}},
+        "transactionResponse": {"responseCode": "2", "avsResultCode": "", "cvvResultCode": " ", "private": ""}
+    }))
+    expect(section("Matched fields")).to_contain_text('messages.message[].code [item 0] = "E00027"')
+    expect(section("Unresolved codes")).to_contain_text("transactionResponse.cvvResultCode")
+    expect(section("Unmatched fields").locator("li")).to_have_text(["messages.message.text", "transactionResponse.private"])
+    expect(pane.locator(".paste-results")).not_to_contain_text(marker)
     run("stripe.error", json.dumps({"error": {
         "decline_code": "do_not_honor", "code": "card_declined", "network_decline_code": marker
     }}))

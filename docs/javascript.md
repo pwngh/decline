@@ -83,6 +83,8 @@ Python exposes `from decline import inspect`. PHP exposes `\Decline\inspect($inp
 
 Each signal identifies its field and contains the full lookup result, including dated citations for a match. Repeated fields retain their original zero-based item indices. Unmapped codes and invalid field values remain visible in their individual results. Unrelated fields are omitted. Invalid values return an error without echoing the submitted text. Elavon’s free-text result message appears only when it matches a catalog entry.
 
+Authorize.net transaction inspection accepts a single message or error object at index 0 and omits empty AVS, CVV and CAVV check strings. Reporting inspection accepts a numeric `transaction.responseReasonCode`; a supplied string keeps its original digits. Exact-field lookup continues to require a string code.
+
 `primary` is the matched result for the first eligible outcome field. It is `null` when the outcome is absent, repeated, unmapped or invalid. An empty recognized-field set produces an empty `signals` list. Malformed PayPal payment collections return `invalid_input` because the item positions cannot be established. When Braintree omits its transaction status, inspection can use the processor code as the primary outcome only in the absence of other gateway, response-type or settlement evidence. Read all signals before acting: a transaction outcome and an instruction about future payments can both apply. Inspection runs locally and initiates no payment action.
 
 ## Customer guidance during checkout

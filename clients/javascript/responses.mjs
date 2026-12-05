@@ -20,9 +20,10 @@ function invalidInput() {
 }
 
 // Keep missing slots so an index always identifies the same provider item.
-function valuesAt(body, field) {
+function valuesAt(body, field, singletonLists) {
   let values = [body];
-  for (const part of field.split('.')) {
+  const parts = field.split('.');
+  for (const [position, part] of parts.entries()) {
     const repeated = part.endsWith('[]');
     const key = repeated ? part.slice(0, -2) : part;
     const next = [];
@@ -38,6 +39,8 @@ function valuesAt(body, field) {
         for (const item of value[key]) {
           next.push(item);
         }
+      } else if (isRecord(value[key]) && singletonLists?.includes(parts.slice(0, position + 1).join('.'))) {
+        next.push(value[key]);
       } else {
         next.push(undefined);
       }
@@ -224,7 +227,7 @@ function multipleMatches(field, indices) {
 
 // Both the single-result helper and inspection read the same prepared response.
 export function responseFields(name, binding, input) {
-  const {prepare, select, read = valuesAt, normalize} = handlers[name] ?? {};
+  const {prepare, select, read, normalize} = handlers[name] ?? {};
   const body = responseBody(input, binding, prepare);
   if (!isRecord(body)) return;
 
@@ -238,7 +241,8 @@ export function responseFields(name, binding, input) {
       }
       return fields;
     },
-    values: (field, strict = false) => read(body, field, strict),
+    values: (field, strict = false) => read ? read(body, field, strict) :
+        valuesAt(body, field, strict ? binding.singletonLists : undefined),
     code: (field, value) => normalize ? normalize(field, value, body) : value,
   };
 }

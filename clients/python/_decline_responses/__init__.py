@@ -21,12 +21,14 @@ _BRAINTREE_CONTEXT = (
 )
 
 
-def _values(body, field):
+def _values(body, field, *, singleton_lists=()):
     """Walk a field path, retaining array positions for indexed lookups."""
     values = [body]
-    for component in field.split("."):
+    components = field.split(".")
+    for depth, component in enumerate(components, start=1):
         is_array = component.endswith("[]")
         key = component[:-2] if is_array else component
+        singleton = is_array and ".".join(components[:depth]) in singleton_lists
         next_values = []
         for value in values:
             if value is _MISSING:
@@ -42,6 +44,8 @@ def _values(body, field):
                 next_values.append(value[key])
             elif isinstance(value[key], list):
                 next_values.extend(value[key])
+            elif singleton and isinstance(value[key], dict):
+                next_values.append(value[key])
             else:
                 next_values.append(_INVALID)
         values = next_values
@@ -235,7 +239,11 @@ def _inspect_response(name, spec, body, lookup):
     fields = dict.fromkeys([*priority, *spec["primary"], *spec.get("extra", ())])
     nullable = spec.get("nullable", ())
     known_only = spec.get("knownOnly", ())
-    read = partial(_order_values, strict=True) if name == "paypal.order" else _values
+    read = partial(_values, singleton_lists=spec.get("singletonLists", ()))
+    if name == "paypal.order":
+        read = partial(_order_values, strict=True)
+    ignore_empty = spec.get("ignoreEmptyString", ())
+    integer_fields = spec.get("integerFields", ())
     primary = None
     signals = []
 
@@ -248,7 +256,11 @@ def _inspect_response(name, spec, body, lookup):
         for index, value in enumerate(values):
             if value is _MISSING or (value is None and field in nullable):
                 continue
+            if field in ignore_empty and type(value) is str and value == "":
+                continue
             code = _normalize(name, field, value, body)
+            if field in integer_fields and _integer(code, -_SAFE_INTEGER, _SAFE_INTEGER):
+                code = str(int(code))
             result = lookup({**scope, "field": field, "code": code})
             if field in known_only and "sources" not in result:
                 continue
