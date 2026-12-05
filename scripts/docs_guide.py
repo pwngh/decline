@@ -178,7 +178,22 @@ def usage(readme, schema, catalog, responses):
         '<a href="https://github.com/stripe/stripe-python/blob/v17.1.0/stripe/_error.py" target="_blank" '
         'rel="noopener noreferrer" aria-describedby="external">stripe-python 17.1.0</a> and '
         '<a href="https://github.com/stripe/stripe-php/blob/v23.1.0/lib/Exception/ApiErrorException.php" '
-        'target="_blank" rel="noopener noreferrer" aria-describedby="external">stripe-php 23.1.0</a>.</p></section>',
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">stripe-php 23.1.0</a>.</p>',
+        '<h3 id="braintree-sale">Inspect a failed Braintree sale</h3>',
+        '<p>Pass the <a href="https://developer.paypal.com/braintree/docs/reference/general/result-objects/node" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">result</a> from your existing '
+        '<code>gateway.transaction.sale()</code> call. If validation fails without a transaction, '
+        'read <code>result.errors</code> in your handler.</p>',
+        code_example("""import { decline } from "decline";
+
+const report = result.success === false && result.transaction
+  ? decline.inspect({ processor: "braintree", operation: "transaction", response: result })
+  : null;""", "javascript", "Braintree Node SDK 3.41.1"),
+        '<p>When a report is available, read <code>report.signals</code>. Processor code <code>2001</code> means insufficient funds. '
+        'The separate <a href="https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">merchant advice</a> '
+        '<code>03</code> says to stop attempts on this payment. Advice <code>21</code> says to stop the '
+        'recurring payment it applies to.</p></section>',
         '<section id="response-contract"><h2>Response contract &amp; integration patterns</h2>',
         '<p>A match returns the catalog entry plus <code>dataVersion</code>. '
         'A range match echoes the code you supplied. An unknown code returns '
