@@ -62,26 +62,110 @@ def expected(case):
     return {"error": "invalid_input"}
 
 
-CLIENTS = {
-    "JavaScript": ["node", "--input-type=module", "-e",
-                   "import {lookup} from 'decline'; import {readFileSync} from 'node:fs';"
-                   "console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map(lookup)));"],
-    "Python": [sys.executable, "-B", "-c",
-               "import json,sys; sys.path.insert(0,'clients/python'); from decline import lookup;"
-               "print(json.dumps(list(map(lookup,json.load(sys.stdin)))))"],
-    "PHP": ["php", "-r", r"""require 'clients/php/decline.php';
-            $inputs = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR);
-            echo json_encode(array_map('Decline\lookup', $inputs), JSON_THROW_ON_ERROR);"""],
-}
+def client_commands(method):
+    javascript = (f"import {{{method}}} from 'decline'; import {{readFileSync}} from 'node:fs';"
+                  f"console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map({method})));")
+    python = ("import json,sys; sys.path.insert(0,'clients/python');"
+              f"from decline import {method}; print(json.dumps(list(map({method},json.load(sys.stdin)))))")
+    php = (r"require 'clients/php/decline.php';"
+           r"$inputs = json_decode(stream_get_contents(STDIN), $argv[1] === 'assoc', 512, JSON_THROW_ON_ERROR);"
+           rf"echo json_encode(array_map('Decline\{method}', $inputs), JSON_THROW_ON_ERROR);")
+    commands = {
+        "JavaScript": ["node", "--input-type=module", "-e", javascript],
+        "Python": [sys.executable, "-B", "-c", python],
+        "PHP": ["php", "-r", php, "assoc"],
+    }
+    if method == "inspect":
+        commands["PHP objects"] = ["php", "-r", php, "object"]
+    return commands
+
+
+CLIENTS = client_commands("lookup")
 
 
 def client_results(command, inputs, root):
-    # Each client checks the entire published catalog in one subprocess.
     result = subprocess.run(command, cwd=root, input=json.dumps(inputs),
                             text=True, capture_output=True, timeout=30)
     if result.returncode:
         raise RuntimeError(result.stderr)
     return json.loads(result.stdout)
+
+
+class Inspection(unittest.TestCase):
+    def assert_inspections(self, cases):
+        inputs = [request for _, request, _ in cases]
+        for client, command in client_commands("inspect").items():
+            with self.subTest(client=client):
+                results = client_results(command, inputs, ROOT)
+                self.assertEqual(len(results), len(cases))
+                for (label, _, want), result in zip(cases, results):
+                    with self.subTest(case=label):
+                        self.assertEqual(result, want)
+
+    def test_authorizenet_wire_values(self):
+        reason = "transaction.responseReasonCode"
+        status = "transactionResponse.responseCode"
+        message = "messages.message[].code"
+        result_code = "messages.resultCode"
+        tx_error = "transactionResponse.errors[].errorCode"
+        tx_message = "transactionResponse.messages[].code"
+        invalid = {"error": "invalid_input"}
+        cases = []
+
+        def published(field, code):
+            row = PUBLISHED[("authorize.net", "json", field, code)]
+            return {**row, "code": code, "dataVersion": VERSION}
+
+        def signal(field, result, index=None):
+            item = {"field": field, "result": result}
+            if index is not None:
+                item["index"] = index
+            return item
+
+        def add(label, operation, body, signals, primary=None, *, processor="authorize.net", api="json"):
+            request = {"processor": processor, "operation": operation, "response": body}
+            want = {"processor": processor, "api": api, "operation": operation,
+                    "primary": primary, "signals": signals}
+            cases.append((label, request, want))
+
+        expired = published(reason, "8")
+        for raw, want in [
+            (8, expired), (8.0, expired), ("8", expired),
+            ("08", {"reason": "unknown", "code": "08", "dataVersion": VERSION}),
+            (True, invalid), (8.5, invalid), (2**53, invalid), (None, invalid),
+        ]:
+            add(f"report reason {raw!r}", "getTransactionDetails",
+                {"transaction": {"responseReasonCode": raw}}, [signal(reason, want)])
+        add("absent report reason", "getTransactionDetails", {"transaction": {}}, [])
+
+        error = published(message, "E00007")
+        add("singleton API error", "transaction",
+            {"messages": {"resultCode": "Error", "message": {"code": "E00007"}}},
+            [signal(message, error, 0), signal(result_code, published(result_code, "Error"))], error)
+        leaves = {"errors": {"errorCode": "27"}, "messages": {"code": "310"}}
+        leaf_signals = [signal(tx_error, published(tx_error, "27"), 0),
+                        signal(tx_message, published(tx_message, "310"), 0)]
+        add("singleton transaction details", "transaction", {"transactionResponse": leaves}, leaf_signals)
+        declined = published(status, "2")
+        add("status and singleton details", "transaction",
+            {"transactionResponse": {"responseCode": "2", **leaves}},
+            [signal(status, declined), *leaf_signals], declined)
+        add("sparse array with unknown and mapped errors", "transaction",
+            {"transactionResponse": {"errors": [{}, {"errorCode": "9999"}, {"errorCode": "27"}]}},
+            [signal(tx_error, {"reason": "unknown", "code": "9999", "dataVersion": VERSION}, 1),
+             signal(tx_error, published(tx_error, "27"), 2)])
+        add("numeric transaction status", "transaction", {"transactionResponse": {"responseCode": 4}},
+            [signal(status, invalid)])
+
+        optional = ("avsResultCode", "cvvResultCode", "cavvResultCode")
+        for raw in ("", None, " "):
+            fields = {field: raw for field in optional}
+            signals = [] if raw == "" else [signal(f"transactionResponse.{field}", invalid) for field in optional]
+            add(f"verification fields {raw!r}", "transaction", {"transactionResponse": fields}, signals)
+        add("Square requires an array", "error", {"errors": {"code": "CARD_DECLINED"}},
+            [signal("errors[].code", invalid, 0), signal("errors[].category", invalid, 0)],
+            processor="square", api="v2")
+        self.assert_inspections(cases)
 
 
 class Lookup(unittest.TestCase):

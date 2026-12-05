@@ -245,19 +245,29 @@ function responseResult(string $operation, array $binding, string $field, mixed 
     return $result ;
 }
 
-function responseValues(string $operation, mixed $body, string $field, bool $nativeArrays, bool $strict = false): ?array
+function responseValues(
+    string $operation,
+    mixed $body,
+    string $field,
+    bool $nativeArrays,
+    bool $strict = false,
+    array $singletonLists = []
+): ?array
 {
     return $operation === 'paypal.order'
         ? orderValues($body, $field, $nativeArrays, $strict)
-        : valuesAt($body, $field, $nativeArrays) ;
+        : valuesAt($body, $field, $nativeArrays, $singletonLists) ;
 }
 
-function valuesAt(mixed $body, string $field, bool $nativeArrays): array
+function valuesAt(mixed $body, string $field, bool $nativeArrays, array $singletonLists = []): array
 {
     $values = [$body] ;
+    $prefix = '' ;
     foreach (explode('.', $field) as $part)
     {
+        $prefix = $prefix === '' ? $part : $prefix . '.' . $part ;
         $many = str_ends_with($part, '[]') ;
+        $singleton = $many && in_array($prefix, $singletonLists, true) ;
         $key = $many ? substr($part, 0, -2) : $part ;
         $next = [] ;
         foreach ($values as $value)
@@ -266,6 +276,10 @@ function valuesAt(mixed $body, string $field, bool $nativeArrays): array
             $canRead = $value === ResponseSlot::Missing || isRecord($value) || ($nativeArrays && $value === []) ;
             // Keep missing slots so an index always selects the original item.
             $child = $canRead ? property($value, $key) : ResponseSlot::Invalid ;
+            if ($singleton && isRecord($child))
+            {
+                $child = [$child] ;
+            }
             if ($many && isList($child))
             {
                 foreach ($child as $item)

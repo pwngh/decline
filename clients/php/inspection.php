@@ -64,14 +64,16 @@ function inspectResponse(mixed $input): array
     {
         $start = count($signals) ;
         $indexed = str_contains($field, '[]') || ($name === 'paypal.order' && $field !== 'status') ;
-        $values = responseValues($name, $body, $field, $nativeArrays, strict: true) ;
+        $values = responseValues($name, $body, $field, $nativeArrays,
+                                 strict: true, singletonLists: $binding['singletonLists'] ?? []) ;
         if ($values === null)
         {
             return $invalid ;
         }
         foreach ($values as $index => $value)
         {
-            if ($value === ResponseSlot::Missing || ($value === null && in_array($field, $binding['nullable'] ?? [], true)))
+            $value = inspectionValue($binding, $field, $value) ;
+            if ($value === ResponseSlot::Missing)
             {
                 continue ;
             }
@@ -100,6 +102,23 @@ function inspectResponse(mixed $input): array
         }
     }
     return $scope + ['operation' => $method, 'primary' => $primary, 'signals' => $signals] ;
+}
+
+function inspectionValue(array $binding, string $field, mixed $value): mixed
+{
+    if ($value === null && in_array($field, $binding['nullable'] ?? [], true))
+    {
+        return ResponseSlot::Missing ;
+    }
+    if ($value === '' && in_array($field, $binding['ignoreEmptyString'] ?? [], true))
+    {
+        return ResponseSlot::Missing ;
+    }
+    if (in_array($field, $binding['integerFields'] ?? [], true) && integerInRange($value, -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER))
+    {
+        return (string) (int) $value ;
+    }
+    return $value ;
 }
 
 function inspectionFields(string $name, mixed $body, array $primary): array

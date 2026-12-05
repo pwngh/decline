@@ -26,7 +26,7 @@ function signalLabel({field, index, result}) {
 }
 
 // Label submitted paths independently of interpretation. Values come only from inspectResponse.
-function inputPaths(value) {
+function inputPaths(value, binding, name) {
   const paths = new Set();
   let nodes = 0;
   function visit(value, path, depth) {
@@ -41,7 +41,7 @@ function inputPaths(value) {
         const component = /^[\w-]+$/.test(key) ? (path ? "." : "") + key : "[" + JSON.stringify(key) + "]";
         visit(child, path + component, depth + 1);
       }
-    } else {
+    } else if (value !== "" || !binding.ignoreEmptyString?.includes(fieldPath(path, name, binding))) {
       paths.add(path);
     }
   }
@@ -89,7 +89,7 @@ function xmlPaths(raw, format) {
   return paths;
 }
 
-function fieldPath(path, name, binding) {
+function unwrappedPath(path, name, binding) {
   if (binding.wrapper && path.startsWith(binding.wrapper + ".")) return path.slice(binding.wrapper.length + 1);
   switch (name) {
     case "braintree.transaction": return path.replace(/^transaction\./, "");
@@ -100,6 +100,15 @@ function fieldPath(path, name, binding) {
         .replace(/^Transaction\.CheckQuery\./, "CheckQuery.");
     default: return path;
   }
+}
+
+function fieldPath(path, name, binding) {
+  const field = unwrappedPath(path, name, binding);
+  if (!binding.singletonLists?.length) return field;
+  return field.split(".").reduce((parent, part) => {
+    const prefix = parent ? parent + "." + part : part;
+    return binding.singletonLists.includes(prefix + "[]") ? prefix + "[]" : prefix;
+  }, "");
 }
 
 function barePair(text) {
@@ -133,7 +142,7 @@ function renderResponse(container, status, data, name, raw) {
   if (text.startsWith("{")) {
     try {
       response = JSON.parse(text);
-      paths = inputPaths(response);
+      paths = inputPaths(response, binding, name);
     } catch {
       status.textContent = "Use a valid JSON object with up to 2,048 items and 32 nested levels.";
       return;
