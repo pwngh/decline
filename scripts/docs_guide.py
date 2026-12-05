@@ -108,6 +108,27 @@ def example_result(command, catalog):
     raise ValueError(f"README example {path!r} has no exact catalog entry")
 
 
+def stripe_catch_examples():
+    """These fragments go inside the application's existing Stripe v1 exception handler."""
+    examples = [
+        ("JavaScript", """// Inside catch (err)
+if (!(err instanceof Stripe.errors.StripeError)) throw err;
+if (err instanceof Stripe.errors.StripeConnectionError || !err.raw?.type) throw err;
+const payment = decline.stripe.error({ error: err.raw });"""),
+        ("Python", """# Inside except stripe.StripeError as err:
+if isinstance(err, stripe.APIConnectionError) or err.error is None:
+    raise
+payment = decline.stripe.error(err.json_body)"""),
+        ("PHP", r"""// Inside catch (\Stripe\Exception\ApiErrorException $err)
+if ($err instanceof \Stripe\Exception\ApiConnectionException || $err->getError() === null)
+{
+    throw $err ;
+}
+$payment = \Decline\decline()->stripe->error($err->getJsonBody()) ;"""),
+    ]
+    return [code_example(source, label.lower(), label) for label, source in examples]
+
+
 def usage(readme, schema, catalog, responses):
     parts = readme_sections(readme)
     service = parts["Local HTTP API"]
@@ -145,7 +166,19 @@ def usage(readme, schema, catalog, responses):
         'and looks up the decline code, falling back to the error code or type.</p>',
         code_example(webhook, "javascript", "Stripe · JavaScript"),
         '<p>A matched result includes <code>reason</code>, <code>baseAction</code> and <code>cardStatus</code>. '
-        'Other events, unexpected objects and missing errors return <code>null</code>.</p></section>',
+        'Other events, unexpected objects and missing errors return <code>null</code>.</p>',
+        '<h3 id="stripe-exceptions">Catch a Stripe API error</h3>',
+        '<p>Inside your existing Stripe v1 request handler, use the Decline imports above. '
+        'In JavaScript, also <code>import Stripe from "stripe"</code>. In Python, <code>import stripe</code>. '
+        'Each snippet reads the parsed API error and rethrows connection failures.</p>',
+        '<div class="example-grid">', *stripe_catch_examples(), '</div>',
+        '<p>Tested with '
+        '<a href="https://github.com/stripe/stripe-node/blob/v23.2.0/src/Error.ts" target="_blank" '
+        'rel="noopener noreferrer" aria-describedby="external">stripe-node 23.2.0</a>, '
+        '<a href="https://github.com/stripe/stripe-python/blob/v17.1.0/stripe/_error.py" target="_blank" '
+        'rel="noopener noreferrer" aria-describedby="external">stripe-python 17.1.0</a> and '
+        '<a href="https://github.com/stripe/stripe-php/blob/v23.1.0/lib/Exception/ApiErrorException.php" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">stripe-php 23.1.0</a>.</p></section>',
         '<section id="response-contract"><h2>Response contract &amp; integration patterns</h2>',
         '<p>A match returns the catalog entry plus <code>dataVersion</code>. '
         'A range match echoes the code you supplied. An unknown code returns '
