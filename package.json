@@ -17,7 +17,7 @@
   },
   "scripts": {
     "start": "node api/server.mjs",
-    "test": "python3 -B test/conformance.py && node --test test/*.test.mjs",
+    "test": "python3 -B test/conformance.py && python3 -B -m unittest discover -s test && node --test test/*.test.mjs",
     "docs:build": "python3 -B scripts/build_docs.py",
     "docs:check": "python3 -B scripts/build_docs.py --check"
   }

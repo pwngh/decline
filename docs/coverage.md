@@ -403,6 +403,14 @@ Nuvei groups both under [HTTP 200 issuer declines](https://docs.nuvei.com/docume
 
 ## Reproducing & Auditing the Dataset
 
+### Verify a cited passage
+
+The [weekly citation report](https://github.com/pwngh/decline/actions/workflows/citation-audit.yml) checks verbatim excerpts in GitHub files pinned to a commit and line range. Download the JSON artifact for the affected catalog fields and codes. The summary also counts citations outside the pilot, including publisher web pages and PDFs.
+
+Run `python3 -B scripts/audit_citations.py` locally, or add `--json` for the full report. A quote found elsewhere in the file points to a line range worth reviewing. An out-of-bounds range needs a corrected link. Unavailable sources mark the run incomplete after the report is saved. A reviewer updates `checkedAt` after confirming the passage supports the mapping.
+
+### Rebuild a processor dataset
+
 From the repository root, `npm test` checks the bundled catalog and shared lookup vectors without submitting payments. To compare one group with its source, run the named Python script with `--check`. For example:
 
 ```sh
