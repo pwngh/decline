@@ -161,7 +161,7 @@ function renderResponse(container, status, data, name, raw) {
       status.textContent = "Use XML with up to 2,048 elements and 32 nested levels.";
       return;
     }
-  } else {
+  } else if (!(binding.format === "nacha" && raw.startsWith("799"))) {
     pair = barePair(text);
     if (!pair && (!binding.format || binding.format === "iso")) {
       status.textContent = "Paste one JSON response object or one field and value.";

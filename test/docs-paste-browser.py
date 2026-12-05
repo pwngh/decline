@@ -61,6 +61,10 @@ def check(browser, url):
     for ending in ["", "\n"]:
         run("nacha.returnEntry", "799R01".ljust(94) + ending)
         expect(section("Matched fields")).to_contain_text('returnCode = "R01"')
+    for separator in ["=", ":"]:
+        run("nacha.returnEntry", ("799R01" + separator + marker).ljust(94))
+        expect(section("Matched fields")).to_contain_text('returnCode = "R01"')
+        expect(pane.locator(".paste-results")).not_to_contain_text(marker)
     run("nacha.returnEntry", "799R01")
     expect(status).to_have_text("This response does not match the selected operation.")
     run("elavon.sale", f"<txn><ssl_result>1</ssl_result><other><email>{marker}</email></other></txn>")
