@@ -223,6 +223,22 @@ function dataAt(body, path) {
     isRecord(node) ? Object.getOwnPropertyDescriptor(node, key)?.value : undefined, body);
 }
 
+// An event and a direct charge must never supply competing outcomes.
+export function inspectionEventPath(body, binding) {
+  const rule = binding.inspectEvent;
+  if (!rule || !isRecord(body)) return;
+  const kind = dataAt(body, 'type');
+  if (kind === rule.data.type) return;
+  const namedEvent = typeof kind === 'string' && kind.includes('.');
+  if (!namedEvent && !Object.hasOwn(body, 'data')) return;
+
+  const fields = [...binding.primary, ...(binding.extra ?? [])];
+  if (!namedEvent || fields.some(field => Object.hasOwn(body, field.split(/[.\[]/, 1)[0]))) return null;
+  if (kind !== rule.type) return;
+  const data = dataAt(body, 'data');
+  return Object.entries(rule.data).every(([key, value]) => dataAt(data, key) === value) ? 'data' : null;
+}
+
 export function inspectionErrorPath(body, sources) {
   if (!sources || !isRecord(body)) return;
   const kind = dataAt(body, 'object');
@@ -257,6 +273,11 @@ function responseBody(input, binding, prepare, inspecting) {
 
   if (inspecting && binding.inspectErrorSources) {
     return projectedError(body, binding.inspectErrorSources);
+  }
+  if (inspecting && binding.inspectEvent) {
+    const path = inspectionEventPath(body, binding);
+    if (path === null) return;
+    if (path) body = dataAt(body, path);
   }
   const {wrapper} = binding;
   if (inspecting && binding.inspectWrappers) {

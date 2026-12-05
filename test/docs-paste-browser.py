@@ -49,6 +49,24 @@ def check(browser, url):
     expect(section("Unresolved codes")).to_contain_text("transactionResponse.cvvResultCode")
     expect(section("Unmatched fields").locator("li")).to_have_text(["messages.message.text", "transactionResponse.private"])
     expect(pane.locator(".paste-results")).not_to_contain_text(marker)
+    charge = {"type": "CHARGE", "status": "FAILED", "failure_code": "settlement_failed",
+              "messages": [{"code": "invalid_data", "message": marker}, {"code": "new_gateway_message"}],
+              "id": marker}
+    run("affiniPay.charge", json.dumps({"type": "transaction.failed", "id": marker, "data": charge}))
+    matches = section("Matched fields").locator("li")
+    expect(matches.filter(has_text='failure_code = "settlement_failed"')).to_contain_text("Primary · settlement_failure")
+    expect(matches).to_have_count(3)
+    expect(section("Unresolved codes")).to_contain_text('messages[].code [item 1] = "new_gateway_message"')
+    unmatched = section("Unmatched fields")
+    for path in ("id", "data.id", "data.messages[].message"):
+        expect(unmatched.get_by_text(path, exact=True)).to_have_count(1)
+    for path in ("data.status", "data.failure_code", "data.messages[].code"):
+        expect(unmatched.get_by_text(path, exact=True)).to_have_count(0)
+    expect(pane.locator(".paste-results")).not_to_contain_text(marker)
+    run("affiniPay.charge", json.dumps({"type": "transaction.failed", "status": "COMPLETED", "data": charge}))
+    expect(status).to_have_text("This response does not match the selected operation.")
+    expect(pane.get_by_role("heading", name="Matched fields", exact=True)).to_have_count(0)
+    expect(pane.locator(".paste-results")).not_to_contain_text(marker)
     transaction = {
         "status": "processor_declined", "avsPostalCodeResponseCode": None, "avsStreetAddressResponseCode": "",
         "cvvResponseCode": False, "merchantAdviceCode": "03", "private": None,

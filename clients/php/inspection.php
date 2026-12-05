@@ -194,6 +194,42 @@ function inspectionProperty(mixed $body, string $path): mixed
     return $body ;
 }
 
+function inspectionEventBody(mixed $body, array $binding): mixed
+{
+    $rule = $binding['inspectEvent'] ;
+    $kind = property($body, 'type') ;
+    $namedEvent = is_string($kind) && str_contains($kind, '.') ;
+    $data = property($body, 'data') ;
+    if ($kind === $rule['data']['type'] || (!$namedEvent && $data === ResponseSlot::Missing))
+    {
+        return $body ;
+    }
+    if (!$namedEvent)
+    {
+        return null ;
+    }
+    foreach ([...$binding['primary'], ...($binding['extra'] ?? [])] as $field)
+    {
+        $root = rtrim(explode('.', $field, 2)[0], '[]') ;
+        if (property($body, $root) !== ResponseSlot::Missing)
+        {
+            return null ;
+        }
+    }
+    if ($kind !== $rule['type'])
+    {
+        return $body ;
+    }
+    foreach ($rule['data'] as $key => $value)
+    {
+        if (property($data, $key) !== $value)
+        {
+            return null ;
+        }
+    }
+    return $data ;
+}
+
 function projectedError(mixed $body, array $sources): mixed
 {
     $kind = property($body, 'object') ;
@@ -247,6 +283,10 @@ function projectedError(mixed $body, array $sources): mixed
 
 function inspectionBody(string $name, array $binding, mixed $input): mixed
 {
+    if (isset($binding['inspectEvent']))
+    {
+        return inspectionEventBody(responseBody($name, $binding, $input), $binding) ;
+    }
     if (isset($binding['inspectErrorSources']))
     {
         return projectedError(responseBody($name, $binding, $input), $binding['inspectErrorSources']) ;

@@ -299,6 +299,16 @@ const cardReport = card ? decline.inspect({ processor: "square", response: card 
 const requestReport = decline.inspect({ processor: "square", response: err.body });
 if (!requestReport.signals.some(({ result }) => "reason" in result)) throw err;""",
                      "javascript", "Square · request failure"),
+        '<h3 id="affinipay-failed-charge">Read a failed AffiniPay charge event</h3>',
+        '<p>After your application verifies a '
+        '<a href="https://developers.8am.com/reference/api.html#transactionfailed" target="_blank" '
+        'rel="noopener noreferrer" aria-describedby="external"><code>transaction.failed</code> webhook</a>, '
+        'pass the event with its <code>data</code> object intact. Inspect the failed charge’s '
+        '<code>failure_code</code> for the cause.</p>',
+        code_example('const report = decline.inspect({ processor: "affinipay", response: event });',
+                     "javascript", "AffiniPay · JavaScript"),
+        '<p>For <code>settlement_failed</code>, the primary reason is <code>settlement_failure</code> '
+        'and the next step is <code>check_status_first</code>.</p>',
         '<h3 id="plaid-auth-error">Catch a Plaid Auth Get error</h3>',
         '<p>Inside <code>catch (err)</code> for <code>await client.auth.get(request)</code> on API version <code>2020-09-14</code>, check for the '
         '<a href="https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/errors/PlaidError.ts" '
