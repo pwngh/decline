@@ -100,6 +100,9 @@ def sidebar(page, groups, paths):
 
 
 def document(page, title, section, body, menu, version):
+    example_assets = ""
+    if page in ("index.html", "usage.html"):
+        example_assets = '\n<link rel="stylesheet" href="code-blocks.css">\n<script src="copy-code.js" defer></script>'
     return f"""<!doctype html>
 {MARKER}
 <html lang="en">
@@ -108,7 +111,7 @@ def document(page, title, section, body, menu, version):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>{escape(title)} · Decline</title>
-<link rel="stylesheet" href="{href(page, "style.css")}">
+<link rel="stylesheet" href="{href(page, "style.css")}">{example_assets}
 <link rel="expect" href="#page-heading" blocking="render">
 <link rel="icon" href="{href(page, "icon.png")}">
 </head>
@@ -257,7 +260,7 @@ def build(check):
     catalog = json.loads((ROOT / "data/catalog.json").read_bytes())
     schema = json.loads((ROOT / "contracts/entry.schema.json").read_bytes())
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    for asset in ("style.css", "wordmark.webp", "icon.png"):
+    for asset in ("style.css", "code-blocks.css", "copy-code.js", "wordmark.webp", "icon.png"):
         if not (DOCS / asset).is_file():
             raise FileNotFoundError(DOCS / asset)
     output = pages(catalog, schema, readme)

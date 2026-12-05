@@ -1,0 +1,66 @@
+"""Color the tokens used in the guide's examples while preserving their source text."""
+
+import re
+from html import escape
+
+
+DOUBLE_QUOTED = r'"(?:\\.|[^"\\])*"'
+QUOTED = DOUBLE_QUOTED + r"|'(?:\\.|[^'\\])*'"
+NUMBER = r"-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b"
+FUNCTION = r"\b[A-Za-z_]\w*(?=\s*\()"
+
+
+def tokens(**patterns):
+    return re.compile("|".join(f"(?P<{name}>{pattern})" for name, pattern in patterns.items()))
+
+
+LANGUAGES = {
+    "shell": tokens(
+        comment=r"(?<!\S)#[^\n]*",
+        string=QUOTED + r"|(?<!\S)[^\s'\"#]*/[^\s'\"]*",
+        keyword=r"\b(?:npm|python|pip|composer|curl)\b",
+        option=r"(?<!\S)--?[\w-]+",
+        name=r"\b[A-Z_][A-Z_0-9]*(?==)",
+        value=r"(?<==)\d+\b",
+    ),
+    "javascript": tokens(
+        comment=r"//[^\n]*",
+        string=QUOTED,
+        keyword=r"\b(?:import|from|const|let|return)\b",
+        name=FUNCTION + r"|\b\w+(?=\s*:)",
+        value=NUMBER,
+    ),
+    "python": tokens(
+        comment=r"#[^\n]*",
+        string=QUOTED,
+        keyword=r"\b(?:from|import|return)\b",
+        name=FUNCTION,
+        value=NUMBER,
+    ),
+    "php": tokens(
+        comment=r"(?://|#)[^\n]*",
+        string=QUOTED,
+        keyword=r"<\?php\b|\b(?:require_once|use|return)\b",
+        name=FUNCTION + r"|\$\w+",
+        value=r"\b__DIR__\b|" + NUMBER,
+    ),
+    "http": tokens(keyword=r"^GET\b", name=r"\{\w+\}"),
+    "json": tokens(
+        name=DOUBLE_QUOTED + r"(?=\s*:)",
+        string=DOUBLE_QUOTED,
+        value=r"\b(?:true|false|null)\b|" + NUMBER,
+    ),
+}
+
+
+def highlight(source, language):
+    """Return HTML text and token spans. No markup from the example is trusted."""
+    parts = []
+    start = 0
+    for match in LANGUAGES[language].finditer(source):
+        parts.append(escape(source[start:match.start()], quote=False))
+        token = escape(match[0], quote=False)
+        parts.append(f'<span class="tok-{match.lastgroup}">{token}</span>')
+        start = match.end()
+    parts.append(escape(source[start:], quote=False))
+    return "".join(parts)
