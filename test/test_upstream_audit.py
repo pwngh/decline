@@ -1,17 +1,19 @@
 """Exercise the publisher audits without a network request."""
+import json
+import sys
+import unittest
 from contextlib import redirect_stdout
 from copy import deepcopy
 from hashlib import sha256
 from io import StringIO
-import json
 from pathlib import Path
-import sys
-import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import audit_braintree
 import audit_square
 import audit_stripe
+import build_braintree
 import build_square
 from upstream_audit import report_cli
 
@@ -186,6 +188,140 @@ class StripeFeed(unittest.TestCase):
         for side_effect in ([b"unreviewed"], [self.reviewed, OSError("offline")]):
             with self.subTest(side_effect=side_effect), patch.object(audit_stripe, "fetch_spec", side_effect=side_effect):
                 report = audit_stripe.audit("a" * 40)
+                self.assertEqual(report["status"], "incomplete")
+                self.assertNotIn("fields", report)
+
+
+# Status.All() from braintree/braintree_node's reviewed Transaction (MIT, see licenses/braintree-node).
+BRAINTREE_SOURCE = """class Transaction extends AttributeSetter {
+  static initClass() {
+    this.Type = {
+      Sale: "sale",
+    };
+    this.Status = {
+      Authorized: "authorized",
+      Failed: "failed",
+      All() {
+        let all = [];
+
+        for (let key in this) {
+          if (!this.hasOwnProperty(key)) {
+            continue;
+          }
+          let value = this[key];
+
+          if (key !== "All") {
+            all.push(value);
+          }
+        }
+
+        return all;
+      },
+    };
+    this.GatewayRejectionReason = {
+      Duplicate: "duplicate",
+      Fraud: "fraud",
+    };
+  }
+}
+Transaction.initClass();
+"""
+
+
+class BraintreeFeed(unittest.TestCase):
+    def setUp(self):
+        self.reviewed = BRAINTREE_SOURCE.encode()
+        digest = patch.dict(build_braintree.DIGESTS, {"transaction.js": sha256(self.reviewed).hexdigest()})
+        digest.start()
+        self.addCleanup(digest.stop)
+
+    def compare(self, source):
+        with patch.object(audit_braintree, "fetch_spec", side_effect=[self.reviewed, source.encode()]):
+            return audit_braintree.audit("a" * 40)
+
+    def test_membership_changes_remain_field_qualified(self):
+        current = BRAINTREE_SOURCE.replace('      Failed: "failed",', '      Extra: "duplicate",')
+        current = current.replace('      Duplicate: "duplicate",', '      Extra: "failed",')
+        report = self.compare(current)
+        self.assertEqual((report["processor"], report["api"], report["status"]), ("braintree", "node", "changed"))
+        self.assertIn("static", report["sourceScope"].lower())
+        for field, count, added, removed in [("status", 13, "duplicate", "failed"),
+                                              ("gatewayRejectionReason", 9, "failed", "duplicate")]:
+            self.assertEqual(report["fields"][field], {
+                "reviewedCount": 2, "upstreamCount": 2, "catalogCount": count, "mappedUpstreamCount": 1,
+                "added": [{"code": added}], "removed": [{"code": removed}], "changed": [],
+            })
+        reordered = BRAINTREE_SOURCE.replace('      Authorized: "authorized",\n      Failed: "failed",',
+                                              '      Failed: "failed",\n      Authorized: "authorized",')
+        unrelated = reordered.replace('      Sale: "sale",', '      ...otherValues,\n      Count() { return 2; },')
+        unrelated = unrelated.replace("    this.Type = {", "    /* Transaction.Status is documented elsewhere. */\n    this.Type = {")
+        self.assertEqual(self.compare(unrelated)["status"], "unchanged")
+
+    def test_comments_and_blank_lines_preserve_member_citation_lines(self):
+        row = '      RiskCheck: "risk_check", // new reason'
+        block = f"\n      // Applies to risk checks\n      /* reviewed\n         reason */\n{row}\n"
+        source = BRAINTREE_SOURCE.replace('      Fraud: "fraud",', '      Fraud: "fraud",\n' + block)
+        report = self.compare(source)
+        self.assertEqual(report["status"], "changed")
+        self.assertEqual(report["fields"]["gatewayRejectionReason"]["added"], [{"code": "risk_check"}])
+        lines = source.splitlines()
+        self.assertEqual(build_braintree.sdk_enums(lines)["gatewayRejectionReason"]["risk_check"], lines.index(row) + 1)
+
+    def test_reading_a_status_does_not_hide_a_gateway_reason_change(self):
+        source = BRAINTREE_SOURCE + 'const knownFailure = Transaction.Status.Failed;\n'
+        source = source.replace('      Fraud: "fraud",', '      RiskCheck: "risk_check",')
+        report = self.compare(source)
+        self.assertEqual(report["status"], "changed")
+        self.assertEqual(report["fields"]["gatewayRejectionReason"]["added"], [{"code": "risk_check"}])
+        self.assertEqual(report["fields"]["status"]["added"], [])
+
+    def test_reports_sdk_string_literals_outside_catalog_pattern(self):
+        source = BRAINTREE_SOURCE.replace('      Fraud: "fraud",', '      Fraud: "fraud",\n      Cvv2: "cvv2",')
+        report = self.compare(source)
+        self.assertEqual(report["status"], "changed")
+        field = report["fields"]["gatewayRejectionReason"]
+        self.assertEqual((field["upstreamCount"], field["mappedUpstreamCount"], field["added"]),
+                         (3, 2, [{"code": "cvv2"}]))
+
+    def test_incomplete_or_unrecognized_source_does_not_publish_a_diff(self):
+        member = '      Failed: "failed",'
+        for original, replacement in [
+            (member, '      ...StatusValues,'),
+            (member, '      Failed: getValue(),'),
+            (member, '      Failed: "failed"'),
+            (member, '      Failed: "authorized",'),
+            (member, '      Authorized: "other",'),
+            (member, '      All: "all",'),
+            ('      Fraud: "fraud",\n    };', '      Fraud: "fraud",'),
+            ('      Duplicate: "duplicate",\n      Fraud: "fraud",\n', ''),
+            ("        return all;", "        return [];"),
+            ("      All() {", "      Values() {"),
+            ("    this.Status = {", "    this.OldStatus = {"),
+            ("    this.Type = {", "    this.Status = {"),
+            ("class Transaction extends", "class Verification extends"),
+            ("    this.Status = {", "    /*\n    this.Status = {"),
+            ("    this.Status = {", "    if (false) {\n    this.Status = {"),
+            ("    this.Status = {", "    if (false)\n    this.Status = {"),
+            ("Transaction.initClass();", "Transaction.initialize();"),
+            ("    this.Type = {", "    this.Status = unknown;\n    this.Type = {"),
+            ("Transaction.initClass();", 'Transaction.initClass();\nTransaction.Status.Failed = "other";'),
+            ("Transaction.initClass();", 'Transaction.initClass();\nObject.assign(Transaction\n  ["Status"], extra);'),
+        ]:
+            with self.subTest(original=original, replacement=replacement):
+                report = self.compare(BRAINTREE_SOURCE.replace(original, replacement))
+                self.assertEqual(report["status"], "incomplete")
+                self.assertNotIn("fields", report)
+                self.assertIn("error", report)
+
+    def test_pinned_revision_fetches_once_and_checks_source_digest(self):
+        with patch.object(audit_braintree, "publisher_revision", return_value=audit_braintree.REV), \
+             patch.object(audit_braintree, "fetch_spec", return_value=self.reviewed) as fetch:
+            report = audit_braintree.audit()
+        self.assertEqual(report["status"], "unchanged")
+        fetch.assert_called_once_with(audit_braintree.REPO, audit_braintree.REV, audit_braintree.SDK_PATH)
+        for side_effect in ([b"unreviewed source"], [self.reviewed, OSError("offline")]):
+            with self.subTest(side_effect=side_effect), patch.object(audit_braintree, "fetch_spec", side_effect=side_effect):
+                report = audit_braintree.audit("a" * 40)
                 self.assertEqual(report["status"], "incomplete")
                 self.assertNotIn("fields", report)
 
