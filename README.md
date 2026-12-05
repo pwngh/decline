@@ -103,4 +103,4 @@ The API returns `200` for a match, `404` for an unknown code, and `400` for inva
 | Bank payments | Dwolla, Plaid, Nacha ACH |
 | Issuer responses | [ISO 8583 field 39](https://github.com/pwngh/decline/blob/main/docs/iso8583.md) |
 
-See the [field reference](https://github.com/pwngh/decline/blob/main/docs/coverage.md) for supported operations. Found a missing code? [Open an issue](https://github.com/pwngh/decline/issues/new) with the processor, response field, code, and a public source.
+See the [field reference](https://github.com/pwngh/decline/blob/main/docs/coverage.md) for supported operations. Test your integration with the [merchant fixtures](https://pwngh.github.io/decline/usage.html#merchant-test-vectors). Found a missing code? [Open an issue](https://github.com/pwngh/decline/issues/new) with the processor, response field, code, and a public source.
