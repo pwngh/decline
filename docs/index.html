@@ -7,6 +7,8 @@
 <meta name="color-scheme" content="light">
 <title>Overview &amp; Installation · Decline</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="code-blocks.css">
+<script src="copy-code.js" defer></script>
 <link rel="expect" href="#page-heading" blocking="render">
 <link rel="icon" href="icon.png">
 </head>
@@ -19,31 +21,29 @@
 <header class="page-header"><p class="eyebrow">Getting Started</p><h1 id="page-heading">Overview &amp; Installation</h1></header>
 <p class="lead"><strong>Tell a hold from a decline.</strong> Look up payment responses from 20+ processors, acquirers, and banking standards. Get the reason, a suggested next step, and dated sources. Use it offline in JavaScript, Python, or PHP, or run the HTTP API yourself.</p>
 <section><h2>Install from GitHub</h2>
-<h3>JavaScript</h3>
-<pre><code>npm install github:pwngh/decline</code></pre>
-<h3>Python</h3>
-<pre><code>python -m pip install git+https://github.com/pwngh/decline.git</code></pre>
-<h3>PHP</h3>
-<pre><code>composer config repositories.decline &#x27;{&quot;type&quot;:&quot;vcs&quot;,&quot;url&quot;:&quot;https://github.com/pwngh/decline.git&quot;,&quot;no-api&quot;:true}&#x27;
-composer require --prefer-dist pwngh/decline:dev-main</code></pre>
-</section>
+<div class="example-grid install-grid">
+<div class="code-block"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">npm</span> install <span class="tok-string">github:pwngh/decline</span></code></pre></div>
+<div class="code-block"><div class="code-head"><h3>Python</h3></div><pre><code><span class="tok-keyword">python</span> <span class="tok-option">-m</span> <span class="tok-keyword">pip</span> install <span class="tok-string">git+https://github.com/pwngh/decline.git</span></code></pre></div>
+<div class="code-block"><div class="code-head"><h3>PHP</h3></div><pre><code><span class="tok-keyword">composer</span> config repositories.decline <span class="tok-string">'{"type":"vcs","url":"https://github.com/pwngh/decline.git","no-api":true}'</span>
+<span class="tok-keyword">composer</span> require <span class="tok-option">--prefer-dist</span> <span class="tok-string">pwngh/decline:dev-main</span></code></pre></div>
+</div></section>
 <section><h2>Install offline</h2>
 <p>For an offline install, run the commands for your language in your app directory. Replace <code>/path/to/decline</code> with the downloaded checkout. For PHP, start in a project with a <code>composer.json</code>.</p>
-<pre><code># JavaScript
-npm install --offline --install-links /path/to/decline
+<div class="code-block"><div class="code-head"><span>Shell</span></div><pre><code><span class="tok-comment"># JavaScript</span>
+<span class="tok-keyword">npm</span> install <span class="tok-option">--offline</span> <span class="tok-option">--install-links</span> <span class="tok-string">/path/to/decline</span>
 
-# Python
-python -m pip install --no-index /path/to/decline
+<span class="tok-comment"># Python</span>
+<span class="tok-keyword">python</span> <span class="tok-option">-m</span> <span class="tok-keyword">pip</span> install <span class="tok-option">--no-index</span> <span class="tok-string">/path/to/decline</span>
 
-# PHP
-composer config repositories.decline path /path/to/decline
-COMPOSER_DISABLE_NETWORK=1 COMPOSER_MIRROR_PATH_REPOS=1 composer require &#x27;pwngh/decline:@dev&#x27;</code></pre>
+<span class="tok-comment"># PHP</span>
+<span class="tok-keyword">composer</span> config repositories.decline path <span class="tok-string">/path/to/decline</span>
+<span class="tok-name">COMPOSER_DISABLE_NETWORK</span>=<span class="tok-value">1</span> <span class="tok-name">COMPOSER_MIRROR_PATH_REPOS</span>=<span class="tok-value">1</span> <span class="tok-keyword">composer</span> require <span class="tok-string">'pwngh/decline:@dev'</span></code></pre></div>
 </section>
 <section><h2>Run the HTTP API</h2>
 <p>From the checkout root, start the API with Node 22.12+.</p>
-<pre><code>npm start</code></pre>
+<div class="code-block"><div class="code-head"><span>Shell</span></div><pre><code><span class="tok-keyword">npm</span> start</code></pre></div>
 <p>In another terminal, look up a code by its exact field.</p>
-<pre><code>curl http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4</code></pre>
+<div class="code-block"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
 <p><a href="usage.html">See the lookup parameters, client calls and response fields.</a></p>
 </section>
 <footer>Catalog <code>0.65.0-dev.1</code></footer>

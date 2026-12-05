@@ -5,6 +5,8 @@ import re
 from html import escape
 from urllib.parse import unquote, urlsplit
 
+from docs_highlight import highlight
+
 
 def readme_sections(readme):
     """Index our README's named sections, preserving code fences verbatim."""
@@ -28,8 +30,13 @@ def inline(text):
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
 
 
-def code_example(source):
-    return f"<pre><code>{escape(source)}</code></pre>"
+def code_example(source, language, label, *, heading=False):
+    tag = "h3" if heading else "span"
+    return (
+        '<div class="code-block">'
+        f'<div class="code-head"><{tag}>{escape(label)}</{tag}></div>'
+        f'<pre><code>{highlight(source, language)}</code></pre></div>'
+    )
 
 
 def fences(section):
@@ -42,8 +49,8 @@ def overview(readme, _catalog):
     for line in parts["Install"].splitlines():
         if line.startswith("|") and "`" in line:
             _, client, commands, _ = line.split("|")
-            install.append(f"<h3>{escape(client.strip())}</h3>")
-            install.append(code_example("\n".join(re.findall(r"`([^`]+)`", commands))))
+            source = "\n".join(re.findall(r"`([^`]+)`", commands))
+            install.append(code_example(source, "shell", client.strip(), heading=True))
 
     offline = parts["Install from a local checkout"]
     service = parts["Local HTTP API"]
@@ -52,12 +59,14 @@ def overview(readme, _catalog):
     return "\n".join([
         f'<p class="lead">{inline(parts[""])}</p>',
         '<section><h2>Install from GitHub</h2>',
-        *install, '</section>',
+        '<div class="example-grid install-grid">', *install, '</div></section>',
         '<section><h2>Install offline</h2>',
-        f'<p>{inline(offline.splitlines()[0])}</p>', code_example(offline_commands), '</section>',
+        f'<p>{inline(offline.splitlines()[0])}</p>',
+        code_example(offline_commands, "shell", "Shell"), '</section>',
         '<section><h2>Run the HTTP API</h2>',
-        f'<p>{inline(service.splitlines()[0])}</p>', code_example(setup),
-        '<p>In another terminal, look up a code by its exact field.</p>', code_example(request),
+        f'<p>{inline(service.splitlines()[0])}</p>', code_example(setup, "shell", "Shell"),
+        '<p>In another terminal, look up a code by its exact field.</p>',
+        code_example(request, "shell", "curl"),
         '<p><a href="usage.html">See the lookup parameters, client calls and response fields.</a></p>',
         '</section>',
     ])
@@ -111,20 +120,21 @@ def usage(readme, schema, catalog):
     _, command = fences(service)
     entry = example_result(command, catalog)
     clients = [
-        f"<h3>{language}</h3>\n{code_example(fences(parts[language])[0])}"
+        code_example(fences(parts[language])[0], language.lower(), language, heading=True)
         for language in ("JavaScript", "Python", "PHP")
     ]
     return "\n".join([
         '<p class="lead">Look up the code in the field that produced it. '
         'The local HTTP API and offline clients return the same match.</p>',
         '<section><h2>REST request</h2>',
-        code_example('GET /v1/{processor}/{api}/{field}/{code}'),
+        code_example('GET /v1/{processor}/{api}/{field}/{code}', "http", "HTTP"),
         '<p>Supply the exact processor, response field and code as strings. '
         'Preserve case, spaces and leading zeros. Percent-encode each path segment. '
         'You can omit the API segment when the field identifies one profile for that processor. '
         '<code>GET /v1/processors</code> lists the profiles and their fields.</p>',
-        code_example(command), f'<p>{inline(service.splitlines()[-1])}</p>', '</section>',
-        '<section><h2>Read the same code offline</h2>', *clients, '</section>',
+        code_example(command, "shell", "curl"), f'<p>{inline(service.splitlines()[-1])}</p>', '</section>',
+        '<section><h2>Read the same code offline</h2>',
+        '<div class="example-grid">', *clients, '</div></section>',
         '<section><h2>Lookup response</h2>',
         '<p>A match returns the catalog entry plus <code>dataVersion</code>. '
         'A range match echoes the code you supplied. An unknown code returns '
@@ -132,11 +142,12 @@ def usage(readme, schema, catalog):
         'and <code>dataVersion</code>. Invalid lookup parameters return '
         '<code>error</code> set to <code>invalid_input</code>.</p>',
         '<h3>Result for the request above</h3>',
-        code_example(json.dumps(entry, ensure_ascii=False, indent=2)), '</section>',
+        code_example(json.dumps(entry, ensure_ascii=False, indent=2), "json", "JSON"), '</section>',
         '<section><h2>Catalog entry schema</h2>',
         '<p>These fields are defined in <code>contracts/entry.schema.json</code>. '
         'Each <code>sources</code> item records a URL, the date it was checked and a short quote.</p>',
         entry_table(schema),
         '<details><summary>Full JSON Schema, including allowed values</summary>',
-        code_example(json.dumps(schema, ensure_ascii=False, indent=2)), '</details></section>',
+        code_example(json.dumps(schema, ensure_ascii=False, indent=2), "json", "JSON Schema"),
+        '</details></section>',
     ])
