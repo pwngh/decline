@@ -92,6 +92,8 @@ report.signals.map(({ field, result }) => [field, result.baseAction]);
 // [["processorResponseCode", "contact_customer"], ["merchantAdviceCode", "stop_recurring"]]
 ```
 
+Braintree inspection skips absent, null or empty AVS, CVV and merchant advice codes. A populated code such as `"03"` remains a separate signal.
+
 Python exposes `from decline import inspect`. PHP exposes `\Decline\inspect($input)`. All three accept the same keys. Supply the catalog’s `processor` and the original `response`. For a processor with several operations, also supply `operation` using the method spelling in the table below, such as `"getTransactionDetails"`. Omitting it returns `operation_required` with the available operation names. The code-only `authorizeNet.status` shorthand takes an extracted code.
 
 Each signal identifies its field and contains the full lookup result, including dated citations for a match. Repeated fields retain their original zero-based item indices. Unmapped codes and invalid field values remain visible in their individual results. Unrelated fields are omitted. Invalid values return an error without echoing the submitted text. Elavon’s free-text result message appears only when it matches a catalog entry.

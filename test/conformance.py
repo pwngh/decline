@@ -176,6 +176,33 @@ class Inspection(unittest.TestCase):
         }))
         self.assert_inspections()
 
+    def test_braintree_optional_checks_and_advice(self):
+        codes = {
+            "avsPostalCodeResponseCode": "M", "avsStreetAddressResponseCode": "N",
+            "avsErrorResponseCode": "E", "cvvResponseCode": "I", "merchantAdviceCode": "03",
+        }
+
+        def matched(field, code):
+            return {**PUBLISHED["braintree", "node", field, code], "dataVersion": VERSION}
+
+        status = matched("status", "processor_declined")
+        invalid = {"error": "invalid_input"}
+        for label, fields, other_signals in [
+            ("missing", {}, []),
+            ("empty", dict.fromkeys(codes, ""), []),
+            ("null", dict.fromkeys(codes), []),
+            ("malformed", dict.fromkeys(codes, False), [signal(field, invalid) for field in codes]),
+            ("populated", codes, [signal(field, matched(field, code)) for field, code in codes.items()]),
+            ("mixed", {"merchantAdviceCode": "03", "cvvResponseCode": " ", "avsErrorResponseCode": None,
+                       "avsStreetAddressResponseCode": "", "avsPostalCodeResponseCode": "Z"},
+             [signal("avsPostalCodeResponseCode", {"reason": "unknown", "code": "Z", "dataVersion": VERSION}),
+              signal("cvvResponseCode", invalid), signal("merchantAdviceCode", matched("merchantAdviceCode", "03"))]),
+        ]:
+            body = {"transaction": {"status": status["code"], **fields}}
+            self.add_case(label, "transaction", body, [signal("status", status), *other_signals], status,
+                          processor="braintree", api="node")
+        self.assert_inspections()
+
     def test_authorizenet_wire_values(self):
         add = self.add_case
         reason = "transaction.responseReasonCode"
