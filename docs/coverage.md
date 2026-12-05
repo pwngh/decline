@@ -403,6 +403,19 @@ Nuvei groups both under [HTTP 200 issuer declines](https://docs.nuvei.com/docume
 
 ## Reproducing & Auditing the Dataset
 
+### Audit lookup and inspection coverage
+
+Run either report from the repository root. Omit `--processor` to audit every provider.
+
+```sh
+python3 -B scripts/audit_coverage.py fields --processor authorize.net
+python3 -B scripts/audit_coverage.py decisions --processor authorize.net
+```
+
+`fields` lists each catalog field, its stored entries, its reachable code count, and the named operations that inspect it. A blank inspection column means the field is available through exact lookup. The code-only status shortcut has its own column.
+
+`decisions` compares stored entries where one processor uses the same normalized reason with different actions, card statuses, error kinds or audiences. Read the specific API, field, code and its citations before changing guidance. The optional `rangeLast` column gives the inclusive upper bound of a stored range. For example, a Braintree merchant advice code can stop recurring payments while a separate authorization code explains the decline.
+
 ### Compare catalog snapshots
 
 Run `python3 -B scripts/diff_catalog.py before.json after.json` to compare two local catalog files. For example, `git show 8f8f0c6:data/catalog.json > before.json` extracts the version at commit `8f8f0c6`.
