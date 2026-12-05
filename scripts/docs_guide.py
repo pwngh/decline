@@ -288,7 +288,7 @@ const card = payment?.sourceType === "CARD" ? payment.cardDetails : null;
 const requestReport = decline.inspect({ processor: "square", response: reply });
 const cardReport = card ? decline.inspect({ processor: "square", response: card }) : null;""",
                      "javascript", "Square · JavaScript"),
-        '<p>Read <code>payment?.status</code> for the payment state. Each report’s <code>signals</code> '
+        '<p>Read <code>payment?.status</code> for the payment state. Each entry in <code>signals</code> '
         'identifies the field and zero-based error index. A valid unmapped code keeps its value and returns '
         '<code>reason: "unknown"</code>. An empty error list yields zero signals.</p>',
         '<p>In the request’s <code>catch (err)</code> block, use the original body from '
