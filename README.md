@@ -76,6 +76,8 @@ lookup({
 });
 ```
 
+The npm package also includes an [offline command for JSON and NDJSON input](docs/javascript.md#terminal).
+
 ## Local HTTP API
 
 From the checkout root, start the API with Node 22.12+.
