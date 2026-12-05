@@ -481,3 +481,9 @@ python3 -B scripts/check_authorizenet_sandbox.py
 python3 -B scripts/check_authorizenet_sandbox.py --account-updater
 python3 -B scripts/check_authorizenet_sandbox.py --merchant-auth
 ```
+
+### Compare current Square definitions
+
+The [weekly Square audit](https://github.com/pwngh/decline/actions/workflows/square-audit.yml) compares the reviewed and current revisions of Square’s OpenAPI specification for `errors[].code` and `errors[].category`. Its JSON report identifies additions, removals, and changes to published definitions. A distinct change set opens one review issue. Feed errors appear in the workflow history.
+
+Run `python3 -B scripts/audit_square.py` for the summary or add `--json` to inspect the changes. The report records both source revisions and the observation time.
