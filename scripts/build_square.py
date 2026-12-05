@@ -20,12 +20,17 @@ TOKEN = "[A-Z]+(?:_[A-Z]+)*"
 CODE_PATTERN = TOKEN + "|V1_ACCESS_TOKEN|V1_APPLICATION|EXPECTED_BASE64_ENCODED_BYTE_ARRAY"
 
 
+def fetch_source(revision):
+    with urlopen(f"https://raw.githubusercontent.com/{REPO}/{revision}/api.json", timeout=30) as source:
+        limit = 16 * 1024 * 1024
+        data = source.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError("Square api.json exceeds the audit size limit")
+        return data
+
+
 def read_source(path):
-    if path:
-        data = path.read_bytes()
-    else:
-        with urlopen(f"https://raw.githubusercontent.com/{REPO}/{REV}/api.json", timeout=30) as source:
-            data = source.read()
+    data = path.read_bytes() if path else fetch_source(REV)
     if hashlib.sha256(data).hexdigest() != SHA256:
         raise ValueError("Square OpenAPI specification digest differs from the reviewed release")
     return data.decode("utf-8")
@@ -48,15 +53,41 @@ def source_ranges(lines, name):
     return found
 
 
-def generate(upstream):
-    source = read_source(upstream)
-    spec = json.loads(source)
+def error_enums(spec):
+    """Read the published names and metadata reachable from CreatePaymentResponse.errors."""
     schemas = spec["components"]["schemas"]
     error = schemas["Error"]
     envelope = schemas["CreatePaymentResponse"]["properties"]["errors"]
     if (envelope["type"] != "array" or envelope["items"]["$ref"] != "#/components/schemas/Error"
-            or set(error["required"]) != {"code", "category"} or spec["info"]["version"] != "2.0"):
+            or not {"code", "category"}.issubset(error["required"]) or spec["info"]["version"] != "2.0"):
         raise ValueError("Square v2 error envelope changed")
+    fields = {}
+    for field, name in SCHEMAS.items():
+        prop = field.split(".")[-1]
+        definition = schemas[name]
+        if (error["properties"][prop]["$ref"] != f"#/components/schemas/{name}"
+                or definition["type"] != "string"):
+            raise ValueError(f"Square v2 binding changed for {field}")
+        codes = definition["enum"]
+        elements = definition["x-enum-elements"]
+        if not isinstance(codes, list) or not codes or not isinstance(elements, list):
+            raise ValueError(f"Expected a nonempty Square {name} enum and metadata")
+        fields[field] = {}
+        keys = ("description", "error-category") if prop == "code" else ("description",)
+        for element in elements:
+            code = element["name"]
+            if (not isinstance(code, str) or not code or code in fields[field]
+                    or any(not isinstance(element[k], str) for k in keys)):
+                raise ValueError(f"Invalid or repeated Square {name} entry")
+            fields[field][code] = {k: element[k] for k in keys}
+        if set(codes) != fields[field].keys() or len(codes) != len(fields[field]):
+            raise ValueError(f"Square {name} enum and metadata disagree")
+    return fields
+
+
+def generate(upstream):
+    source = read_source(upstream)
+    fields = error_enums(json.loads(source))
     with (ROOT / "scripts/square_errors.tsv").open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file, delimiter="\t"))
     copy = {(row["group"], row["code"]): row for row in rows}
@@ -67,17 +98,11 @@ def generate(upstream):
     entries = []
     lines = source.splitlines()
     for field, name in SCHEMAS.items():
-        prop = field.split(".")[-1]
-        definition = schemas[name]
-        elements = definition["x-enum-elements"]
-        codes = [e["name"] for e in elements]
+        elements = fields[field]
         locations = source_ranges(lines, name)
-        if (error["properties"][prop]["$ref"] != f"#/components/schemas/{name}"
-                or definition["enum"] != codes or set(codes) != locations.keys()
-                or len(codes) != (164 if name == "ErrorCode" else 8)):
+        if elements.keys() != locations.keys() or len(elements) != (164 if name == "ErrorCode" else 8):
             raise ValueError(f"Square {name} inventory changed")
-        for elem in sorted(elements, key=lambda item: item["name"]):
-            code = elem["name"]
+        for code, elem in sorted(elements.items()):
             if not re.fullmatch(patterns[field], code):
                 raise ValueError(f"Unsupported {field} identifier {code}")
             group = elem["error-category"] if name == "ErrorCode" else name
