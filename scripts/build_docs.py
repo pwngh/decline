@@ -8,7 +8,7 @@ from collections import defaultdict
 from html import escape
 from itertools import groupby
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
 from docs_guide import overview, usage
 
@@ -95,6 +95,8 @@ def sidebar(page, groups, paths):
         '<aside class="sidebar">'
         f'<span class="brand"><img src="{href(page, "wordmark.webp")}" '
         'width="420" height="102" alt="Decline"></span>'
+        '<button type="button" class="search-trigger" aria-haspopup="dialog" hidden>'
+        'Search codes <kbd aria-hidden="true">/</kbd></button>'
         '<nav aria-label="Documentation">'
         + section("Getting Started", guides) + section("Decline Categories", categories)
         + section("Providers &amp; Standards", providers) + "</nav></aside>"
@@ -105,15 +107,21 @@ def document(page, title, section, body, menu, version):
     example_assets = ""
     if page in ("index.html", "usage.html"):
         example_assets = '\n<link rel="stylesheet" href="code-blocks.css">\n<script src="copy-code.js" defer></script>'
+    else:
+        example_assets = f'\n<script src="{href(page, "row-links.js")}" defer></script>'
     return f"""<!doctype html>
 {MARKER}
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>{escape(title)} · Decline</title>
 <link rel="stylesheet" href="{href(page, "style.css")}">{example_assets}
+<link rel="stylesheet" href="{href(page, "search.css")}">
+<script src="{href(page, "search.js")}" defer></script>
 <link rel="expect" href="#page-heading" blocking="render">
 <link rel="icon" href="{href(page, "icon.png")}">
 </head>
@@ -174,16 +182,33 @@ def source_links(sources):
     return '<ul class="source-list">' + "".join(items) + "</ul>"
 
 
-def table_row(code, row, categories):
+def row_anchor(scope, code):
+    """Use a colon-delimited tuple, escaping component bytes with ~HH instead of URL percent escapes."""
+    parts = [quote(value, safe="").replace("~", "%7E").replace("%", "~") for value in (*scope, code)]
+    return "code:" + ":".join(parts)
+
+
+def table_row(code, row, categories, anchor, provider_path, version):
     badges = [f'<a class="badge {slug.split("-")[0]}" href="../categories/{slug}.html">'
               f'{escape(CATEGORIES[slug][0])}</a>' for slug in categories]
     if not any(CATEGORIES[slug][1] == "reason" for slug in categories):
         badges.append(f'<span class="badge reason">{escape(label(row["reason"]))}</span>')
-    return (f'<tr><th scope="row" data-label="Code"><code class="key">{escape(code)}</code></th>'
+    issue = urlencode({
+        "title": f'Review {row["processor"]} / {row["api"]} / {row["field"]} / {code}',
+        "body": f"Catalog {version}\nhttps://pwngh.github.io/decline/{provider_path}#{anchor}",
+    })
+    code_text = escape(code)
+    permalink = (f'<a class="row-link" href="../{escape(provider_path)}#{anchor}">'
+                 f'<code class="key">{code_text}</code></a>')
+    copy = (f'<button type="button" class="row-copy" aria-label="Copy link to code {code_text}" '
+            'title="Copy row link">#</button>')
+    report = (f'<a class="row-report" href="https://github.com/pwngh/decline/issues/new?{escape(issue)}" '
+              'target="_blank" rel="noopener noreferrer" aria-describedby="external">Report outdated code</a>')
+    return (f'<tr id="{anchor}"><th scope="row" data-label="Code">{permalink} {copy}</th>'
             f'<td data-label="Meaning">{escape(row["processorText"])}</td>'
             f'<td data-label="Category">{" ".join(badges)}</td>'
             f'<td data-label="Next step"><code>{escape(row["baseAction"])}</code></td>'
-            f'<td data-label="Sources">{source_links(row["sources"])}</td></tr>')
+            f'<td data-label="Sources">{source_links(row["sources"])}{report}</td></tr>')
 
 
 def code_table(rows, title):
@@ -224,6 +249,8 @@ def status_responses(fields, version):
 
 
 def pages(catalog, schema, readme, fields, responses):
+    scopes = []
+    search_rows = []
     profiles = defaultdict(list)
     for profile in catalog["processors"]:
         profiles[profile["processor"]].append(profile)
@@ -236,12 +263,18 @@ def pages(catalog, schema, readme, fields, responses):
         for unit in profiles[provider]:
             api = unit["api"]
             for field in unit["fields"]:
+                scope = (provider, api, field)
+                scope_index = len(scopes)
+                scopes.append([*scope, name, paths[provider]])
                 anchor = f"field-{len(sections) + 1}"
                 rows = []
                 category_rows = defaultdict(list)
-                for code, row in sorted(fields[provider, api, field].items(), key=code_order):
+                for code, row in sorted(fields[scope].items(), key=code_order):
                     categories = categories_for(row)
-                    rendered = table_row(code, row, categories)
+                    row_id = row_anchor(scope, code)
+                    rendered = table_row(code, row, categories, row_id, paths[provider], catalog["dataVersion"])
+                    search_rows.append([scope_index, code, row["reason"], row["processorText"], row["baseAction"],
+                                        row["audience"], row["errorKind"], row["cardStatus"], row_id])
                     rows.append(rendered)
                     for slug in categories:
                         category_rows[slug].append(rendered)
@@ -266,21 +299,24 @@ def pages(catalog, schema, readme, fields, responses):
     guides = (overview(readme, catalog), usage(readme, schema, catalog, responses))
     for (title, path), body in zip(GUIDES, guides):
         bodies[path] = (title, "Getting Started", body)
-    return {path: document(path, title, section, body, sidebar(path, groups, paths), catalog["dataVersion"])
-            for path, (title, section, body) in bodies.items()}
+    documents = {path: document(path, title, section, body, sidebar(path, groups, paths), catalog["dataVersion"])
+                 for path, (title, section, body) in bodies.items()}
+    return documents, {"dataVersion": catalog["dataVersion"], "scopes": scopes, "rows": search_rows}
 
 
 def build(check):
     catalog = json.loads((ROOT / "data/catalog.json").read_bytes())
     schema = json.loads((ROOT / "contracts/entry.schema.json").read_bytes())
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    for asset in ("style.css", "code-blocks.css", "copy-code.js", "wordmark.webp", "icon.png"):
+    for asset in ("style.css", "code-blocks.css", "copy-code.js", "search.css", "search.js",
+                  "row-links.js", "wordmark.webp", "icon.png"):
         if not (DOCS / asset).is_file():
             raise FileNotFoundError(DOCS / asset)
     fields = field_rows(catalog)
     responses = status_responses(fields, catalog["dataVersion"])
-    output = pages(catalog, schema, readme, fields, responses)
+    output, index = pages(catalog, schema, readme, fields, responses)
     page_count = len(output)
+    output["search-index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n"
     output.update(responses)
     output[".nojekyll"] = ""
     changed = []
