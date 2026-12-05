@@ -62,7 +62,26 @@ export function <span class="tok-name">lookupStripeFailure</span>(event) {
   <span class="tok-keyword">const</span> error = intent.last_payment_error;
   <span class="tok-keyword">return</span> error ? decline.stripe.<span class="tok-name">error</span>({ error }) : null;
 }</code></pre></div>
-<p>A matched result includes <code>reason</code>, <code>baseAction</code> and <code>cardStatus</code>. Other events, unexpected objects and missing errors return <code>null</code>.</p></section>
+<p>A matched result includes <code>reason</code>, <code>baseAction</code> and <code>cardStatus</code>. Other events, unexpected objects and missing errors return <code>null</code>.</p>
+<h3 id="stripe-exceptions">Catch a Stripe API error</h3>
+<p>Inside your existing Stripe v1 request handler, use the Decline imports above. In JavaScript, also <code>import Stripe from "stripe"</code>. In Python, <code>import stripe</code>. Each snippet reads the parsed API error and rethrows connection failures.</p>
+<div class="example-grid">
+<div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-comment">// Inside catch (err)</span>
+<span class="tok-name">if</span> (!(err instanceof Stripe.errors.StripeError)) throw err;
+<span class="tok-name">if</span> (err instanceof Stripe.errors.StripeConnectionError || !err.raw?.type) throw err;
+<span class="tok-keyword">const</span> payment = decline.stripe.<span class="tok-name">error</span>({ <span class="tok-name">error</span>: err.raw });</code></pre></div>
+<div class="code-block"><div class="code-head"><span>Python</span></div><pre><code><span class="tok-comment"># Inside except stripe.StripeError as err:</span>
+if <span class="tok-name">isinstance</span>(err, stripe.APIConnectionError) or err.error is None:
+    raise
+payment = decline.stripe.<span class="tok-name">error</span>(err.json_body)</code></pre></div>
+<div class="code-block"><div class="code-head"><span>PHP</span></div><pre><code><span class="tok-comment">// Inside catch (\Stripe\Exception\ApiErrorException $err)</span>
+<span class="tok-name">if</span> (<span class="tok-name">$err</span> instanceof \Stripe\Exception\ApiConnectionException || <span class="tok-name">$err</span>-&gt;<span class="tok-name">getError</span>() === null)
+{
+    throw <span class="tok-name">$err</span> ;
+}
+<span class="tok-name">$payment</span> = \Decline\<span class="tok-name">decline</span>()-&gt;stripe-&gt;<span class="tok-name">error</span>(<span class="tok-name">$err</span>-&gt;<span class="tok-name">getJsonBody</span>()) ;</code></pre></div>
+</div>
+<p>Tested with <a href="https://github.com/stripe/stripe-node/blob/v23.2.0/src/Error.ts" target="_blank" rel="noopener noreferrer" aria-describedby="external">stripe-node 23.2.0</a>, <a href="https://github.com/stripe/stripe-python/blob/v17.1.0/stripe/_error.py" target="_blank" rel="noopener noreferrer" aria-describedby="external">stripe-python 17.1.0</a> and <a href="https://github.com/stripe/stripe-php/blob/v23.1.0/lib/Exception/ApiErrorException.php" target="_blank" rel="noopener noreferrer" aria-describedby="external">stripe-php 23.1.0</a>.</p></section>
 <section id="response-contract"><h2>Response contract &amp; integration patterns</h2>
 <p>A match returns the catalog entry plus <code>dataVersion</code>. A range match echoes the code you supplied. An unknown code returns <code>reason</code> set to <code>unknown</code>, the original <code>code</code>, and <code>dataVersion</code>. Invalid lookup parameters return <code>error</code> set to <code>invalid_input</code>.</p>
 <h3 id="lookup-result">Result for the request above</h3>
