@@ -34,3 +34,33 @@ test("every indexed code matches the client and lands on its own provider row", 
   }
   for (const [path, ids] of pages) assert.equal(ids.size, 0, `Unindexed rows in ${path}`);
 });
+
+test("category jump counts and destination tables agree with field-qualified lookups", async () => {
+  const categories = [
+    ["hard-decline", "processorDeclineType", "hard"],
+    ["soft-decline", "processorDeclineType", "soft"],
+    ["insufficient-funds", "reason", "insufficient_funds"],
+    ["authentication-required", "reason", "authentication_required"],
+    ["fraud-suspected", "reason", "suspected_fraud"],
+  ];
+  const counts = new Map(categories.map(([slug]) => [slug, new Map()]));
+  for (const [scope, code] of index.rows) {
+    const [processor, api, field, , path] = index.scopes[scope];
+    const result = lookup({ processor, api, field, code });
+    const id = path.replace(/^providers\/(.+)\.html$/, "provider-$1");
+    for (const [slug, key, value] of categories) {
+      if (result[key] !== value) continue;
+      const providers = counts.get(slug);
+      providers.set(id, (providers.get(id) ?? 0) + 1);
+    }
+  }
+  for (const [slug, expected] of counts) {
+    const html = await readFile(new URL(`categories/${slug}.html`, docs), "utf8");
+    const links = [...html.matchAll(/<a href="#(provider-[^"]+)">[^<]* \(([\d,]+)\)<\/a>/g)];
+    const sections = [...html.matchAll(/<section\b[^>]* id="(provider-[^"]+)"[^>]*>([\s\S]*?)<\/section>/g)];
+    assert.equal(links.length, expected.size, slug);
+    assert.equal(sections.length, expected.size, slug);
+    assert.deepEqual(new Map(links.map(([, id, count]) => [id, Number(count.replaceAll(",", ""))])), expected, slug);
+    assert.deepEqual(new Map(sections.map(([, id, body]) => [id, [...body.matchAll(/<tr id="/g)].length])), expected, slug);
+  }
+});

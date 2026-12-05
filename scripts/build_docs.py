@@ -189,10 +189,15 @@ def row_anchor(scope, code):
 
 
 def table_row(code, row, categories, anchor, provider_path, version):
-    badges = [f'<a class="badge {slug.split("-")[0]}" href="../categories/{slug}.html">'
-              f'{escape(CATEGORIES[slug][0])}</a>' for slug in categories]
-    if not any(CATEGORIES[slug][1] == "reason" for slug in categories):
-        badges.append(f'<span class="badge reason">{escape(label(row["reason"]))}</span>')
+    classification = ""
+    reason = escape(label(row["reason"]))
+    for slug in categories:
+        title, field, value, _ = CATEGORIES[slug]
+        target = f"../categories/{slug}.html"
+        if field == "processorDeclineType":
+            classification = f'<a class="badge {value}" href="{target}">{escape(title)}</a>'
+        elif field == "reason":
+            reason = f'<a href="{target}">{reason}</a>'
     issue = urlencode({
         "title": f'Review {row["processor"]} / {row["api"]} / {row["field"]} / {code}',
         "body": f"Catalog {version}\nhttps://pwngh.github.io/decline/{provider_path}#{anchor}",
@@ -206,7 +211,8 @@ def table_row(code, row, categories, anchor, provider_path, version):
               'target="_blank" rel="noopener noreferrer" aria-describedby="external">Report outdated code</a>')
     return (f'<tr id="{anchor}"><th scope="row" data-label="Code">{permalink} {copy}</th>'
             f'<td data-label="Meaning">{escape(row["processorText"])}</td>'
-            f'<td data-label="Category">{" ".join(badges)}</td>'
+            f'<td data-label="Category"><div class="category-list">{classification}'
+            f'<span class="normalized-reason">{reason}</span></div></td>'
             f'<td data-label="Next step"><code>{escape(row["baseAction"])}</code></td>'
             f'<td data-label="Sources">{source_links(row["sources"])}{report}</td></tr>')
 
@@ -287,13 +293,26 @@ def pages(catalog, schema, readme, fields, responses):
 
     for slug, (title, field, value, guidance) in CATEGORIES.items():
         providers = category_parts[slug]
-        count = sum(n for matches in providers.values() for n, _ in matches)
-        body = [f'<p class="lead">{escape(guidance)}</p>'
-                f'<p class="meta">{count:,} matching codes · <code>{escape(field)} = {escape(value)}</code></p>']
+        jumps = []
+        sections = []
+        total = 0
         for provider, matches in providers.items():
-            body.append(f'<section><h2>{escape(names[provider])}</h2>')
-            body.extend(html for _, html in matches)
-            body.append("</section>")
+            anchor = f"provider-{Path(paths[provider]).stem}"
+            name = escape(names[provider])
+            count = sum(n for n, _ in matches)
+            total += count
+            jumps.append(f'<li><a href="#{anchor}">{name} ({count:,})</a></li>')
+            sections.append(f'<section class="category-provider" id="{anchor}" tabindex="-1">'
+                            f'<div class="provider-heading"><h2>{name}</h2>'
+                            '<a href="#providers" aria-label="Top of provider list">↑ Top</a></div>')
+            sections.extend(html for _, html in matches)
+            sections.append("</section>")
+        body = [f'<p class="lead">{escape(guidance)}</p>',
+                f'<p class="meta">{total:,} matching codes · <code>{escape(field)} = {escape(value)}</code></p>']
+        if jumps:
+            body.append('<nav class="profile-links" id="providers" tabindex="-1" '
+                        'aria-label="Providers on this page"><ul>' + "".join(jumps) + '</ul></nav>')
+        body.extend(sections)
         bodies[f"categories/{slug}.html"] = (title, "Decline Categories", "\n".join(body))
 
     guides = (overview(readme, catalog), usage(readme, schema, catalog, responses))
