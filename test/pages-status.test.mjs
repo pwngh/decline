@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import { decline, lookup, processors } from "decline";
 import { routePayment } from "../docs/examples/route-payment.mjs";
+import { lookupStripeFailure } from "../docs/examples/stripe-webhook.mjs";
 
 test("each published Authorize.net status matches the public client", async () => {
   const field = "transactionResponse.responseCode";
@@ -73,4 +74,35 @@ test("the guide lets the app select a repeated response field", async () => {
   const result = decline.authorizeNet.transaction(body, { field });
   const diagnostic = await routePayment(result, { selectResponseMatch: value => value });
   assert.deepEqual(diagnostic, { error: "multiple_matches", field, count: 2 });
+});
+
+test("the copyable Stripe SDK example reads only the failed PaymentIntent’s last error", async () => {
+  const page = await readFile(new URL("../docs/usage.html", import.meta.url), "utf8");
+  const source = await readFile(new URL("../docs/examples/stripe-webhook.mjs", import.meta.url), "utf8");
+  const [, block] = page.match(/id="official-sdks"[\s\S]*?<pre><code>([\s\S]*?)<\/code>/);
+  assert.equal(block.replace(/<[^>]+>/g, ""), source.trimEnd());
+
+  const eventWithError = error => ({
+    type: "payment_intent.payment_failed",
+    data: { object: { object: "payment_intent", last_payment_error: error } },
+  });
+  assert.equal(lookupStripeFailure({ type: "charge.failed", data: { object: { object: "charge" } } }), null);
+  assert.equal(lookupStripeFailure(eventWithError(null)), null);
+  const wrongObject = eventWithError({ type: "card_error", code: "card_declined", decline_code: "stolen_card" });
+  wrongObject.data.object.object = "charge";
+  assert.equal(lookupStripeFailure(wrongObject), null);
+  assert.equal(lookupStripeFailure({ type: wrongObject.type, data: { object: null } }), null);
+  assert.equal(lookupStripeFailure({ type: wrongObject.type }), null);
+
+  for (const [code, reason, cardStatus] of [
+    ["stolen_card", "lost_or_stolen", "retire"],
+    ["insufficient_funds", "insufficient_funds", "unknown"],
+    ["unmapped_decline", "unknown", undefined],
+  ]) {
+    const error = { type: "card_error", code: "card_declined", decline_code: code };
+    const payment = lookupStripeFailure(eventWithError(error));
+    assert.deepEqual(payment, lookup({ processor: "stripe", api: "v1", field: "error.decline_code", code }));
+    assert.equal(payment.reason, reason);
+    assert.equal(payment.cardStatus, cardStatus);
+  }
 });

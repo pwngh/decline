@@ -49,6 +49,20 @@ payment[<span class="tok-string">"baseAction"</span>]  <span class="tok-comment"
 <span class="tok-name">$payment</span>[<span class="tok-string">'reason'</span>] ;     <span class="tok-comment">// 'held_for_review'</span>
 <span class="tok-name">$payment</span>[<span class="tok-string">'baseAction'</span>] ; <span class="tok-comment">// 'check_status_first'</span></code></pre></div>
 </div></section>
+<section id="official-sdks"><h2>Using with official provider SDKs</h2>
+<p>After your Stripe SDK verifies a <a href="https://docs.stripe.com/api/events/types#event_types-payment_intent.payment_failed" target="_blank" rel="noopener noreferrer" aria-describedby="external">snapshot event</a>, pass it to this function. It reads the PaymentIntent’s <a href="https://docs.stripe.com/api/payment_intents/object#payment_intent_object-last_payment_error" target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>last_payment_error</code></a> and looks up the decline code, falling back to the error code or type.</p>
+<div class="code-block"><div class="code-head"><span>Stripe · JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;
+
+export function <span class="tok-name">lookupStripeFailure</span>(event) {
+  <span class="tok-name">if</span> (event.type !== <span class="tok-string">"payment_intent.payment_failed"</span>) <span class="tok-keyword">return</span> null;
+
+  <span class="tok-keyword">const</span> intent = event.data?.object;
+  <span class="tok-name">if</span> (intent?.object !== <span class="tok-string">"payment_intent"</span>) <span class="tok-keyword">return</span> null;
+
+  <span class="tok-keyword">const</span> error = intent.last_payment_error;
+  <span class="tok-keyword">return</span> error ? decline.stripe.<span class="tok-name">error</span>({ error }) : null;
+}</code></pre></div>
+<p>A matched result includes <code>reason</code>, <code>baseAction</code> and <code>cardStatus</code>. Other events, unexpected objects and missing errors return <code>null</code>.</p></section>
 <section id="response-contract"><h2>Response contract &amp; integration patterns</h2>
 <p>A match returns the catalog entry plus <code>dataVersion</code>. A range match echoes the code you supplied. An unknown code returns <code>reason</code> set to <code>unknown</code>, the original <code>code</code>, and <code>dataVersion</code>. Invalid lookup parameters return <code>error</code> set to <code>invalid_input</code>.</p>
 <h3 id="lookup-result">Result for the request above</h3>

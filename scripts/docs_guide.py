@@ -113,8 +113,9 @@ def usage(readme, schema, catalog, responses):
     service = parts["Local HTTP API"]
     _, command = fences(service)
     entry = example_result(command, catalog)
-    example_path = Path(__file__).resolve().parents[1] / "docs/examples/route-payment.mjs"
-    handler = example_path.read_text(encoding="utf-8").rstrip("\n")
+    examples = Path(__file__).resolve().parents[1] / "docs/examples"
+    handler = (examples / "route-payment.mjs").read_text(encoding="utf-8").rstrip("\n")
+    webhook = (examples / "stripe-webhook.mjs").read_text(encoding="utf-8").rstrip("\n")
     path = urlsplit(command.removeprefix("curl ")).path.lstrip("/") + "/index.json"
     published = (f'<p><a href="{escape(path)}">Open this response as JSON</a></p>'
                  if path in responses else "")
@@ -134,6 +135,17 @@ def usage(readme, schema, catalog, responses):
         code_example(command, "shell", "curl"), f'<p>{inline(service.splitlines()[-1])}</p>', '</section>',
         '<section><h2>Read the same code offline</h2>',
         '<div class="example-grid">', *clients, '</div></section>',
+        '<section id="official-sdks"><h2>Using with official provider SDKs</h2>',
+        '<p>After your Stripe SDK verifies a '
+        '<a href="https://docs.stripe.com/api/events/types#event_types-payment_intent.payment_failed" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">snapshot event</a>, '
+        'pass it to this function. It reads the PaymentIntent’s '
+        '<a href="https://docs.stripe.com/api/payment_intents/object#payment_intent_object-last_payment_error" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>last_payment_error</code></a> '
+        'and looks up the decline code, falling back to the error code or type.</p>',
+        code_example(webhook, "javascript", "Stripe · JavaScript"),
+        '<p>A matched result includes <code>reason</code>, <code>baseAction</code> and <code>cardStatus</code>. '
+        'Other events, unexpected objects and missing errors return <code>null</code>.</p></section>',
         '<section id="response-contract"><h2>Response contract &amp; integration patterns</h2>',
         '<p>A match returns the catalog entry plus <code>dataVersion</code>. '
         'A range match echoes the code you supplied. An unknown code returns '
