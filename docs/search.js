@@ -56,6 +56,7 @@
   function closeDialog() {
     leavePaste();
     dialog.close();
+    returnFocus?.focus({ preventScroll: true });
   }
 
   pasteButton.addEventListener("click", async () => {
@@ -320,8 +321,12 @@
   summary.setAttribute("aria-keyshortcuts", "Control+Enter Meta+Enter");
   trigger.addEventListener("click", () => openSearch());
   dialog.querySelector("[data-close]").addEventListener("click", closeDialog);
-  dialog.addEventListener("cancel", leavePaste);
+  dialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeDialog();
+  });
   dialog.addEventListener("close", () => {
+    if (dialog.open) return;
     leavePaste();
     input.value = "";
     render();

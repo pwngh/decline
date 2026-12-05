@@ -46,9 +46,12 @@ function inputPaths(value) {
   function visit(value, path, depth) {
     if (++nodes > 2048 || depth > 32) throw new Error("response too large");
     if (Array.isArray(value)) {
+      if (!value.length && path) paths.add(path);
       for (const item of value) visit(item, path + "[]", depth + 1);
     } else if (value !== null && typeof value === "object") {
-      for (const [key, child] of Object.entries(value)) {
+      const entries = Object.entries(value);
+      if (!entries.length && path) paths.add(path);
+      for (const [key, child] of entries) {
         const component = /^[\w-]+$/.test(key) ? (path ? "." : "") + key : "[" + JSON.stringify(key) + "]";
         visit(child, path + component, depth + 1);
       }
@@ -58,6 +61,46 @@ function inputPaths(value) {
   }
   visit(value, "", 0);
   return [...paths];
+}
+
+// Unrecognized XML is displayed by element name only. No markup joins the document.
+function xmlPaths(raw, format) {
+  if (raw.includes("<!DOCTYPE")) return [];
+  const dom = new DOMParser().parseFromString(raw, "application/xml");
+  if (dom.getElementsByTagNameNS("*", "parsererror").length) return [];
+
+  const paths = [];
+  let nodes = 0;
+  function visit(node, ancestors) {
+    if (++nodes > 2048 || ancestors.length > 32) throw new Error("response too large");
+    const chain = [...ancestors, node];
+    if (node.childElementCount) {
+      for (const child of node.children) visit(child, chain);
+      return;
+    }
+
+    let field;
+    if (format === "elavon" && chain.length === 2 && chain[0].tagName === "txn" &&
+        chain.every(el => !el.namespaceURI)) {
+      field = node.localName;
+    }
+    if (format === "heartland") {
+      const [root, body] = chain;
+      const soap = ["http://schemas.xmlsoap.org/soap/envelope/", "http://www.w3.org/2003/05/soap-envelope"];
+      const wrapped = root.localName === "Envelope" && soap.includes(root.namespaceURI) &&
+        body?.localName === "Body" && body.namespaceURI === root.namespaceURI;
+      const provider = wrapped ? chain.slice(2) : chain;
+      if (provider[0]?.localName === "PosResponse" && provider[1]?.localName === "Ver1.0" &&
+          provider.every(el => el.namespaceURI === "http://Hps.Exchange.PosGateway")) {
+        const names = provider.slice(2).map(el => el.localName).join("/");
+        if (names === "Header/GatewayRspCode") field = "Header.GatewayRspCode";
+        if (names === "Transaction/CheckQuery/TransactionStatus") field = "CheckQuery.TransactionStatus";
+      }
+    }
+    paths.push([chain.map(el => el.tagName).join("/"), field]);
+  }
+  visit(dom.documentElement, []);
+  return paths;
 }
 
 function fieldPath(path, name, binding) {
@@ -92,11 +135,13 @@ function suggestions(pair, binding, fields, lookup) {
   });
 }
 
-function renderResponse(container, status, data, name, text) {
+function renderResponse(container, status, data, name, raw) {
+  const text = raw.trim();
   const binding = data.bindings[name];
   const fields = [...binding.primary, ...(binding.extra ?? [])];
   const lookup = input => lookupIn(data.catalog, input);
-  let response = text;
+  let response = raw;
+  let xml = [];
   let paths = [];
   let pair;
   if (text.startsWith("{")) {
@@ -107,8 +152,15 @@ function renderResponse(container, status, data, name, text) {
       status.textContent = "Use a valid JSON object with up to 2,048 items and 32 nested levels.";
       return;
     }
-  } else if (binding.format === "form" && text.includes("=") && text.includes("&")) {
-    paths = [...new Set(new URLSearchParams(text).keys())];
+  } else if (binding.format === "form" && text.includes("=")) {
+    paths = [...new Set(new URLSearchParams(raw).keys())];
+  } else if (["elavon", "heartland"].includes(binding.format) && text.startsWith("<")) {
+    try {
+      xml = xmlPaths(raw, binding.format);
+    } catch {
+      status.textContent = "Use XML with up to 2,048 elements and 32 nested levels.";
+      return;
+    }
   } else {
     pair = barePair(text);
     if (!pair && (!binding.format || binding.format === "iso")) {
@@ -126,6 +178,10 @@ function renderResponse(container, status, data, name, text) {
   const unresolved = signals.filter(s => !s.result.sources);
   const matchedFields = new Set(signals.map(s => s.field));
   let unmatched = paths.filter(path => !matchedFields.has(fieldPath(path, name, binding)));
+
+  for (const [path, field] of xml) {
+    if (!matchedFields.has(field) && !unmatched.includes(path)) unmatched.push(path);
+  }
 
   // An isolated leaf without its enclosing object can suggest a field, never establish a match.
   if (!signals.length && !pair && typeof response === "object" && Object.keys(response).length === 1) {
@@ -211,7 +267,7 @@ export function createPasteView(dialog, back, close) {
       status.textContent = "Use a response of 32,768 characters or fewer.";
       return;
     }
-    renderResponse(results, status, data, scope.value, input.value.trim());
+    renderResponse(results, status, data, scope.value, input.value);
   }
 
   pane.querySelector("[data-back]").addEventListener("click", back);
