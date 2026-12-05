@@ -42,6 +42,11 @@
 <div class="code-block"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
 <p>The API returns <code>200</code> for a match, <code>404</code> for an unknown code, and <code>400</code> for invalid input.</p>
 </section>
+<section><h2 id="http-inspect">Inspect a response over HTTP</h2>
+<p>On your own server, POST the same processor, operation and response you pass to <code>inspect</code>. Send at most 64 KiB of UTF-8 JSON. This example inspects a reporting error returned by Authorize.net.</p>
+<div class="code-block"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-option">--json</span> <span class="tok-string">'{"processor":"authorize.net","operation":"getTransactionDetails","response":{"messages":{"resultCode":"Error","message":{"code":"E00007"}}}}'</span>   <span class="tok-string">http://127.0.0.1:3000/v1/inspect</span></code></pre></div>
+<p>A complete inspection returns <code>200</code>, including when a field is unmapped. An invalid request or missing required operation returns <code>400</code>. The server returns <code>413</code> for an oversized body and <code>415</code> for an unsupported media type or encoding.</p>
+</section>
 <section><h2>Read the same code offline</h2>
 <div class="example-grid">
 <div class="code-block"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;
@@ -171,7 +176,7 @@ payment = decline.stripe.<span class="tok-name">error</span>(err.json_body)</cod
   }
 }</code></pre></div>
 <h3 id="merchant-test-vectors">Test payment handling in your app</h3>
-<p>Download the <a href="merchant-test-vectors.json" download>merchant test vectors (JSON)</a>. Pin the fixture file and the client to the same Git commit in CI. Each case gives the method, input, expected fields and origin. Compare error objects and unknown-code results in full. For other objects, match the listed fields recursively. Arrays must match in order and length. Cases with <code>httpStatus</code> also run through the self-hosted GET API.</p>
+<p>Download the <a href="merchant-test-vectors.json" download>merchant test vectors (JSON)</a>. Pin the fixture file and the client to the same Git commit in CI. Each case gives the method, input, expected fields and origin. Compare error objects and unknown-code results in full. For other objects, match the listed fields recursively. Arrays must match in order and length. Cases with <code>httpStatus</code> also run through GET lookup. Inspection cases run through POST on the self-hosted API.</p>
 <div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> assert <span class="tok-keyword">from</span> <span class="tok-string">"node:assert/strict"</span>;
 <span class="tok-keyword">import</span> { readFileSync } <span class="tok-keyword">from</span> <span class="tok-string">"node:fs"</span>;
 <span class="tok-keyword">import</span> { lookup } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;

@@ -49,6 +49,18 @@ def compare(expected, actual, path, *, subset=False):
         assert actual == expected, f"{path}: expected {expected!r}, got {actual!r}"
 
 
+def check_http(port, method, path, status, result, *, payload=None):
+    with closing(HTTPConnection("127.0.0.1", port, timeout=5)) as connection:
+        if method == "POST":
+            connection.request(method, path, json.dumps(payload), {"Content-Type": "application/json"})
+        else:
+            connection.request(method, path)
+        with connection.getresponse() as response:
+            compare(status, response.status, "HTTP status")
+            compare("application/json", response.headers.get_content_type(), "HTTP content type")
+            compare(result, json.load(response), "HTTP body")
+
+
 def replay(case, version, port):
     method, payload = case["method"], case["input"]
     result = {"inspect": inspect, "lookup": lookup}[method](payload)
@@ -72,12 +84,24 @@ def replay(case, version, port):
     assert can_get == ("httpStatus" in case), "httpStatus must identify every exact string lookup"
     if can_get:
         path = "/v1/" + "/".join(quote(payload[k], safe="") for k in keys)
-        with closing(HTTPConnection("127.0.0.1", port, timeout=5)) as connection:
-            connection.request("GET", path)
-            with connection.getresponse() as response:
-                compare(case["httpStatus"], response.status, "HTTP status")
-                compare(result, json.load(response), "HTTP body")
-    return can_get
+        check_http(port, "GET", path, case["httpStatus"], result)
+        return "GET"
+    if method == "inspect":
+        status = 400 if "error" in case["expected"] else 200
+        check_http(port, "POST", "/v1/inspect", status, result, payload=payload)
+        return "POST"
+
+
+def check_range_boundaries(version, port):
+    scope = {"processor": "braintree", "api": "node", "field": "processorResponseCode"}
+    bounds = {"first": "2109", "last": "2999"}
+    for code, reason in [("2108", "account_closed"), ("2109", "payment_declined"),
+                         ("2999", "payment_declined"), ("3000", "processing_error")]:
+        want = {"code": code, "reason": reason}
+        if code in bounds.values():
+            want["codeRange"] = bounds
+        replay({"method": "lookup", "input": {**scope, "code": code},
+                "expected": want, "httpStatus": 200}, version, port)
 
 
 def main():
@@ -109,18 +133,20 @@ def main():
             prefix = "Local API at http://127.0.0.1:"
             assert startup.startswith(prefix), f"API startup failed: {startup!r}"
             port = int(startup[len(prefix):])
-            http_count = 0
+            requests = []
             for case in vectors["cases"]:
                 try:
-                    http_count += replay(case, vectors["dataVersion"], port)
+                    requests.append(replay(case, vectors["dataVersion"], port))
                 except Exception as error:
                     raise AssertionError(f"{case['id']}: {error}") from error
+            check_range_boundaries(vectors["dataVersion"], port)
         finally:
             deadline.cancel()
             api.kill()
 
     print(f"Merchant vectors: {len(vectors['cases'])} each in installed JavaScript, Python and PHP; "
-          f"{http_count} over HTTP.")
+          f"{requests.count('GET')} GET and {requests.count('POST')} POST over HTTP. "
+          "Four additional range boundary and adjacent codes passed in all four runtimes.")
 
 
 if __name__ == "__main__":
