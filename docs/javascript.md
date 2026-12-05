@@ -38,6 +38,8 @@ echo '{"transactionResponse":{"responseCode":"4"}}' | ./node_modules/.bin/declin
 
 Add `--ndjson` to process one JSON value per nonblank line. Results go to stdout in input order. Unknown codes are valid results. A malformed JSON record produces `{"error":"invalid_json"}`. Record errors go to stderr and produce exit status 1 after processing. Invalid command options exit with status 2.
 
+For an MCP client, launch the same installed executable with `--mcp`. See the [stdio configuration and tool inputs](usage.html#mcp).
+
 ## Python
 
 In your app’s virtual environment, run `python -m pip install git+https://github.com/pwngh/decline.git`. With a local checkout, `python -m pip install --no-index /path/to/decline` also builds and installs offline. The package includes its catalog and provider definitions. To run straight from source, add the checkout’s `clients/python` directory to `PYTHONPATH`.

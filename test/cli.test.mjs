@@ -68,6 +68,7 @@ test('NDJSON emits a result while stdin is still open', {timeout: 6000}, async t
 
 test('bad options fail before reading input and empty NDJSON is a successful empty batch', () => {
   for (const args of [[], ['inspect'], ['lookup', '--processor', 'private-value'],
+    ['--mcp', '--ndjson'], ['--mcp', '--mcp'], ['--mcp', 'private-value', '--help'],
     ['inspect', '--processor', 'stripe', '--processor', 'other'], ['inspect', '--operation'],
     ['inspect', '--processor', 'private-value', '--ndjson'],
     ['inspect', '--processor', 'stripe', '--operation', 'private-value', '--ndjson'],
@@ -91,5 +92,20 @@ test('closing the output pipe ends a streaming lookup with stdin open', {timeout
   await once(child.stdout, 'data');
   child.stdout.destroy();
   child.stdin.write(row);
+  assert.deepEqual(await closed, [0, null]);
+});
+
+test('MCP help is explicit and an early client disconnect releases stdin', {timeout: 5000}, async t => {
+  const help = run(['--mcp', '--help']);
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /decline --mcp/u);
+  const child = spawn(process.execPath, [cli, '--mcp']);
+  t.after(() => child.kill());
+  const closed = once(child, 'close');
+  const ping = id => JSON.stringify({jsonrpc: '2.0', method: 'ping', id}) + '\n';
+  child.stdin.write(ping(1));
+  assert.deepEqual(JSON.parse((await once(child.stdout, 'data'))[0]), {jsonrpc: '2.0', id: 1, result: {}});
+  child.stdout.destroy();
+  child.stdin.write(ping(2));
   assert.deepEqual(await closed, [0, null]);
 });

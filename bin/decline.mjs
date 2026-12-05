@@ -9,13 +9,16 @@ import bindings from '../clients/operations.json' with {type: 'json'};
 const usage = [
   'Usage: decline lookup [--ndjson]',
   '       decline inspect --processor ID [--operation NAME] [--ndjson]',
+  '       decline --mcp',
   '',
   'Read a JSON lookup request or gateway response from stdin.',
   'With --ndjson, read one JSON value per nonblank line.',
+  'With --mcp, serve the lookup and inspect tools over stdio.',
 ].join('\n');
 
 function commandLine(args) {
   const [command, ...flags] = args;
+  if (command === '--mcp' && flags.length === 0) return {command};
   if (command !== 'lookup' && command !== 'inspect') return;
   const options = {ndjson: {type: 'boolean'}};
   if (command === 'inspect') {
@@ -77,7 +80,7 @@ async function* results({command, ndjson, processor, operation}) {
 
 const args = process.argv.slice(2);
 if (['--help', '-h'].includes(args.at(-1)) &&
-    (args.length === 1 || (args.length === 2 && ['lookup', 'inspect'].includes(args[0])))) {
+    (args.length === 1 || (args.length === 2 && ['lookup', 'inspect', '--mcp'].includes(args[0])))) {
   console.log(usage);
 } else {
   const options = commandLine(args);
@@ -86,9 +89,15 @@ if (['--help', '-h'].includes(args.at(-1)) &&
     process.exitCode = 2;
   } else {
     try {
-      await pipeline(results(options), process.stdout);
+      if (options.command === '--mcp') {
+        const {serveMcp} = await import('../clients/javascript/mcp.mjs');
+        await serveMcp();
+      } else {
+        await pipeline(results(options), process.stdout);
+      }
     } catch (error) {
-      if (error.code !== 'EPIPE') {
+      const closedPeer = options.command === '--mcp' && error.code === 'ERR_STREAM_PREMATURE_CLOSE';
+      if (error.code !== 'EPIPE' && !closedPeer) {
         process.stderr.write('Could not complete the input or output stream.\n');
         process.exitCode = 1;
       }
