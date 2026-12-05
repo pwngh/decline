@@ -1,4 +1,4 @@
-import bindings from "../clients/operations.json" with { type: "json" };
+import {inspectInputSchema} from "../clients/javascript/inspect-schema.mjs";
 import entry from "../contracts/entry.schema.json" with { type: "json" };
 
 const text = { type: "string" };
@@ -38,20 +38,6 @@ function lookupRoute(fields) {
   return { get };
 }
 
-function inspectInput() {
-  const operations = Object.entries(bindings).filter(([name]) => name !== "authorizeNet.status");
-  const counts = new Map();
-  for (const [, { processor }] of operations) counts.set(processor, (counts.get(processor) ?? 0) + 1);
-  const choices = operations.map(([name, binding]) => {
-    const response = binding.format === "elavon"
-      ? { type: "string", description: "Original Converge XML response." }
-      : { type: ["string", "object"], description: "Gateway body in this operation's wire format." };
-    const required = counts.get(binding.processor) === 1 ? ["processor", "response"] : ["processor", "operation", "response"];
-    return object({ processor: { const: binding.processor }, operation: { const: name.split(".")[1] }, response }, required);
-  });
-  return { oneOf: choices };
-}
-
 function inspectionReply(description, schema, headers = {}) {
   return { ...reply(description, schema), headers: { "Cache-Control": noStore, ...headers } };
 }
@@ -69,7 +55,7 @@ function components() {
       processor: text, api: text, fields: { type: "object", additionalProperties: { type: "integer" } },
       codePatterns: { type: "object", additionalProperties: text },
     }, ["processor", "api", "fields"]),
-    InspectInput: inspectInput(),
+    InspectInput: inspectInputSchema(),
     Signal: object({ field: text, index: { type: "integer", minimum: 0 },
       result: oneOf(ref("Matched"), ref("Unknown"), ref("Invalid")) }, ["field", "result"]),
     Inspection: object({ processor: text, api: text, operation: text,

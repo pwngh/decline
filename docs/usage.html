@@ -71,6 +71,19 @@ payment[<span class="tok-string">"baseAction"</span>]  <span class="tok-comment"
 <span class="tok-name">$payment</span>[<span class="tok-string">'reason'</span>] ;     <span class="tok-comment">// 'held_for_review'</span>
 <span class="tok-name">$payment</span>[<span class="tok-string">'baseAction'</span>] ; <span class="tok-comment">// 'check_status_first'</span></code></pre></div>
 </div></section>
+<section id="mcp"><h2>Use Decline with an MCP client</h2>
+<p>Install the npm package in your project. In a client that uses <code>mcpServers</code>, replace the example path with the absolute path to its <code>decline</code> executable.</p>
+<div class="code-block"><div class="code-head"><span>Client configuration</span></div><pre><code>{
+  <span class="tok-name">"mcpServers"</span>: {
+    <span class="tok-name">"decline"</span>: {
+      <span class="tok-name">"command"</span>: <span class="tok-string">"/path/to/project/node_modules/.bin/decline"</span>,
+      <span class="tok-name">"args"</span>: [
+        <span class="tok-string">"--mcp"</span>
+      ]
+    }
+  }
+}</code></pre></div>
+<p><code>lookup</code> takes an exact field and string code. <code>inspect</code> takes a processor, its response, and an operation when required. Both tools read the installed catalog and reply over stdio. Each UTF-8 request fits on one line of up to 64 KiB. Send only the fields your client needs.</p></section>
 <section id="official-sdks"><h2>Using with official provider SDKs</h2>
 <p>After your Stripe SDK verifies a <a href="https://docs.stripe.com/api/events/types#event_types-payment_intent.payment_failed" target="_blank" rel="noopener noreferrer" aria-describedby="external">snapshot event</a>, pass it to this function. It reads the PaymentIntent’s <a href="https://docs.stripe.com/api/payment_intents/object#payment_intent_object-last_payment_error" target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>last_payment_error</code></a> and looks up the decline code, falling back to the error code or type.</p>
 <div class="code-block"><div class="code-head"><span>Stripe · JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;

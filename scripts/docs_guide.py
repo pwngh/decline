@@ -220,6 +220,15 @@ def usage(readme, schema, catalog, responses):
         'the routes. Send a lookup’s <code>ETag</code> in <code>If-None-Match</code> to revalidate it.</p></section>',
         '<section><h2>Read the same code offline</h2>',
         '<div class="example-grid">', *clients, '</div></section>',
+        '<section id="mcp"><h2>Use Decline with an MCP client</h2>',
+        '<p>Install the npm package in your project. In a client that uses <code>mcpServers</code>, '
+        'replace the example path with the absolute path to its <code>decline</code> executable.</p>',
+        code_example(json.dumps({"mcpServers": {"decline": {
+            "command": "/path/to/project/node_modules/.bin/decline", "args": ["--mcp"],
+        }}}, indent=2), "json", "Client configuration"),
+        '<p><code>lookup</code> takes an exact field and string code. <code>inspect</code> takes a processor, '
+        'its response, and an operation when required. Both tools read the installed catalog and reply over stdio. '
+        'Each UTF-8 request fits on one line of up to 64 KiB. Send only the fields your client needs.</p></section>',
         '<section id="official-sdks"><h2>Using with official provider SDKs</h2>',
         '<p>After your Stripe SDK verifies a '
         '<a href="https://docs.stripe.com/api/events/types#event_types-payment_intent.payment_failed" '
