@@ -79,7 +79,7 @@ function inspectResponse(mixed $input): array
     $signals = [] ;
     $primary = null ;
     $primaryChosen = false ;
-    $detailRule = $binding['detailPrimary'] ?? null ;
+    $detailRule = null ;
     foreach ($fields as $field)
     {
         $start = count($signals) ;
@@ -126,6 +126,7 @@ function inspectResponse(mixed $input): array
                 if (!$errorDetail || str_starts_with($candidate['code'], $envelope['errorPrefix']))
                 {
                     $primary = $candidate ;
+                    $detailRule = primaryRule($binding, $primary) ;
                 }
             }
         }
@@ -134,26 +135,44 @@ function inspectResponse(mixed $input): array
     return $scope + ['operation' => $method, 'primary' => $primary, 'signals' => $signals] ;
 }
 
+function primaryRule(array $binding, array $primary): ?array
+{
+    $rule = $binding['detailPrimary'] ?? null ;
+    if ($rule !== null && $primary['field'] === $rule['whenField'] && in_array($primary['code'], $rule['whenCodes'], true))
+    {
+        return $rule ;
+    }
+    return $binding['stageDetails'][$primary['field']][$primary['code']] ?? null ;
+}
+
 function detailPrimary(?array $rule, ?array $primary, array $signals): ?array
 {
-    if ($rule === null || $primary === null || $primary['field'] !== $rule['whenField']
-        || !in_array($primary['code'], $rule['whenCodes'], true))
+    if ($rule === null)
     {
         return $primary ;
     }
     $detail = null ;
     foreach ($signals as $signal)
     {
+        $result = $signal['result'] ;
+        if ($signal['field'] === ($rule['unless']['field'] ?? null)
+            && ($result['code'] ?? null) === $rule['unless']['code'])
+        {
+            return $primary ;
+        }
         if ($signal['field'] !== $rule['field'])
         {
             continue ;
         }
-        $result = $signal['result'] ;
-        if (!isset($result['sources']))
+        if (!isset($result['sources']) || !str_starts_with($result['code'], $rule['codePrefix'] ?? ''))
         {
             return $primary ;
         }
-        if (in_array($result['reason'], $rule['genericReasons'], true))
+        if (in_array($result['reason'], $rule['conflictingReasons'] ?? [], true))
+        {
+            return $primary ;
+        }
+        if (in_array($result['reason'], $rule['genericReasons'] ?? [], true))
         {
             continue ;
         }

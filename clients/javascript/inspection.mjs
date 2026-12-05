@@ -43,7 +43,7 @@ export function inspectResponse(bindings, lookup, input) {
     ...(binding.requestEnvelope?.fields ?? [])]);
   const signals = [];
   let primary = null;
-  let detailRule = binding.detailPrimary;
+  let detailRule;
   for (const field of fields) {
     const values = response.values(field, true);
     if (!values) return {error: 'invalid_input'};
@@ -52,6 +52,7 @@ export function inspectResponse(bindings, lookup, input) {
     if (!signals.length && priority.includes(field) && items.length === 1 && items[0].result.sources &&
         response.permitsPrimary(field, items[0].result.code)) {
       primary = items[0].result;
+      detailRule = primaryRule(binding, primary);
     }
     for (const item of items) signals.push(item);
   }
@@ -59,15 +60,22 @@ export function inspectResponse(bindings, lookup, input) {
   return {processor, api: binding.api, operation, primary, signals};
 }
 
+function primaryRule(binding, primary) {
+  const rule = binding.detailPrimary;
+  if (rule?.whenField === primary.field && rule.whenCodes.includes(primary.code)) return rule;
+  const stages = binding.stageDetails?.[primary.field];
+  if (stages && Object.hasOwn(stages, primary.code)) return stages[primary.code];
+}
+
 function detailPrimary(rule, primary, signals) {
-  if (!rule || primary?.field !== rule.whenField || !rule.whenCodes.includes(primary.code)) {
-    return primary;
-  }
+  if (!rule) return primary;
   let detail = null;
   for (const {field, result} of signals) {
+    if (field === rule.unless?.field && result.code === rule.unless.code) return primary;
     if (field !== rule.field) continue;
-    if (!result.sources) return primary;
-    if (rule.genericReasons.includes(result.reason)) continue;
+    if (!result.sources || (rule.codePrefix && !result.code.startsWith(rule.codePrefix))) return primary;
+    if (rule.conflictingReasons?.includes(result.reason)) return primary;
+    if (rule.genericReasons?.includes(result.reason)) continue;
     if (detail && detail.code !== result.code) return primary;
     detail = result;
   }

@@ -263,8 +263,9 @@ def usage(readme, schema, catalog, responses):
 const report = result.success === false && result.transaction
   ? decline.inspect({ processor: "braintree", operation: "transaction", response: result })
   : null;""", "javascript", "Braintree Node SDK 3.41.1"),
-        '<p>When a report is available, read <code>report.signals</code>. Processor code <code>2001</code> means insufficient funds. '
-        'The separate <a href="https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes" '
+        '<p>When a report is available, read <code>report.primary</code> for the detail that explains the failed authorization, gateway check or settlement. '
+        'If the detail is missing or conflicts with the status, the status stays primary. '
+        'Processor code <code>2001</code> means insufficient funds. Read <code>report.signals</code> for the separate <a href="https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">merchant advice</a> '
         '<code>03</code> says to stop attempts on this payment. Advice <code>21</code> says to stop the '
         'recurring payment it applies to.</p>',

@@ -88,6 +88,19 @@
       "avsPostalCodeResponseCode", "avsStreetAddressResponseCode", "avsErrorResponseCode",
       "cvvResponseCode", "merchantAdviceCode"
     ],
+    "stageDetails": {
+      "status": {
+        "processor_declined": {
+          "field": "processorResponseCode", "codePrefix": "2",
+          "conflictingReasons": ["partial_approval", "processing_complete", "voided", "api_information"],
+          "unless": {"field": "processorResponseType", "code": "approved"}
+        },
+        "gateway_rejected": {"field": "gatewayRejectionReason"},
+        "settlement_declined": {
+          "field": "processorSettlementResponseCode", "conflictingReasons": ["processing_complete", "payment_pending"]
+        }
+      }
+    },
     "extra": [
       "processorResponseCode",
       "processorResponseType",

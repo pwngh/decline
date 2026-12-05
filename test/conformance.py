@@ -152,6 +152,56 @@ class Inspection(unittest.TestCase):
                         self.assertEqual(response.headers.get_content_type(), "application/json")
                         self.assertEqual(json.load(response), want)
 
+    def test_braintree_primary_from_failed_stage(self):
+        auth = "processorResponseCode"
+        kind = "processorResponseType"
+        gateway = "gatewayRejectionReason"
+        settlement = "processorSettlementResponseCode"
+        advice = "merchantAdviceCode"
+
+        def add(status, fields, primary="status", *, credit=False, wrapped=False):
+            body = {"status": status, **fields}
+            signals = []
+            decisions = {}
+            for field, code in body.items():
+                if not isinstance(code, str):
+                    result = {"error": "invalid_input"}
+                elif ("braintree", "node", field, code) in PUBLISHED:
+                    row = PUBLISHED["braintree", "node", field, code]
+                    result = {**row, "code": code, "dataVersion": VERSION}
+                else:
+                    result = {"reason": "unknown", "code": code, "dataVersion": VERSION}
+                decisions[field] = result
+                signals.append(signal(field, result))
+            if credit:
+                body["type"] = "credit"
+            self.add_case(str(body), "transaction", {"transaction": body} if wrapped else body,
+                          signals, decisions.get(primary), processor="braintree", api="node")
+
+        for code in ("01", "02", "03", "21"):
+            add("processor_declined", {auth: "2001", kind: "soft_declined", advice: code}, auth, wrapped=True)
+        add("processor_declined", {auth: "2500"}, auth)
+        for reason in ("cvv", "fraud", "duplicate"):
+            add("gateway_rejected", {auth: "1000", gateway: reason, "cvvResponseCode": "N"}, gateway)
+        add("settlement_declined", {auth: "1000", settlement: "4001", advice: "03"}, settlement)
+
+        for status, field in [("processor_declined", auth), ("gateway_rejected", gateway),
+                              ("settlement_declined", settlement)]:
+            add(status, {})
+            add(status, {field: False})
+            add(status, {field: "new_code" if field == gateway else "9999"})
+        for code in ("1000", "1001", "1002", "1004", "2035", "2037", "2092", "2094", "3000"):
+            add("processor_declined", {auth: code})
+        add("processor_declined", {auth: "1005"}, credit=True)
+        add("processor_declined", {auth: "2001", kind: "approved"})
+        for code in ("4000", "4002"):
+            add("settlement_declined", {settlement: code})
+        for code in ("4003", "4004"):
+            add("settlement_declined", {settlement: code}, settlement)
+        add("authorized", {auth: "2001", gateway: "fraud"})
+        add("new_status", {auth: "2001"}, None)
+        self.assert_inspections()
+
     def test_http_matches_every_public_response_operation(self):
         bindings = json.loads((ROOT / "clients/operations.json").read_bytes())
         fixtures = json.loads((ROOT / "test/provider-responses.json").read_bytes())

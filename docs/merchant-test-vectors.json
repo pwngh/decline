@@ -200,7 +200,7 @@
       },
       "expected": {
         "processor": "braintree", "api": "node", "operation": "transaction",
-        "primary": {"field": "status", "code": "processor_declined", "reason": "payment_declined", "baseAction": "inspect_response"},
+        "primary": {"field": "processorResponseCode", "code": "2001", "reason": "insufficient_funds", "baseAction": "contact_customer"},
         "signals": [
           {"field": "status", "result": {"code": "processor_declined", "reason": "payment_declined", "baseAction": "inspect_response", "errorKind": "gateway_state"}},
           {"field": "processorResponseCode", "result": {"code": "2001", "reason": "insufficient_funds", "baseAction": "contact_customer", "errorKind": "payment_decline"}},
@@ -218,7 +218,7 @@
       },
       "expected": {
         "processor": "braintree", "api": "node", "operation": "transaction",
-        "primary": {"field": "status", "code": "processor_declined", "reason": "payment_declined", "baseAction": "inspect_response"},
+        "primary": {"field": "processorResponseCode", "code": "2001", "reason": "insufficient_funds", "baseAction": "contact_customer"},
         "signals": [
           {"field": "status", "result": {"code": "processor_declined", "reason": "payment_declined", "baseAction": "inspect_response", "errorKind": "gateway_state"}},
           {"field": "processorResponseCode", "result": {"code": "2001", "reason": "insufficient_funds", "baseAction": "contact_customer", "errorKind": "payment_decline"}},
@@ -236,7 +236,7 @@
       },
       "expected": {
         "processor": "braintree", "api": "node", "operation": "transaction",
-        "primary": {"field": "status", "code": "gateway_rejected", "reason": "gateway_rejected", "baseAction": "inspect_response"},
+        "primary": {"field": "gatewayRejectionReason", "code": "cvv", "reason": "gateway_rejected", "baseAction": "inspect_response"},
         "signals": [
           {"field": "status", "result": {"code": "gateway_rejected", "reason": "gateway_rejected", "baseAction": "inspect_response", "errorKind": "gateway_state"}},
           {"field": "gatewayRejectionReason", "result": {"code": "cvv", "reason": "gateway_rejected", "baseAction": "inspect_response", "errorKind": "gateway_rejection"}},
@@ -254,7 +254,7 @@
       },
       "expected": {
         "processor": "braintree", "api": "node", "operation": "transaction",
-        "primary": {"field": "status", "code": "gateway_rejected", "reason": "gateway_rejected", "baseAction": "inspect_response"},
+        "primary": {"field": "gatewayRejectionReason", "code": "fraud", "reason": "suspected_fraud", "baseAction": "stop"},
         "signals": [
           {"field": "status", "result": {"code": "gateway_rejected", "reason": "gateway_rejected", "baseAction": "inspect_response", "errorKind": "gateway_state"}},
           {"field": "processorResponseCode", "result": {"code": "1000", "reason": "approved", "baseAction": "check_status_first", "errorKind": "gateway_state"}},
@@ -272,7 +272,7 @@
       },
       "expected": {
         "processor": "braintree", "api": "node", "operation": "transaction",
-        "primary": {"field": "status", "code": "gateway_rejected", "reason": "gateway_rejected", "baseAction": "inspect_response"},
+        "primary": {"field": "gatewayRejectionReason", "code": "duplicate", "reason": "duplicate", "baseAction": "check_status_first"},
         "signals": [
           {"field": "status", "result": {"code": "gateway_rejected", "reason": "gateway_rejected", "baseAction": "inspect_response", "errorKind": "gateway_state"}},
           {"field": "gatewayRejectionReason", "result": {"code": "duplicate", "reason": "duplicate", "baseAction": "check_status_first", "errorKind": "gateway_rejection"}}
@@ -289,7 +289,7 @@
       },
       "expected": {
         "processor": "braintree", "api": "node", "operation": "transaction",
-        "primary": {"field": "status", "code": "settlement_declined", "reason": "settlement_failure", "baseAction": "check_status_first"},
+        "primary": {"field": "processorSettlementResponseCode", "code": "4001", "reason": "settlement_failure", "baseAction": "check_status_first"},
         "signals": [
           {"field": "status", "result": {"code": "settlement_declined", "reason": "settlement_failure", "baseAction": "check_status_first", "errorKind": "gateway_state"}},
           {"field": "processorResponseCode", "result": {"code": "1000", "reason": "approved", "baseAction": "check_status_first", "errorKind": "gateway_state"}},
