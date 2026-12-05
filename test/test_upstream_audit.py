@@ -1,12 +1,12 @@
 """Exercise the publisher audits without a network request."""
+import json
+import sys
+import unittest
 from contextlib import redirect_stdout
 from copy import deepcopy
 from hashlib import sha256
 from io import StringIO
-import json
 from pathlib import Path
-import sys
-import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -257,6 +257,32 @@ class BraintreeFeed(unittest.TestCase):
         unrelated = unrelated.replace("    this.Type = {", "    /* Transaction.Status is documented elsewhere. */\n    this.Type = {")
         self.assertEqual(self.compare(unrelated)["status"], "unchanged")
 
+    def test_comments_and_blank_lines_preserve_member_citation_lines(self):
+        row = '      RiskCheck: "risk_check", // new reason'
+        block = f"\n      // Applies to risk checks\n      /* reviewed\n         reason */\n{row}\n"
+        source = BRAINTREE_SOURCE.replace('      Fraud: "fraud",', '      Fraud: "fraud",\n' + block)
+        report = self.compare(source)
+        self.assertEqual(report["status"], "changed")
+        self.assertEqual(report["fields"]["gatewayRejectionReason"]["added"], [{"code": "risk_check"}])
+        lines = source.splitlines()
+        self.assertEqual(build_braintree.sdk_enums(lines)["gatewayRejectionReason"]["risk_check"], lines.index(row) + 1)
+
+    def test_reading_a_status_does_not_hide_a_gateway_reason_change(self):
+        source = BRAINTREE_SOURCE + 'const knownFailure = Transaction.Status.Failed;\n'
+        source = source.replace('      Fraud: "fraud",', '      RiskCheck: "risk_check",')
+        report = self.compare(source)
+        self.assertEqual(report["status"], "changed")
+        self.assertEqual(report["fields"]["gatewayRejectionReason"]["added"], [{"code": "risk_check"}])
+        self.assertEqual(report["fields"]["status"]["added"], [])
+
+    def test_reports_sdk_string_literals_outside_catalog_pattern(self):
+        source = BRAINTREE_SOURCE.replace('      Fraud: "fraud",', '      Fraud: "fraud",\n      Cvv2: "cvv2",')
+        report = self.compare(source)
+        self.assertEqual(report["status"], "changed")
+        field = report["fields"]["gatewayRejectionReason"]
+        self.assertEqual((field["upstreamCount"], field["mappedUpstreamCount"], field["added"]),
+                         (3, 2, [{"code": "cvv2"}]))
+
     def test_incomplete_or_unrecognized_source_does_not_publish_a_diff(self):
         member = '      Failed: "failed",'
         for original, replacement in [
@@ -278,6 +304,7 @@ class BraintreeFeed(unittest.TestCase):
             ("    this.Status = {", "    if (false)\n    this.Status = {"),
             ("Transaction.initClass();", "Transaction.initialize();"),
             ("    this.Type = {", "    this.Status = unknown;\n    this.Type = {"),
+            ("Transaction.initClass();", 'Transaction.initClass();\nTransaction.Status.Failed = "other";'),
             ("Transaction.initClass();", 'Transaction.initClass();\nObject.assign(Transaction\n  ["Status"], extra);'),
         ]:
             with self.subTest(original=original, replacement=replacement):

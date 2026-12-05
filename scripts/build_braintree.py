@@ -3,10 +3,10 @@ import argparse
 import csv
 import hashlib
 import html
-from html.parser import HTMLParser
 import json
-from pathlib import Path
 import re
+from html.parser import HTMLParser
+from pathlib import Path
 from urllib.request import Request, urlopen
 
 from catalog_ranges import field_count
@@ -122,8 +122,13 @@ _JS_NONCODE = re.compile(r"""//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)|"(?:\\[\s\S]|[^"\\])
 def sdk_enums(lines):
     """Read static objects assigned by Transaction.initClass and retain the two catalog fields' source lines."""
     source = "\n".join(lines)
-    masked = _JS_NONCODE.sub(lambda m: re.sub(r"[^\n]", " ", m[0]), source)
-    code = masked.split("\n")
+    def spaces(match):
+        return re.sub(r"[^\n]", " ", match[0])
+
+    masked = _JS_NONCODE.sub(spaces, source)
+    code = [line.rstrip() for line in masked.split("\n")]
+    without_comments = _JS_NONCODE.sub(lambda m: spaces(m) if m[0].startswith("/") else m[0], source)
+    members = [line.rstrip() for line in without_comments.split("\n")]
     class_line = "class Transaction extends AttributeSetter {"
     init = "  static initClass() {"
     if code.count(class_line) != 1 or code.count(init) != 1 or code.count("Transaction.initClass();") != 1:
@@ -137,9 +142,13 @@ def sdk_enums(lines):
     fields = {}
     for field, name in SDK_ENUMS.items():
         binding = f"    this.{name} = {{"
-        # A second reference can overwrite or extend the object, including through Object.assign.
-        reference = re.compile(rf"""\b(?:this|Transaction)\s*(?:\.\s*{name}\b|\[\s*["']{name}["']\s*\])""")
-        count = sum(1 for match in reference.finditer(source) if masked[match.start()] != " ")
+        target = rf"""(?:this|Transaction)\s*(?:\.\s*{name}\b|\[\s*["']{name}["']\s*\])"""
+        # Count the declaration and recognizable writes. Other code may read the SDK constants.
+        property_access = r"(?:\s*(?:\.\s*[\w$]+|\[[^\]\n]+\]))"
+        write = re.compile(rf"\b{target}{property_access}*\s*=(?!=|>)"
+                           rf"|\bdelete\s+{target}{property_access}"
+                           rf"|\bObject\.(?:assign|defineProperty|defineProperties)\s*\(\s*{target}\s*,")
+        count = sum(1 for match in write.finditer(without_comments) if masked[match.start()] != " ")
         if count != 1 or binding not in code[start + 1:end]:
             raise ValueError(f"Expected a single static assignment for Braintree Transaction.{name}")
         opening = code.index(binding, start + 1, end)
@@ -147,29 +156,38 @@ def sdk_enums(lines):
         if preceding and (not preceding.endswith(";") or preceding.count("{") != preceding.count("}")):
             raise ValueError(f"Expected a direct Braintree Transaction.{name} declaration")
         close = code.index("    };", opening + 1, end)
-        fields[field] = sdk_members(lines, name, opening, close)
+        fields[field] = sdk_members(members, name, opening, close)
     return fields
 
 
 def sdk_members(lines, name, opening, close):
     values = {}
     members = set()
+    end = close
+    while end > opening + 1 and not lines[end - 1]:
+        end -= 1
     i = opening + 1
-    while i < close:
+    while i < end:
+        if not lines[i]:
+            i += 1
+            continue
         if lines[i] == "      All() {":
-            helper_end = close if lines[close - 1] == "      }" else lines.index("      },", i + 1, close) + 1
+            helper_end = end if lines[end - 1] == "      }" else lines.index("      },", i + 1, end) + 1
             helper = "\n".join(lines[i:helper_end]) + "\n"
             if name != "Status" or "All" in members or hashlib.sha256(helper.encode()).hexdigest() not in ALL_HELPER_DIGESTS:
                 raise ValueError(f"Unrecognized Braintree Transaction.{name}.All helper")
             members.add("All")
             i = helper_end
             continue
-        member = re.fullmatch(r"""      ([A-Za-z][A-Za-z0-9]*): (["'])([a-z]+(?:_[a-z]+)*)\2(,?)""", lines[i])
-        if (not member or (not member[4] and i != close - 1) or member[1] == "All"
-                or member[1] in members or member[3] in values):
+        member = re.fullmatch(r"""      ([A-Za-z][A-Za-z0-9]*): (?:"([^"\\]+)"|'([^'\\]+)')(,?)""", lines[i])
+        if not member or (not member[4] and i != end - 1):
+            raise ValueError(f"Unexpected Braintree Transaction.{name} member at line {i + 1}")
+        key, double_quoted, single_quoted, _ = member.groups()
+        value = double_quoted or single_quoted
+        if key == "All" or key in members or value in values:
             raise ValueError(f"Unexpected or duplicate Braintree Transaction.{name} member at line {i + 1}")
-        members.add(member[1])
-        values[member[3]] = i + 1
+        members.add(key)
+        values[value] = i + 1
         i += 1
     if not values or (name == "Status" and "All" not in members):
         raise ValueError(f"Incomplete Braintree Transaction.{name} declaration")
