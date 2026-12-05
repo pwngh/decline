@@ -43,6 +43,7 @@ assert.equal(await cached.text(), '');
 for (const [code, expectedStatus] of [['invalid', 400], ['04', 404]]) {
   const reply = await fetch(address + path.replace(/4$/, code));
   assert.equal(reply.status, expectedStatus);
+  if (expectedStatus === 404) assert.equal(reply.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await reply.json(), lookup({...key, code}));
 }
 const wrongMethod = await fetch(address + '/v1/inspect');

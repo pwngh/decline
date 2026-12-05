@@ -13,7 +13,7 @@ const json = schema => ({ "application/json": { schema } });
 const reply = (description, schema) => ({ description, content: json(schema) });
 const queryError = reply("Query parameters are unsupported.", error("unexpected_query"));
 const etag = { description: "Strong validator for these response bytes.", schema: text };
-const noStore = { description: "Inspection responses must not be stored.", schema: { const: "no-store" } };
+const noStore = { description: "Prevents caches from storing this response.", schema: { const: "no-store" } };
 const allow = method => ({ description: "Supported request method.", schema: { const: method } });
 const cache = { description: "Revalidate before reuse.", schema: { const: "no-cache" } };
 
@@ -34,11 +34,11 @@ function lookupRoute(fields) {
   const params = fields.map(name => ({ name, in: "path", required: true, schema: text }));
   const get = read("Look up an exact code and response field.", ref("Matched"), params);
   get.responses[400] = reply("Invalid lookup or query parameters.", error("invalid_input", "unexpected_query"));
-  get.responses[404] = reply("Well-formed code with no catalog entry.", ref("Unknown"));
+  get.responses[404] = noStoreReply("Well-formed code with no catalog entry.", ref("Unknown"));
   return { get };
 }
 
-function inspectionReply(description, schema, headers = {}) {
+function noStoreReply(description, schema, headers = {}) {
   return { ...reply(description, schema), headers: { "Cache-Control": noStore, ...headers } };
 }
 
@@ -80,11 +80,11 @@ export function openApi(dataVersion, inspectionLimit) {
         requestBody: { required: true, description: "UTF-8 JSON, maximum " + inspectionLimit + " bytes.",
           content: json(ref("InspectInput")) },
         responses: {
-          200: inspectionReply("Complete inspection of recognized fields.", ref("Inspection")),
-          400: inspectionReply("Invalid request or missing operation.", oneOf(ref("Invalid"), ref("OperationRequired"), error("unexpected_query"))),
-          405: inspectionReply("Use POST.", error("method_not_allowed"), { Allow: allow("POST") }),
-          413: inspectionReply("Request exceeds the byte limit.", error("payload_too_large")),
-          415: inspectionReply("Send uncompressed UTF-8 application/json.", error("unsupported_media_type")),
+          200: noStoreReply("Complete inspection of recognized fields.", ref("Inspection")),
+          400: noStoreReply("Invalid request or missing operation.", oneOf(ref("Invalid"), ref("OperationRequired"), error("unexpected_query"))),
+          405: noStoreReply("Use POST.", error("method_not_allowed"), { Allow: allow("POST") }),
+          413: noStoreReply("Request exceeds the byte limit.", error("payload_too_large")),
+          415: noStoreReply("Send uncompressed UTF-8 application/json.", error("unsupported_media_type")),
         },
       } },
     },

@@ -116,7 +116,10 @@ const server = createServer((request, response) => {
       }
       const result = lookup(input);
       if (result.error) return json(response, 400, result);
-      if (!result.sources) return json(response, 404, result);
+      if (!result.sources) {
+        response.setHeader("Cache-Control", "no-store");
+        return json(response, 404, result);
+      }
       return read(request, response, representation(result));
     }
   }
