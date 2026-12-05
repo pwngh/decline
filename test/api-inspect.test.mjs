@@ -159,9 +159,20 @@ test('successful GET representations have distinct validators and support weak c
   const stale = await fetch(address + status('2'), {headers: {'if-none-match': [...seen][2]}});
   assert.equal(stale.status, 200);
   assert.deepEqual(await stale.json(), result('2'));
-  const unknown = await fetch(address + status('04'), {headers: {'if-none-match': '*'}});
-  assert.equal(unknown.status, 404);
-  assert.equal(unknown.headers.get('etag'), null);
+});
+
+test('unknown lookups return a non-storable 404 with or without a conditional request', async () => {
+  const field = 'transactionResponse.responseCode';
+  const expected = lookup({processor: 'authorize.net', api: 'json', field, code: '04'});
+  for (const path of ['/v1/authorize.net/json/', '/v1/authorize.net/']) {
+    for (const headers of [{}, {'if-none-match': '*'}]) {
+      const unknown = await fetch(address + path + field + '/04', {headers});
+      assert.equal(unknown.status, 404);
+      assert.equal(unknown.headers.get('cache-control'), 'no-store');
+      assert.equal(unknown.headers.get('etag'), null);
+      assert.deepEqual(await unknown.json(), expected);
+    }
+  }
 });
 
 test('OpenAPI describes exact lookup fields, processor operation choices and inspection responses', async () => {
@@ -175,6 +186,9 @@ test('OpenAPI describes exact lookup fields, processor operation choices and ins
   ].sort());
   assert.deepEqual(spec.paths[route].get.parameters.filter(p => p.in === 'path').map(p => p.name),
       ['processor', 'api', 'field', 'code']);
+  for (const path of [route, '/v1/{processor}/{field}/{code}']) {
+    assert.equal(spec.paths[path].get.responses[404].headers['Cache-Control'].schema.const, 'no-store');
+  }
   const shapes = spec.components.schemas;
   assert.deepEqual(shapes.Matched.required, [...entry.required, 'dataVersion']);
   for (const [key, field] of Object.entries(entry.properties)) {
