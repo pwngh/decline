@@ -151,11 +151,14 @@ payment = decline.stripe.<span class="tok-name">error</span>(err.json_body)</cod
 <span class="tok-keyword">from</span> plaid.core.api_error <span class="tok-keyword">import</span> ApiError
 
 try:
-    accounts = client.auth.<span class="tok-name">get</span>(access_token=access_token)
+    response = client.auth.<span class="tok-name">get</span>(access_token=access_token)
 except ApiError as error:
-    if not <span class="tok-name">isinstance</span>(error.body, PlaidError):
+    body = error.body
+    if not <span class="tok-name">isinstance</span>(body, PlaidError):
         raise
-    failure = decline.plaid.<span class="tok-name">auth_error</span>({<span class="tok-string">"error_code"</span>: error.body.error_code})
+    if not <span class="tok-name">isinstance</span>(body.error_type, str) or not body.error_type.<span class="tok-name">strip</span>():
+        raise
+    failure = decline.plaid.<span class="tok-name">auth_error</span>({<span class="tok-string">"error_code"</span>: body.error_code})
     if <span class="tok-string">"error"</span> in failure:
         raise</code></pre></div>
 <p>For <code>ITEM_LOGIN_REQUIRED</code>, the result has <code>reason = authentication_required</code> and <code>baseAction = reconnect_bank</code>. A valid, unmapped code keeps its original value and returns <code>reason = unknown</code>.</p>

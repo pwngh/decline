@@ -315,11 +315,14 @@ from plaid import PlaidError
 from plaid.core.api_error import ApiError
 
 try:
-    accounts = client.auth.get(access_token=access_token)
+    response = client.auth.get(access_token=access_token)
 except ApiError as error:
-    if not isinstance(error.body, PlaidError):
+    body = error.body
+    if not isinstance(body, PlaidError):
         raise
-    failure = decline.plaid.auth_error({"error_code": error.body.error_code})
+    if not isinstance(body.error_type, str) or not body.error_type.strip():
+        raise
+    failure = decline.plaid.auth_error({"error_code": body.error_code})
     if "error" in failure:
         raise""", "python", "Plaid · Python"),
         '<p>For <code>ITEM_LOGIN_REQUIRED</code>, the result has <code>reason = authentication_required</code> '
