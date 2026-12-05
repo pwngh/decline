@@ -4,12 +4,12 @@ import json
 import os
 import subprocess
 import sys
+from contextlib import closing
 from datetime import date
+from http.client import HTTPConnection
 from pathlib import Path
 from threading import Timer
-from urllib.error import HTTPError
 from urllib.parse import quote
-from urllib.request import urlopen
 
 from decline import inspect, lookup
 
@@ -34,6 +34,8 @@ def consumer(command, case):
 def compare(expected, actual, path, *, subset=False):
     assert type(actual) is type(expected), f"{path}: expected {type(expected).__name__}, got {actual!r}"
     if isinstance(expected, dict):
+        if "error" in expected or expected.get("reason") == "unknown":
+            subset = False
         if not subset:
             assert expected.keys() == actual.keys(), f"{path}: different object keys"
         for key, value in expected.items():
@@ -47,7 +49,7 @@ def compare(expected, actual, path, *, subset=False):
         assert actual == expected, f"{path}: expected {expected!r}, got {actual!r}"
 
 
-def replay(case, version, address):
+def replay(case, version, port):
     method, payload = case["method"], case["input"]
     result = {"inspect": inspect, "lookup": lookup}[method](payload)
     compare(case["expected"], result, "expected", subset=True)
@@ -69,14 +71,12 @@ def replay(case, version, address):
                and all(isinstance(payload[k], str) for k in keys))
     assert can_get == ("httpStatus" in case), "httpStatus must identify every exact string lookup"
     if can_get:
-        url = address + "/v1/" + "/".join(quote(payload[k], safe="") for k in keys)
-        try:
-            response = urlopen(url, timeout=5)
-        except HTTPError as error:
-            response = error
-        with response:
-            compare(case["httpStatus"], response.status, "HTTP status")
-            compare(result, json.load(response), "HTTP body")
+        path = "/v1/" + "/".join(quote(payload[k], safe="") for k in keys)
+        with closing(HTTPConnection("127.0.0.1", port, timeout=5)) as connection:
+            connection.request("GET", path)
+            with connection.getresponse() as response:
+                compare(case["httpStatus"], response.status, "HTTP status")
+                compare(result, json.load(response), "HTTP body")
     return can_get
 
 
@@ -106,12 +106,13 @@ def main():
         try:
             startup = api.stdout.readline().strip()
             deadline.cancel()
-            prefix = "Local API at "
-            assert startup.startswith(prefix + "http://127.0.0.1:"), f"API startup failed: {startup!r}"
+            prefix = "Local API at http://127.0.0.1:"
+            assert startup.startswith(prefix), f"API startup failed: {startup!r}"
+            port = int(startup[len(prefix):])
             http_count = 0
             for case in vectors["cases"]:
                 try:
-                    http_count += replay(case, vectors["dataVersion"], startup[len(prefix):])
+                    http_count += replay(case, vectors["dataVersion"], port)
                 except Exception as error:
                     raise AssertionError(f"{case['id']}: {error}") from error
         finally:

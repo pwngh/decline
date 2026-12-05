@@ -18,7 +18,7 @@
       "provenance": {"kind": "synthetic", "note": "A zero-padded variant exercises the unknown-code fallback."},
       "method": "lookup",
       "input": {"processor": "authorize.net", "api": "json", "field": "transactionResponse.responseCode", "code": "04"},
-      "expected": {"reason": "unknown", "code": "04"},
+      "expected": {"reason": "unknown", "code": "04", "dataVersion": "0.65.0-dev.1"},
       "httpStatus": 404
     },
     {
@@ -142,7 +142,7 @@
         "processor": "square", "api": "v2", "operation": "error", "primary": null,
         "signals": [
           {"field": "errors[].code", "index": 0, "result": {"code": "CARD_EXPIRED", "reason": "expired_card", "baseAction": "ask_new_card", "cardStatus": "retire"}},
-          {"field": "errors[].code", "index": 1, "result": {"code": "UNMAPPED_TEST_CODE", "reason": "unknown"}}
+          {"field": "errors[].code", "index": 1, "result": {"code": "UNMAPPED_TEST_CODE", "reason": "unknown", "dataVersion": "0.65.0-dev.1"}}
         ]
       }
     }
