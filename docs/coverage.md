@@ -472,7 +472,9 @@ python3 -B scripts/audit_authorizenet.py /path/to/responseCodes.json
 python3 -B scripts/audit_authorizenet.py /path/to/responseCodes.json --all-profiles --missing
 ```
 
-The optional Authorize.net checks below make read-only calls to the sandbox. The empty authentication request returned `messages.resultCode=Error` and `E00003`. A fictional Account Updater merchant returned `E00007`.
+The [Catalog lifecycle workflow](../.github/workflows/catalog-lifecycle.yml) checks end dates each Monday. To reproduce a report locally, run `python3 -B scripts/audit_lifecycle.py --as-of YYYY-MM-DD --json`. The last effective day counts as current. The report flags dates ending today, in the next 30 days, or already past. A rule date applies only to that entry’s rule reference. An issue requests source review before a maintainer changes a mapping.
+
+The optional Authorize.net checks below make read-only calls to the sandbox. Enable `replay_sandbox` on a manual run of the same workflow to save the results of all four fixtures, including any changed or unavailable responses. The empty authentication request returned `messages.resultCode=Error` and `E00003`. A fictional Account Updater merchant returned `E00007`.
 
 The merchant-auth checks returned `E00059` for a subscription status request using a password and `E00124` for a merchant details request using an invalid OAuth token. These observations do not establish how a live payment will be processed.
 
@@ -480,6 +482,7 @@ The merchant-auth checks returned `E00059` for a subscription status request usi
 python3 -B scripts/check_authorizenet_sandbox.py
 python3 -B scripts/check_authorizenet_sandbox.py --account-updater
 python3 -B scripts/check_authorizenet_sandbox.py --merchant-auth
+python3 -B scripts/check_authorizenet_sandbox.py --all --json
 ```
 
 ### Compare current Square definitions
