@@ -152,7 +152,8 @@ def usage(readme, schema, catalog, responses):
         '<h3>Fields to use in your app</h3>', decision_table(),
         '<h3>Route a lookup result</h3>',
         '<p>Pass the lookup result and your app’s handlers for the current transaction. '
-        'Apply any saved-card instruction, then route the payment action.</p>',
+        'If a response helper finds several matches, select the relevant one. '
+        'For a matched code, apply any saved-card instruction, then route the payment action.</p>',
         code_example(handler, "javascript", "JavaScript"),
         '<h3>Validate a catalog entry</h3>',
         '<p>Validate entries from the '

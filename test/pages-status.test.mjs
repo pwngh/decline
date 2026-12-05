@@ -66,3 +66,11 @@ test("the guide applies the saved-card instruction before routing the transactio
     assert.deepEqual(calls, [expectedCard, expectedAction]);
   }
 });
+
+test("the guide lets the app select a repeated response field", async () => {
+  const field = "transactionResponse.errors[].errorCode";
+  const body = { transactionResponse: { errors: [{ errorCode: "153" }, { errorCode: "155" }] } };
+  const result = decline.authorizeNet.transaction(body, { field });
+  const diagnostic = await routePayment(result, { selectResponseMatch: value => value });
+  assert.deepEqual(diagnostic, { error: "multiple_matches", field, count: 2 });
+});

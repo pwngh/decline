@@ -89,9 +89,10 @@ payment[<span class="tok-string">"baseAction"</span>]  <span class="tok-comment"
 <tr><th scope="row"><code>audience</code></th><td><code>customer</code> — guide the payer through the next step.<br><code>merchant</code> — route the action to payment operations.<br><code>developer</code> — route the diagnostic to the integration owner.</td></tr>
 <tr><th scope="row"><code>sources</code></th><td>Read each cited <code>url</code>, its <code>checkedAt</code> date and the supporting <code>quote</code>.</td></tr></tbody></table></div>
 <h3>Route a lookup result</h3>
-<p>Pass the lookup result and your app’s handlers for the current transaction. Apply any saved-card instruction, then route the payment action.</p>
+<p>Pass the lookup result and your app’s handlers for the current transaction. If a response helper finds several matches, select the relevant one. For a matched code, apply any saved-card instruction, then route the payment action.</p>
 <div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code>export async function <span class="tok-name">routePayment</span>(payment, app) {
-  <span class="tok-name">if</span> (payment.error) <span class="tok-keyword">return</span> app.<span class="tok-name">fixLookupInput</span>(payment);
+  <span class="tok-name">if</span> (payment.error === <span class="tok-string">"multiple_matches"</span>) <span class="tok-keyword">return</span> app.<span class="tok-name">selectResponseMatch</span>(payment);
+  <span class="tok-name">if</span> (payment.error === <span class="tok-string">"invalid_input"</span>) <span class="tok-keyword">return</span> app.<span class="tok-name">fixLookupInput</span>(payment);
   <span class="tok-name">if</span> (!(<span class="tok-string">"baseAction"</span> in payment)) <span class="tok-keyword">return</span> app.<span class="tok-name">reviewUnmappedCode</span>(payment);
 
   <span class="tok-name">if</span> (payment.cardStatus === <span class="tok-string">"retire"</span>) await app.<span class="tok-name">retireSavedCard</span>();
