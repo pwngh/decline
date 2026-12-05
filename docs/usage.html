@@ -47,7 +47,7 @@ payment[<span class="tok-string">"baseAction"</span>]  <span class="tok-comment"
 </div></section>
 <section><h2>Lookup response</h2>
 <p>A match returns the catalog entry plus <code>dataVersion</code>. A range match echoes the code you supplied. An unknown code returns <code>reason</code> set to <code>unknown</code>, the original <code>code</code>, and <code>dataVersion</code>. Invalid lookup parameters return <code>error</code> set to <code>invalid_input</code>.</p>
-<h3>Result for the request above</h3>
+<h3 id="lookup-result">Result for the request above</h3>
 <div class="code-block"><div class="code-head"><span>JSON</span></div><pre><code>{
   <span class="tok-name">"processor"</span>: <span class="tok-string">"authorize.net"</span>,
   <span class="tok-name">"api"</span>: <span class="tok-string">"json"</span>,
@@ -62,12 +62,12 @@ payment[<span class="tok-string">"baseAction"</span>]  <span class="tok-comment"
   <span class="tok-name">"rules"</span>: [],
   <span class="tok-name">"sources"</span>: [
     {
-      <span class="tok-name">"url"</span>: <span class="tok-string">"https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/src/Message/CIMAbstractResponse.php#L55-L59"</span>,
+      <span class="tok-name">"url"</span>: <span class="tok-string">"<a class="json-source" href="https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/src/Message/CIMAbstractResponse.php#L55-L59" target="_blank" rel="noopener noreferrer" aria-describedby="external">https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/src/Message/CIMAbstractResponse.php#L55-L59</a>"</span>,
       <span class="tok-name">"checkedAt"</span>: <span class="tok-string">"2026-12-03"</span>,
       <span class="tok-name">"quote"</span>: <span class="tok-string">"4 = Held for Review"</span>
     },
     {
-      <span class="tok-name">"url"</span>: <span class="tok-string">"https://github.com/AuthorizeNet/sample-code-node/blob/49dc01487b6b33cbd8959e7c81a1cb8bad804469/FraudManagement/get-held-transaction-list.js#L7"</span>,
+      <span class="tok-name">"url"</span>: <span class="tok-string">"<a class="json-source" href="https://github.com/AuthorizeNet/sample-code-node/blob/49dc01487b6b33cbd8959e7c81a1cb8bad804469/FraudManagement/get-held-transaction-list.js#L7" target="_blank" rel="noopener noreferrer" aria-describedby="external">https://github.com/AuthorizeNet/sample-code-node/blob/49dc01487b6b33cbd8959e7c81a1cb8bad804469/FraudManagement/get-held-transaction-list.js#L7</a>"</span>,
       <span class="tok-name">"checkedAt"</span>: <span class="tok-string">"2026-12-03"</span>,
       <span class="tok-name">"quote"</span>: <span class="tok-string">"getHeldTransactionList"</span>
     }
