@@ -144,17 +144,24 @@ def inspection_input(operations):
     for name, binding in operations.items():
         if name != "authorizeNet.status":
             provider, method = name.split(".")
-            methods.setdefault((provider, binding["processor"]), []).append(method)
+            wire = "Text" if binding.get("format") == "elavon" else ""
+            methods.setdefault((provider, binding["processor"], wire), []).append(method)
 
-    processors = [processor for _, processor in methods]
-    blocks = ["class _Response(TypedDict):\n    response: object",
-              f"ProcessorName = {literal(processors)}",
-              "class _AutomaticRequest(_Response):\n    processor: ProcessorName"]
-    inputs = ["_AutomaticRequest"]
-    for (provider, processor), names in methods.items():
-        request = f"_{type_name(provider)}Request"
+    processors = list(dict.fromkeys(processor for _, processor, _ in methods))
+    blocks = [f"ProcessorName = {literal(processors)}"]
+    inputs = []
+    for wire in dict.fromkeys(wire for _, _, wire in methods):
+        accepted = [processor for _, processor, kind in methods if kind == wire]
+        body = "str" if wire == "Text" else "object"
+        scope = "ProcessorName" if wire == "Text" else literal(accepted)
+        request = f"_Automatic{wire}Request"
+        blocks.append(f"class _{wire}Response(TypedDict):\n    response: {body}")
+        blocks.append(f"class {request}(_{wire}Response):\n    processor: {scope}")
         inputs.append(request)
-        blocks.append(f"class {request}(_Response):\n"
+    for (provider, processor, wire), names in methods.items():
+        request = f"_{type_name(provider)}{wire}Request"
+        inputs.append(request)
+        blocks.append(f"class {request}(_{wire}Response):\n"
                       f"    processor: {literal([processor])}\n    operation: {literal(names)}")
     blocks.append("InspectInput = Union[\n"
                   + "\n".join("    " + line for line in wrap(", ".join(inputs), width=90))

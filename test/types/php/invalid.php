@@ -17,3 +17,8 @@ if (isset($payment['sources']))
 
 $stripe = decline()->stripe->error(['error' => ['code' => 'card_declined']]) ;
 $multiple = ($stripe['error'] ?? null) === 'multiple_matches' ;
+
+$decoded = (object) ['ssl_result' => '0'] ;
+decline()->elavon->sale($decoded) ;
+\Decline\inspect(['processor' => 'elavon', 'response' => $decoded]) ;
+\Decline\customerText(['processor' => 'elavon', 'operation' => 'sale', 'response' => $decoded]) ;

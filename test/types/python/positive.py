@@ -1,7 +1,7 @@
 from typing import Optional, TypedDict
 
 from decline import customer_text, decline, inspect, lookup, processors
-from decline._types import BaseAction
+from decline._types import BaseAction, InspectionResult, ProcessorName
 
 payment = decline.authorize_net.status({"code": "4"})
 if "sources" in payment:
@@ -49,3 +49,14 @@ class StripeResponse(TypedDict):
 stripe_error: StripeResponse = {"error": {"code": "card_declined"}}
 mapped = decline.stripe.error(stripe_error)
 assert "sources" in mapped and mapped["reason"] == "card_declined"
+
+xml = "<txn><ssl_result>0</ssl_result></txn>"
+inspect({"processor": "elavon", "response": xml})
+customer_text({"processor": "elavon", "operation": "sale", "response": xml})
+
+
+def inspect_text(processor: ProcessorName, text: str) -> InspectionResult:
+    return inspect({"processor": processor, "response": text})
+
+
+assert "signals" in inspect_text("elavon", xml)

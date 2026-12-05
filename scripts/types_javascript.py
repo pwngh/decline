@@ -86,17 +86,18 @@ export function processors(): ProcessorProfile[];""")
         if name == "authorizeNet.status":
             method = f"{operation}(input: {{ code: string }}): LookupResult;"
         else:
-            inspect_operations[binding["processor"]].append(operation)
+            body = "string" if binding.get("format") == "elavon" else "unknown"
+            inspect_operations[binding["processor"], body].append(operation)
             fields = dict.fromkeys([*binding["primary"], *binding.get("extra", [])])
             field_type = " | ".join(map(literal, fields))
             repeated = name == "paypal.order" or any("[]" in field for field in fields)
             result = "ResponseResult" if repeated else "LookupResult"
-            method = (f"{operation}(response: unknown, options?: {{ field?: {field_type}; "
+            method = (f"{operation}(response: {body}, options?: {{ field?: {field_type}; "
                       f"index?: number }}): {result};")
         providers[family].append(method)
     variants = [
-        f"  | {{ processor: {literal(processor)}; operation?: {' | '.join(map(literal, methods))}; response: unknown }}"
-        for processor, methods in inspect_operations.items()
+        f"  | {{ processor: {literal(processor)}; operation?: {' | '.join(map(literal, methods))}; response: {body} }}"
+        for (processor, body), methods in inspect_operations.items()
     ]
     declarations.append("export type InspectInput =\n" + "\n".join(variants) + ";")
     members = ["  inspect: typeof inspect;", "  customerText: typeof customerText;"]

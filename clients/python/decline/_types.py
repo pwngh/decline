@@ -190,10 +190,6 @@ class ProcessorProfile(_Patterns):
     fields: Dict[str, int]
 
 
-class _Response(TypedDict):
-    response: object
-
-
 ProcessorName = Literal[
     "authorize.net", "affinipay", "adyen", "braintree", "checkout.com", "clover", "dwolla",
     "elavon", "fiserv", "heartland", "jpmorgan", "nmi", "nuvei", "paypal", "plaid",
@@ -201,7 +197,23 @@ ProcessorName = Literal[
 ]
 
 
+class _Response(TypedDict):
+    response: object
+
+
 class _AutomaticRequest(_Response):
+    processor: Literal[
+    "authorize.net", "affinipay", "adyen", "braintree", "checkout.com", "clover", "dwolla",
+    "fiserv", "heartland", "jpmorgan", "nmi", "nuvei", "paypal", "plaid", "quickbooks",
+    "square", "stax", "stripe", "usaepay", "worldpay", "nacha", "iso8583",
+]
+
+
+class _TextResponse(TypedDict):
+    response: str
+
+
+class _AutomaticTextRequest(_TextResponse):
     processor: ProcessorName
 
 
@@ -240,7 +252,7 @@ class _DwollaRequest(_Response):
     operation: Literal["transfer", "failure", "event"]
 
 
-class _ElavonRequest(_Response):
+class _ElavonTextRequest(_TextResponse):
     processor: Literal["elavon"]
     operation: Literal["sale"]
 
@@ -321,9 +333,10 @@ class _Iso8583Request(_Response):
 
 
 InspectInput = Union[
-    _AutomaticRequest, _AuthorizeNetRequest, _AffiniPayRequest, _AdyenRequest,
-    _BraintreeRequest, _CheckoutRequest, _CloverRequest, _DwollaRequest, _ElavonRequest,
-    _FiservRequest, _HeartlandRequest, _JpmorganRequest, _NmiRequest, _NuveiRequest,
-    _PaypalRequest, _PlaidRequest, _QuickbooksRequest, _SquareRequest, _StaxRequest,
-    _StripeRequest, _UsaEpayRequest, _WorldpayRequest, _NachaRequest, _Iso8583Request,
+    _AutomaticRequest, _AutomaticTextRequest, _AuthorizeNetRequest, _AffiniPayRequest,
+    _AdyenRequest, _BraintreeRequest, _CheckoutRequest, _CloverRequest, _DwollaRequest,
+    _ElavonTextRequest, _FiservRequest, _HeartlandRequest, _JpmorganRequest, _NmiRequest,
+    _NuveiRequest, _PaypalRequest, _PlaidRequest, _QuickbooksRequest, _SquareRequest,
+    _StaxRequest, _StripeRequest, _UsaEpayRequest, _WorldpayRequest, _NachaRequest,
+    _Iso8583Request,
 ]

@@ -11,7 +11,7 @@ const result = inspect({processor: "stripe", response: {error: {decline_code: "e
 if ("signals" in result) {
   const action: BaseAction | undefined = result.primary?.baseAction;
 }
-const exact = lookup({processor: "iso8583", api: "1987", field: "39", code: "51"});
+const exact = lookup({processor: "iso8583", api: "iso8583tool-spec87ascii", field: "39", code: "51"});
 if ("sources" in exact) exact.reason.toUpperCase();
 decline.stripe.error({}, {field: "error.decline_code"});
 
@@ -25,3 +25,15 @@ held.baseAction;
 import wrongDefault from "decline";
 // @ts-expect-error Stripe has no getTransactionDetails operation.
 inspect({processor: "stripe", operation: "getTransactionDetails", response: {}});
+
+const xml = "<txn><ssl_result>0</ssl_result></txn>";
+decline.elavon.sale(xml);
+inspect({processor: "elavon", response: xml});
+decline.customerText({processor: "elavon", operation: "sale", response: xml});
+const decoded = {txn: {ssl_result: "0"}};
+// @ts-expect-error Converge requires the original XML.
+decline.elavon.sale(decoded);
+// @ts-expect-error An inferred sale operation still requires the original XML.
+inspect({processor: "elavon", response: decoded});
+// @ts-expect-error Customer text uses the same wire contract.
+decline.customerText({processor: "elavon", operation: "sale", response: decoded});

@@ -37,4 +37,18 @@ if (isset($report['signals']))
         echo $signal['field'] ;
     }
 }
-$exact = lookup(['processor' => 'iso8583', 'api' => '1987', 'field' => '39', 'code' => '04']) ;
+$exact = lookup(['processor' => 'iso8583', 'api' => 'iso8583tool-spec87ascii', 'field' => '39', 'code' => '04']) ;
+
+$xml = '<txn><ssl_result>0</ssl_result></txn>' ;
+decline()->elavon->sale($xml) ;
+inspect(['processor' => 'elavon', 'response' => $xml]) ;
+\Decline\customerText(['processor' => 'elavon', 'operation' => 'sale', 'response' => $xml]) ;
+$reportRequest = new stdClass() ;
+$reportRequest->processor = 'elavon' ;
+$reportRequest->response = $xml ;
+inspect($reportRequest) ;
+
+$checkoutRequest = new stdClass() ;
+$checkoutRequest->processor = 'stripe' ;
+$checkoutRequest->response = ['error' => ['type' => 'card_error', 'code' => 'card_declined', 'decline_code' => 'incorrect_cvc']] ;
+\Decline\customerText($checkoutRequest) ;

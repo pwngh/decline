@@ -36,7 +36,8 @@ def render(schema, operations):
         provider, method = name.split(".")
         providers[provider].append((method, binding))
         if name != "authorizeNet.status":
-            methods[binding["processor"]].append(method)
+            body = "string" if binding.get("format") == "elavon" else "DeclineBody"
+            methods[binding["processor"], body].append(method)
 
     aliases = {}
     matched = []
@@ -61,8 +62,10 @@ def render(schema, operations):
         "DeclineBody": r"array<array-key, mixed>|\stdClass|string",
         "DeclineLookupInput": r"array{processor: string, api?: string, field: string, code: string}|\stdClass",
     })
-    inputs = [f"array{{processor: {literals([provider])}, operation?: {literals(names)}, response: DeclineBody}}"
-              for provider, names in methods.items()]
+    inputs = []
+    for (provider, body), names in methods.items():
+        shape = f"{{processor: {literals([provider])}, operation?: {literals(names)}, response: {body}}}"
+        inputs.append(f"array{shape}")
     aliases["DeclineInspectInput"] = "|".join([*inputs, r"\stdClass"])
 
     directory = []

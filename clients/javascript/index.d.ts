@@ -126,7 +126,7 @@ export type InspectInput =
   | { processor: "checkout.com"; operation?: "payment"; response: unknown }
   | { processor: "clover"; operation?: "chargeError"; response: unknown }
   | { processor: "dwolla"; operation?: "transfer" | "failure" | "event"; response: unknown }
-  | { processor: "elavon"; operation?: "sale"; response: unknown }
+  | { processor: "elavon"; operation?: "sale"; response: string }
   | { processor: "fiserv"; operation?: "payment"; response: unknown }
   | { processor: "heartland"; operation?: "gateway"; response: unknown }
   | { processor: "jpmorgan"; operation?: "payment"; response: unknown }
@@ -173,7 +173,7 @@ export const decline: {
     event(response: unknown, options?: { field?: "topic"; index?: number }): LookupResult;
   };
   elavon: {
-    sale(response: unknown, options?: { field?: "errorCode" | "ssl_result_message" | "ssl_result" | "ssl_issuer_response"; index?: number }): LookupResult;
+    sale(response: string, options?: { field?: "errorCode" | "ssl_result_message" | "ssl_result" | "ssl_issuer_response"; index?: number }): LookupResult;
   };
   fiserv: {
     payment(response: unknown, options?: { field?: "transactionResult" | "transactionState"; index?: number }): LookupResult;
