@@ -380,7 +380,7 @@ def build(check):
     schema = (ROOT / "contracts/entry.schema.json").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for asset in ("style.css", "code-blocks.css", "copy-code.js", "search.css", "search.js",
-                  "row-links.js", "paste.mjs", "wordmark.webp", "social-card.png", "icon.png"):
+                  "row-links.js", "paste.mjs", "load-catalog.mjs", "compare.mjs", "wordmark.webp", "social-card.png", "icon.png"):
         if not (DOCS / asset).is_file():
             raise FileNotFoundError(DOCS / asset)
     fields = field_rows(catalog)

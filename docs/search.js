@@ -22,7 +22,8 @@
              autocapitalize="none" spellcheck="false" maxlength="256"
              aria-controls="code-results" aria-autocomplete="list" aria-expanded="false"
              aria-describedby="search-help" placeholder="Code or meaning">
-      <p id="search-help">Narrow with <code>processor:stripe</code> or <code>field:error.decline_code</code>.</p>
+      <p id="search-help">Narrow with <code>processor:stripe</code> or <code>reason:insufficient_funds</code>.
+        Also filter by <code>field</code>, <code>baseAction</code>, <code>audience</code> or <code>errorKind</code>.</p>
       <p class="search-warning" role="status" hidden></p>
       <div class="search-count" role="status"></div>
       <div class="search-scroll">
@@ -34,6 +35,11 @@
         <button type="button" data-open>Open row</button>
         <button type="button" data-summary title="Ctrl or Cmd + Enter">Copy summary</button>
         <button type="button" data-share>Copy search link</button>
+        <button type="button" data-add>Add to comparison</button>
+      </div>
+      <div class="compare-picks" hidden>
+        <div role="group" aria-label="Selected for comparison"></div>
+        <button type="button" data-compare></button>
       </div>
       <div class="search-note"><span>Search runs in your browser.</span>
         <span class="search-feedback" role="status"></span></div>
@@ -42,11 +48,21 @@
 
   const layout = dialog.querySelector(".search-layout");
   const pasteButton = dialog.querySelector("[data-paste]");
+  const add = dialog.querySelector("[data-add]");
+  const tray = dialog.querySelector(".compare-picks");
+  const chips = tray.querySelector("[role=group]");
+  const compare = tray.querySelector("[data-compare]");
+  const picks = [];
   let pasteView;
-  let openingPaste = 0;
+  let compareView;
+  let toolRequest = 0;
+  let incomingIds;
+  let dataVersion;
 
-  function leavePaste() {
-    openingPaste++;
+  function showSearchLayout() {
+    toolRequest++;
+    compare.disabled = picks.length < 2;
+    compareView?.clear();
     pasteButton.disabled = false;
     pasteView?.clear();
     layout.hidden = false;
@@ -54,35 +70,60 @@
   }
 
   function closeDialog() {
-    leavePaste();
+    clearSearch();
     dialog.close();
     returnFocus?.focus({ preventScroll: true });
   }
 
-  pasteButton.addEventListener("click", async () => {
-    const request = ++openingPaste;
-    pasteButton.disabled = true;
-    feedback.textContent = "Loading response inspector…";
-    try {
-      if (!pasteView) {
-        const { createPasteView } = await import(new URL("paste.mjs", root));
-        if (!dialog.open || request !== openingPaste) return;
-        pasteView = createPasteView(dialog, () => {
-          leavePaste();
-          input.focus();
-        }, closeDialog);
-      }
-      input.value = "";
+  function backToSearch(reason) {
+    showSearchLayout();
+    feedback.textContent = "";
+    if (reason) {
+      input.value = "reason:" + reason;
       render();
-      layout.hidden = true;
-      dialog.setAttribute("aria-labelledby", "paste-title");
-      pasteView.open();
-    } catch {
-      feedback.textContent = "Could not load the response inspector. Open the hosted docs or serve them on localhost.";
-    } finally {
-      if (request === openingPaste) pasteButton.disabled = false;
     }
-  });
+    input.focus();
+  }
+
+  async function openTool(name) {
+    const request = ++toolRequest;
+    incomingIds = null;
+    pasteButton.disabled = compare.disabled = true;
+    feedback.textContent = name === "paste" ? "Loading response inspector…" : "Loading comparison…";
+    try {
+      if (name === "paste") {
+        const { createPasteView } = await import(new URL("paste.mjs", root));
+        if (!dialog.open || request !== toolRequest) return;
+        pasteView ??= createPasteView(dialog, () => backToSearch(), closeDialog);
+        input.value = "";
+        render();
+        layout.hidden = true;
+        dialog.setAttribute("aria-labelledby", "paste-title");
+        pasteView.open();
+      } else {
+        const { createCompareView } = await import(new URL("compare.mjs", root));
+        if (!dialog.open || request !== toolRequest || picks.length < 2) return;
+        compareView ??= createCompareView(dialog, {
+          back: () => backToSearch(), close: closeDialog, findReason: backToSearch, shareRoot, root,
+        });
+        layout.hidden = true;
+        dialog.setAttribute("aria-labelledby", "compare-title");
+        compareView.open([...picks], dataVersion);
+      }
+    } catch {
+      if (request !== toolRequest) return;
+      backToSearch();
+      feedback.textContent = "Could not open this tool. Serve the docs on localhost or open the hosted site and try again.";
+    } finally {
+      if (request === toolRequest) {
+        pasteButton.disabled = false;
+        compare.disabled = picks.length < 2;
+      }
+    }
+  }
+
+  pasteButton.addEventListener("click", () => openTool("paste"));
+  compare.addEventListener("click", () => openTool("compare"));
   const input = dialog.querySelector("input");
   const list = dialog.querySelector("[role=listbox]");
   const count = dialog.querySelector(".search-count");
@@ -107,9 +148,15 @@
     return value.toLowerCase().replace(/[_\s-]+/g, " ").trim();
   }
 
+  function scopeValue(record, key) {
+    if (key === "baseaction") return record.action;
+    if (key === "errorkind") return record.kind;
+    return record[key];
+  }
+
   function parseQuery(query) {
     const scopes = [];
-    const text = query.replace(/(?:^|\s)(processor|field):(?:"([^"]+)"|(\S+))/gi,
+    const text = query.replace(/(?:^|\s)(processor|field|reason|baseAction|audience|errorKind):(?:"([^"]+)"|(\S+))/gi,
       (_, key, quoted, plain) => {
         scopes.push([key.toLowerCase(), (quoted ?? plain).toLowerCase()]);
         return " ";
@@ -143,7 +190,7 @@
     const groups = [[], [], [], [], []];
     if (scopes.length || needle) {
       for (const record of records) {
-        if (!scopes.every(([key, value]) => record[key].toLowerCase() === value)) continue;
+        if (!scopes.every(([key, value]) => scopeValue(record, key).toLowerCase() === value)) continue;
         const rank = score(record, text, needle);
         if (rank < 0) continue;
         groups[rank].push(record);
@@ -164,7 +211,7 @@
     shareQuery = "";
     if (sample && !/[\r\n\t]/.test(text)) {
       const terms = scopes.map(([key]) => {
-        const value = sample[key];
+        const value = scopeValue(sample, key);
         return key + ":" + (/\s/.test(value) ? '"' + value + '"' : value);
       });
       // A recognized spelling can change ranking. Keep its case and separators.
@@ -200,6 +247,43 @@
       input.removeAttribute("aria-activedescendant");
     }
     openRow.disabled = summary.disabled = !option;
+    updateAdd();
+  }
+
+  function updateAdd() {
+    const row = matches[selected];
+    add.disabled = !row || picks.length === 3 || picks.includes(row);
+  }
+
+  function updatePicks() {
+    chips.replaceChildren();
+    for (const row of picks) {
+      const label = [row.display, row.api, row.field, row.code].join(" ");
+      const duplicateCode = picks.some(other => other !== row && other.display === row.display && other.code === row.code);
+      const chip = duplicateCode ? label : row.display + " " + row.code;
+      const remove = part("button", chip + " ×", "compare-chip");
+      remove.type = "button";
+      remove.title = label;
+      remove.setAttribute("aria-label", "Remove " + label);
+      remove.addEventListener("click", () => {
+        picks.splice(picks.indexOf(row), 1);
+        updatePicks();
+        feedback.textContent = row.display + " " + row.code + " removed from comparison.";
+        input.focus();
+      });
+      chips.append(remove);
+    }
+    tray.hidden = !picks.length;
+    compare.disabled = picks.length < 2;
+    compare.textContent = "Compare " + picks.length + (picks.length === 1 ? " code" : " codes");
+    updateAdd();
+  }
+
+  function clearSearch() {
+    incomingIds = null;
+    picks.length = 0;
+    updatePicks();
+    showSearchLayout();
   }
 
   function appendOptions() {
@@ -260,12 +344,37 @@
       return response.json();
     });
     try {
-      records = unpack(await loading);
+      const index = await loading;
+      records = unpack(index);
+      dataVersion = index.dataVersion;
     } catch {
       retry.hidden = false;
     } finally {
       loading = null;
-      if (dialog.open) render();
+      if (dialog.open) {
+        render();
+        if (records && incomingIds) restoreComparison();
+      }
+    }
+  }
+
+  function restoreComparison() {
+    const ids = incomingIds;
+    incomingIds = null;
+    const byId = new Map(records.map(row => [row.anchor, row]));
+    let missing = false;
+    for (const id of ids) {
+      const row = byId.get(id);
+      if (!row) missing = true;
+      else if (picks.length < 3 && !picks.includes(row)) picks.push(row);
+    }
+    updatePicks();
+    if (picks.length >= 2 && picks.length === ids.length) {
+      openTool("compare");
+    } else {
+      feedback.textContent = missing
+        ? "A linked code is missing from this catalog. Select two or three available codes to compare."
+        : "This comparison link needs two or three distinct catalog rows. Search for codes to compare.";
     }
   }
 
@@ -327,13 +436,25 @@
   });
   dialog.addEventListener("close", () => {
     if (dialog.open) return;
-    leavePaste();
+    clearSearch();
     input.value = "";
     render();
     returnFocus?.focus({ preventScroll: true });
   });
-  window.addEventListener("pagehide", () => { if (dialog.open) dialog.close(); leavePaste(); });
-  input.addEventListener("input", render);
+  window.addEventListener("pagehide", () => { if (dialog.open) dialog.close(); clearSearch(); });
+  input.addEventListener("input", () => {
+    incomingIds = null;
+    render();
+  });
+  add.addEventListener("click", () => {
+    const row = matches[selected];
+    if (!row || picks.includes(row) || picks.length === 3) return;
+    picks.push(row);
+    updatePicks();
+    input.focus();
+    input.select();
+    feedback.textContent = row.display + " " + row.code + " added to comparison.";
+  });
   retry.addEventListener("click", loadIndex);
   more.addEventListener("click", () => {
     const next = list.children.length;
@@ -393,6 +514,11 @@
       openSearch();
     }
   });
-  const incoming = new URLSearchParams(location.search).get("q");
-  if (incoming) openSearch(incoming.slice(0, input.maxLength));
+  const params = new URLSearchParams(location.search);
+  if (params.has("compare")) {
+    incomingIds = params.getAll("compare");
+    openSearch();
+  } else if (params.get("q")) {
+    openSearch(params.get("q").slice(0, input.maxLength));
+  }
 })();
