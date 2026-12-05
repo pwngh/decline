@@ -55,6 +55,7 @@
   const picks = [];
   let pasteView;
   let compareView;
+  let compareNeedsReload = false;
   let toolRequest = 0;
   let incomingIds;
   let dataVersion;
@@ -85,7 +86,17 @@
     input.focus();
   }
 
+  function comparisonUrl(records, base) {
+    const url = new URL("index.html", base);
+    for (const record of records) url.searchParams.append("compare", record.anchor);
+    return url;
+  }
+
   async function openTool(name) {
+    if (name === "compare" && compareNeedsReload) {
+      location.assign(comparisonUrl(picks, root));
+      return;
+    }
     const request = ++toolRequest;
     incomingIds = null;
     pasteButton.disabled = compare.disabled = true;
@@ -104,7 +115,8 @@
         const { createCompareView } = await import(new URL("compare.mjs", root));
         if (!dialog.open || request !== toolRequest || picks.length < 2) return;
         compareView ??= createCompareView(dialog, {
-          back: () => backToSearch(), close: closeDialog, findReason: backToSearch, shareRoot, root,
+          back: () => backToSearch(), close: closeDialog, findReason: backToSearch,
+          shareLink: records => comparisonUrl(records, shareRoot), root,
         });
         layout.hidden = true;
         dialog.setAttribute("aria-labelledby", "compare-title");
@@ -113,7 +125,16 @@
     } catch {
       if (request !== toolRequest) return;
       backToSearch();
-      feedback.textContent = "Could not open this tool. Serve the docs on localhost or open the hosted site and try again.";
+      if (root.protocol === "file:") {
+        feedback.textContent = "To open this tool, serve the docs on localhost or use the hosted site.";
+      } else if (name === "compare") {
+        // A failed module import can stay cached until the document reloads.
+        compareNeedsReload = true;
+        updatePicks();
+        feedback.textContent = "Could not load the comparison. When connected, reload it with the selected codes.";
+      } else {
+        feedback.textContent = "Could not load the response inspector. Reconnect and reload the page.";
+      }
     } finally {
       if (request === toolRequest) {
         pasteButton.disabled = false;
@@ -275,7 +296,8 @@
     }
     tray.hidden = !picks.length;
     compare.disabled = picks.length < 2;
-    compare.textContent = "Compare " + picks.length + (picks.length === 1 ? " code" : " codes");
+    compare.textContent = compareNeedsReload ? "Reload comparison" :
+      "Compare " + picks.length + (picks.length === 1 ? " code" : " codes");
     updateAdd();
   }
 

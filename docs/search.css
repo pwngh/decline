@@ -137,9 +137,11 @@
   padding: clamp(.75rem, 2vw, 1.25rem);
 }
 .compare-scroll {
+  --label-width: 7rem;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  scroll-padding-inline: var(--label-width) .25rem;
   border: 1px solid var(--rule);
   border-radius: .35rem;
 }
@@ -163,13 +165,13 @@
 .compare-scroll tr > th:first-child {
   position: sticky;
   left: 0;
-  width: 7rem;
+  width: var(--label-width);
   background: var(--wash);
   border-inline-end: 1px solid var(--rule);
   font-size: .8rem;
 }
 .compare-scroll thead th:first-child { z-index: 3; }
-.compare-scroll thead a { display: block; }
+.compare-scroll thead a { display: block; width: fit-content; max-width: 100%; }
 .compare-scroll td { font-size: .88rem; }
 .compare-scroll .compare-reason {
   padding: 0;
@@ -187,7 +189,7 @@
 @media (max-width: 45rem) {
   .compare-scroll table { min-width: 34rem; }
   .compare-scroll table:has(thead th:nth-child(4)) { min-width: 47rem; }
-  .compare-scroll tr > th:first-child { width: 5.5rem; }
+  .compare-scroll { --label-width: 5.5rem; }
 }
 .compare-picks, .compare-picks [role="group"] {
   display: flex;

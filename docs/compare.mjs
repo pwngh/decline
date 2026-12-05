@@ -85,7 +85,7 @@ function citations(sources) {
   return list;
 }
 
-export function createCompareView(dialog, { back, close, findReason, shareRoot, root }) {
+export function createCompareView(dialog, { back, close, findReason, shareLink, root }) {
   const pane = document.createElement("div");
   pane.className = "compare-layout";
   pane.hidden = true;
@@ -136,13 +136,15 @@ export function createCompareView(dialog, { back, close, findReason, shareRoot, 
     }
   }
 
+  container.addEventListener("focusin", ({ target }) => {
+    if (target.closest("td, th")) target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
   pane.querySelector("[data-back]").addEventListener("click", back);
   pane.querySelector("[data-close]").addEventListener("click", close);
   retry.addEventListener("click", loadSources);
   pane.querySelector("[data-share]").addEventListener("click", async () => {
     const current = selection;
-    const url = new URL("index.html", shareRoot);
-    for (const record of current.records) url.searchParams.append("compare", record.anchor);
+    const url = shareLink(current.records);
     try {
       await navigator.clipboard.writeText(url.href);
       if (selection === current) feedback.textContent = "Comparison link copied.";

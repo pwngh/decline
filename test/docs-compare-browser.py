@@ -43,6 +43,21 @@ def check_table(page, keys):
     return pane
 
 
+def check_focus_clearance(table):
+    links = table.get_by_role("link").all()
+    for link in [*links, *reversed(links[:-1])]:
+        link.focus()
+        assert link.evaluate("""link => {
+            const scroll = link.closest(".compare-scroll");
+            const pinned = scroll.querySelector("th").getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(link);
+            const text = range.getBoundingClientRect();
+            const right = scroll.getBoundingClientRect().left + scroll.clientLeft + scroll.clientWidth;
+            return text.left >= pinned.right - 1 && text.right <= right + 1;
+        }"""), link.inner_text()
+
+
 def check(browser, url, width=1280):
     chromium = browser.browser_type.name == "chromium"
     options = {"permissions": ["clipboard-read", "clipboard-write"]} if chromium else {}
@@ -73,8 +88,15 @@ def check(browser, url, width=1280):
         expect(page.locator("[role=option] .search-code").first).to_have_text("2001")
         expect(add).to_be_disabled()
         assert not any("compare.mjs" in req or "/inspect/" in req for req in requests)
+        page.route("**/compare.mjs", lambda route: route.abort())
         page.get_by_role("button", name="Compare 3 codes").click()
+        reload = page.get_by_role("button", name="Reload comparison")
+        expect(reload).to_be_visible()
+        page.unroute("**/compare.mjs")
+        reload.click()
         pane = check_table(page, CODES)
+        check_focus_clearance(pane.get_by_role("table"))
+        assert parse_qsl(urlsplit(page.url).query) == [("compare", a) for a in ANCHORS]
         copy = pane.get_by_role("button", name="Copy comparison link")
         copy.click()
         shared = page.evaluate("navigator.clipboard.readText()" if chromium else "window.copied")
