@@ -252,19 +252,29 @@ def _operation(name, spec, lookup):
     return interpret
 
 
+def _primary_rule(spec, primary):
+    rule = spec.get("detailPrimary")
+    if rule and rule["whenField"] == primary["field"] and primary["code"] in rule["whenCodes"]:
+        return rule
+    return spec.get("stageDetails", {}).get(primary["field"], {}).get(primary["code"])
+
+
 def _detail_primary(rule, primary, signals):
-    if not rule or not primary:
+    if not rule:
         return primary
-    if primary["field"] != rule["whenField"] or primary["code"] not in rule["whenCodes"]:
-        return primary
+    veto = rule.get("unless", {})
     detail = None
     for signal in signals:
+        result = signal["result"]
+        if signal["field"] == veto.get("field") and result.get("code") == veto["code"]:
+            return primary
         if signal["field"] != rule["field"]:
             continue
-        result = signal["result"]
-        if "sources" not in result:
+        if "sources" not in result or not result["code"].startswith(rule.get("codePrefix", "")):
             return primary
-        if result["reason"] in rule["genericReasons"]:
+        if result["reason"] in rule.get("conflictingReasons", ()):
+            return primary
+        if result["reason"] in rule.get("genericReasons", ()):
             continue
         if detail and detail["code"] != result["code"]:
             return primary
@@ -296,7 +306,7 @@ def _inspect_response(name, spec, body, lookup):
         read = partial(_order_values, strict=True)
     ignore_empty = spec.get("ignoreEmptyString", ())
     integer_fields = spec.get("integerFields", ())
-    detail_rule = spec.get("detailPrimary")
+    detail_rule = None
     primary = None
     signals = []
 
@@ -328,6 +338,7 @@ def _inspect_response(name, spec, body, lookup):
             result = field_signals[0]["result"]
             if "sources" in result and result["code"].startswith(prefix_by_field.get(field, "")):
                 primary = result
+                detail_rule = _primary_rule(spec, primary)
         signals.extend(field_signals)
 
     return {

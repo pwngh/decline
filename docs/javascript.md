@@ -121,6 +121,8 @@ report.signals.map(({ field, result }) => [field, result.baseAction]);
 // [["processorResponseCode", "contact_customer"], ["merchantAdviceCode", "stop_recurring"]]
 ```
 
+Braintree selects the detail for the failed stage. On `processor_declined`, a consistent 2xxx authorization detail can become primary. Code `3000` describes a processing network failure, and refund code `1005` reports submission for settlement. In those cases the status stays primary and the code remains in `signals`. [Authorization response codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses/)
+
 Braintree inspection skips absent, null or empty AVS, CVV and merchant advice codes. A populated code such as `"03"` remains a separate signal.
 
 Python exposes `from decline import inspect`. PHP exposes `\Decline\inspect($input)`. All three accept the same keys. Supply the catalog’s `processor` and the original `response`. For a processor with several operations, also supply `operation` using the method spelling in the table below, such as `"getTransactionDetails"`. Omitting it returns `operation_required` with the available operation names. The code-only `authorizeNet.status` shorthand takes an extracted code.
