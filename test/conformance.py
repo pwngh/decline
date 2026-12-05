@@ -152,6 +152,24 @@ class Inspection(unittest.TestCase):
                         self.assertEqual(response.headers.get_content_type(), "application/json")
                         self.assertEqual(json.load(response), want)
 
+    def test_http_matches_every_public_response_operation(self):
+        bindings = json.loads((ROOT / "clients/operations.json").read_bytes())
+        fixtures = json.loads((ROOT / "test/provider-responses.json").read_bytes())
+        cases = []
+        for fixture in fixtures:
+            name = fixture["provider"] + "." + fixture["method"]
+            if name != "authorizeNet.status":
+                request = {"processor": bindings[name]["processor"],
+                           "operation": fixture["method"], "response": fixture["body"]}
+                cases.append((name, fixture["name"], request))
+        requests = [request for _, _, request in cases]
+        results = client_results(client_commands("inspect")["JavaScript"], requests, ROOT)
+        sourced = {name for (name, _, _), result in zip(cases, results)
+                   if any("sources" in signal["result"] for signal in result.get("signals", []))}
+        self.assertEqual(sourced, set(bindings) - {"authorizeNet.status"})
+        self.cases = [(label, request, result) for (_, label, request), result in zip(cases, results)]
+        self.assert_inspections()
+
     def test_required_operation(self):
         self.cases.append(("ambiguous operation", {"processor": "authorize.net", "response": {}}, {
             "error": "operation_required", "operations": ["transaction", "getTransactionDetails", "acceptJs"],
