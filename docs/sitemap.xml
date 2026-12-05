@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://pwngh.github.io/decline/categories/authentication-required.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/categories/fraud-suspected.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/categories/hard-decline.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/categories/insufficient-funds.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/categories/soft-decline.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/adyen.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/affinipay.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/authorize-net.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/braintree.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/checkout-com.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/clover.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/dwolla.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/elavon.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/fiserv.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/heartland.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/iso8583.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/jpmorgan.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/nacha.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/nmi.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/nuvei.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/paypal.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/plaid.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/quickbooks.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/square.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/stax.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/stripe.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/usaepay.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/providers/worldpay.html</loc></url>
+  <url><loc>https://pwngh.github.io/decline/usage.html</loc></url>
+</urlset>

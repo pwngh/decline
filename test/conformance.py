@@ -11,6 +11,7 @@ import unittest
 from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import urlopen
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -1107,6 +1108,22 @@ for (const input of [null, {}, Object.create({ code: "4" }), { code: "4", extra:
                 for case, result in zip(CASES, results):
                     with self.subTest(case=case["name"]):
                         self.assertEqual(result, expected(case))
+
+    def test_sitemap_matches_published_html_and_canonical_urls(self):
+        docs = ROOT / "docs"
+        site = "https://pwngh.github.io/decline/"
+        paths = ["index.html", "usage.html"]
+        paths.extend(p.relative_to(docs).as_posix() for folder in ("providers", "categories")
+                     for p in (docs / folder).glob("*.html"))
+        sitemap = ElementTree.parse(docs / "sitemap.xml")
+        locations = sitemap.findall("{*}url/{*}loc")
+        expected = [site if path == "index.html" else site + path for path in paths]
+        self.assertCountEqual([loc.text for loc in locations], expected)
+        for path, url in zip(paths, expected):
+            with self.subTest(path=path):
+                head = (docs / path).read_text(encoding="utf-8").split("</head>", 1)[0]
+                self.assertIn(f'<link rel="canonical" href="{url}">', head)
+                self.assertIn(f'<meta property="og:url" content="{url}">', head)
 
     def test_http(self):
         server = subprocess.Popen(["node", "api/server.mjs"], cwd=ROOT, env={**os.environ, "PORT": "0"},

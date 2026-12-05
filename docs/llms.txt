@@ -1,0 +1,16 @@
+# Decline
+
+> Offline payment response lookup. Catalog 0.65.0-dev.1 uses the processor, API, field, and exact code string to identify each result.
+
+## Guides
+
+- [Install and run](https://raw.githubusercontent.com/pwngh/decline/main/README.md): Offline clients and the self-hosted HTTP API.
+- [API and SDK examples](https://pwngh.github.io/decline/usage.html): Requests, response fields and examples with official SDKs.
+- [Provider operations](https://raw.githubusercontent.com/pwngh/decline/main/docs/javascript.md): Response helpers and inspection in JavaScript, Python and PHP.
+- [Coverage](https://raw.githubusercontent.com/pwngh/decline/main/docs/coverage.md): Supported processors and fields.
+- [ISO 8583](https://raw.githubusercontent.com/pwngh/decline/main/docs/iso8583.md): Field 39 and its supported profile.
+
+## Data
+
+- [Catalog JSON](https://raw.githubusercontent.com/pwngh/decline/main/data/catalog.json): Entries, ranges, decisions and dated citations.
+- [Entry schema](https://raw.githubusercontent.com/pwngh/decline/main/contracts/entry.schema.json): Required fields, allowed values and optional context.
