@@ -193,7 +193,18 @@ const report = result.success === false && result.transaction
         'The separate <a href="https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">merchant advice</a> '
         '<code>03</code> says to stop attempts on this payment. Advice <code>21</code> says to stop the '
-        'recurring payment it applies to.</p></section>',
+        'recurring payment it applies to.</p>',
+        '<h3 id="plaid-auth-error">Catch a Plaid Auth Get error</h3>',
+        '<p>Inside <code>catch (err)</code> for <code>await client.auth.get(request)</code> on API version <code>2020-09-14</code>, check for the '
+        '<a href="https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/errors/PlaidError.ts" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-node 52.0.0 error</a>. '
+        'Import <code>{ PlaidError }</code> from <code>"plaid"</code> alongside your SDK client.</p>',
+        code_example('if (!(err instanceof PlaidError)) throw err;\n'
+                     'const failure = decline.plaid.authError({ error_code: err.body?.error_code });\n'
+                     'if (failure.error) throw err;', "javascript", "Plaid · JavaScript"),
+        '<p>For <code>ITEM_LOGIN_REQUIRED</code>, <code>failure.reason</code> is <code>authentication_required</code> '
+        'and <code>failure.baseAction</code> is <code>reconnect_bank</code>. A valid, unmapped code sets '
+        '<code>failure.reason</code> to <code>unknown</code>.</p></section>',
         '<section id="response-contract"><h2>Response contract &amp; integration patterns</h2>',
         '<p>A match returns the catalog entry plus <code>dataVersion</code>. '
         'A range match echoes the code you supplied. An unknown code returns '
