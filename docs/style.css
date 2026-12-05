@@ -1,12 +1,3 @@
-/* Swap complete documents without the browser's default crossfade. */
-@view-transition { navigation: auto; }
-::view-transition-group(root),
-::view-transition-image-pair(root),
-::view-transition-old(root),
-::view-transition-new(root) { animation: none; }
-::view-transition-old(root) { display: none; }
-::view-transition-new(root) { mix-blend-mode: normal; }
-
 :root {
   color-scheme: light;
   scrollbar-gutter: stable;
