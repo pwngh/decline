@@ -203,22 +203,42 @@ class Inspection(unittest.TestCase):
         add("new_status", {auth: "2001"}, None)
         self.assert_inspections()
 
-    def test_http_matches_every_public_response_operation(self):
+    def test_http_matches_every_public_response_field(self):
         bindings = json.loads((ROOT / "clients/operations.json").read_bytes())
         fixtures = json.loads((ROOT / "test/provider-responses.json").read_bytes())
+        requests = []
         cases = []
         for fixture in fixtures:
             name = fixture["provider"] + "." + fixture["method"]
-            if name != "authorizeNet.status":
-                request = {"processor": bindings[name]["processor"],
-                           "operation": fixture["method"], "response": fixture["body"]}
-                cases.append((name, fixture["name"], request))
-        requests = [request for _, _, request in cases]
+            if name == "authorizeNet.status":
+                continue
+            requests.append({"processor": bindings[name]["processor"],
+                             "operation": fixture["method"], "response": fixture["body"]})
+            cases.append((name, fixture))
+
         results = client_results(client_commands("inspect")["JavaScript"], requests, ROOT)
-        sourced = {name for (name, _, _), result in zip(cases, results)
-                   if any("sources" in signal["result"] for signal in result.get("signals", []))}
-        self.assertEqual(sourced, set(bindings) - {"authorizeNet.status"})
-        self.cases = [(label, request, result) for (_, label, request), result in zip(cases, results)]
+        covered = set()
+        for (name, fixture), request, result in zip(cases, requests, results, strict=True):
+            self.cases.append((fixture["name"], request, result))
+            if "lookup" not in fixture:
+                continue
+            exact = fixture["lookup"]
+            codes = {exact["field"]: exact["code"], **fixture.get("inspectCodes", {})}
+            for field, code in codes.items():
+                key = (exact["processor"], exact["api"], field, code)
+                if key not in PUBLISHED and field == exact["field"]:
+                    # Some helper fixtures deliberately supply unknown codes.
+                    continue
+                expected = {**PUBLISHED[key], "code": code, "dataVersion": VERSION}
+                with self.subTest(case=fixture["name"], field=field):
+                    self.assertIn(expected, [s["result"] for s in result.get("signals", [])
+                                             if s["field"] == field])
+                covered.add((name, field))
+
+        declared = {(name, field) for name, binding in bindings.items() if name != "authorizeNet.status"
+                    for field in (*binding["primary"], *binding.get("extra", []),
+                                  *binding.get("requestEnvelope", {}).get("fields", []))}
+        self.assertEqual(covered, declared)
         self.assert_inspections()
 
     def test_stripe_payment_intent_errors(self):
