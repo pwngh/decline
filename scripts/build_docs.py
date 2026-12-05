@@ -302,8 +302,9 @@ def pages(catalog, schema, readme, fields, responses):
             count = sum(n for n, _ in matches)
             total += count
             jumps.append(f'<li><a href="#{anchor}">{name} ({count:,})</a></li>')
-            sections.append(f'<section class="category-provider" id="{anchor}" tabindex="-1">'
-                            f'<div class="provider-heading"><h2>{name}</h2>'
+            sections.append(f'<section class="category-provider" id="{anchor}" '
+                            f'aria-labelledby="heading-{anchor}" tabindex="-1">'
+                            f'<div class="provider-heading"><h2 id="heading-{anchor}">{name}</h2>'
                             '<a href="#providers" aria-label="Top of provider list">↑ Top</a></div>')
             sections.extend(html for _, html in matches)
             sections.append("</section>")
