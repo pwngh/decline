@@ -29,7 +29,9 @@ console.log(JSON.stringify({sale, statuses}));
 JS
 
 python3 -m venv venv
-venv/bin/python -m pip install "$root"
+sdist=$(PYTHONPATH="$root/scripts" venv/bin/python -B -c 'from build_python import build_sdist; print(build_sdist("."))')
+venv/bin/python -m pip wheel --wheel-dir . "./$sdist"
+venv/bin/python -m pip install ./decline-*.whl
 venv/bin/python -I > python.json <<'PY'
 import json
 import os
@@ -44,6 +46,7 @@ for code in ("4", "04", 4):
 print(json.dumps({"sale": sale, "statuses": statuses}))
 PY
 
+composer --working-dir="$root" archive --format=zip --file=decline-composer --dir="$scratch" --no-interaction
 composer init --name=example/consumer --no-interaction
 composer config repositories.packagist.org false
 composer config repositories.decline path "$root"
@@ -63,9 +66,27 @@ foreach (['4', '04', 4] as $code)
 echo json_encode(['sale' => $sale, 'statuses' => $statuses], JSON_THROW_ON_ERROR) ;
 PHP
 
-python3 -I - <<'PY'
+python3 -I - "$archive" "$sdist" <<'PY'
 import json
+import sys
+import tarfile
+import zipfile
 from pathlib import Path
+
+def check_members(archive, names, prefix=""):
+    for name in names:
+        if name.rstrip("/") == prefix + "docs" or name.startswith(prefix + "docs/"):
+            raise AssertionError(f"{archive} contains site documentation: {name}")
+
+npm_archive, source_archive = sys.argv[1:]
+with tarfile.open(npm_archive) as archive:
+    check_members(npm_archive, archive.getnames(), "package/")
+with tarfile.open(source_archive) as archive:
+    check_members(source_archive, archive.getnames(), source_archive[:-len(".tar.gz")] + "/")
+for package in (next(Path.cwd().glob("decline-*.whl")), Path("decline-composer.zip")):
+    with zipfile.ZipFile(package) as archive:
+        check_members(package, archive.namelist())
+assert not Path("vendor/pwngh/decline/docs").exists(), "Composer mirror contains site documentation"
 
 def result(language):
     return json.loads(Path(f"{language}.json").read_bytes())

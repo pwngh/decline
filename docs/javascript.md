@@ -44,8 +44,8 @@ assert payment == decline.authorize_net.status({"code": "4"})
 Use PHP 8.1 or later. In an app with a `composer.json`, register the GitHub repository once and require the package. For a new Composer project, run `composer init` first.
 
 ```sh
-composer config repositories.decline git https://github.com/pwngh/decline.git
-composer require pwngh/decline:dev-main
+composer config repositories.decline '{"type":"vcs","url":"https://github.com/pwngh/decline.git","no-api":true}'
+composer require --prefer-dist pwngh/decline:dev-main
 ```
 
 ```php

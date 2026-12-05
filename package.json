@@ -8,7 +8,6 @@
     "clients/javascript",
     "clients/operations.json",
     "data/catalog.json",
-    "docs",
     "licenses",
     "THIRD_PARTY_NOTICES.md"
   ],
@@ -17,6 +16,8 @@
   },
   "scripts": {
     "start": "node api/server.mjs",
-    "test": "python3 -B test/conformance.py && node --test test/*.test.mjs"
+    "test": "python3 -B test/conformance.py && node --test test/*.test.mjs",
+    "docs:build": "python3 -B scripts/build_docs.py",
+    "docs:check": "python3 -B scripts/build_docs.py --check"
   }
 }
