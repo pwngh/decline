@@ -49,6 +49,22 @@ def check(browser, url):
     expect(section("Unresolved codes")).to_contain_text("transactionResponse.cvvResultCode")
     expect(section("Unmatched fields").locator("li")).to_have_text(["messages.message.text", "transactionResponse.private"])
     expect(pane.locator(".paste-results")).not_to_contain_text(marker)
+    transaction = {
+        "status": "processor_declined", "avsPostalCodeResponseCode": None, "avsStreetAddressResponseCode": "",
+        "cvvResponseCode": False, "merchantAdviceCode": "03", "private": None,
+    }
+    wrapped = {"transaction": transaction, "avsPostalCodeResponseCode": None,
+               "avsStreetAddressResponseCode": "", "merchantAdviceCode": "21"}
+    for payload, unmatched in [
+        (transaction, ["private"]),
+        (wrapped, ["transaction.private", "avsPostalCodeResponseCode", "avsStreetAddressResponseCode", "merchantAdviceCode"]),
+    ]:
+        run("braintree.transaction", json.dumps(payload))
+        expect(section("Matched fields")).to_contain_text('merchantAdviceCode = "03"')
+        expect(section("Matched fields")).not_to_contain_text('merchantAdviceCode = "21"')
+        expect(section("Unresolved codes").locator("li")).to_have_count(1)
+        expect(section("Unresolved codes")).to_contain_text("cvvResponseCode")
+        expect(section("Unmatched fields").locator("li")).to_have_text(unmatched)
     run("stripe.error", json.dumps({"error": {
         "decline_code": "do_not_honor", "code": "card_declined", "network_decline_code": marker
     }}))

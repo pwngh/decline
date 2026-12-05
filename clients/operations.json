@@ -80,6 +80,14 @@
     "processor": "braintree",
     "api": "node",
     "primary": ["status"],
+    "nullable": [
+      "avsPostalCodeResponseCode", "avsStreetAddressResponseCode", "avsErrorResponseCode",
+      "cvvResponseCode", "merchantAdviceCode"
+    ],
+    "ignoreEmptyString": [
+      "avsPostalCodeResponseCode", "avsStreetAddressResponseCode", "avsErrorResponseCode",
+      "cvvResponseCode", "merchantAdviceCode"
+    ],
     "extra": [
       "processorResponseCode",
       "processorResponseType",
