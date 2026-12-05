@@ -47,26 +47,26 @@ function valuesAt(body, field) {
   return values;
 }
 
-function orderValues(order, field) {
+function orderValues(order, field, strict = false) {
   if (field === 'status') {
     return valuesAt(order, field);
   }
   const units = own(order, 'purchase_units');
   if (!Array.isArray(units)) {
-    return [];
+    return strict && Object.hasOwn(order, 'purchase_units') ? undefined : [];
   }
 
   const values = [];
   for (const unit of units) {
     if (!isRecord(unit)) {
-      return [undefined];
+      return strict ? undefined : [undefined];
     }
     if (!Object.hasOwn(unit, 'payments')) {
       continue;
     }
     const payments = unit.payments;
     if (!isRecord(payments)) {
-      return [undefined];
+      return strict ? undefined : [undefined];
     }
 
     for (const kind of ['authorizations', 'captures']) {
@@ -75,7 +75,7 @@ function orderValues(order, field) {
       }
       const group = payments[kind];
       if (!Array.isArray(group)) {
-        return [undefined];
+        return strict ? undefined : [undefined];
       }
       for (const payment of group) {
         values.push(...valuesAt(payment, field));
@@ -229,8 +229,16 @@ export function responseFields(name, binding, input) {
   if (!isRecord(body)) return;
 
   return {
-    priority: () => select ? select(body) : binding.primary,
-    values: (field) => read(body, field),
+    priority(inspecting = false) {
+      const fields = select ? select(body) : binding.primary;
+      if (inspecting && name === 'braintree.transaction' &&
+          ['gatewayRejectionReason', 'processorSettlementResponseCode', 'processorResponseType']
+              .every(key => own(body, key) == null)) {
+        return [...fields, 'processorResponseCode'];
+      }
+      return fields;
+    },
+    values: (field, strict = false) => read(body, field, strict),
     code: (field, value) => normalize ? normalize(field, value, body) : value,
   };
 }

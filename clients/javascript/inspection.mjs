@@ -1,7 +1,8 @@
 import {presentIndices, responseFields} from './responses.mjs';
 
 function readSignals(name, binding, response, field, lookup) {
-  const values = response.values(field);
+  const values = response.values(field, true);
+  if (!values) return;
   const indexed = field.includes('[]') || (name === 'paypal.order' && field !== 'status');
   const signals = [];
   for (const index of presentIndices(values)) {
@@ -36,13 +37,13 @@ export function inspectResponse(bindings, lookup, input) {
   const [name, binding] = candidate;
   const response = responseFields(name, binding, input.response);
   if (!response) return {error: 'invalid_input'};
-  const priority = [...response.priority()];
-  if (name === 'braintree.transaction') priority.push('processorResponseCode');
+  const priority = response.priority(true);
   const fields = new Set([...priority, ...binding.primary, ...(binding.extra ?? [])]);
   const signals = [];
   let primary = null;
   for (const field of fields) {
     const items = readSignals(name, binding, response, field, lookup);
+    if (!items) return {error: 'invalid_input'};
     if (!signals.length && priority.includes(field) && items.length === 1 && items[0].result.sources) {
       primary = items[0].result;
     }

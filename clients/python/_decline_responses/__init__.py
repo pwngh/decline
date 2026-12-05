@@ -13,6 +13,11 @@ _SAFE_INTEGER = 2**53 - 1
 _STATUS = "transactionResponse.responseCode"
 _MESSAGES = "messages.message[].code"
 _RESULT = "messages.resultCode"
+_BRAINTREE_CONTEXT = (
+    "gatewayRejectionReason",
+    "processorSettlementResponseCode",
+    "processorResponseType",
+)
 
 
 def _values(body, field):
@@ -42,28 +47,29 @@ def _values(body, field):
     return values
 
 
-def _order_values(order, field):
+def _order_values(order, field, *, strict=False):
     if field == "status":
         return _values(order, field)
 
-    units = order.get("purchase_units")
+    units = order.get("purchase_units", [])
     if not isinstance(units, list):
-        return []
+        return None if strict else []
 
+    invalid_group = None if strict else [_INVALID]
     values = []
     for unit in units:
         if not isinstance(unit, dict):
-            return [_INVALID]
+            return invalid_group
         if "payments" not in unit:
             continue
         payments = unit["payments"]
         if not isinstance(payments, dict):
-            return [_INVALID]
+            return invalid_group
         for group in ("authorizations", "captures"):
             if group not in payments:
                 continue
             if not isinstance(payments[group], list):
-                return [_INVALID]
+                return invalid_group
             for payment in payments[group]:
                 values.extend(_values(payment, field))
     return values
@@ -223,19 +229,22 @@ def _operation(name, spec, lookup):
 def _inspect_response(name, spec, body, lookup):
     scope = {"processor": spec["processor"], "api": spec["api"]}
     priority = _priority(name, body, spec["primary"])
-    if name == "braintree.transaction":
+    if name == "braintree.transaction" and all(body.get(key) is None for key in _BRAINTREE_CONTEXT):
         priority = [*priority, "processorResponseCode"]
     fields = dict.fromkeys([*priority, *spec["primary"], *spec.get("extra", ())])
     nullable = spec.get("nullable", ())
     known_only = spec.get("knownOnly", ())
-    read = _order_values if name == "paypal.order" else _values
+    read = partial(_order_values, strict=True) if name == "paypal.order" else _values
     primary = None
     signals = []
 
     for field in fields:
         indexed = "[]" in field or (name == "paypal.order" and field != "status")
         field_signals = []
-        for index, value in enumerate(read(body, field)):
+        values = read(body, field)
+        if values is None:
+            return {"error": "invalid_input"}
+        for index, value in enumerate(values):
             if value is _MISSING or (value is None and field in nullable):
                 continue
             code = _normalize(name, field, value, body)

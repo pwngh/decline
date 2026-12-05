@@ -245,10 +245,10 @@ function responseResult(string $operation, array $binding, string $field, mixed 
     return $result ;
 }
 
-function responseValues(string $operation, mixed $body, string $field, bool $nativeArrays): array
+function responseValues(string $operation, mixed $body, string $field, bool $nativeArrays, bool $strict = false): ?array
 {
     return $operation === 'paypal.order'
-        ? orderValues($body, $field, $nativeArrays)
+        ? orderValues($body, $field, $nativeArrays, $strict)
         : valuesAt($body, $field, $nativeArrays) ;
 }
 
@@ -283,7 +283,7 @@ function valuesAt(mixed $body, string $field, bool $nativeArrays): array
     return $values ;
 }
 
-function orderValues(mixed $order, string $field, bool $nativeArrays): array
+function orderValues(mixed $order, string $field, bool $nativeArrays, bool $strict): ?array
 {
     if ($field === 'status')
     {
@@ -292,27 +292,28 @@ function orderValues(mixed $order, string $field, bool $nativeArrays): array
     $units = property($order, 'purchase_units') ;
     if (!isList($units))
     {
-        return [] ;
+        return $strict && $units !== ResponseSlot::Missing ? null : [] ;
     }
+    $invalid = $strict ? null : [ResponseSlot::Invalid] ;
     $values = [] ;
     foreach ($units as $unit)
     {
-        if ($nativeArrays && $unit === [])
+        if (!$strict && $nativeArrays && $unit === [])
         {
             continue ;
         }
         if (!isRecord($unit))
         {
-            return [ResponseSlot::Invalid] ;
+            return $invalid ;
         }
         $payments = property($unit, 'payments') ;
-        if ($payments === ResponseSlot::Missing || ($nativeArrays && $payments === []))
+        if ($payments === ResponseSlot::Missing || (!$strict && $nativeArrays && $payments === []))
         {
             continue ;
         }
         if (!isRecord($payments))
         {
-            return [ResponseSlot::Invalid] ;
+            return $invalid ;
         }
         foreach (['authorizations', 'captures'] as $kind)
         {
@@ -323,7 +324,7 @@ function orderValues(mixed $order, string $field, bool $nativeArrays): array
             }
             if (!isList($records))
             {
-                return [ResponseSlot::Invalid] ;
+                return $invalid ;
             }
             foreach ($records as $payment)
             {

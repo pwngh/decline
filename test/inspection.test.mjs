@@ -17,6 +17,16 @@ const stripe = {processor: 'stripe', response: {error: {
 const repeated = {processor: 'square', response: {
   errors: [{}, {code: 'CARD_DECLINED'}, {code: 'INSUFFICIENT_FUNDS'}],
 }};
+const rejectedApproval = {processor: 'braintree', response: {
+  processorResponseCode: '1000', gatewayRejectionReason: 'fraud',
+}};
+const noStatus = {processor: 'affinipay', response: {
+  failure_code: 'settlement_failed', messages: [{code: 'card_expired'}],
+}};
+const capture = code => ({payments: {captures: [{processor_response: {response_code: code}}]}});
+const malformedOrder = {processor: 'paypal', operation: 'order', response: {
+  status: 'COMPLETED', purchase_units: [capture('5120'), {payments: {authorizations: false}}, capture('0000')],
+}};
 
 test('Braintree retains both the transaction outcome and the separately scoped merchant advice', () => {
   for (const [code, action] of [['03', 'stop'], ['21', 'stop_recurring']]) {
@@ -42,6 +52,17 @@ test('Stripe keeps the decline code ahead of both wrappers and omits unbound res
   assert.equal(result.primary.reason, 'insufficient_funds');
   assert.deepEqual(result.signals.map(s => s.result), fields.map(field =>
     lookup({processor: 'stripe', api: 'v1', field, code: stripe.response.error[field.split('.')[1]]})));
+});
+
+test('incomplete and contradictory responses retain the source of each decision', () => {
+  const rejected = inspect(rejectedApproval);
+  assert.equal(rejected.primary, null);
+  assert.deepEqual(rejected.signals.map(s => s.result.code), ['1000', 'fraud']);
+  const affiniPay = inspect(noStatus);
+  assert.equal(affiniPay.primary.field, 'messages[].code');
+  assert.equal(affiniPay.primary.baseAction, 'ask_new_card');
+  assert.deepEqual(inspect(malformedOrder), {error: 'invalid_input'});
+  assert.equal(decline.paypal.order(malformedOrder.response).code, 'COMPLETED');
 });
 
 test('approval guards, invalid inputs, repeated fields and leading zeros survive inspection', () => {
@@ -75,6 +96,7 @@ test('all three public clients agree on every response operation, wire fixture a
     processor: bindings[f.provider + '.' + f.method].processor, operation: f.method, response: f.body,
   }));
   inputs.push(braintree('03'), braintree('21'), stripe, repeated, auth({}), {processor: 'paypal', response: {}});
+  inputs.push(rejectedApproval, noStatus, malformedOrder);
   const expected = inputs.map(inspect);
   const sourced = new Set();
   for (const r of expected) {

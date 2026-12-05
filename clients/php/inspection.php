@@ -53,11 +53,7 @@ function inspectResponse(mixed $input): array
         return $invalid ;
     }
 
-    $priority = defaultFields($name, $body, $binding['primary']) ;
-    if ($name === 'braintree.transaction')
-    {
-        $priority[] = 'processorResponseCode' ;
-    }
+    $priority = inspectionFields($name, $body, $binding['primary']) ;
     $fields = array_unique([...$priority, ...$binding['primary'], ...($binding['extra'] ?? [])]) ;
     $scope = ['processor' => $binding['processor'], 'api' => $binding['api']] ;
     $catalog = null ;
@@ -68,7 +64,12 @@ function inspectResponse(mixed $input): array
     {
         $start = count($signals) ;
         $indexed = str_contains($field, '[]') || ($name === 'paypal.order' && $field !== 'status') ;
-        foreach (responseValues($name, $body, $field, $nativeArrays) as $index => $value)
+        $values = responseValues($name, $body, $field, $nativeArrays, strict: true) ;
+        if ($values === null)
+        {
+            return $invalid ;
+        }
+        foreach ($values as $index => $value)
         {
             if ($value === ResponseSlot::Missing || ($value === null && in_array($field, $binding['nullable'] ?? [], true)))
             {
@@ -99,4 +100,25 @@ function inspectResponse(mixed $input): array
         }
     }
     return $scope + ['operation' => $method, 'primary' => $primary, 'signals' => $signals] ;
+}
+
+function inspectionFields(string $name, mixed $body, array $primary): array
+{
+    if ($name === 'affiniPay.charge' && property($body, 'status') !== 'FAILED')
+    {
+        return ['status', 'messages[].code', 'failure_code'] ;
+    }
+    $fields = defaultFields($name, $body, $primary) ;
+    if ($name === 'braintree.transaction')
+    {
+        foreach (['gatewayRejectionReason', 'processorSettlementResponseCode', 'processorResponseType'] as $companion)
+        {
+            if (optionalProperty($body, $companion) !== null)
+            {
+                return $fields ;
+            }
+        }
+        $fields[] = 'processorResponseCode' ;
+    }
+    return $fields ;
 }
