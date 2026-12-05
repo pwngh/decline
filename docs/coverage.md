@@ -424,9 +424,9 @@ The JSON report identifies each file by its data version and SHA-256 hash. Chang
 
 ### Verify a cited passage
 
-The [weekly citation report](https://github.com/pwngh/decline/actions/workflows/citation-audit.yml) checks verbatim excerpts in GitHub files pinned to a commit and line range. Download the JSON artifact for the affected catalog fields and codes. The summary also counts citations outside the pilot, including publisher web pages and PDFs.
+The weekly citation report checks excerpts in commit-pinned GitHub line ranges and identifiers in Stripe’s error-code directory. For Stripe, the cited HTML fragment must identify a unique first-column cell in the error-code table. The audit compares the complete identifier inside the cell’s code element, decoding HTML entities and joining text across inline markup. This checks the linked identifier. Its description and the catalog’s merchant guidance still need human review. The summary counts each source separately and includes pairs outside the pilot, such as PDF citations. Download the JSON artifact for affected fields and codes. [Weekly citation report](https://github.com/pwngh/decline/actions/workflows/citation-audit.yml) · [Stripe error codes](https://docs.stripe.com/error-codes)
 
-Run `python3 -B scripts/audit_citations.py` locally, or add `--json` for the full report. A quote found elsewhere in the file points to a line range worth reviewing. An out-of-bounds range needs a corrected link. Unavailable sources mark the run incomplete after the report is saved. A reviewer updates `checkedAt` after confirming the passage supports the mapping.
+Run `python3 -B scripts/audit_citations.py` locally, or add `--json` for the full report. A quote found outside its cited lines or in another anchored Stripe identifier cell is reported as `outside_anchor`. Missing or ambiguous targets are reported as `invalid_anchor`, and a changed excerpt at a valid target as `missing_quote`. Unavailable sources and unrecognized in-scope formats mark the run incomplete after the report is saved. A reviewer updates `checkedAt` after confirming the passage supports the mapping.
 
 ### Rebuild a processor dataset
 

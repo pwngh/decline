@@ -1,17 +1,21 @@
-"""Offline fixtures for the weekly pinned-source citation audit."""
+"""Offline fixtures for the weekly catalog citation audit."""
 from datetime import datetime
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from audit_citations import audit
+from audit_citations import DIRECTORY, MAX_BYTES, audit, fetch_stripe_directory
 
 
 PIN = "a" * 40
 BLOB = f"https://github.com/example/sdk/blob/{PIN}/codes.txt"
 RAW = f"/example/sdk/{PIN}/codes.txt"
+STRIPE_ROWS = b"""<table><thead><tr><th>Error code</th><th>Description</th></tr></thead>
+<tbody><tr><td id="expired-card"><code>expired<!-- -->&#95;<wbr/>card</code> </td>
+<td>See <code>missing_code</code></td></tr>
+<tr><td id="new-name"><code>another_code</code></td><td>Example</td></tr></tbody></table>"""
 
 
 def entry(code, *sources):
@@ -36,6 +40,7 @@ class CitationAudit(unittest.TestCase):
         self.assertEqual(report["dataVersion"], "fixture")
         self.assertEqual(report["summary"], {
             "occurrences": 6, "pairs": 4, "pinnedDocuments": 1, "pinnedLinePairs": 4,
+            "inScopePairs": 4, "stripeAnchorPairs": 0,
             "statuses": {"matched": 2, "outside_anchor": 1, "missing_quote": 1, "invalid_anchor": 0,
                          "unavailable": 0, "unsupported": 0},
         })
@@ -76,3 +81,77 @@ class CitationAudit(unittest.TestCase):
         self.assertEqual(report["summary"]["statuses"]["unsupported"], 1)
         report = run(lambda _: b"\x00H = held", row)
         self.assertEqual(report["summary"]["statuses"]["unsupported"], 2)
+
+    def test_stripe_identifiers_at_unique_anchors_and_grouped_findings(self):
+        old = (DIRECTORY + "#old-name", "another_code")
+        expired = DIRECTORY + "#expired-card"
+        decoys = (b'<nav><code>missing_code</code></nav><script>missing_code</script>'
+                  b'<table><tr><td id="not-directory"><code>missing_code</code></td></tr></table>')
+        wrong_column = b'<tr><th>Note</th><td id="note"><code>missing_code</code></td><td>Other</td></tr>'
+        get = Mock(return_value=decoys + STRIPE_ROWS.replace(b"</tbody>", wrong_column + b"</tbody>"))
+        rows = [entry("a", (expired, "expired_card"), (expired, "expired"), (expired, "missing_code"),
+                      old, (expired, "another_code"), (DIRECTORY + "#not-directory", "missing_code"),
+                      (BLOB + "#L1", "pinned")), entry("b", old)]
+        report = audit({"dataVersion": "test", "entries": rows}, lambda _: b"pinned", get)
+        get.assert_called_once_with()
+        summary = report["summary"]
+        self.assertEqual((summary["occurrences"], summary["pairs"], summary["inScopePairs"],
+                          summary["pinnedLinePairs"], summary["stripeAnchorPairs"]), (8, 7, 7, 1, 6))
+        self.assertEqual(summary["statuses"], {"matched": 2, "missing_quote": 2, "outside_anchor": 2,
+                                               "invalid_anchor": 1, "unavailable": 0, "unsupported": 0})
+        findings = {(r["url"], r["quote"]): r for r in report["findings"]}
+        self.assertEqual(findings[old]["matchingAnchors"], ["new-name"])
+        self.assertEqual([r["code"] for r in findings[old]["entries"]], ["a", "b"])
+        self.assertEqual(findings[expired, "another_code"]["matchingAnchors"], ["new-name"])
+
+    def test_stripe_missing_duplicate_and_changed_anchors(self):
+        page = b'<nav id="expired-card"></nav>' + STRIPE_ROWS
+        row = entry("a", (DIRECTORY + "#expired-card", "expired_card"), (DIRECTORY + "#lost", "lost"),
+                    (DIRECTORY + "#new-name", "another_code"), (DIRECTORY + "#new-name", "expired_card"))
+        report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+        self.assertEqual(report["summary"]["statuses"], {"matched": 1, "missing_quote": 1, "outside_anchor": 0,
+                                                         "invalid_anchor": 2, "unavailable": 0, "unsupported": 0})
+        self.assertEqual(report["findings"][0]["detail"], "duplicate HTML id")
+
+    def test_unavailable_stripe_page_and_changed_directory_format(self):
+        catalog = {"dataVersion": "test", "entries": [entry("1", (DIRECTORY + "#expired-card", "expired_card"))]}
+        for fetch, status in [(Mock(side_effect=OSError("HTTP 503")), "unavailable"),
+                              (Mock(side_effect=ValueError("expected text/html")), "unsupported"),
+                              (lambda: b"\xff", "unsupported"),
+                              (lambda: b"<html><p>expired_card</p></html>", "unsupported"),
+                              (lambda: STRIPE_ROWS.replace(b"<code>", b"<i>").replace(b"</code>", b"</i>"), "unsupported"),
+                              (lambda: STRIPE_ROWS + STRIPE_ROWS, "unsupported")]:
+            with self.subTest(status=status, fetch=fetch):
+                report = audit(catalog, None, fetch)
+                self.assertEqual(report["summary"]["inScopePairs"], 1)
+                finding, = report["findings"]
+                self.assertEqual(finding["status"], status)
+                self.assertTrue(finding["detail"])
+
+    def test_only_canonical_stripe_directory_anchors_are_fetched(self):
+        urls = [DIRECTORY, DIRECTORY + ".md#foo", DIRECTORY + "?page=2#foo", DIRECTORY + "/#foo",
+                DIRECTORY.replace("docs.stripe.com", "docs.stripe.com.example") + "#foo",
+                DIRECTORY.replace("https:", "http:") + "#foo"]
+        get = Mock()
+        report = audit({"dataVersion": "test", "entries": [entry("1", *((u, "foo") for u in urls))]}, None, get)
+        get.assert_not_called()
+        self.assertEqual(report["summary"]["inScopePairs"], 0)
+        self.assertEqual(report["summary"]["statuses"]["unsupported"], len(urls))
+
+    @patch("audit_citations.HTTPSConnection")
+    def test_stripe_transport_rejects_redirects_wrong_types_and_oversize(self, connect):
+        response = MagicMock()
+        connect.return_value.getresponse.return_value.__enter__.return_value = response
+        for status, media, length, error in [(302, "text/html", 0, OSError), (200, "text/plain", 100, ValueError),
+                                             (200, "text/html", MAX_BYTES + 1, OSError)]:
+            with self.subTest(status=status, media=media, length=length):
+                response.status = status
+                response.length = length
+                response.headers.get_content_type.return_value = media
+                with self.assertRaises(error):
+                    fetch_stripe_directory()
+                connect.assert_called_with("docs.stripe.com", timeout=15)
+                connect.return_value.request.assert_called_with("GET", "/error-codes", headers={
+                    "User-Agent": "decline-citation-audit", "Accept": "text/html"})
+        self.assertEqual(connect.call_count, 3)
+        response.read.assert_not_called()

@@ -15,15 +15,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check pinned GitHub line excerpts
+      - name: Check cited GitHub lines and Stripe error-code anchors
         run: python3 -B scripts/audit_citations.py --json > citation-report.json
       - name: Summarize coverage and findings
         run: |
           jq -r '
-            "## Pinned GitHub line excerpts",
+            "## Citation integrity",
             "Catalog \(.dataVersion) · \(.observedAt)",
             "",
-            "In scope: \(.summary.pinnedLinePairs) of \(.summary.pairs) distinct citation pairs across \(.summary.pinnedDocuments) pinned files.",
+            "In scope: \(.summary.inScopePairs) of \(.summary.pairs) distinct citation pairs.",
+            "GitHub: \(.summary.pinnedLinePairs) line-range pairs across \(.summary.pinnedDocuments) pinned files.",
+            "Stripe: \(.summary.stripeAnchorPairs) anchored error-code pairs.",
             "",
             "| Result | Pairs |", "| --- | ---: |",
             (.summary.statuses | to_entries[] | "| \(.key) | \(.value) |")
@@ -35,5 +37,8 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Flag incomplete source retrieval
-        run: jq -e '.summary.pinnedLinePairs > 0 and .summary.statuses.unavailable == 0' citation-report.json > /dev/null
+      - name: Flag incomplete source checks
+        run: >-
+          jq -e '.summary.pinnedLinePairs > 0 and .summary.stripeAnchorPairs > 0
+          and .summary.statuses.unavailable == 0 and all(.findings[]; .status != "unsupported")'
+          citation-report.json > /dev/null
