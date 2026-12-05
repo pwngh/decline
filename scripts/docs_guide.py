@@ -161,7 +161,7 @@ def merchant_vectors(catalog):
         'Pin the fixture file and the client to the same Git commit in CI. Each case gives the method, '
         'input, expected fields and origin. Compare error objects and unknown-code results in full. '
         'For other objects, match the listed fields recursively. Arrays must match in order and length. '
-        'Cases with <code>httpStatus</code> also run through the self-hosted GET API.</p>',
+        'Cases with <code>httpStatus</code> also run through GET lookup. Inspection cases run through POST on the self-hosted API.</p>',
         code_example('''import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lookup } from "decline";
@@ -202,6 +202,16 @@ def usage(readme, schema, catalog, responses):
         'You can omit the API segment when the field identifies one profile for that processor. '
         '<code>GET /v1/processors</code> lists the profiles and their fields.</p>',
         code_example(command, "shell", "curl"), f'<p>{inline(service.splitlines()[-1])}</p>', '</section>',
+        '<section><h2 id="http-inspect">Inspect a response over HTTP</h2>',
+        '<p>On your own server, POST the same processor, operation and response you pass to '
+        '<code>inspect</code>. Send at most 64 KiB of UTF-8 JSON. This example inspects a '
+        'reporting error returned by Authorize.net.</p>',
+        code_example("""curl --json '{"processor":"authorize.net","operation":"getTransactionDetails","response":{"messages":{"resultCode":"Error","message":{"code":"E00007"}}}}' \
+  http://127.0.0.1:3000/v1/inspect""", "shell", "curl"),
+        '<p>A complete inspection returns <code>200</code>, including when a field is unmapped. '
+        'An invalid request or missing required operation returns <code>400</code>. The server returns '
+        '<code>413</code> for an oversized body and <code>415</code> for an unsupported media type or encoding.</p>',
+        '</section>',
         '<section><h2>Read the same code offline</h2>',
         '<div class="example-grid">', *clients, '</div></section>',
         '<section id="official-sdks"><h2>Using with official provider SDKs</h2>',

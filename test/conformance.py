@@ -1,4 +1,6 @@
 from collections import Counter, defaultdict
+from contextlib import closing, contextmanager
+from http.client import HTTPConnection
 from hashlib import sha256
 import json
 import os
@@ -91,6 +93,24 @@ def client_results(command, inputs, root):
     return json.loads(result.stdout)
 
 
+@contextmanager
+def local_api():
+    with subprocess.Popen(["node", "api/server.mjs"], cwd=ROOT, env={**os.environ, "PORT": "0"},
+                          stdout=subprocess.PIPE, text=True) as server:
+        timeout = Timer(10, server.kill)
+        timeout.start()
+        try:
+            prefix = "Local API at http://127.0.0.1:"
+            startup = server.stdout.readline().strip()
+            timeout.cancel()
+            if not startup.startswith(prefix):
+                raise RuntimeError(f"API did not report a loopback address: {startup!r}")
+            yield int(startup[len(prefix):])
+        finally:
+            timeout.cancel()
+            server.kill()
+
+
 def published(field, code):
     row = PUBLISHED[("authorize.net", "json", field, code)]
     return {**row, "code": code, "dataVersion": VERSION}
@@ -122,6 +142,21 @@ class Inspection(unittest.TestCase):
                 for (label, _, want), result in zip(self.cases, results):
                     with self.subTest(case=label):
                         self.assertEqual(result, want)
+
+        with local_api() as port:
+            for label, payload, want in self.cases:
+                with self.subTest(client="HTTP", case=label), closing(HTTPConnection("127.0.0.1", port, timeout=5)) as api:
+                    api.request("POST", "/v1/inspect", json.dumps(payload), {"Content-Type": "application/json"})
+                    with api.getresponse() as response:
+                        self.assertEqual(response.status, 400 if "error" in want else 200)
+                        self.assertEqual(response.headers.get_content_type(), "application/json")
+                        self.assertEqual(json.load(response), want)
+
+    def test_required_operation(self):
+        self.cases.append(("ambiguous operation", {"processor": "authorize.net", "response": {}}, {
+            "error": "operation_required", "operations": ["transaction", "getTransactionDetails", "acceptJs"],
+        }))
+        self.assert_inspections()
 
     def test_authorizenet_wire_values(self):
         add = self.add_case
@@ -1450,15 +1485,8 @@ for (const input of [null, {}, Object.create({ code: "4" }), { code: "4", extra:
             self.assertEqual(checked.returncode, 0, checked.stderr)
 
     def test_http(self):
-        server = subprocess.Popen(["node", "api/server.mjs"], cwd=ROOT, env={**os.environ, "PORT": "0"},
-                                  stdout=subprocess.PIPE, text=True)
-        startup_timeout = Timer(10, server.kill)
-        startup_timeout.start()
-        try:
-            startup = server.stdout.readline()
-            startup_timeout.cancel()
-            self.assertIn("http://127.0.0.1:", startup, "API did not report a local address")
-            url = startup.strip().split()[-1]
+        with local_api() as port:
+            url = f"http://127.0.0.1:{port}"
             with urlopen(url + "/v1/processors", timeout=5) as response:
                 self.assertEqual(response.status, 200)
                 self.assertEqual(json.load(response), CATALOG["processors"])
@@ -1489,11 +1517,6 @@ for (const input of [null, {}, Object.create({ code: "4" }), { code: "4", extra:
             with caught.exception as error:
                 self.assertEqual(error.code, 400)
                 self.assertNotIn("sample", error.read().decode())
-        finally:
-            startup_timeout.cancel()
-            server.terminate()
-            server.wait(timeout=5)
-            server.stdout.close()
 
 
 if __name__ == "__main__":
