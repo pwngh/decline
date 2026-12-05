@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import datetime, timezone
 from http.client import HTTPException, HTTPSConnection
+from io import StringIO
 import json
 from pathlib import Path
 import re
@@ -52,9 +53,7 @@ def check_document(path, citations, fetch):
         source = body.decode("ascii", errors="replace")
         ascii_only = True
     source = source.replace("\r\n", "\n")
-    lines = source.split("\n")
-    if lines[-1] == "":
-        lines.pop()  # A trailing newline does not create another source line.
+    lines = StringIO(source).readlines()
     results = []
     for pair, first, last in citations:
         quote = pair[1].replace("\r\n", "\n")
@@ -65,7 +64,7 @@ def check_document(path, citations, fetch):
         elif not 1 <= first <= last <= len(lines):
             status = "invalid_anchor"
             detail["lineCount"] = len(lines)
-        elif quote in "\n".join(lines[first - 1:last]):
+        elif quote in "".join(lines[first - 1:last]):
             status = "matched"
         elif (position := source.find(quote)) != -1:
             status = "outside_anchor"
@@ -93,7 +92,7 @@ def audit(catalog, fetch=fetch_document):
             counts["unsupported"] += 1
             continue
         repo, commit, path, first, last = match.groups()
-        groups[f"/{repo}/{commit}/{path}"].append((pair, int(first), int(last or first)))
+        groups[f"/{repo.lower()}/{commit.lower()}/{path}"].append((pair, int(first), int(last or first)))
 
     findings = []
     with ThreadPoolExecutor(max_workers=4) as pool:

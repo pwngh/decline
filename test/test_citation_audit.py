@@ -45,6 +45,13 @@ class CitationAudit(unittest.TestCase):
                                              for code in ("04", "4")])
         self.assertEqual(missing["status"], "missing_quote")
 
+    def test_case_aliases_share_the_document_and_line_endings_stay_in_range(self):
+        alias = BLOB.replace("example/sdk", "Example/SDK").replace(PIN, PIN.upper())
+        fetch = Mock(return_value=b"declined\nnext\n")
+        report = run(fetch, entry("4", (BLOB + "#L1", "declined\n"), (alias + "#L2", "next")))
+        fetch.assert_called_once_with(RAW)
+        self.assertEqual(report["summary"]["statuses"]["matched"], 2)
+
     def test_invalid_line_ranges_are_never_accepted_even_when_quote_exists(self):
         anchors = ("L0", "L2-L1", "L2-L3", "L3")
         report = run(lambda _: b"first\nsecond\n", entry("1", *((BLOB + "#" + a, "second") for a in anchors)))
