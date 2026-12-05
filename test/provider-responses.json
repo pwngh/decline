@@ -3,7 +3,8 @@
     "name": "Authorize.net published wrapper",
     "provider": "authorizeNet",
     "method": "getTransactionDetails",
-    "body": {"getTransactionDetailsResponse":{"messages":{"resultCode":"Ok"},"transaction":{"transactionStatus":"settledSuccessfully"}}},
+    "body": {"getTransactionDetailsResponse":{"messages":{"resultCode":"Ok","message":[{"code":"I00001"}]},"transaction":{"transactionStatus":"settledSuccessfully"}}},
+    "inspectCodes": {"messages.message[].code":"I00001","messages.resultCode":"Ok"},
     "lookup": {"processor":"authorize.net","api":"json","field":"transaction.transactionStatus","code":"settledSuccessfully"}
   },
   {
@@ -44,6 +45,7 @@
     "name": "Authorize.net declined transaction takes precedence over envelope",
     "provider": "authorizeNet", "method": "transaction",
     "body": {"messages":{"resultCode":"Error","message":[{"code":"E00027"}]},"transactionResponse":{"responseCode":"2","errors":[{"errorCode":"2"}]}},
+    "inspectCodes": {"transactionResponse.errors[].errorCode":"2"},
     "lookup": {"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode","code":"2"}
   },
   {
@@ -61,7 +63,8 @@
   {
     "name": "Authorize.net approval with a successful envelope",
     "provider": "authorizeNet", "method": "transaction",
-    "body": {"messages":{"resultCode":"Ok"},"transactionResponse":{"responseCode":"1"}},
+    "body": {"messages":{"resultCode":"Ok"},"transactionResponse":{"responseCode":"1","messages":[{"code":"1"}],"cvvResultCode":"M","cavvResultCode":"2"}},
+    "inspectCodes": {"messages.resultCode":"Ok","transactionResponse.messages[].code":"1","transactionResponse.cvvResultCode":"M","transactionResponse.cavvResultCode":"2"},
     "lookup": {"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode","code":"1"}
   },
   {
@@ -80,6 +83,7 @@
     "name": "Authorize.net reporting distinguishes a stored fraud hold",
     "provider": "authorizeNet", "method": "getTransactionDetails",
     "body": "{\"messages\":{\"resultCode\":\"Ok\"},\"transaction\":{\"transactionStatus\":\"FDSPendingReview\",\"responseReasonCode\":\"1\",\"transId\":\"synthetic-private-id\"}}",
+    "inspectCodes": {"transaction.responseReasonCode":"1"},
     "lookup": {"processor":"authorize.net","api":"json","field":"transaction.transactionStatus","code":"FDSPendingReview"}
   },
   {
@@ -134,13 +138,23 @@
   {
     "name": "AffiniPay stored failure code takes precedence on a failed charge",
     "provider": "affiniPay", "method": "charge",
-    "body": {"status":"FAILED","failure_code":"settlement_failed"},
+    "body": {"status":"FAILED","failure_code":"settlement_failed","avs_result":"ADDRESS_AND_POSTAL_CODE","cvv_result":"MATCHED"},
+    "inspectCodes": {"status":"FAILED","avs_result":"ADDRESS_AND_POSTAL_CODE","cvv_result":"MATCHED"},
     "lookup": {"processor":"affinipay","api":"chargeio-v1","field":"failure_code","code":"settlement_failed"}
+  },
+  {
+    "name": "AffiniPay validation message has a separate sub-code",
+    "provider": "affiniPay",
+    "method": "charge",
+    "body": {"messages":[{"code":"invalid_data","sub_code":"invalid_length"}]},
+    "inspectCodes": {"messages[].sub_code":"invalid_length"},
+    "lookup": {"processor":"affinipay","api":"chargeio-v1","field":"messages[].code","code":"invalid_data"}
   },
   {
     "name": "Adyen payment outcome takes precedence over a detail",
     "provider": "adyen", "method": "payment",
     "body": {"resultCode":"Refused","refusalReasonCode":"12"},
+    "inspectCodes": {"refusalReasonCode":"12"},
     "lookup": {"processor":"adyen","api":"checkout-v72-payments","field":"resultCode","code":"Refused"}
   },
   {
@@ -154,6 +168,7 @@
     "name": "Braintree settlement decline despite authorization approval",
     "provider": "braintree", "method": "transaction",
     "body": {"success":false,"transaction":{"status":"settlement_declined","processorResponseCode":"1000","processorSettlementResponseCode":"4001"}},
+    "inspectCodes": {"processorResponseCode":"1000"},
     "lookup": {"processor":"braintree","api":"node","field":"status","code":"settlement_declined"}
   },
   {
@@ -162,6 +177,22 @@
     "body": {"status":"settlement_declined","processorResponseCode":"1000","processorSettlementResponseCode":"4001"},
     "options": {"field":"processorSettlementResponseCode"},
     "lookup": {"processor":"braintree","api":"node","field":"processorSettlementResponseCode","code":"4001"}
+  },
+  {
+    "name": "Braintree gateway CVV rejection retains its independent verification results",
+    "provider": "braintree",
+    "method": "transaction",
+    "body": {"transaction":{"status":"gateway_rejected","gatewayRejectionReason":"cvv","avsPostalCodeResponseCode":"M","avsStreetAddressResponseCode":"M","cvvResponseCode":"N"}},
+    "inspectCodes": {"gatewayRejectionReason":"cvv","avsPostalCodeResponseCode":"M","avsStreetAddressResponseCode":"M","cvvResponseCode":"N"},
+    "lookup": {"processor":"braintree","api":"node","field":"status","code":"gateway_rejected"}
+  },
+  {
+    "name": "Braintree authorization decline retains the AVS error and merchant advice",
+    "provider": "braintree",
+    "method": "transaction",
+    "body": {"transaction":{"status":"processor_declined","processorResponseCode":"2001","processorResponseType":"soft_declined","merchantAdviceCode":"03","avsErrorResponseCode":"E"}},
+    "inspectCodes": {"processorResponseType":"soft_declined","merchantAdviceCode":"03","avsErrorResponseCode":"E"},
+    "lookup": {"processor":"braintree","api":"node","field":"status","code":"processor_declined"}
   },
   {
     "name": "Braintree verification is a different resource",
@@ -173,6 +204,7 @@
     "name": "Checkout.com numeric 201 approval from the operation example",
     "provider": "checkout", "method": "payment",
     "body": {"response_code":10000,"status":"Authorized"},
+    "inspectCodes": {"status":"Authorized"},
     "lookup": {"processor":"checkout.com","api":"payments-201","field":"response_code","code":"10000"}
   },
   {
@@ -197,6 +229,7 @@
     "name": "Clover charge error keeps code and type distinct",
     "provider": "clover", "method": "chargeError",
     "body": {"error":{"code":"card_declined","type":"card_error","message":"synthetic private text"}},
+    "inspectCodes": {"error.type":"card_error"},
     "lookup": {"processor":"clover","api":"ecommerce-v1","field":"error.code","code":"card_declined"}
   },
   {
@@ -226,7 +259,8 @@
   {
     "name": "Elavon partial approval supersedes its successful flag",
     "provider": "elavon", "method": "sale",
-    "body": "<?xml version='1.0'?><txn><ssl_result>0</ssl_result><ssl_result_message><![CDATA[PARTIAL APPROVAL]]></ssl_result_message><ssl_balance_due>0.05</ssl_balance_due></txn>",
+    "body": "<?xml version='1.0'?><txn><ssl_result>0</ssl_result><ssl_result_message><![CDATA[PARTIAL APPROVAL]]></ssl_result_message><ssl_issuer_response>10</ssl_issuer_response><ssl_balance_due>0.05</ssl_balance_due></txn>",
+    "inspectCodes": {"ssl_issuer_response":"10"},
     "lookup": {"processor":"elavon","api":"converge-xml-v1","field":"ssl_result_message","code":"PARTIAL APPROVAL"}
   },
   {
@@ -247,6 +281,13 @@
     "body": "<txn><ssl_result>1</ssl_result><ssl_result_message>Synthetic Customer</ssl_result_message></txn>",
     "options": {"field":"ssl_result_message"},
     "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Elavon Converge returns an XML error code",
+    "provider": "elavon",
+    "method": "sale",
+    "body": "<txn><errorCode>4025</errorCode></txn>",
+    "lookup": {"processor":"elavon","api":"converge-xml-v1","field":"errorCode","code":"4025"}
   },
   {
     "name": "Elavon rejects duplicate result elements",
@@ -296,6 +337,7 @@
     "name": "J.P. Morgan denial uses its specific response code",
     "provider": "jpmorgan", "method": "payment",
     "body": {"responseStatus":"DENIED","transactionState":"DECLINED","responseCode":"INSUFFICIENT_FUNDS"},
+    "inspectCodes": {"responseStatus":"DENIED"},
     "lookup": {"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"INSUFFICIENT_FUNDS"}
   },
   {
@@ -320,7 +362,8 @@
   {
     "name": "NMI accepts decoded form fields",
     "provider": "nmi", "method": "payment",
-    "body": {"response":"2","response_code":"201"},
+    "body": {"response":"2","response_code":"201","avsresponse":"N","cvvresponse":"N"},
+    "inspectCodes": {"response":"2","avsresponse":"N","cvvresponse":"N"},
     "lookup": {"processor":"nmi","api":"direct-post","field":"response_code","code":"201"}
   },
   {
@@ -351,7 +394,8 @@
   {
     "name": "PayPal completed order is distinct from its declined capture",
     "provider": "paypal", "method": "order",
-    "body": {"status":"COMPLETED","purchase_units":[{"payments":{"captures":[{"status":"DECLINED","processor_response":{"response_code":"5120"}}]}}]},
+    "body": {"status":"COMPLETED","purchase_units":[{"payments":{"captures":[{"status":"DECLINED","processor_response":{"response_code":"5120","avs_code":"A","cvv_code":"N","payment_advice_code":"03"}}]}}]},
+    "inspectCodes": {"processor_response.avs_code":"A","processor_response.cvv_code":"N","processor_response.payment_advice_code":"03"},
     "lookup": {"processor":"paypal","api":"orders-v2","field":"status","code":"COMPLETED"}
   },
   {
@@ -404,6 +448,7 @@
     "provider": "square", "method": "error",
     "body": {"errors":[{"code":"CARD_DECLINED"},{"code":"INSUFFICIENT_FUNDS","category":"PAYMENT_METHOD_ERROR"}]},
     "options": {"field":"errors[].code","index":1},
+    "inspectCodes": {"errors[].category":"PAYMENT_METHOD_ERROR"},
     "lookup": {"processor":"square","api":"v2","field":"errors[].code","code":"INSUFFICIENT_FUNDS"}
   },
   {
@@ -440,6 +485,13 @@
     "lookup": {"processor":"stax","api":"stax-pay","field":"success","code":"false"}
   },
   {
+    "name": "Stax transaction exposes its pending status",
+    "provider": "stax",
+    "method": "transaction",
+    "body": {"status":"PENDING"},
+    "lookup": {"processor":"stax","api":"stax-pay","field":"status","code":"PENDING"}
+  },
+  {
     "name": "Stax success flag rejects a string supplied as a boolean",
     "provider": "stax", "method": "transaction",
     "body": {"success":"false"},
@@ -450,6 +502,7 @@
     "name": "Stripe raw REST error returns only the catalog result",
     "provider": "stripe", "method": "error",
     "body": "{\"error\":{\"type\":\"card_error\",\"code\":\"card_declined\",\"decline_code\":\"insufficient_funds\",\"message\":\"synthetic private text\",\"payment_intent\":{\"id\":\"synthetic-private-id\"}}}",
+    "inspectCodes": {"error.type":"card_error"},
     "lookup": {"processor":"stripe","api":"v1","field":"error.decline_code","code":"insufficient_funds"}
   },
   {
@@ -475,6 +528,7 @@
     "name": "USAePay sale result keeps lifecycle and transaction errors separate",
     "provider": "usaEpay", "method": "transaction",
     "body": {"result_code":"D","status_code":"P","error_code":"00047"},
+    "inspectCodes": {"status_code":"P"},
     "lookup": {"processor":"usaepay","api":"rest-v2","field":"result_code","code":"D"}
   },
   {
@@ -488,6 +542,14 @@
     "provider": "usaEpay", "method": "transaction",
     "body": {"error_code":"00047"},
     "lookup": {"processor":"usaepay","api":"rest-v2","field":"error_code","code":"00047"}
+  },
+  {
+    "name": "USAePay declined transaction carries its error and verification results",
+    "provider": "usaEpay",
+    "method": "transaction",
+    "body": {"result_code":"D","error_code":10251,"avs":{"result_code":"GGG"},"cvc":{"result_code":"M"}},
+    "inspectCodes": {"error_code":"10251","avs.result_code":"GGG","cvc.result_code":"M"},
+    "lookup": {"processor":"usaepay","api":"rest-v2","field":"result_code","code":"D"}
   },
   {
     "name": "USAePay verification path preserves significant spaces",
@@ -514,6 +576,7 @@
     "provider": "worldpay", "method": "payment",
     "body": {"outcome":"refused","riskFactors":[{"type":"avs","detail":"address","risk":"notChecked"},{"type":"avs","detail":"postcode","risk":"notChecked"}]},
     "options": {"field":"riskFactors[].detail","index":1},
+    "inspectCodes": {"riskFactors[].type":"avs","riskFactors[].risk":"notChecked"},
     "lookup": {"processor":"worldpay","api":"access-card-payments-v7","field":"riskFactors[].detail","code":"postcode"}
   },
   {
