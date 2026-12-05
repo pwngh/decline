@@ -241,6 +241,11 @@ def usage(readme, schema, catalog, responses):
         code_example(webhook, "javascript", "Stripe · JavaScript"),
         '<p>A matched result includes <code>reason</code>, <code>baseAction</code> and <code>cardStatus</code>. '
         'Other events, unexpected objects and missing errors return <code>null</code>.</p>',
+        '<p>For all three fields, call <code>decline.inspect({ processor: "stripe", response: event })</code> '
+        'with the decoded, verified full snapshot or pass the decoded PaymentIntent as <code>response</code>. '
+        'Use a dictionary in Python or a decoded associative array or <code>stdClass</code> in PHP. '
+        '<code>last_payment_error</code> describes the previous confirmation. Read the PaymentIntent’s '
+        '<code>status</code> for its current state.</p>',
         '<h3 id="stripe-exceptions">Catch a Stripe API error</h3>',
         '<p>Inside your existing Stripe v1 request handler, use the Decline imports above. '
         'In JavaScript, also <code>import Stripe from "stripe"</code>. In Python, <code>import stripe</code>. '

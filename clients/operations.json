@@ -217,6 +217,14 @@
     "processor": "stripe",
     "api": "v1",
     "primary": ["error.decline_code", "error.code", "error.type"],
+    "inspectErrorSources": {
+      "payment_intent": {"path": "last_payment_error", "marker": "last_payment_error"},
+      "event": {
+        "marker": "data.object",
+        "when": {"type": "payment_intent.payment_failed", "data.object.object": "payment_intent"},
+        "path": "data.object.last_payment_error"
+      }
+    },
     "nullable": ["error.decline_code", "error.code"]
   },
   "usaEpay.transaction": {

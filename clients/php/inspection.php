@@ -194,8 +194,63 @@ function inspectionProperty(mixed $body, string $path): mixed
     return $body ;
 }
 
+function projectedError(mixed $body, array $sources): mixed
+{
+    $kind = property($body, 'object') ;
+    $source = is_string($kind) ? ($sources[$kind] ?? null) : null ;
+    $apiError = property($body, 'error') !== ResponseSlot::Missing ;
+    if ($apiError && $kind !== ResponseSlot::Missing)
+    {
+        return null ;
+    }
+    if (!$apiError && $source === null)
+    {
+        return $body ;
+    }
+
+    foreach ($sources as $name => $other)
+    {
+        if ($name === $kind)
+        {
+            continue ;
+        }
+        if (inspectionProperty($body, $other['marker']) !== ResponseSlot::Missing)
+        {
+            return null ;
+        }
+        foreach (($other['when'] ?? []) as $path => $value)
+        {
+            if (inspectionProperty($body, $path) === $value)
+            {
+                return null ;
+            }
+        }
+    }
+    if ($source === null)
+    {
+        return $body ;
+    }
+    foreach (($source['when'] ?? []) as $path => $required)
+    {
+        if (inspectionProperty($body, $path) !== $required)
+        {
+            return $body ;
+        }
+    }
+    $error = inspectionProperty($body, $source['path']) ;
+    if ($error === null || $error === ResponseSlot::Missing || $error === [])
+    {
+        return new \stdClass() ;
+    }
+    return isRecord($error) ? ['error' => $error] : null ;
+}
+
 function inspectionBody(string $name, array $binding, mixed $input): mixed
 {
+    if (isset($binding['inspectErrorSources']))
+    {
+        return projectedError(responseBody($name, $binding, $input), $binding['inspectErrorSources']) ;
+    }
     $wrappers = $binding['inspectWrappers'] ?? null ;
     if ($wrappers === null)
     {

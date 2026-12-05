@@ -220,6 +220,87 @@ class Inspection(unittest.TestCase):
         self.cases = [(label, request, result) for (_, label, request), result in zip(cases, results)]
         self.assert_inspections()
 
+    def test_stripe_payment_intent_errors(self):
+        def matched(field, code):
+            return {**PUBLISHED["stripe", "v1", field, code], "dataVersion": VERSION}
+
+        def intent(error):
+            return {"object": "payment_intent", "last_payment_error": error}
+
+        def event(payment):
+            previous = {"last_payment_error": {"decline_code": "stolen_card"}}
+            return {"object": "event", "type": "payment_intent.payment_failed",
+                    "data": {"object": payment, "previous_attributes": previous}}
+
+        def report(signals=(), primary=None):
+            return {"processor": "stripe", "api": "v1", "operation": "error",
+                    "primary": primary, "signals": list(signals)}
+
+        def add(label, body, want, *, explicit=False):
+            request = {"processor": "stripe", "response": body}
+            if explicit:
+                request["operation"] = "error"
+            self.cases.append((label, request, want))
+
+        leaf = "error.decline_code"
+        error = {
+            "decline_code": "insufficient_funds", "code": "card_declined", "type": "card_error",
+            "message": "private diagnostic", "payment_intent": intent({"decline_code": "lost_card"}),
+        }
+        decline = matched(leaf, "insufficient_funds")
+        wrapper = signal("error.code", matched("error.code", "card_declined"))
+        kind = signal("error.type", matched("error.type", "card_error"))
+        known = report([signal(leaf, decline), wrapper, kind], decline)
+        metadata = {"id": "synthetic-id", "request_id": "synthetic-request",
+                    "type": "unrelatedLogMetadata", "metadata": {"code": "unrelated"}}
+        add("direct API envelope", {"error": error}, known)
+        add("API envelope with metadata", {"error": error, **metadata}, known)
+        add("last confirmation on a retrieved intent", intent(error), known, explicit=True)
+        add("retrieved intent with metadata", {**intent(error), **metadata}, known)
+        add("failed snapshot event", event(intent(error)), known)
+        add("read only the selected error", {**intent(error), "decline_code": "lost_card"}, known)
+        add("nullable leaf", intent({**error, "decline_code": None}), report([wrapper, kind], wrapper["result"]))
+
+        unknown = {"code": "future_code", "reason": "unknown", "dataVersion": VERSION}
+        invalid = {"error": "invalid_input"}
+        for value, result in [("future_code", unknown), (4, invalid)]:
+            add(f"unresolved leaf {value!r}", event(intent({**error, "decline_code": value})),
+                report([signal(leaf, result), wrapper, kind]))
+
+        for label, body in [
+            ("bare error", error),
+            ("absent last error", {"object": "payment_intent"}),
+            ("cleared last error", event(intent(None))),
+            # Associative PHP decoding represents both empty JSON containers as [].
+            ("empty decoded error object", intent({})),
+            ("empty decoded error list", intent([])),
+            ("error with diagnostics only", intent({"message": "private diagnostic", "param": "unrelated"})),
+            ("wrong intent kind", {**intent(error), "object": "setup_intent"}),
+            ("wrong event type", {**event(intent(error)), "type": "payment_intent.succeeded"}),
+            ("missing event kind", {"type": "payment_intent.payment_failed", "data": {"object": intent(error)}}),
+            ("wrong event object", event({**intent(error), "object": "charge"})),
+            ("thin event", {"object": "v2.core.event", "type": "payment_intent.payment_failed",
+                            "related_object": intent(error)}),
+        ]:
+            add(label, body, report())
+
+        for label, body in [
+            ("malformed last error", intent("private diagnostic")),
+            ("malformed event error", event(intent(["private diagnostic"]))),
+            ("API envelope mixed with intent", {**intent(error), "error": {"type": "api_error"}}),
+            ("API envelope mixed with event", {**event(intent(error)), "error": {"type": "api_error"}}),
+            ("API error on another resource", {"error": error, "object": "charge"}),
+            ("API error alongside untagged event type", {"error": error, "type": "payment_intent.payment_failed"}),
+            ("API error alongside untagged event data", {"error": error, "data": {"object": intent(error)}}),
+            ("API error alongside untagged last error", {"error": error, "last_payment_error": None}),
+            ("intent alongside event type", {**intent(error), "type": "payment_intent.payment_failed"}),
+            ("intent alongside another event", {**intent(error), "type": "charge.failed", "data": {"object": {}}}),
+            ("intent alongside event data", {**intent(error), "data": {"object": intent(error)}}),
+            ("event alongside intent error", {**event(intent(error)), "last_payment_error": error}),
+        ]:
+            add(label, body, invalid)
+        self.assert_inspections()
+
     def test_required_operation(self):
         self.cases.append(("ambiguous operation", {"processor": "authorize.net", "response": {}}, {
             "error": "operation_required", "operations": ["transaction", "getTransactionDetails", "acceptJs"],

@@ -1,4 +1,5 @@
 import { inspectResponse } from "./inspect/inspection.mjs";
+import * as responses from "./inspect/responses.mjs";
 import { lookupIn } from "./inspect/lookup.mjs";
 import { loadCatalog } from "./load-catalog.mjs";
 
@@ -145,13 +146,18 @@ function renderResponse(container, status, data, name, raw) {
   const fields = [...new Set([...binding.primary, ...(binding.extra ?? []), ...(binding.requestEnvelope?.fields ?? [])])];
   const lookup = input => lookupIn(data.catalog, input);
   let response = raw;
-  const resolveField = path => fieldPath(path, name, binding, response);
+  let errorPath;
+  const resolveField = path => {
+    if (errorPath) return path.startsWith(errorPath + ".") ? "error" + path.slice(errorPath.length) : undefined;
+    return fieldPath(path, name, binding, response);
+  };
   let xml = [];
   let paths = [];
   let pair;
   if (text.startsWith("{")) {
     try {
       response = JSON.parse(text);
+      errorPath = responses.inspectionErrorPath?.(response, binding.inspectErrorSources);
       paths = inputPaths(response, binding, resolveField);
     } catch {
       status.textContent = "Use a valid JSON object with up to 2,048 items and 32 nested levels.";
@@ -200,6 +206,9 @@ function renderResponse(container, status, data, name, raw) {
     suggested.length ? "Possible fields. Confirm the full response path." :
     inspected?.error ? "This response does not match the selected operation." : "No catalog match.";
   if (matched.length && !inspected.primary) status.textContent += " No primary outcome was selected.";
+  if (errorPath && signals.length) {
+    container.append(element("p", "Catalog error fields read from " + errorPath + "."));
+  }
   group(container, "Matched fields", matched.map(signal => [
     signalLabel(signal),
     (signal.result === inspected.primary ? "Primary · " : "") + signal.result.reason + " · " + signal.result.baseAction,
