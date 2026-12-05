@@ -201,18 +201,44 @@ function validOptions(options) {
   return true;
 }
 
-function responseBody(input, binding, prepare) {
+function memberAt(body, path) {
+  return path.split('.').reduce(own, body);
+}
+
+function unwrapInspection(body, wrappers) {
+  const wrapper = Object.keys(wrappers).find(key => Object.hasOwn(body, key));
+  if (!wrapper) return body;
+  const nested = body[wrapper];
+  const rule = wrappers[wrapper];
+  if (!rule || Reflect.ownKeys(body).length !== 1 || !isRecord(nested) ||
+      Object.keys(wrappers).some(key => Object.hasOwn(nested, key))) return;
+  if (rule !== true && !Object.entries(rule).every(([field, expected]) =>
+    memberAt(nested, field) === expected)) return;
+  return nested;
+}
+
+function responseBody(input, binding, prepare, inspecting) {
   let body = decodeBody(input, binding.format ?? 'json');
   if (!isRecord(body)) {
     return undefined;
   }
 
   const {wrapper} = binding;
-  if (wrapper && Object.hasOwn(body, wrapper)) {
+  if (inspecting && binding.inspectWrappers) {
+    body = unwrapInspection(body, binding.inspectWrappers);
+    if (!body) return;
+  } else if (wrapper && Object.hasOwn(body, wrapper)) {
     if (Reflect.ownKeys(body).length !== 1 || !isRecord(body[wrapper])) {
       return undefined;
     }
     body = body[wrapper];
+  }
+  const envelope = inspecting && binding.requestEnvelope;
+  if (envelope?.useRequestOutcome) {
+    const root = envelope.status.split('.')[0];
+    const status = memberAt(body, envelope.status);
+    if (Object.hasOwn(body, root) && status !== envelope.ok && status !== envelope.error) return;
+    return body;
   }
   return prepare ? prepare(body) : body;
 }
@@ -226,13 +252,19 @@ function multipleMatches(field, indices) {
 }
 
 // Both the single-result helper and inspection read the same prepared response.
-export function responseFields(name, binding, input) {
+export function responseFields(name, binding, input, inspecting = false) {
   const {prepare, select, read, normalize} = handlers[name] ?? {};
-  const body = responseBody(input, binding, prepare);
+  const body = responseBody(input, binding, prepare, inspecting);
   if (!isRecord(body)) return;
 
+  const envelope = inspecting && binding.requestEnvelope;
+  const failedRequest = envelope && memberAt(body, envelope.status) === envelope.error;
   return {
-    priority(inspecting = false) {
+    permitsPrimary(field, code) {
+      return !failedRequest || field !== envelope.fields[0] || code.startsWith(envelope.errorPrefix);
+    },
+    priority() {
+      if (failedRequest && envelope.useRequestOutcome) return envelope.fields;
       const fields = select ? select(body) : binding.primary;
       if (inspecting && name === 'braintree.transaction' &&
           ['gatewayRejectionReason', 'processorSettlementResponseCode', 'processorResponseType']

@@ -90,7 +90,11 @@ function xmlPaths(raw, format) {
 }
 
 function unwrappedPath(path, name, binding) {
-  if (binding.wrapper && path.startsWith(binding.wrapper + ".")) return path.slice(binding.wrapper.length + 1);
+  const root = path.split(".", 1)[0];
+  if (path.startsWith(root + ".") &&
+      (root === binding.wrapper || (Object.hasOwn(binding.inspectWrappers ?? {}, root) && binding.inspectWrappers[root]))) {
+    return path.slice(root.length + 1);
+  }
   switch (name) {
     case "braintree.transaction": return path.replace(/^transaction\./, "");
     case "paypal.order": return path.replace(/^purchase_units\[\]\.payments\.(authorizations|captures)\[\]\./, "");
@@ -133,7 +137,7 @@ function suggestions(pair, binding, fields, lookup) {
 function renderResponse(container, status, data, name, raw) {
   const text = raw.trim();
   const binding = data.bindings[name];
-  const fields = [...binding.primary, ...(binding.extra ?? [])];
+  const fields = [...new Set([...binding.primary, ...(binding.extra ?? []), ...(binding.requestEnvelope?.fields ?? [])])];
   const lookup = input => lookupIn(data.catalog, input);
   let response = raw;
   let xml = [];
