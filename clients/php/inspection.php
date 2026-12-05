@@ -63,14 +63,16 @@ function inspectResponse(mixed $input): array
         {
             $status = inspectionProperty($body, $statusPath) ;
             $requestError = $status === $envelope['error'] ;
-            if (!$requestError && $status !== $envelope['ok'])
+            if (($envelope['useRequestOutcome'] ?? false) && !$requestError && $status !== $envelope['ok'])
             {
                 return $invalid ;
             }
         }
     }
 
-    $priority = $requestError ? $envelope['fields'] : inspectionFields($name, $body, $binding['primary']) ;
+    $priority = $requestError && ($envelope['useRequestOutcome'] ?? false)
+        ? $envelope['fields']
+        : inspectionFields($name, $body, $binding['primary']) ;
     $fields = array_unique([...$priority, ...$binding['primary'], ...($binding['extra'] ?? []), ...($envelope['fields'] ?? [])]) ;
     $scope = ['processor' => $binding['processor'], 'api' => $binding['api']] ;
     $catalog = null ;

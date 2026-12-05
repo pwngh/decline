@@ -234,7 +234,7 @@ function responseBody(input, binding, prepare, inspecting) {
     body = body[wrapper];
   }
   const envelope = inspecting && binding.requestEnvelope;
-  if (envelope) {
+  if (envelope?.useRequestOutcome) {
     const root = envelope.status.split('.')[0];
     const status = memberAt(body, envelope.status);
     if (Object.hasOwn(body, root) && status !== envelope.ok && status !== envelope.error) return;
@@ -264,7 +264,7 @@ export function responseFields(name, binding, input, inspecting = false) {
       return !failedRequest || field !== envelope.fields[0] || code.startsWith(envelope.errorPrefix);
     },
     priority() {
-      if (failedRequest) return envelope.fields;
+      if (failedRequest && envelope.useRequestOutcome) return envelope.fields;
       const fields = select ? select(body) : binding.primary;
       if (inspecting && name === 'braintree.transaction' &&
           ['gatewayRejectionReason', 'processorSettlementResponseCode', 'processorResponseType']

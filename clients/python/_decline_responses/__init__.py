@@ -262,11 +262,12 @@ def _inspect_response(name, spec, body, lookup):
     prefix_by_field = {}
     if envelope and envelope["status"].split(".", 1)[0] in body:
         status, = _values(body, envelope["status"])
-        if status not in (envelope["ok"], envelope["error"]):
+        if envelope.get("useRequestOutcome") and status not in (envelope["ok"], envelope["error"]):
             return {"error": "invalid_input"}
         if status == envelope["error"]:
-            priority = envelope_fields
-            prefix_by_field[priority[0]] = envelope["errorPrefix"]
+            if envelope.get("useRequestOutcome"):
+                priority = envelope_fields
+            prefix_by_field[envelope_fields[0]] = envelope["errorPrefix"]
     fields = dict.fromkeys([*priority, *spec["primary"], *spec.get("extra", ()), *envelope_fields])
     nullable = spec.get("nullable", ())
     known_only = spec.get("knownOnly", ())

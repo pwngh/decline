@@ -219,6 +219,20 @@ class Inspection(unittest.TestCase):
         add("wrapped transaction", "transaction", {create: transaction}, [signal(tx_status, held)], held)
         add("generic transaction error", "transaction", {"ErrorResponse": failure}, error_signals, auth_error)
 
+        contradictory = {"messages": {"resultCode": "Error", "message": {"code": "I00001"}}}
+        contradictory_signals = [signal(message, info, 0), signal(result_code, error)]
+        for wrap in (None, create, "ErrorResponse"):
+            body = {wrap: contradictory} if wrap else contradictory
+            add(f"transaction failure with success message {wrap}", "transaction", body, contradictory_signals)
+        held = published("transactionResponse.responseCode", "4")
+        add("a hold remains primary on a contradictory message", "transaction",
+            {**contradictory, "transactionResponse": {"responseCode": "4"}},
+            [signal("transactionResponse.responseCode", held), *contradictory_signals], held)
+        malformed = {"messages": {"resultCode": "Error", "message": [[], {"code": "E00007"}]}}
+        add("raw JSON preserves a malformed message slot", report, json.dumps(malformed),
+            [signal(message, {"error": "invalid_input"}, 0), signal(message, auth_error, 1),
+             signal(result_code, error)])
+
         for operation, label, body in [
             (report, "missing status", {"messages": {}}),
             (report, "null envelope", {"messages": None}),

@@ -8,6 +8,13 @@
       "getTransactionDetailsResponse": false,
       "ErrorResponse": {"messages.resultCode": "Error"}
     },
+    "requestEnvelope": {
+      "status": "messages.resultCode",
+      "ok": "Ok",
+      "error": "Error",
+      "fields": ["messages.message[].code", "messages.resultCode"],
+      "errorPrefix": "E"
+    },
     "singletonLists": ["messages.message[]", "transactionResponse.errors[]", "transactionResponse.messages[]"],
     "ignoreEmptyString": ["transactionResponse.avsResultCode", "transactionResponse.cvvResultCode", "transactionResponse.cavvResultCode"],
     "extra": [
@@ -29,6 +36,7 @@
       "ErrorResponse": {"messages.resultCode": "Error"}
     },
     "requestEnvelope": {
+      "useRequestOutcome": true,
       "status": "messages.resultCode",
       "ok": "Ok",
       "error": "Error",
