@@ -341,7 +341,7 @@ except ApiError as error:
         'and <code>baseAction = reconnect_bank</code>. A valid, unmapped code keeps its original value '
         'and returns <code>reason = unknown</code>.</p>',
         '<h3 id="dwolla-transfer-failure">Read the reason for a failed Dwolla bank transfer</h3>',
-        '<p>Use your <a href="https://developers.dwolla.com/docs/sdks-tools/python#responses" target="_blank" '
+        '<p>Use your <a href="https://developers.dwolla.com/docs/sdks-tools/python#tokens" target="_blank" '
         'rel="noopener noreferrer" aria-describedby="external">dwollav2 2.3.0 application token</a> and the '
         'transfer URL from your payment record. For a verified <code>customer_transfer_failed</code> webhook, '
         'use <code>event["_links"]["resource"]["href"]</code> as the transfer URL. The event topic tells you '
