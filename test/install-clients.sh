@@ -13,6 +13,7 @@ export PIP_NO_INDEX=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 export COMPOSER_HOME="$scratch/composer-home" COMPOSER_DISABLE_NETWORK=1
 export COMPOSER_MIRROR_PATH_REPOS=1
 export DECLINE_XML='<txn><ssl_result>0</ssl_result><ssl_result_message>PARTIAL APPROVAL</ssl_result_message></txn>'
+export DECLINE_INSPECTION='{"processor":"braintree","response":{"processorResponseCode":"2001","merchantAdviceCode":"21"}}'
 export DECLINE_SCOPE='{"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode"}'
 
 archive=$(cd "$root" && npm pack --silent --pack-destination "$scratch")
@@ -25,7 +26,8 @@ const statuses = ['4', '04', 4].map((code) => [
   decline.authorizeNet.status({code}),
   lookup({...scope, code}),
 ]);
-console.log(JSON.stringify({sale, statuses}));
+const inspection = decline.inspect(JSON.parse(process.env.DECLINE_INSPECTION));
+console.log(JSON.stringify({sale, statuses, inspection}));
 JS
 
 python3 -m venv venv
@@ -35,7 +37,7 @@ venv/bin/python -m pip install ./decline-*.whl
 venv/bin/python -I > python.json <<'PY'
 import json
 import os
-from decline import decline, lookup
+from decline import decline, inspect, lookup
 
 scope = json.loads(os.environ["DECLINE_SCOPE"])
 sale = decline.elavon.sale(os.environ["DECLINE_XML"])
@@ -43,7 +45,8 @@ statuses = []
 for code in ("4", "04", 4):
     named = decline.authorize_net.status({"code": code})
     statuses.append([named, lookup({**scope, "code": code})])
-print(json.dumps({"sale": sale, "statuses": statuses}))
+inspection = inspect(json.loads(os.environ["DECLINE_INSPECTION"]))
+print(json.dumps({"sale": sale, "statuses": statuses, "inspection": inspection}))
 PY
 
 composer --working-dir="$root" archive --format=zip --file=decline-composer --dir="$scratch" --no-interaction
@@ -63,7 +66,8 @@ foreach (['4', '04', 4] as $code)
     $named = $client->authorizeNet->status(['code' => $code]) ;
     $statuses[] = [$named, \Decline\lookup($scope + ['code' => $code])] ;
 }
-echo json_encode(['sale' => $sale, 'statuses' => $statuses], JSON_THROW_ON_ERROR) ;
+$inspection = \Decline\inspect(json_decode(getenv('DECLINE_INSPECTION'), false, 512, JSON_THROW_ON_ERROR)) ;
+echo json_encode(['sale' => $sale, 'statuses' => $statuses, 'inspection' => $inspection], JSON_THROW_ON_ERROR) ;
 PHP
 
 python3 -I - "$archive" "$sdist" <<'PY'
@@ -108,5 +112,8 @@ assert held["baseAction"] == "check_status_first" and held["sources"]
 assert held["dataVersion"] == payment["dataVersion"]
 assert unknown == {"reason": "unknown", "code": "04", "dataVersion": held["dataVersion"]}
 assert invalid == {"error": "invalid_input"}
-print("All three installed clients passed the XML and Authorize.net lookup checks.")
+inspection = results["inspection"]
+assert inspection["primary"]["reason"] == "insufficient_funds"
+assert inspection["signals"][1]["result"]["baseAction"] == "stop_recurring"
+print("All three installed clients passed the lookup, wire and inspection checks.")
 PY

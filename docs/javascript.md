@@ -62,6 +62,29 @@ For an offline checkout, use `require_once '/path/to/decline/clients/php/decline
 
 In both languages, the generic `lookup` takes a map with `processor`, `api`, `field`, and `code`. To choose one of several errors in a Square reply, pass `field="errors[].code", index=1` in Python or `['field' => 'errors[].code', 'index' => 1]` in PHP.
 
+## Inspect all fields in a response
+
+Use `inspect` when a single response includes several signals. This Braintree transaction carries a processor outcome and separate advice for recurring payments.
+
+```js
+import { inspect } from "decline";
+
+const report = inspect({
+  processor: "braintree",
+  response: { processorResponseCode: "2001", merchantAdviceCode: "21" }
+});
+
+report.primary?.reason;  // "insufficient_funds"
+report.signals.map(({ field, result }) => [field, result.baseAction]);
+// [["processorResponseCode", "contact_customer"], ["merchantAdviceCode", "stop_recurring"]]
+```
+
+Python exposes `from decline import inspect`. PHP exposes `\Decline\inspect($input)`. All three accept the same keys. Supply the catalog’s `processor` and the original `response`. For a processor with several operations, also supply `operation` using the method spelling in the table below, such as `"getTransactionDetails"`. Omitting it returns `operation_required` with the available operation names. The code-only `authorizeNet.status` shorthand takes an extracted code.
+
+Each signal identifies its field and contains the full lookup result, including dated citations for a match. Repeated fields retain their original zero-based item indices. Unmapped codes and invalid field values remain visible in their individual results. Unrelated fields are omitted. Invalid values return an error without echoing the submitted text. Elavon’s free-text result message appears only when it matches a catalog entry.
+
+`primary` is the matched result for the first eligible outcome field. It is `null` when the outcome is absent, repeated, unmapped or invalid. An empty recognized-field set produces an empty `signals` list. Malformed PayPal payment collections return `invalid_input` because the item positions cannot be established. When Braintree omits its transaction status, inspection can use the processor code as the primary outcome only in the absence of other gateway, response-type or settlement evidence. Read all signals before acting: a transaction outcome and an instruction about future payments can both apply. Inspection runs locally and initiates no payment action.
+
 ## Operations
 
 Use the provider’s catalog field spelling. A valid, unfamiliar identifier returns `unknown` with its original code and data version. A missing or unsupported field, malformed body or invalid code returns `{ error: "invalid_input" }`. For Elavon, an unfamiliar `ssl_result_message` is skipped during default selection. Selecting that field explicitly returns `invalid_input` for unfamiliar text. String-valued codes keep their original spelling. A field documented as a boolean or integer has its own conversion.

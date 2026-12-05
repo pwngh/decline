@@ -4,6 +4,7 @@ declare(strict_types=1) ;
 namespace Decline\Internal ;
 
 use function Decline\lookup ;
+use function Decline\lookupIn ;
 
 require_once __DIR__ . '/wire.php' ;
 
@@ -30,15 +31,26 @@ final class ResponseFamily
     }
 }
 
-function responseHelpers(): array
+function responseBindings(): array
 {
+    static $bindings ;
+    if ($bindings !== null)
+    {
+        return $bindings ;
+    }
     $source = file_get_contents(dirname(__DIR__) . '/operations.json') ;
     if ($source === false)
     {
         throw new \RuntimeException('Cannot read the decline response operations.') ;
     }
+    $bindings = json_decode($source, true, 512, JSON_THROW_ON_ERROR) ;
+    return $bindings ;
+}
+
+function responseHelpers(): array
+{
     $groups = [] ;
-    foreach (json_decode($source, true, 512, JSON_THROW_ON_ERROR) as $operation => $binding)
+    foreach (responseBindings() as $operation => $binding)
     {
         [$provider, $method] = explode('.', $operation, 2) ;
         $groups[$provider][$method] = $binding ;
@@ -75,24 +87,7 @@ function readResponse(string $operation, array $binding, mixed $body = null, mix
         return $invalid ;
     }
     $nativeArrays = is_array($body) ;
-    $body = decodeBody($body, $binding['format'] ?? 'json') ;
-    if (!isRecord($body))
-    {
-        return $invalid ;
-    }
-    if (isset($binding['wrapper']))
-    {
-        $wrapped = property($body, $binding['wrapper']) ;
-        if ($wrapped !== ResponseSlot::Missing)
-        {
-            if (!isRecord($wrapped) || count(recordProperties($body)) !== 1)
-            {
-                return $invalid ;
-            }
-            $body = $wrapped ;
-        }
-    }
-    $body = prepareResponse($operation, $body) ;
+    $body = responseBody($operation, $binding, $body) ;
     if (!isRecord($body))
     {
         return $invalid ;
@@ -108,9 +103,7 @@ function readResponse(string $operation, array $binding, mixed $body = null, mix
         {
             return $invalid ;
         }
-        $values = $operation === 'paypal.order'
-            ? orderValues($body, $field, $nativeArrays)
-            : valuesAt($body, $field, $nativeArrays) ;
+        $values = responseValues($operation, $body, $field, $nativeArrays) ;
         $indices = [] ;
         foreach ($values as $index => $value)
         {
@@ -139,15 +132,35 @@ function readResponse(string $operation, array $binding, mixed $body = null, mix
         {
             continue ;
         }
-        $code = normalizeCode($operation, $field, $value, $body) ;
-        $result = lookup($scope + ['field' => $field, 'code' => $code]) ;
-        if (in_array($field, $binding['knownOnly'] ?? [], true) && !isset($result['sources']))
+        $result = responseResult($operation, $binding, $field, $value, $body) ;
+        if ($result !== null)
         {
-            continue ;
+            return $result ;
         }
-        return $result ;
     }
     return $invalid ;
+}
+
+function responseBody(string $operation, array $binding, mixed $body): mixed
+{
+    $body = decodeBody($body, $binding['format'] ?? 'json') ;
+    if (!isRecord($body))
+    {
+        return null ;
+    }
+    if (isset($binding['wrapper']))
+    {
+        $wrapped = property($body, $binding['wrapper']) ;
+        if ($wrapped !== ResponseSlot::Missing)
+        {
+            if (!isRecord($wrapped) || count(recordProperties($body)) !== 1)
+            {
+                return null ;
+            }
+            $body = $wrapped ;
+        }
+    }
+    return prepareResponse($operation, $body) ;
 }
 
 function prepareResponse(string $operation, mixed $body): mixed
@@ -221,6 +234,24 @@ function normalizeCode(string $operation, string $field, mixed $value, mixed $bo
     return $value ;
 }
 
+function responseResult(string $operation, array $binding, string $field, mixed $value, mixed $body, ?\stdClass $catalog = null): ?array
+{
+    $code = normalizeCode($operation, $field, $value, $body) ;
+    $result = lookupIn(['processor' => $binding['processor'], 'api' => $binding['api'], 'field' => $field, 'code' => $code], $catalog) ;
+    if (in_array($field, $binding['knownOnly'] ?? [], true) && !isset($result['sources']))
+    {
+        return null ;
+    }
+    return $result ;
+}
+
+function responseValues(string $operation, mixed $body, string $field, bool $nativeArrays, bool $strict = false): ?array
+{
+    return $operation === 'paypal.order'
+        ? orderValues($body, $field, $nativeArrays, $strict)
+        : valuesAt($body, $field, $nativeArrays) ;
+}
+
 function valuesAt(mixed $body, string $field, bool $nativeArrays): array
 {
     $values = [$body] ;
@@ -252,7 +283,7 @@ function valuesAt(mixed $body, string $field, bool $nativeArrays): array
     return $values ;
 }
 
-function orderValues(mixed $order, string $field, bool $nativeArrays): array
+function orderValues(mixed $order, string $field, bool $nativeArrays, bool $strict): ?array
 {
     if ($field === 'status')
     {
@@ -261,8 +292,9 @@ function orderValues(mixed $order, string $field, bool $nativeArrays): array
     $units = property($order, 'purchase_units') ;
     if (!isList($units))
     {
-        return [] ;
+        return $strict && $units !== ResponseSlot::Missing ? null : [] ;
     }
+    $invalid = $strict ? null : [ResponseSlot::Invalid] ;
     $values = [] ;
     foreach ($units as $unit)
     {
@@ -272,7 +304,7 @@ function orderValues(mixed $order, string $field, bool $nativeArrays): array
         }
         if (!isRecord($unit))
         {
-            return [ResponseSlot::Invalid] ;
+            return $invalid ;
         }
         $payments = property($unit, 'payments') ;
         if ($payments === ResponseSlot::Missing || ($nativeArrays && $payments === []))
@@ -281,7 +313,7 @@ function orderValues(mixed $order, string $field, bool $nativeArrays): array
         }
         if (!isRecord($payments))
         {
-            return [ResponseSlot::Invalid] ;
+            return $invalid ;
         }
         foreach (['authorizations', 'captures'] as $kind)
         {
@@ -292,7 +324,7 @@ function orderValues(mixed $order, string $field, bool $nativeArrays): array
             }
             if (!isList($records))
             {
-                return [ResponseSlot::Invalid] ;
+                return $invalid ;
             }
             foreach ($records as $payment)
             {

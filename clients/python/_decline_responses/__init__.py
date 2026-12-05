@@ -2,6 +2,7 @@
 
 import json
 import re
+from functools import partial
 from types import SimpleNamespace
 
 from .wire import decode
@@ -12,6 +13,11 @@ _SAFE_INTEGER = 2**53 - 1
 _STATUS = "transactionResponse.responseCode"
 _MESSAGES = "messages.message[].code"
 _RESULT = "messages.resultCode"
+_BRAINTREE_CONTEXT = (
+    "gatewayRejectionReason",
+    "processorSettlementResponseCode",
+    "processorResponseType",
+)
 
 
 def _values(body, field):
@@ -41,28 +47,29 @@ def _values(body, field):
     return values
 
 
-def _order_values(order, field):
+def _order_values(order, field, *, strict=False):
     if field == "status":
         return _values(order, field)
 
-    units = order.get("purchase_units")
+    units = order.get("purchase_units", [])
     if not isinstance(units, list):
-        return []
+        return None if strict else []
 
+    invalid_group = None if strict else [_INVALID]
     values = []
     for unit in units:
         if not isinstance(unit, dict):
-            return [_INVALID]
+            return invalid_group
         if "payments" not in unit:
             continue
         payments = unit["payments"]
         if not isinstance(payments, dict):
-            return [_INVALID]
+            return invalid_group
         for group in ("authorizations", "captures"):
             if group not in payments:
                 continue
             if not isinstance(payments[group], list):
-                return [_INVALID]
+                return invalid_group
             for payment in payments[group]:
                 values.extend(_values(payment, field))
     return values
@@ -219,13 +226,89 @@ def _operation(name, spec, lookup):
     return interpret
 
 
-def response_helpers(lookup, manifest):
+def _inspect_response(name, spec, body, lookup):
+    scope = {"processor": spec["processor"], "api": spec["api"]}
+    priority = _priority(name, body, spec["primary"])
+    if name == "braintree.transaction" and all(body.get(key) is None for key in _BRAINTREE_CONTEXT):
+        priority = [*priority, "processorResponseCode"]
+    fields = dict.fromkeys([*priority, *spec["primary"], *spec.get("extra", ())])
+    nullable = spec.get("nullable", ())
+    known_only = spec.get("knownOnly", ())
+    read = partial(_order_values, strict=True) if name == "paypal.order" else _values
+    primary = None
+    signals = []
+
+    for field in fields:
+        indexed = "[]" in field or (name == "paypal.order" and field != "status")
+        field_signals = []
+        values = read(body, field)
+        if values is None:
+            return {"error": "invalid_input"}
+        for index, value in enumerate(values):
+            if value is _MISSING or (value is None and field in nullable):
+                continue
+            code = _normalize(name, field, value, body)
+            result = lookup({**scope, "field": field, "code": code})
+            if field in known_only and "sources" not in result:
+                continue
+            signal = {"field": field, "result": result}
+            if indexed:
+                signal["index"] = index
+            field_signals.append(signal)
+
+        if not signals and field in priority and len(field_signals) == 1:
+            result = field_signals[0]["result"]
+            if "sources" in result:
+                primary = result
+        signals.extend(field_signals)
+
+    return {
+        **scope,
+        "operation": name.split(".", 1)[1],
+        "primary": primary,
+        "signals": signals,
+    }
+
+
+def _inspect(by_processor, make_lookup, request=None):
+    if not isinstance(request, dict):
+        return {"error": "invalid_input"}
+    required = {"processor", "response"}
+    if not required <= request.keys() <= required | {"operation"}:
+        return {"error": "invalid_input"}
+    processor = request["processor"]
+    if not isinstance(processor, str) or processor not in by_processor:
+        return {"error": "invalid_input"}
+
+    operations = by_processor[processor]
+    if "operation" in request:
+        method = request["operation"]
+        if not isinstance(method, str) or method not in operations:
+            return {"error": "invalid_input"}
+    elif len(operations) == 1:
+        method = next(iter(operations))
+    else:
+        return {"error": "operation_required", "operations": list(operations)}
+
+    name, spec = operations[method]
+    body = _response_body(name, spec, request["response"])
+    if not isinstance(body, dict):
+        return {"error": "invalid_input"}
+    return _inspect_response(name, spec, body, make_lookup())
+
+
+def response_helpers(lookup, manifest, make_lookup):
     operations = json.loads(manifest.read_text(encoding="utf-8"))
     namespaces = {}
+    by_processor = {}
     for name, spec in operations.items():
         snake_name = re.sub(r"([a-z])([A-Z])", r"\1_\2", name).lower()
         provider, method = snake_name.split(".")
         if provider not in namespaces:
             namespaces[provider] = SimpleNamespace()
         setattr(namespaces[provider], method, _operation(name, spec, lookup))
-    return SimpleNamespace(**namespaces)
+        if name != "authorizeNet.status":
+            methods = by_processor.setdefault(spec["processor"], {})
+            methods[name.split(".", 1)[1]] = (name, spec)
+    inspect = partial(_inspect, by_processor, make_lookup)
+    return SimpleNamespace(**namespaces, inspect=inspect)

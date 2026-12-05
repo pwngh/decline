@@ -14,6 +14,12 @@ function decline(): \stdClass
     return (object) $providers ;
 }
 
+function inspect(mixed $input = null): array
+{
+    require_once __DIR__ . '/inspection.php' ;
+    return Internal\inspectResponse($input) ;
+}
+
 /** @internal Only internal readers share parsed objects. */
 function catalog(bool $shared = false): \stdClass
 {
@@ -43,6 +49,12 @@ function processors(): array
 }
 
 function lookup($input = null): array
+{
+    return lookupIn($input) ;
+}
+
+/** @internal Reuse one catalog snapshot across a response's lookups. */
+function lookupIn(mixed $input, ?\stdClass $catalog = null): array
 {
     if ($input instanceof \stdClass)
     {
@@ -77,7 +89,7 @@ function lookup($input = null): array
         return ['error' => 'invalid_input'] ;
     }
 
-    $catalog = catalog(true) ;
+    $catalog ??= catalog(true) ;
     $source = null ;
     foreach ($catalog->processors as $row)
     {
