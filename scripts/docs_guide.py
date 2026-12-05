@@ -315,7 +315,9 @@ if (!requestReport.signals.some(({ result }) => "reason" in result)) throw err;"
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-node 52.0.0 error</a>. '
         'Import <code>{ PlaidError }</code> from <code>"plaid"</code> alongside your SDK client.</p>',
         code_example('if (!(err instanceof PlaidError)) throw err;\n'
-                     'const failure = decline.plaid.authError({ error_code: err.body?.error_code });\n'
+                     'const body = err.body;\n'
+                     'if (typeof body?.error_type !== "string" || !body.error_type.trim()) throw err;\n'
+                     'const failure = decline.plaid.authError({ error_code: body.error_code });\n'
                      'if (failure.error) throw err;', "javascript", "Plaid · JavaScript"),
         '<p>With <a href="https://github.com/plaid/plaid-python/blob/00e9611950656a60d72bc2b46f113ca2670321c3/MIGRATION.md#update-error-handling" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-python 48.0.0</a>, '
