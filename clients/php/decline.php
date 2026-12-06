@@ -20,6 +20,12 @@ function inspect(mixed $input = null): array
     return Internal\inspectResponse($input) ;
 }
 
+function inspectBatch(mixed $items): array
+{
+    require_once __DIR__ . '/inspection.php' ;
+    return Internal\inspectBatchResponses($items) ;
+}
+
 /** Return a field decision or inspect a response and explain its primary signal. */
 function decide(mixed $input = null): array
 {

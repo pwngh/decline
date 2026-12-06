@@ -2,7 +2,7 @@ import catalog from '../../data/catalog.json' with {type: 'json'};
 import bindings from '../operations.json' with {type: 'json'};
 import {customerTextFor} from './customer-text.mjs';
 import {decideIn} from './decision.mjs';
-import {inspectResponse} from './inspection.mjs';
+import {inspectBatchResponse, inspectResponse} from './inspection.mjs';
 import {lookupIn} from './lookup.mjs';
 import {responseHelpers} from './responses.mjs';
 
@@ -22,8 +22,12 @@ export function inspect(input) {
   return inspectResponse(bindings, lookup, input);
 }
 
+export function inspectBatch(items) {
+  return inspectBatchResponse(bindings, lookup, items);
+}
+
 export function customerText(input) {
   return customerTextFor(inspect, input);
 }
 
-export const decline = {...responseHelpers(lookup, bindings), inspect, customerText, decide};
+export const decline = {...responseHelpers(lookup, bindings), inspect, inspectBatch, customerText, decide};

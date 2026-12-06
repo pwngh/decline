@@ -183,6 +183,8 @@ export function decide(input: ResponseDecisionInput): ResponseDecisionResult;
 export function decide(input: FieldDecisionInput | ResponseDecisionInput): DecisionResult | ResponseDecisionResult;
 export function lookup(input: LookupInput): LookupResult;
 export function inspect(input: InspectInput): InspectResult;
+export function inspectBatch(items: readonly InspectInput[]): InspectResult[];
+export function inspectBatch(items: unknown): InspectResult[] | InvalidInput;
 export function customerText(input: InspectInput): string | null;
 export function processors(): ProcessorProfile[];
 
@@ -214,6 +216,7 @@ export type InspectInput =
 export const decline: {
   decide: typeof decide;
   inspect: typeof inspect;
+  inspectBatch: typeof inspectBatch;
   customerText: typeof customerText;
   authorizeNet: {
     transaction(response: unknown, options?: { field?: "transactionResponse.responseCode" | "messages.message[].code" | "messages.resultCode" | "transactionResponse.errors[].errorCode" | "transactionResponse.messages[].code" | "transactionResponse.avsResultCode" | "transactionResponse.cvvResultCode" | "transactionResponse.cavvResultCode"; index?: number }): ResponseResult;

@@ -62,6 +62,18 @@ export function inspectResponse(bindings, lookup, request) {
   return {processor, api: binding.api, operation, primary, signals};
 }
 
+export function inspectBatchResponse(bindings, lookup, items) {
+  let slots;
+  try {
+    if (!Array.isArray(items)) return {error: 'invalid_input'};
+    slots = Object.getOwnPropertyDescriptors(items);
+  } catch {
+    return {error: 'invalid_input'};
+  }
+  return Array.from({length: slots.length.value}, (_, index) =>
+    inspectResponse(bindings, lookup, slots[index]?.value));
+}
+
 function primaryRule(binding, primary) {
   const rule = binding.detailPrimary;
   if (rule?.whenField === primary.field && rule.whenCodes.includes(primary.code)) return rule;

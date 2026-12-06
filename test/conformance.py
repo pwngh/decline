@@ -69,10 +69,11 @@ def expected(case):
 
 
 def client_commands(method):
+    python_method = {"inspectBatch": "inspect_many"}.get(method, method)
     javascript = (f"import {{{method}}} from '@pwngh/decline'; import {{readFileSync}} from 'node:fs';"
                   f"console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map({method})));")
     python = ("import json,sys; sys.path.insert(0,'clients/python');"
-              f"from decline import {method}; print(json.dumps(list(map({method},json.load(sys.stdin)))))")
+              f"from decline import {python_method}; print(json.dumps(list(map({python_method},json.load(sys.stdin)))))")
     php = (r"require 'clients/php/decline.php';"
            r"$inputs = json_decode(stream_get_contents(STDIN), $argv[1] === 'assoc', 512, JSON_THROW_ON_ERROR);"
            rf"echo json_encode(array_map('Decline\{method}', $inputs), JSON_THROW_ON_ERROR);")
@@ -81,7 +82,7 @@ def client_commands(method):
         "Python": [sys.executable, "-B", "-c", python],
         "PHP": ["php", "-r", php, "assoc"],
     }
-    if method in ("inspect", "decide"):
+    if method in ("inspect", "decide", "inspectBatch"):
         commands["PHP objects"] = ["php", "-r", php, "object"]
     return commands
 
@@ -952,6 +953,45 @@ class Inspection(DecisionExpectations, unittest.TestCase):
             request = {"processor": "authorize.net", "operation": operation, "response": body}
             self.cases.append((label, request, {"error": "invalid_input"}))
         self.assert_inspections()
+
+
+class InspectionBatch(unittest.TestCase):
+    def test_python_pins_exactly_one_snapshot(self):
+        script = """import sys
+sys.path.insert(0, 'clients/python')
+import decline
+read = decline._catalog
+calls = []
+decline._catalog = lambda: (calls.append(None), read())[1]
+request = {"processor": "authorize.net", "operation": "transaction",
+           "response": {"transactionResponse": {"responseCode": "4"}}}
+matches = decline.inspect_many([request, None, request])
+assert len(calls) == 1
+matches[0]["primary"]["sources"][0]["quote"] = "changed"
+assert matches[2]["primary"]["sources"][0]["quote"] != "changed"
+"""
+        subprocess.run([sys.executable, "-B", "-c", script], cwd=ROOT, check=True, timeout=10)
+
+    def test_batch_keeps_order_and_isolates_errors(self):
+        requests = [
+            {"processor": "authorize.net", "operation": "transaction",
+             "response": {"transactionResponse": {"responseCode": "4"}}},
+            None,
+            {"processor": "authorize.net", "response": {}},
+            {"processor": "square", "operation": "error",
+             "response": {"errors": [{"code": "CARD_DECLINED"}, {"code": "FUTURE_CODE"}]}},
+        ]
+        reference = client_results(client_commands("inspect")["JavaScript"], requests, ROOT)
+        self.assertEqual(reference[0]["primary"]["reason"], "held_for_review")
+        self.assertEqual(reference[1]["error"], "invalid_input")
+        self.assertEqual(reference[2]["error"], "operation_required")
+        self.assertEqual(len(reference[3]["signals"]), 2)
+        invalid = {"error": "invalid_input"}
+        inputs = [requests, [], None, "text", {"items": requests}, {"2": requests[0]}]
+        expected = [reference, [], invalid, invalid, invalid, invalid]
+        for language, command in client_commands("inspectBatch").items():
+            with self.subTest(language=language):
+                self.assertEqual(client_results(command, inputs, ROOT), expected)
 
 
 class Lookup(unittest.TestCase):

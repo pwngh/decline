@@ -122,6 +122,8 @@ def render(schema, operations, decisions):
         "function lookup($input = null): array", "{", "}", "",
         "/** @param DeclineInspectInput $input", " *  @return DeclineInspection */",
         "function inspect(mixed $input = null): array", "{", "}", "",
+        "/** @return list<DeclineInspection>|DeclineInvalid */",
+        "function inspectBatch(mixed $items): array", "{", "}", "",
         "/** @param DeclineInspectInput $input */",
         "function customerText(mixed $input = null): ?string", "{", "}", "",
         "/** @return list<array{processor: string, api: string, fields: array<array-key, int>|\\stdClass, codePatterns?: array<array-key, string>|\\stdClass}> */",
