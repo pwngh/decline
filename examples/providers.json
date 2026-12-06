@@ -1,5 +1,8 @@
 {
   "adyen": "js/adyen.mjs",
   "authorize.net": "php/Authorize_net_lib.php",
+  "braintree": "php/Braintree_lib.php",
+  "paypal": "js/paypal.mjs",
+  "plaid": "python/plaid_auth.py",
   "stripe": "js/stripe.mjs"
 }
