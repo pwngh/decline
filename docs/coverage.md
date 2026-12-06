@@ -422,6 +422,8 @@ Run `python3 -B scripts/diff_catalog.py before.json after.json` to compare two l
 
 The JSON report identifies each file by its data version and SHA-256 hash. Changed entries show the old and new values, including accompanying source edits. The classification distinguishes evidence (`sources`, `tested`), description (`processorText`), and behavior. Field profiles report lookup patterns and declared counts. Each stored range appears once, with any exact-code overrides listed separately when they change.
 
+Run `bash test/install-clients.sh` to verify the catalog bytes in the npm tarball, Python source distribution and wheel, and Composer ZIP. It prints their shared catalog version and SHA-256 digest.
+
 ### Verify a cited passage
 
 The weekly citation report checks excerpts in commit-pinned GitHub line ranges and identifiers in Stripe’s error-code directory. For Stripe, the fragment must identify a unique first-column cell under the Error code and Description headers. The audit reads the complete identifier from its code element in the server-rendered HTML. It decodes entities and joins text across optional word breaks. Forced line breaks split an identifier. The parser reads static HTML. It preserves visible text marked `aria-hidden` and skips identifier cells containing omitted or hidden markup. Its description and the catalog’s merchant guidance still need human review. The summary counts each source separately and includes pairs outside the pilot, such as PDF citations. Download the JSON artifact for affected fields and codes. [Weekly citation report](https://github.com/pwngh/decline/actions/workflows/citation-audit.yml) · [Stripe error codes](https://docs.stripe.com/error-codes)
