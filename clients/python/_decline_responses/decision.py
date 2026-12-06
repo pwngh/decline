@@ -1,19 +1,12 @@
 """Cited next steps for a field-qualified code and optional verification result."""
 
-import json
 import re
 from copy import deepcopy
-from functools import lru_cache
 
 
 _REQUIRED = {"processor", "code"}
 _ALLOWED = _REQUIRED | {"api", "field", "avs"}
 _ENTRY_FIELDS = ("processor", "api", "field", "code", "reason", "errorKind", "audience", "cardStatus")
-
-
-@lru_cache(maxsize=1)
-def _avs_policy(path):
-    return json.loads(path.read_text(encoding="utf-8"))["avs"]
 
 
 def _valid_value(value):
@@ -54,7 +47,7 @@ def _needs_rules(entry):
     return bool(entry["rules"]) or entry["baseAction"] == "retry"
 
 
-def field_decision(request, load_catalog, lookup, policy_path):
+def field_decision(request, load_catalog, lookup, load_policy):
     if not isinstance(request, dict) or not _REQUIRED <= request.keys() <= _ALLOWED:
         return _invalid("invalid_parameters")
     if not all(_valid_value(value) for value in request.values()):
@@ -68,7 +61,7 @@ def field_decision(request, load_catalog, lookup, policy_path):
         return entry
     if "sources" not in entry:
         return {"reason": "unknown", "dataVersion": entry["dataVersion"]}
-    policy = _avs_policy(policy_path)
+    policy = load_policy()
     decision = _base_decision(entry, policy)
     if "error" in decision or "avs" not in request:
         return decision
@@ -83,7 +76,7 @@ def field_decision(request, load_catalog, lookup, policy_path):
     return _apply_avs(decision, entry, avs, policy)
 
 
-def response_decision(report, policy_path):
+def response_decision(report, load_policy):
     """Describe the inspected primary field, retaining every signal and its scope."""
     if "error" in report:
         return report
@@ -91,7 +84,7 @@ def response_decision(report, policy_path):
     if primary is None:
         return {"report": report, "primaryDecision": None}
 
-    policy = _avs_policy(policy_path)
+    policy = load_policy()
     decision = _base_decision(primary, policy)
     if "error" not in decision and _supports_avs(primary, policy):
         observations = [s["result"] for s in report["signals"] if s["field"] == policy["field"]]

@@ -22,6 +22,7 @@
     "data/catalog.json",
     "data/merchant-test-vectors.json",
     "contracts/entry.schema.json",
+    "contracts/catalog.schema.json",
     "contracts/decision.schema.json",
     "licenses",
     "THIRD_PARTY_NOTICES.md"

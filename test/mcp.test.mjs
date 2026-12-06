@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {PassThrough, Readable, Writable} from 'node:stream';
 import test from 'node:test';
-import {inspect, lookup} from '@pwngh/decline';
+import {detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
 import {openApi} from '../api/openapi.mjs';
 import {serveMcp} from '../clients/javascript/mcp.mjs';
 
@@ -37,6 +37,10 @@ test('modern requests are independent and return the full public lookup and insp
     ['lookup', {...exact, code: '04'}, lookup({...exact, code: '04'})],
     ['lookup', {...exact, code: 4}, {error: 'invalid_input'}],
     ['inspect', payload, inspect(payload)],
+    ['inspect_batch', {items: [payload, null]}, {results: inspectBatch([payload, null])}],
+    ['inspect_batch', {items: {}}, {error: 'invalid_input'}],
+    ['detect_and_inspect', {response: payload.response}, detectAndInspect(payload.response)],
+    ['detect_and_inspect', {response: {status: 'declined'}}, {error: 'unrecognized_operation'}],
     ['inspect', {processor: 'authorize.net', response: {}}, inspect({processor: 'authorize.net', response: {}})],
   ];
   const results = await exchange(cases.map(([name, args], id) =>
@@ -71,7 +75,7 @@ test('handshake clients and modern metadata select the right protocol on each re
   assert.deepEqual(results.map(({id}) => id), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.equal(results[0].error.code, -32602);
   assert.equal(results[1].result.protocolVersion, '2025-11-25');
-  assert.deepEqual(results[2].result.tools.map(tool => tool.name), ['lookup', 'inspect']);
+  assert.deepEqual(results[2].result.tools.map(tool => tool.name), ['lookup', 'inspect', 'inspect_batch', 'detect_and_inspect']);
   assert.equal(results[2].result.resultType, undefined);
   assert.deepEqual(results[3].result.supportedVersions, ['2026-07-28', '2025-11-25']);
   assert.equal(results[3].result.cacheScope, 'public');

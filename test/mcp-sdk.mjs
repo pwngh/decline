@@ -10,7 +10,7 @@ import {StdioClientTransport as LegacyTransport} from '@modelcontextprotocol/sdk
 
 const app = process.argv[2];
 const installed = createRequire(resolve(app, 'package.json')).resolve('@pwngh/decline');
-const {lookup, inspect} = await import(pathToFileURL(installed));
+const {lookup, inspect, inspectBatch, detectAndInspect} = await import(pathToFileURL(installed));
 const command = {cwd: app, command: resolve(app, 'node_modules/.bin/decline'), args: ['--mcp'], stderr: 'pipe'};
 const identity = {name: 'decline-interop-test', version: '1'};
 const hold = {processor: 'authorize.net', api: 'json', field: 'transactionResponse.responseCode', code: '4'};
@@ -48,7 +48,7 @@ for (const {version, client, transport} of peers) {
     }
     assert.equal(client.getServerVersion().name, 'decline');
     const {tools} = await client.listTools();
-    assert.deepEqual(tools.map(tool => tool.name), ['lookup', 'inspect']);
+    assert.deepEqual(tools.map(tool => tool.name), ['lookup', 'inspect', 'inspect_batch', 'detect_and_inspect']);
     for (const tool of tools) assert.equal(tool.annotations.readOnlyHint, true);
     const schema = tools[1].inputSchema;
     assert.equal(schema.type, 'object');
@@ -65,6 +65,8 @@ for (const {version, client, transport} of peers) {
     assert.match(body.description, /"returnCode":"R01"/u);
     const cases = [
       ['lookup', hold], ['lookup', {...hold, code: '04'}], ['lookup', {...hold, code: 4}],
+      ['inspect_batch', {items: [response]}],
+      ['detect_and_inspect', {response: {transactionResponse: {responseCode: '4'}}}],
       ['inspect', response], ['inspect', {processor: 'authorize.net', response: {}}],
       ['inspect', {processor: 'elavon', response: '<txn><ssl_result>0</ssl_result><ssl_result_message>PARTIAL APPROVAL</ssl_result_message></txn>'}],
       ['inspect', {processor: 'elavon', response: {ssl_result: '0'}}],
@@ -72,7 +74,11 @@ for (const {version, client, transport} of peers) {
       ['inspect', {processor: 'nacha', response: 'R01'}],
     ];
     for (const [name, args] of cases) {
-      const expected = name === 'lookup' ? lookup(args) : inspect(args);
+      const expected = {
+        lookup, inspect,
+        inspect_batch: ({items}) => ({results: inspectBatch(items)}),
+        detect_and_inspect: ({response}) => detectAndInspect(response),
+      }[name](args);
       const result = await client.callTool({name, arguments: args});
       assert.deepEqual(result.structuredContent, expected);
       assert.deepEqual(JSON.parse(result.content[0].text), expected);
@@ -83,7 +89,7 @@ for (const {version, client, transport} of peers) {
       }
       assert.ok(!JSON.stringify(result).includes('private-test-marker'));
     }
-    console.log(version + ' completed discovery or initialization, list, lookup and inspect');
+    console.log(version + ' completed discovery or initialization, list, lookup and all inspection tools');
   } finally {
     await client.close();
   }

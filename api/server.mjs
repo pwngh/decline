@@ -2,12 +2,17 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { inspect, lookup } from "@pwngh/decline";
+import { detectAndInspect, inspect, inspectBatch, lookup } from "@pwngh/decline";
 import { decideIn } from "../clients/javascript/decision.mjs";
 import { loadChangelogs, processorCodeLists, vocabulary } from "./catalog.mjs";
 import { openApi } from "./openapi.mjs";
 import catalog from "../data/catalog.json" with { type: "json" };
 
+const inspectionRoutes = new Map([
+  ["/v1/inspect", inspect],
+  ["/v1/inspect/batch", inspectBatch],
+  ["/v1/inspect/detect", detectAndInspect],
+]);
 const inspectionLimit = 64 * 1024;
 const jsonMediaType = /^application\/json(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?$/i;
 const utf8 = new TextDecoder("utf-8", { fatal: true });
@@ -105,7 +110,7 @@ function decision(request, response) {
   return read(request, response, representation(result));
 }
 
-async function inspection(request, response) {
+async function inspection(request, response, handler) {
   response.setHeader("Cache-Control", "no-store");
   if (request.method !== "POST") {
     response.setHeader("Allow", "POST");
@@ -136,14 +141,15 @@ async function inspection(request, response) {
     if (!response.destroyed) return json(response, 400, { error: "invalid_input" });
     return;
   }
-  const result = inspect(input);
+  const result = handler(input);
   return json(response, result.error ? 400 : 200, result);
 }
 
 const server = createServer((request, response) => {
   const { method, url } = request;
   response.setHeader("Access-Control-Allow-Origin", "*");
-  if (url === "/v1/inspect" || url.startsWith("/v1/inspect?")) return inspection(request, response);
+  const inspectionHandler = inspectionRoutes.get(url.split("?", 1)[0]);
+  if (inspectionHandler) return inspection(request, response, inspectionHandler);
   if (url === "/v1/decide" || url.startsWith("/v1/decide?")) return decision(request, response);
   if (method !== "GET") {
     response.setHeader("Allow", "GET");

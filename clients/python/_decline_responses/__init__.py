@@ -1,6 +1,5 @@
 """Field selection for native Python response helpers."""
 
-import json
 import re
 import sys
 from functools import partial
@@ -539,8 +538,7 @@ def _detect_and_inspect(operations, inspect, body):
     return {**result, "detectedOperation": name}
 
 
-def response_helpers(lookup, manifest, make_lookup):
-    operations = json.loads(manifest.read_text(encoding="utf-8"))
+def response_helpers(lookup, operations, manifest, make_lookup):
     namespaces = {}
     by_processor = {}
     for name, spec in operations.items():
