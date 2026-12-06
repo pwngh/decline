@@ -20,7 +20,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: git diff --exit-code --no-renames --diff-filter=MDT "$BASE_SHA"...HEAD -- api/changelogs/
       - run: npm run docs:check
-      - run: bash test/install-clients.sh
+      - name: Build and install the four client archives
+        run: python3 -B scripts/build_release.py "$RUNNER_TEMP/decline-packages"
       - run: sh test/braintree-php.sh
       - run: sh test/mcp-sdk.sh
       - run: bash test/container.sh
