@@ -243,8 +243,8 @@ def usage(readme, schema, catalog, responses):
         'or later, run:</p>',
         code_example("""pin_dir="$HOME/.local/share/decline-http"
 mkdir -p "$pin_dir"
-docker build --iidfile "$pin_dir/live.id" .
-image_id=$(cat "$pin_dir/live.id")
+docker build -t decline-api .
+image_id=$(docker image inspect --format '{{.Id}}' decline-api)
 python3 scripts/http_pins.py add "$pin_dir/pins" "$image_id"
 python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/compose.new" &&
   mv "$pin_dir/compose.new" "$pin_dir/compose.json" &&
@@ -253,7 +253,8 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
                      "shell", "Pinned lookup"),
         '<p>To upgrade, rebuild the image and regenerate the Compose file with the new image ID. '
         'Run <code>add</code> for each new version you want to retain. The first registration owns that '
-        'version even if a later build contains identical catalog data. Back up the pin directory and '
+        'version even if a later build contains identical catalog data. Compose runs one service and '
+        'creates one network per distinct retained or live image. Back up the pin directory and '
         'retained images with <code>docker image save</code> and restore images with '
         '<code>docker image load</code>. An unregistered version returns <code>404</code>. An unavailable '
         'registered service returns a gateway error.</p></section>',

@@ -19,8 +19,9 @@ EARLIER_SERVICE = 'f6eb1a68d0b1a93c2ab85f31d8dc89982b992da9'
 CATALOG_64 = '44587173e151021dd67c7555cb33675c9f38e5c2'
 CATALOG_63 = '9a90e445a6de87f308afad593cf08ae762bc947d'
 V64, V65 = '0.64.0-dev.1', '0.65.0-dev.1'
-KNOWN = '/authorize.net/json/transactionResponse.responseCode/4'
-UNKNOWN = '/authorize.net/json/transactionResponse.responseCode/04'
+STATUS_FIELD = '/authorize.net/json/transactionResponse.responseCode/'
+KNOWN = STATUS_FIELD + '4'
+UNKNOWN = STATUS_FIELD + '04'
 ADDED = '/authorize.net/card-present-nvp/Reason%20Code/1'
 
 
@@ -91,6 +92,52 @@ def check_pin(port, version, known, unknown, changelog):
     assert headers['Cache-Control'] == 'no-store'
 
 
+def check_origin_contract(port, image, compose, services):
+    # Publish a separate copy of the pinned origin on loopback for an independent HTTP oracle.
+    container = output('docker', 'run', '--detach', '--pull=never', '--read-only',
+                       '--publish', '127.0.0.1::3000', image).decode().strip()
+    differences = []
+    try:
+        direct = output('docker', 'port', container, '3000/tcp').decode().strip().rsplit(':', 1)[1]
+        deadline = monotonic() + 30
+        while True:
+            try:
+                if request(direct, '/healthz')[0] == 200:
+                    break
+            except OSError:
+                pass
+            if monotonic() >= deadline:
+                raise RuntimeError('direct historical HTTP process did not start')
+            sleep(0.25)
+        def representation(reply):
+            status, body, headers = reply
+            return status, body, headers['Content-Type'], headers['Allow']
+
+        for method, path, payload, expected_status in (
+            ('GET', KNOWN, None, 200),
+            ('POST', '/inspect', '{"processor":"authorize.net","operation":"getTransactionDetails","response":{}}', 200),
+            ('GET', STATUS_FIELD + '%00', None, 400),
+            ('GET', STATUS_FIELD + '%', None, 400),
+            ('TRACE', KNOWN, None, 405),
+        ):
+            options = {'Content-Type': 'application/json'} if payload else {}
+            direct_reply = request(direct, '/v1' + path, method, payload, options)
+            pinned_reply = request(port, '/v1@' + V65 + path, method, payload, options)
+            assert direct_reply[0] == expected_status, (method, path, direct_reply[0])
+            expected, actual = representation(direct_reply), representation(pinned_reply)
+            if actual != expected:
+                differences.append(f'{method} {path}: direct {expected!r}, pinned {actual!r}')
+    finally:
+        run('docker', 'rm', '--force', container)
+    container_ids = output(*compose, 'ps', '--quiet').decode().split()
+    containers = json.loads(output('docker', 'inspect', *container_ids))
+    policies = {c['Config']['Labels']['com.docker.compose.service']: c['HostConfig']['RestartPolicy']['Name']
+                for c in containers}
+    if policies != dict.fromkeys(services, 'unless-stopped'):
+        differences.append(f'Effective container restart policies: {policies}')
+    assert not differences, '\n'.join(differences)
+
+
 def main():
     project = 'decline-pins-' + uuid4().hex
     with TemporaryDirectory() as temporary, ExitStack() as cleanup:
@@ -104,7 +151,7 @@ def main():
 
         def build(source, name):
             tag = f'{project}:{name}'
-            run('docker', 'build', '--tag', tag, source)
+            run('docker', 'build', '--tag', tag, '--label', f'decline.test-project={project}', source)
             cleanup.callback(subprocess.run, ['docker', 'image', 'rm', tag], check=False)
             return output('docker', 'image', 'inspect', '--format={{.Id}}', tag).decode().strip()
 
@@ -169,6 +216,7 @@ def main():
         assert collision.returncode and b'already pinned' in collision.stderr, collision.stderr
         assert output(*PINS, 'compose', record_dir, current, '--port', '0') == spec.read_bytes()
         services = json.loads(spec.read_bytes())['services']
+        check_origin_contract(port, prior_service, compose, services)
         old_service = next(name for name, config in services.items() if config['image'] == old)
         run(*compose, 'stop', '--timeout', '1', old_service)
         status, body, headers = request(port, '/v1@' + V64 + KNOWN)
