@@ -378,6 +378,20 @@ if ($result->success === false && isset($result->transaction))
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">merchant advice</a> '
         '<code>03</code> says to stop attempts on this payment. Advice <code>21</code> says to stop the '
         'recurring payment it applies to.</p>',
+        '<h4 id="braintree-advice">Identify the payment covered by merchant advice</h4>',
+        '<p>Save the <a href="examples/braintree-advice.mjs" download>JavaScript example</a> beside '
+        'your handler. Pass the sale result and the recurring debit your app recorded. Match its '
+        '<code>merchantAccountId</code> and <code>transactionId</code> to the Braintree transaction. '
+        'Its <code>agreementId</code> identifies the agreement charged by that attempt. '
+        'Omit the debit if you cannot establish the link.</p>',
+        code_example('import { readMerchantAdvice } from "./braintree-advice.mjs";\n\n'
+                     'const { report, advice, appliesTo } = readMerchantAdvice(result, recurringDebit);',
+                     "javascript", "JavaScript", variables={"report": "inspection", "advice": "merchant-advice",
+                                                          "appliesTo": "advice-target"}),
+        '<p><code>report.primary</code> describes the transaction. <code>advice</code> carries the separate '
+        'lookup, including citations for a match. <code>appliesTo</code> identifies the declined transaction for <code>03</code> '
+        'or the matched agreement for <code>21</code>. A null target means the example identified no payment '
+        'or agreement to act on.</p>',
         '<h3 id="square-payment-errors">Inspect Square payment errors</h3>',
         '<p>With an initialized Square Node 46.1.0 client, '
         'read request errors from the reply and card errors from the returned payment. '
