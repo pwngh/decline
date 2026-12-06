@@ -26,6 +26,12 @@ function inspectBatch(mixed $items): array
     return Internal\inspectBatchResponses($items) ;
 }
 
+function detectAndInspect(mixed $input): array
+{
+    require_once __DIR__ . '/inspection.php' ;
+    return Internal\detectOperationAndInspect($input) ;
+}
+
 /** Return a field decision or inspect a response and explain its primary signal. */
 function decide(mixed $input = null): array
 {

@@ -20,6 +20,7 @@
 /** @psalm-type DeclineReport = array{processor: string, api: string, operation: string, primary: DeclineMatch|null, signals: list<DeclineSignal>} */
 /** @psalm-type DeclineOperationRequired = array{error: 'operation_required', operations: list<string>} */
 /** @psalm-type DeclineInspection = DeclineReport|DeclineInvalid|DeclineOperationRequired */
+/** @psalm-type DeclineDetection = array{processor: string, api: string, operation: string, primary: DeclineMatch|null, signals: list<DeclineSignal>, detectedOperation: string}|array{error: 'invalid_input', detectedOperation: string}|array{error: 'unrecognized_operation'}|array{error: 'ambiguous_operation', candidates: list<string>} */
 /** @psalm-type DeclineBody = array<array-key, mixed>|\stdClass|string */
 /** @psalm-type DeclineLookupInput = array{processor: string, api?: string, field: string, code: string}|\stdClass */
 /** @psalm-type DeclineDecisionInput = array{processor: string, api?: string, field?: string, code: string, avs?: string} */
@@ -270,6 +271,11 @@ function inspect(mixed $input = null): array
 
 /** @return list<DeclineInspection>|DeclineInvalid */
 function inspectBatch(mixed $items): array
+{
+}
+
+/** @return DeclineDetection */
+function detectAndInspect(mixed $input): array
 {
 }
 

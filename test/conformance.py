@@ -69,7 +69,7 @@ def expected(case):
 
 
 def client_commands(method):
-    python_method = {"inspectBatch": "inspect_many"}.get(method, method)
+    python_method = {"inspectBatch": "inspect_many", "detectAndInspect": "detect_and_inspect"}.get(method, method)
     javascript = (f"import {{{method}}} from '@pwngh/decline'; import {{readFileSync}} from 'node:fs';"
                   f"console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map({method})));")
     python = ("import json,sys; sys.path.insert(0,'clients/python');"
@@ -82,7 +82,7 @@ def client_commands(method):
         "Python": [sys.executable, "-B", "-c", python],
         "PHP": ["php", "-r", php, "assoc"],
     }
-    if method in ("inspect", "decide", "inspectBatch"):
+    if method in ("inspect", "decide", "inspectBatch", "detectAndInspect"):
         commands["PHP objects"] = ["php", "-r", php, "object"]
     return commands
 
@@ -992,6 +992,42 @@ assert matches[2]["primary"]["sources"][0]["quote"] != "changed"
         for language, command in client_commands("inspectBatch").items():
             with self.subTest(language=language):
                 self.assertEqual(client_results(command, inputs, ROOT), expected)
+
+
+class InspectionDetection(unittest.TestCase):
+    def test_detected_matches_equal_explicit_inspection(self):
+        held = {"transactionResponse": {"responseCode": "4"}}
+        inputs = [
+            ("authorizeNet.transaction", "authorize.net", {"createTransactionResponse": held}),
+            ("authorizeNet.getTransactionDetails", "authorize.net",
+             {"getTransactionDetailsResponse": {"transaction": {"transactionStatus": "settledSuccessfully"}}}),
+            ("stripe.error", "stripe", {"type": "payment_intent.payment_failed", "data": {"object": {
+                "object": "payment_intent", "last_payment_error": {"decline_code": "insufficient_funds"}}}}),
+            ("affiniPay.charge", "affinipay", {"type": "transaction.failed", "data": {
+                "type": "CHARGE", "status": "FAILED", "failure_code": "card_declined"}}),
+            ("square.error", "square", {"errors": [{"category": "PAYMENT_METHOD_ERROR", "code": "CARD_DECLINED"}]}),
+        ]
+        explicit = [{"processor": processor, "operation": name.split(".")[1], "response": payload}
+                    for name, processor, payload in inputs]
+        results = client_results(client_commands("inspect")["JavaScript"], explicit, ROOT)
+        self.assertTrue(all("signals" in item for item in results))
+        expected = [{**result, "detectedOperation": name} for (name, _, _), result in zip(inputs, results)]
+        cases = [payload for _, _, payload in inputs]
+        cases.extend([{**held, "error": {"decline_code": "insufficient_funds"}},
+                      {"ErrorResponse": {"messages": {"resultCode": "Error"}}},
+                      {"createTransactionResponse": {"getTransactionDetailsResponse": {}}},
+                      {"status": "declined"}, {"code": "R01"}, {"returnCode": "R01"},
+                      {"errors": [{"code": "CARD_DECLINED"}]}, None, [], "invalid"])
+        expected.extend([
+            {"error": "ambiguous_operation", "candidates": ["authorizeNet.transaction", "stripe.error"]},
+            {"error": "ambiguous_operation",
+             "candidates": ["authorizeNet.getTransactionDetails", "authorizeNet.transaction"]},
+            {"error": "invalid_input", "detectedOperation": "authorizeNet.transaction"},
+            *[{"error": "unrecognized_operation"} for _ in range(7)],
+        ])
+        for language, command in client_commands("detectAndInspect").items():
+            with self.subTest(language=language):
+                self.assertEqual(client_results(command, cases, ROOT), expected)
 
 
 class Lookup(unittest.TestCase):
