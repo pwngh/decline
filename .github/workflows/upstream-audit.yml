@@ -102,58 +102,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Select the previous successful observation
+      - name: Select the last completed observation
         id: history
         env:
           RESET: ${{ github.event_name == 'workflow_dispatch' && inputs.reset_baseline }}
-        run: |
-          api="repos/$GITHUB_REPOSITORY/actions"
-          if (( GITHUB_RUN_ATTEMPT > 1 )); then
-            # A completed comparison is immutable within its own run, including notification retries.
-            saved=$(gh api "$api/runs/$GITHUB_RUN_ID/artifacts?name=authorizenet-observation" --jq '.total_count')
-            if [[ "$saved" == 1 ]]; then
-              echo 'mode=replay' >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            if [[ "$saved" != 0 ]]; then exit 1; fi
-            for (( attempt=GITHUB_RUN_ATTEMPT-1; attempt>0; attempt-- )); do
-              conclusion=$(gh api "$api/runs/$GITHUB_RUN_ID/attempts/$attempt" --jq .conclusion)
-              if [[ "$conclusion" == success ]]; then
-                echo "::error::The successful attempt's saved observation is unavailable."
-                exit 1
-              fi
-            done
-          fi
-          runs=$(gh api --method GET --paginate --slurp "$api/workflows/authorizenet-audit.yml/runs" \
-            -f branch="$GITHUB_REF_NAME" -f status=success -F per_page=100)
-          prior=$(jq -cer --argjson repo "$GITHUB_REPOSITORY_ID" --arg branch "$GITHUB_REF_NAME" '
-            [.[] | .workflow_runs[] | select(.head_repository.id == $repo and .head_branch == $branch
-              and .conclusion == "success" and (.event == "schedule" or .event == "workflow_dispatch"))]
-            | max_by(.run_number) // {}' <<< "$runs")
-          if [[ "$prior" != '{}' ]]; then
-            id=$(jq -er .id <<< "$prior")
-            echo "Previous successful run: [$id]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id)." >> "$GITHUB_STEP_SUMMARY"
-            if (( $(jq -er .run_number <<< "$prior") >= GITHUB_RUN_NUMBER )); then
-              echo '::error::A newer observation already exists. Start a new default-branch dispatch.'
-              exit 1
-            fi
-          fi
-          if [[ "$RESET" == true ]]; then
-            echo 'mode=reset' >> "$GITHUB_OUTPUT"
-          elif [[ "$prior" == '{}' ]]; then
-            echo 'mode=initial' >> "$GITHUB_OUTPUT"
-          else
-            gh run download "$id" --name authorizenet-observation --dir previous
-            echo 'mode=previous' >> "$GITHUB_OUTPUT"
-          fi
+        run: python3 -B scripts/authorizenet_history.py
       - name: Observe the feed or restore this run's completed comparison
         env:
           MODE: ${{ steps.history.outputs.mode }}
         run: |
           case "$MODE" in
             replay)
-              gh run download "$GITHUB_RUN_ID" --name authorizenet-report
-              gh run download "$GITHUB_RUN_ID" --name authorizenet-observation
               digest=$(PYTHONPATH=scripts python3 -B -c 'from pathlib import Path; from observe_authorizenet import read_observation; print(read_observation(Path("observation.json"))["digest"])')
               jq -e --arg digest "$digest" '.currentDigest == $digest and (.status | IN("changed","unchanged","initial","reset"))' authorizenet-report.json >/dev/null
               exit 0 ;;
@@ -197,7 +156,8 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 90
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Save completed Authorize.net observation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ success() && steps.history.outputs.mode != 'replay' }}
         with:
           name: authorizenet-observation
