@@ -284,6 +284,7 @@ def pages(catalog, schema, readme, fields, responses):
     names = {key: name for members in groups.values() for key, name in members.items()}
     category_parts = defaultdict(lambda: defaultdict(list))
     bodies = {}
+    examples = json.loads((ROOT / "examples/providers.json").read_bytes())
     for provider, name in names.items():
         sections = []
         for unit in profiles[provider]:
@@ -310,7 +311,13 @@ def pages(catalog, schema, readme, fields, responses):
                     heading = f'<h3><a href="{target}"><code>{escape(api)} / {escape(field)}</code></a></h3>'
                     category_parts[slug][provider].append((len(matches), heading + code_table(matches, name + " / " + field)))
         description = f"Look up {name} response codes by API and field, with a suggested next step and dated sources."
-        bodies[paths[provider]] = (name, "Providers & Standards", description, provider_body(sections))
+        example = ""
+        if provider in examples:
+            file = examples[provider]
+            language = {"js": "JavaScript", "php": "PHP", "python": "Python"}[file.split("/")[0]]
+            path = href(paths[provider], f"examples/source/{file}.txt")
+            example = f'<p><a href="{escape(path)}">View the standalone {language} example for {escape(name)}</a></p>'
+        bodies[paths[provider]] = (name, "Providers & Standards", description, example + provider_body(sections))
 
     for slug, (title, field, value, guidance) in CATEGORIES.items():
         providers = category_parts[slug]
@@ -420,6 +427,8 @@ def build(check):
     output["inspect/data.json"] = json.dumps(
         {"bindings": bindings, "catalog": catalog}, ensure_ascii=False, separators=(",", ":")
     ) + "\n"
+    for file in json.loads((ROOT / "examples/providers.json").read_bytes()).values():
+        output[f"examples/source/{file}.txt"] = (ROOT / "examples" / file).read_text()
     output.update(responses)
     output[".nojekyll"] = ""
     obsolete = obsolete_inspector_files(output)
