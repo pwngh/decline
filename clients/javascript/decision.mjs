@@ -11,8 +11,7 @@ function readParameters(input) {
   if (input === null || typeof input !== "object") return null;
   let descriptors;
   try {
-    const prototype = Object.getPrototypeOf(input);
-    if (prototype !== null && prototype !== Object.prototype) return null;
+    if (Array.isArray(input)) return null;
     descriptors = Object.getOwnPropertyDescriptors(input);
   } catch {
     return null;

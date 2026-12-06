@@ -5,7 +5,7 @@
   "$defs": {
     "DecisionToken": { "type": "string", "minLength": 1, "maxLength": 128 },
     "DecisionInput": {
-      "description": "Field decision input for offline clients and GET /v1/decide. Supply each key once. The catalog defines the processor, API, field and code grammar.",
+      "description": "Decoded GET /v1/decide query parameters. Supply each key once. The catalog defines the processor, API, field and code grammar.",
       "type": "object",
       "additionalProperties": false,
       "required": ["processor", "code"],
