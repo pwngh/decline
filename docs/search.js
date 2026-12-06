@@ -22,8 +22,8 @@
              autocapitalize="none" spellcheck="false" maxlength="256"
              aria-controls="code-results" aria-autocomplete="list" aria-expanded="false"
              aria-describedby="search-help" placeholder="Code or meaning">
-      <p id="search-help">Narrow with <code>processor:stripe</code> or <code>reason:insufficient_funds</code>.
-        Also filter by <code>field</code>, <code>baseAction</code>, <code>audience</code> or <code>errorKind</code>.</p>
+      <p id="search-help">Combine filters, for example <code>processor:stripe api:v1 cardStatus:retire</code>.
+        Also filter by <code>field</code>, <code>reason</code>, <code>baseAction</code>, <code>audience</code> or <code>errorKind</code>.</p>
       <p class="search-warning" role="status" hidden></p>
       <div class="search-count" role="status"></div>
       <div class="search-scroll">
@@ -172,12 +172,13 @@
   function scopeValue(record, key) {
     if (key === "baseaction") return record.action;
     if (key === "errorkind") return record.kind;
+    if (key === "cardstatus") return record.card;
     return record[key];
   }
 
   function parseQuery(query) {
     const scopes = [];
-    const text = query.replace(/(?:^|\s)(processor|field|reason|baseAction|audience|errorKind):(?:"([^"]+)"|(\S+))/gi,
+    const text = query.replace(/(?:^|\s)(processor|api|field|reason|baseAction|audience|errorKind|cardStatus):(?:"([^"]+)"|(\S+))/gi,
       (_, key, quoted, plain) => {
         scopes.push([key.toLowerCase(), (quoted ?? plain).toLowerCase()]);
         return " ";
@@ -222,7 +223,7 @@
     const reasons = new Set(exact.map(r => r.reason));
     const actions = new Set(exact.map(r => r.action));
     let message = "";
-    if (reasons.size > 1) message = "Meaning depends on processor and field.";
+    if (reasons.size > 1) message = "Meaning depends on the processor, API and field.";
     else if (actions.size > 1) message = "Same reason, different next steps.";
     warning.textContent = message;
     warning.hidden = !message;
