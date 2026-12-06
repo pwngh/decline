@@ -1,5 +1,4 @@
 import { inspectResponse } from "../inspect/inspection.mjs";
-import { lookupIn } from "../inspect/lookup.mjs";
 import { responseHelpers } from "../inspect/responses.mjs";
 import { loadCatalog } from "../load-catalog.mjs";
 
@@ -91,8 +90,7 @@ const examples = {
 
 export async function runExample(id) {
   if (!Object.hasOwn(examples, id)) throw new Error("Unknown documentation example.");
-  const { catalog, bindings } = await loadCatalog();
-  const lookup = input => lookupIn(catalog, input);
+  const { catalog, bindings, lookup } = await loadCatalog();
   const values = await examples[id]({
     lookup,
     inspect: input => inspectResponse(bindings, lookup, input),

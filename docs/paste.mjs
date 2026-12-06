@@ -1,7 +1,6 @@
 import { encodeReference, decodeReference } from "./share-inspection.mjs";
 import { inspectResponse } from "./inspect/inspection.mjs";
 import * as responses from "./inspect/responses.mjs";
-import { lookupIn } from "./inspect/lookup.mjs";
 import { loadCatalog } from "./load-catalog.mjs";
 
 function element(tag, text) {
@@ -145,7 +144,7 @@ function renderResponse(container, status, data, name, raw) {
   const text = raw.trim();
   const binding = data.bindings[name];
   const fields = [...new Set([...binding.primary, ...(binding.extra ?? []), ...(binding.requestEnvelope?.fields ?? [])])];
-  const lookup = input => lookupIn(data.catalog, input);
+  const { lookup } = data;
   let response = raw;
   let errorPath;
   let eventPath;

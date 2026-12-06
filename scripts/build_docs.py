@@ -291,8 +291,8 @@ def status_responses(fields, version):
 
 
 def pages(catalog, schema, readme, fields, responses):
-    scopes = []
-    search_rows = []
+    scopes = {}
+    entries_by_scope = {}
     profiles = defaultdict(list)
     for profile in catalog["processors"]:
         profiles[profile["processor"]].append(profile)
@@ -307,8 +307,9 @@ def pages(catalog, schema, readme, fields, responses):
             api = unit["api"]
             for field in unit["fields"]:
                 scope = (provider, api, field)
-                scope_index = len(scopes)
-                scopes.append([*scope, name, paths[provider]])
+                scope_key = "|".join(scope)
+                scopes[scope_key] = [name, paths[provider]]
+                search_rows = entries_by_scope[scope_key] = []
                 anchor = f"field-{len(sections) + 1}"
                 rows = []
                 category_rows = defaultdict(list)
@@ -316,7 +317,7 @@ def pages(catalog, schema, readme, fields, responses):
                     categories = categories_for(row)
                     row_id = row_anchor(scope, code)
                     rendered = table_row(code, row, categories, row_id, paths[provider], catalog["dataVersion"])
-                    search_rows.append([scope_index, code, row["reason"], row["processorText"], row["baseAction"],
+                    search_rows.append([code, row["reason"], row["processorText"], row["baseAction"],
                                         row["audience"], row["errorKind"], row["cardStatus"], row_id])
                     rows.append(rendered)
                     for slug in categories:
@@ -370,7 +371,7 @@ def pages(catalog, schema, readme, fields, responses):
         bodies[path] = (title, "Getting Started", description, body)
     documents = {path: document(path, *content, sidebar(path, groups, paths), catalog["dataVersion"])
                  for path, content in bodies.items()}
-    return documents, {"dataVersion": catalog["dataVersion"], "scopes": scopes, "rows": search_rows}
+    return documents, {"dataVersion": catalog["dataVersion"], "scopes": scopes, "entriesByScope": entries_by_scope}
 
 
 def sitemap(pages):
