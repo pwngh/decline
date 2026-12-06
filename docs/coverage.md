@@ -522,7 +522,9 @@ The weekly Authorize.net audit observes the publisher’s unversioned response-c
 
 The first successful observation starts a baseline. Later runs compare against the most recent saved observation on the default branch, including an earlier attempt of a rerun. A failed issue notification leaves that observation available for the next comparison. The `authorizenet-observation` artifact contains identifiers and hashes. The `authorizenet-report` artifact records coverage counts, changed property names and both observation digests when a comparison was possible. The workflow opens one review issue per pair of observation digests and checks both open and closed issues for duplicates. Use **Re-run failed jobs** to retry issue delivery.
 
-The workflow retains artifacts for 90 days. A missing, expired or invalid previous observation fails the comparison. To start a new observation after losing that baseline, dispatch the workflow on the default branch and select `reset_baseline`. The resulting report records the reset and makes no claim about changes during the gap.
+Artifacts are retained for 90 days. A full workflow rerun can remove an earlier attempt’s artifacts. The audit keeps a second copy in the Actions cache under the exact run ID and file hashes. A rerun verifies the files against the original job’s recorded SHA-256 hashes and restores any missing artifacts. GitHub can evict the cache.
+
+If a pre-cache baseline is lost, maintainers with an independently verified feed digest can dispatch `recover_legacy` as `missingRunId/substituteRunId/feedSHA256`. The substitute must be an earlier completed observation of this feed with identical content. The report and summary identify both runs and record the substitute’s observation date. If recovery is impossible, a fresh dispatch with `reset_baseline` records the gap and starts a new baseline.
 
 To replay a comparison, download and unpack the previous run’s `authorizenet-observation` artifact and supply your saved copy of the publisher feed. Omit `--feed` to fetch the current download. Running without `--previous` creates an initial observation.
 

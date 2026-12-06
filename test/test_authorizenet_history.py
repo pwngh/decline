@@ -3,10 +3,12 @@ import json
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import Mock, call
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from authorizenet_history import prepare, select_mode
+from authorizenet_retry import SNAPSHOT, job_stamp, stage
 from observe_authorizenet import observe
 
 
@@ -43,21 +45,23 @@ class AuthorizeNetHistory(unittest.TestCase):
         jobs = {10: [observe_job()], 11: [observe_job(), notify_job("failure")]}
         context = {"repository_id": 7, "branch": "main", "run_id": 20, "run_number": 20,
                    "attempt": 1, "reset": False}
+        artifacts = Mock(return_value=[{"name": "authorizenet-observation", "expired": False}])
         download = Mock()
-        mode, run_id = prepare(runs, jobs.__getitem__, download, **context)
-        self.assertEqual((mode, run_id), ("previous", 11))
-        download.assert_called_once_with(11, "authorizenet-observation", "previous")
-        reversal, _ = sample("A", {10: first, 11: second}[run_id])
+        saved = Path("saved")
+        result = prepare(runs, jobs.__getitem__, artifacts, download, saved=saved, **context)
+        self.assertEqual((result["mode"], result["source"]), ("previous", 11))
+        download.assert_called_once_with(11, "authorizenet-observation", saved)
+        reversal, _ = sample("A", {10: first, 11: second}[result["source"]])
         self.assertEqual((reversal["status"], reversal["previousDigest"], reversal["currentDigest"]),
                          ("changed", forward["currentDigest"], forward["previousDigest"]))
 
-        download = Mock(side_effect=FileNotFoundError("B's artifact expired"))
-        with self.assertRaises(FileNotFoundError):
-            prepare(runs, jobs.__getitem__, download, **context)
-        download.assert_called_once_with(11, "authorizenet-observation", "previous")
+        artifacts.return_value = []
         download.reset_mock()
+        result = prepare(runs, jobs.__getitem__, artifacts, download, saved=saved, **context)
+        self.assertTrue(result["missing_observation"])
+        download.assert_not_called()
         context["reset"] = True
-        self.assertEqual(prepare(runs, jobs.__getitem__, download, **context), ("reset", None))
+        self.assertEqual(prepare(runs, jobs.__getitem__, artifacts, download, saved=saved, **context)["mode"], "reset")
         download.assert_not_called()
 
     def test_saved_attempt_survives_failed_or_cancelled_full_rerun(self):
@@ -79,12 +83,65 @@ class AuthorizeNetHistory(unittest.TestCase):
     def test_deleted_own_observation_fails_replay_even_if_older_baseline_exists(self):
         runs = [workflow_run(10), workflow_run(11, conclusion="cancelled")]
         jobs = {10: [observe_job()], 11: [observe_job(conclusion="cancelled", upload="success")]}
-        download = Mock(side_effect=[None, FileNotFoundError("own observation was deleted")])
-        with self.assertRaises(FileNotFoundError):
-            prepare(runs, jobs.__getitem__, download, repository_id=7, branch="main", run_id=11,
-                    run_number=11, attempt=2, reset=False)
-        self.assertEqual(download.call_args_list, [call(11, "authorizenet-report", "."),
-                                                  call(11, "authorizenet-observation", ".")])
+        artifacts = lambda run_id: [{"name": "authorizenet-report", "expired": False}]
+        download = Mock()
+        with TemporaryDirectory() as root:
+            directory = Path(root)
+            result = prepare(runs, jobs.__getitem__, artifacts, download, saved=directory,
+                             repository_id=7, branch="main", run_id=11, run_number=11, attempt=2, reset=False)
+            self.assertTrue(result["missing_observation"])
+            self.assertEqual(result["mode"], "replay")
+            download.assert_called_once_with(11, "authorizenet-report", directory)
+            with self.assertRaises(ValueError):
+                stage("replay", directory, directory, directory, stamp="", cache_hit=False)
+
+    def test_restores_prior_attempt_stamp_only_from_completed_observation(self):
+        older = observe_job()
+        stamp = "a" * 64 + "-" + "b" * 64
+        older["steps"].append({"name": "Preserve retry copy " + stamp, "conclusion": "success"})
+        failed = observe_job(2, "failure", "skipped")
+        failed["steps"].append({"name": "Preserve retry copy " + "c" * 129, "conclusion": "success"})
+        with TemporaryDirectory() as root:
+            result = prepare([workflow_run(11)], lambda _: [older, failed], lambda _: [], Mock(),
+                             saved=Path(root), repository_id=7, branch="main", run_id=11, run_number=11,
+                             attempt=3, reset=False)
+        self.assertEqual(result["stamp"], stamp)
+        self.assertTrue(result["missing_report"] and result["missing_observation"])
+        self.assertEqual(job_stamp([observe_job()]), "")
+        with self.assertRaisesRegex(ValueError, "inconsistent"):
+            job_stamp([older, failed])
+
+    def test_legacy_recovery_requires_missing_target_trusted_source_and_verified_feed_digest(self):
+        feed = [{"code": "8", "text": "example", "integration_suggestions": "", "other_suggestions": ""}]
+        _, previous = observe(json.dumps(feed).encode(), {"dataVersion": "test", "entries": []},
+                              None, False, "2026-12-05T00:00:00+00:00")
+        runs = [workflow_run(11), workflow_run(10), workflow_run(9, branch="untrusted")]
+        jobs = lambda _: [observe_job()]
+        context = dict(repository_id=7, branch="main", run_id=12, run_number=12, attempt=1, reset=False)
+        with TemporaryDirectory() as root:
+            saved = Path(root, "saved")
+            saved.mkdir()
+            def download(run_id, name, directory):
+                self.assertEqual((run_id, name), (10, "authorizenet-observation"))
+                (directory / SNAPSHOT).write_text(json.dumps(previous), encoding="utf-8")
+            def recover(value):
+                return prepare(runs, jobs, lambda _: [], download, saved=saved, recovery=value, **context)
+            digest = previous["digest"]
+            result = recover(f"11/10/{digest}")
+            self.assertEqual((result["mode"], result["source"], result["recovered_from"]), ("previous", 11, 10))
+            stage("previous", saved, Path(root, "empty"), Path(root), stamp="", cache_hit=False)
+            self.assertEqual(json.loads(Path(root, "previous", SNAPSHOT).read_text()), previous)
+            for token in (f"11/10/{'0' * 64}", f"11/9/{digest}", f"11/11/{digest}", f"10/10/{digest}", "11/10"):
+                with self.subTest(token=token), self.assertRaises(ValueError):
+                    recover(token)
+            # It cannot replace an intact primary.
+            with self.assertRaisesRegex(ValueError, "only applies"):
+                prepare(runs, jobs, lambda _: [{"name": "authorizenet-observation", "expired": False}], Mock(),
+                        saved=saved, recovery=f"11/10/{digest}", **context)
+            context.update(run_id=11, run_number=11, attempt=2)
+            replay = recover(f"11/10/{digest}")
+            self.assertEqual((replay["mode"], replay["source"], replay["recovered_from"]), ("replay", 11, ""))
+            self.assertTrue(replay["missing_report"] and replay["missing_observation"])
 
     def test_filters_repository_branch_event_and_incomplete_jobs(self):
         runs = [workflow_run(10, event="workflow_dispatch"), workflow_run(11, conclusion="failure"),
