@@ -1,7 +1,7 @@
 """Render the two introductory pages using the README and the catalog entry schema."""
 
 import json
-from catalog_format import catalog_entries
+from catalog_format import catalog_entries, exact_catalog_entry
 import re
 from html import escape
 from pathlib import Path
@@ -113,8 +113,9 @@ def example_result(command, catalog):
     """Resolve the documented four-part curl path against the current catalog."""
     path = urlsplit(command.removeprefix("curl ")).path
     parts = tuple(unquote(part) for part in path.split("/")[2:])
-    for entry in catalog_entries(catalog):
-        if tuple(entry[key] for key in ("processor", "api", "field", "code")) == parts:
+    if len(parts) == 4:
+        entry = exact_catalog_entry(catalog, parts[:3], parts[3])
+        if entry is not None:
             return {**entry, "dataVersion": catalog["dataVersion"]}
     raise ValueError(f"README example {path!r} has no exact catalog entry")
 
@@ -566,7 +567,11 @@ if transfer["status"] == "failed":
         'rel="noopener noreferrer" aria-describedby="external">catalog</a> against the '
         '<a href="https://github.com/pwngh/decline/blob/main/contracts/entry.schema.json" target="_blank" '
         'rel="noopener noreferrer" aria-describedby="external">entry schema</a>. '
-        'For a matched lookup response, remove the added <code>dataVersion</code> first.</p>',
+        'In the catalog, use the <code>processor|api|field</code> key in <code>entriesByScope</code> '
+        'and select the code in <code>exact</code> or the stored entry in <code>ranges</code>. '
+        'Replace <code>sourceIds</code> with <code>sources</code> by resolving each zero-based index '
+        'against the top-level <code>sources</code> array in order.</p>',
+        '<p>For a matched lookup response, validate the hydrated entry after removing <code>dataVersion</code>.</p>',
         '<details><summary>Full JSON Schema, including allowed values</summary>',
         code_example(schema, "json", "JSON Schema"),
         '</details></section>',

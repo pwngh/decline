@@ -178,7 +178,7 @@ def document(page, title, section, description, body, menu, version):
 
 
 def field_rows(catalog):
-    """Expand catalog ranges with the same exact-code precedence as lookup."""
+    """Hydrate indexed entries and expand ranges with exact-code precedence."""
     fields = defaultdict(dict)
     for row in catalog_entries(catalog):
         key = (row["processor"], row["api"], row["field"])
