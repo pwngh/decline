@@ -2,7 +2,10 @@
   "adyen": "js/adyen.mjs",
   "authorize.net": "php/Authorize_net_lib.php",
   "braintree": "php/Braintree_lib.php",
+  "checkout.com": "js/checkout.mjs",
+  "dwolla": "python/dwolla_gateway.py",
   "paypal": "js/paypal.mjs",
   "plaid": "python/plaid_auth.py",
+  "square": "js/square.mjs",
   "stripe": "js/stripe.mjs"
 }
