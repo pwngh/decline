@@ -337,20 +337,15 @@ if (!requestReport.signals.some(({ result }) => "reason" in result)) throw err;"
                      'if (failure.error) throw err;', "javascript", "Plaid · JavaScript"),
         '<p>With <a href="https://github.com/plaid/plaid-python/blob/00e9611950656a60d72bc2b46f113ca2670321c3/MIGRATION.md#update-error-handling" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-python 48.0.0</a>, '
-        'read the error code from the SDK’s parsed response body.</p>',
+        'pass the exception from <code>client.auth.get</code> or its parsed <code>PlaidError</code> body '
+        'to <code>decline.plaid.auth_error</code>. The helper reads the published error code locally.</p>',
         code_example("""from decline import decline
-from plaid import PlaidError
 from plaid.core.api_error import ApiError
 
 try:
     response = client.auth.get(access_token=access_token)
 except ApiError as error:
-    body = error.body
-    if not isinstance(body, PlaidError):
-        raise
-    if not isinstance(body.error_type, str) or not body.error_type.strip():
-        raise
-    failure = decline.plaid.auth_error({"error_code": body.error_code})
+    failure = decline.plaid.auth_error(error)
     if "error" in failure:
         raise""", "python", "Plaid · Python"),
         '<p>For <code>ITEM_LOGIN_REQUIRED</code>, the result has <code>reason = authentication_required</code> '
