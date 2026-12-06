@@ -76,7 +76,12 @@ export function decide(catalog, input) {
   if (needsRules(avs)) return { error: "decision_unavailable" };
 
   decision.usedContext.push("avs");
-  decision.staffText += " Address verification: " + avs.processorText;
+  const addressError = field === "transactionResponse.errors[].errorCode";
+  if (addressError) decision.staffText = "The gateway returned error 27. " + entry.processorText;
+  decision.staffText += " AVS returned " + avs.code + ". " + avs.processorText;
+  if (addressError && (avs.reason === "avs_match" || avs.reason === "avs_not_applicable")) {
+    decision.staffText += " The two fields disagree about address verification. Review the original transaction response.";
+  }
   for (const source of avs.sources) {
     const cited = decision.sources.some(({ url, checkedAt, quote }) =>
       url === source.url && checkedAt === source.checkedAt && quote === source.quote);

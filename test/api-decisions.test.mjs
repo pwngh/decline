@@ -109,6 +109,9 @@ test('a scoped AVS observation changes the staff explanation and cites both orig
       const {staffText, sources, ...rest} = await res.json();
       assert.ok(staffText.includes(primary.processorText));
       assert.ok(staffText.includes(detail.processorText));
+      assert.ok(staffText.includes('AVS returned ' + avs + '.'));
+      const discrepancy = input.field === leaf.field && ['X', 'Y', 'P'].includes(avs);
+      assert.equal(staffText.includes('two fields disagree'), discrepancy);
       const citations = [...primary.sources];
       for (const source of detail.sources) {
         if (!citations.some(other => isDeepStrictEqual(other, source))) citations.push(source);
@@ -117,6 +120,22 @@ test('a scoped AVS observation changes the staff explanation and cites both orig
       assert.deepEqual({...rest, staffText: baseline.staffText, sources: baseline.sources},
           {...baseline, usedContext: ['avs']});
     }
+  }
+});
+
+test('a field decision reports the code while inspection uses the complete operation', async () => {
+  const field = await (await get({...status, code: '1'})).json();
+  assert.deepEqual([field.reason, field.action], ['approved', 'no_action']);
+  for (const [resultCode, expectedReason] of [['Error', 'request_error'], ['Ok', 'approved'], [null, null]]) {
+    const response = {transactionResponse: {responseCode: '1'}};
+    if (resultCode) response.messages = {resultCode};
+    const report = await fetch(address + '/v1/inspect', {
+      method: 'POST', headers: {'content-type': 'application/json'}, signal: AbortSignal.timeout(5000),
+      body: JSON.stringify({processor: 'authorize.net', operation: 'transaction', response}),
+    });
+    assert.equal(report.status, 200);
+    const {primary} = await report.json();
+    assert.equal(primary?.reason ?? null, expectedReason);
   }
 });
 

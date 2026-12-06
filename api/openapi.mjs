@@ -62,8 +62,8 @@ function decisionRoute(input) {
   const parameters = Object.entries(input.properties).map(([name, schema]) => ({
     name, in: "query", required: input.required.includes(name), schema,
   }));
-  const get = read("Decide what to do with a field-qualified payment response code.", ref("Decision"), parameters);
-  get.description = input.description;
+  const get = read("Get the cited next step for one response field.", ref("Decision"), parameters);
+  get.description = input.description + " For the outcome of a complete response, send it to POST /v1/inspect.";
   get["x-query-schema"] = ref("DecisionInput");
   get.responses[400] = noStoreReply("Invalid, ambiguous or unsupported input.", ref("DecisionInvalid"));
   get.responses[404] = noStoreReply("Code absent from the selected field.", ref("DecisionUnknown"));
