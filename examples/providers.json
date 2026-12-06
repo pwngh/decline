@@ -1,5 +1,6 @@
 {
   "adyen": "js/adyen.mjs",
+  "affinipay": "php/Affinipay_lib.php",
   "authorize.net": "php/Authorize_net_lib.php",
   "braintree": "php/Braintree_lib.php",
   "checkout.com": "js/checkout.mjs",
@@ -19,5 +20,6 @@
   "square": "js/square.mjs",
   "stax": "js/stax.mjs",
   "stripe": "js/stripe.mjs",
+  "usaepay": "php/Usaepay_lib.php",
   "worldpay": "js/worldpay.mjs"
 }
