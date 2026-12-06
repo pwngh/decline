@@ -313,7 +313,7 @@ test('OpenAPI describes exact lookup fields, processor operation choices and ins
   assert.equal(spec.openapi, '3.1.1');
   const route = '/v1/{processor}/{api}/{field}/{code}';
   assert.deepEqual(Object.keys(spec.paths).sort(), [
-    '/healthz', '/openapi.json', '/v1/inspect', '/v1/processors', '/v1/vocabulary', '/v1/version', '/v1/changelogs/{file}',
+    '/healthz', '/openapi.json', '/v1/decide', '/v1/inspect', '/v1/processors', '/v1/vocabulary', '/v1/version', '/v1/changelogs/{file}',
     '/v1/{processor}/codes', route, '/v1/{processor}/{field}/{code}',
   ].sort());
   assert.deepEqual(spec.paths[route].get.parameters.filter(p => p.in === 'path').map(p => p.name),

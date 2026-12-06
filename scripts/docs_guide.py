@@ -220,6 +220,28 @@ def usage(readme, schema, catalog, responses):
         'Resolve its <code>changelog</code> link relative to the response URL. The report identifies '
         'both snapshots by data version and SHA-256 and lists the added, removed and changed codes '
         'and fields.</p></section>',
+        '<section id="http-decide"><h2>Get the next step for a code</h2>',
+        '<p>Call <code>GET /v1/decide</code> on the self-hosted API. Supply the exact field when the processor '
+        'has several. Add <code>api</code> when two profiles use the same field. A Nacha return needs only '
+        'its processor and code.</p>',
+        code_example("curl 'http://127.0.0.1:3000/v1/decide?processor=nacha&code=R24'", "shell", "Nacha return"),
+        '<p>For <code>R24</code>, <code>reason</code> is <code>duplicate</code> and <code>action</code> is '
+        '<code>check_status_first</code>. <code>staffText</code> explains why, and <code>sources</code> '
+        'provides the dated evidence. An unmapped code returns <code>404</code> with '
+        '<code>reason: "unknown"</code> and the catalog version. The caller already has the submitted code.</p>',
+        code_example("curl --get 'http://127.0.0.1:3000/v1/decide' "
+                     + "\\\n  --data 'processor=authorize.net' --data 'api=json' "
+                     + "\\\n  --data 'field=transactionResponse.responseCode' --data 'code=4' --data 'avs=A'",
+                     "shell", "Held transaction with AVS"),
+        '<p>The transaction stays <code>held_for_review</code>. AVS result <code>A</code> adds a cited observation '
+        'that the street address matched and the ZIP differed. Supply the result letter from the same transaction. '
+        'The JSON profile accepts AVS for response codes 2, 3 and 4 and for '
+        '<code>transactionResponse.errors[].errorCode</code> 27.</p>',
+        '<p><code>usedContext</code> lists the inputs that contributed to the answer. '
+        '<code>wouldChangeWith</code> names the fields that additional context could refine. '
+        'The current catalog supplies base actions. Retry schedules require an applicable rule. '
+        'A decision on a single field returns <code>customerText: null</code>. '
+        'See the input and response schemas in the self-hosted <code>/openapi.json</code>.</p></section>',
         '<section><h2 id="http-inspect">Inspect a response over HTTP</h2>',
         '<p>On your own server, POST the same processor, operation and response you pass to '
         '<code>inspect</code>. Send at most 64 KiB of UTF-8 JSON. This example inspects a '

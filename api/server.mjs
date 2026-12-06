@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { inspect, lookup } from "decline";
 import { loadChangelogs, processorCodeLists, vocabulary } from "./catalog.mjs";
+import { decide } from "./decision.mjs";
 import { openApi } from "./openapi.mjs";
 import catalog from "../data/catalog.json" with { type: "json" };
 
@@ -75,6 +76,35 @@ function tooLarge(response) {
   return json(response, 413, { error: "payload_too_large" });
 }
 
+function decisionInput(query) {
+  // URLSearchParams tolerates malformed escapes and replaces invalid UTF-8.
+  try {
+    decodeURIComponent(query);
+  } catch {
+    return null;
+  }
+  const input = Object.create(null);
+  for (const [name, value] of new URLSearchParams(query)) {
+    if (Object.hasOwn(input, name)) return null;
+    input[name] = value;
+  }
+  return input;
+}
+
+function decision(request, response) {
+  response.setHeader("Cache-Control", "no-store");
+  if (request.method !== "GET") {
+    response.setHeader("Allow", "GET");
+    return json(response, 405, { error: "method_not_allowed" });
+  }
+  const query = request.url.slice("/v1/decide".length);
+  const result = decide(catalog, decisionInput(query));
+  if (result.error === "decision_unavailable") return json(response, 422, result);
+  if (result.error) return json(response, 400, result);
+  if (!result.sources) return json(response, 404, result);
+  return read(request, response, representation(result));
+}
+
 async function inspection(request, response) {
   response.setHeader("Cache-Control", "no-store");
   if (request.method !== "POST") {
@@ -114,6 +144,7 @@ const server = createServer((request, response) => {
   const { method, url } = request;
   response.setHeader("Access-Control-Allow-Origin", "*");
   if (url === "/v1/inspect" || url.startsWith("/v1/inspect?")) return inspection(request, response);
+  if (url === "/v1/decide" || url.startsWith("/v1/decide?")) return decision(request, response);
   if (method !== "GET") {
     response.setHeader("Allow", "GET");
     return json(response, 405, { error: "method_not_allowed" });
