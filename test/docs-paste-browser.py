@@ -2,7 +2,7 @@
 
 import json
 import sys
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -219,6 +219,16 @@ def check(browser, url):
     expect(public.get_by_role("heading", level=1)).to_be_visible()
     expect(public.get_by_role("button", name="Paste response")).to_have_count(0)
     plain.close()
+
+    reference = browser.new_page()
+    reference.goto(urljoin(url, "reference.html"))
+    reference.get_by_role("button", name="Search codes").click()
+    dialog = reference.get_by_role("dialog", name="Search codes")
+    dialog.get_by_role("combobox").fill("inspect")
+    dialog.get_by_role("link", name="Public Calls & Parameters").click()
+    expect(dialog).to_have_count(0)
+    expect(reference).to_have_url(urljoin(url, "reference.html#calls"))
+    reference.close()
 
 
 if __name__ == "__main__":

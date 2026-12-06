@@ -7,7 +7,8 @@
 - [Install and run](https://raw.githubusercontent.com/pwngh/decline/main/README.md): Offline clients and the self-hosted HTTP API.
 - [Decline agent skill](https://raw.githubusercontent.com/pwngh/decline/main/skills/decline/SKILL.md): Look up a code or inspect a response.
 - [Local MCP setup](https://pwngh.github.io/decline/usage.html#mcp): Connect the lookup and inspection tools over stdio.
-- [API and SDK examples](https://pwngh.github.io/decline/usage.html): Requests, response fields and examples with official SDKs.
+- [API and SDK examples](https://pwngh.github.io/decline/usage.html): Requests and examples with official SDKs.
+- [API Reference](https://pwngh.github.io/decline/reference.html): SDK signatures, input options, output fields, enums and errors.
 - [Provider operations](https://raw.githubusercontent.com/pwngh/decline/main/docs/javascript.md): Response helpers and inspection in JavaScript, Python and PHP.
 - [Batch inspection](https://pwngh.github.io/decline/usage.html#inspect-batch): `inspectBatch` or `inspect_many`, and `POST /v1/inspect/batch`.
 - [Operation detection](https://pwngh.github.io/decline/usage.html#inspect-detect): `detectAndInspect` or `detect_and_inspect`, and `POST /v1/inspect/detect`.
