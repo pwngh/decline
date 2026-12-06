@@ -41,11 +41,25 @@ def catalog_entries(catalog):
         ranges = ((row["code"], row, True) for row in group["ranges"])
         for code, row, is_range in chain(exact, ranges):
             _check_identity(scope, code, row, is_range)
-            source_ids = row["sourceIds"]
-            if not all(type(index) is int and 0 <= index < len(sources) for index in source_ids):
-                raise ValueError(f"Invalid source reference for {scope}, {row['code']}")
-            yield {**{name: value for name, value in row.items() if name != "sourceIds"},
-                   "sources": [sources[index] for index in source_ids]}
+            yield hydrate_entry(row, sources)
+
+
+def exact_catalog_entry(catalog, parts, code):
+    """Read a stored exact entry and restore the public citation objects."""
+    scope = "|".join(parts)
+    group = catalog["entriesByScope"].get(scope)
+    row = group["exact"].get(code) if group is not None else None
+    if row is not None:
+        _check_identity(scope, code, row, False)
+        return hydrate_entry(row, catalog["sources"])
+
+
+def hydrate_entry(row, sources):
+    source_ids = row["sourceIds"]
+    if not all(type(index) is int and 0 <= index < len(sources) for index in source_ids):
+        raise ValueError(f"Invalid source reference for {row['processor']}, {row['code']}")
+    return {**{name: value for name, value in row.items() if name != "sourceIds"},
+            "sources": [sources[index] for index in source_ids]}
 
 
 def _check_identity(scope, code, row, is_range):
