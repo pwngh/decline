@@ -2,7 +2,11 @@
 
 import json
 import sys
+
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from catalog_format import catalog_entries
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -19,7 +23,7 @@ MARKER = "PRIVATE_DEBUG_TEXT_381"
 
 def check_table(page, keys):
     catalog = json.loads((Path(__file__).resolve().parents[1] / "data/catalog.json").read_bytes())
-    rows = {tuple(row[k] for k in ("processor", "api", "field", "code")): row for row in catalog["entries"]}
+    rows = {tuple(row[k] for k in ("processor", "api", "field", "code")): row for row in catalog_entries(catalog)}
     pane = page.get_by_role("dialog", name="Compare codes")
     table = pane.get_by_role("table")
     expect(table).to_be_visible()

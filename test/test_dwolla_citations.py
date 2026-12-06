@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from catalog_fixture import fixture_catalog
 from audit_citations import DWOLLA_GUIDE, audit
 
 ADMIN = "administrative-returns"
@@ -24,11 +25,16 @@ def source(anchor, code):
 
 def audit_page(page, *citations):
     fetch = Mock(return_value=page.encode()) if isinstance(page, str) else page
-    rows = [{"processor": "dwolla", "api": "ach-transfers", "field": "code", "code": s["quote"], "sources": [s]}
-            for s in citations]
+    entries = {}
+    for citation in citations:
+        code = citation["quote"]
+        row = entries.setdefault(code, {"processor": "dwolla", "api": "ach-transfers", "field": "code",
+                                        "code": code, "sources": []})
+        row["sources"].append(citation)
+    rows = list(entries.values())
     rows.append({"processor": "dwolla", "api": "ach-failure-events", "field": "topic", "code": "transfer_failed",
                  "sources": [source("retrieving-the-reason-for-a-failed-bank-transfer", "transfer_failed")]})
-    report = audit({"dataVersion": "fixture", "entries": rows}, None, None, fetch)
+    report = audit(fixture_catalog(rows, (), "fixture"), None, None, fetch)
     fetch.assert_called_once_with()
     return report
 

@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import entry from "../contracts/entry.schema.json" with { type: "json" };
 
+import { storedEntries } from "../clients/javascript/catalog-format.mjs";
+
 export const vocabulary = Object.fromEntries(Object.entries(entry.properties)
   .filter(([, field]) => Array.isArray(field.enum))
   .map(([name, field]) => [name, field.enum]));
@@ -43,7 +45,7 @@ function fieldCodes(rows) {
 }
 
 export function* processorCodeLists(catalog) {
-  const rowsByProcessor = Map.groupBy(catalog.entries, row => row.processor);
+  const rowsByProcessor = Map.groupBy(storedEntries(catalog), row => row.processor);
   for (const [processor, rows] of rowsByProcessor) {
     const profiles = [];
     for (const [api, apiRows] of Map.groupBy(rows, row => row.api)) {

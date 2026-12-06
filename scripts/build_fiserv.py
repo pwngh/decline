@@ -1,5 +1,6 @@
 """Verify the Fiserv EMEA IPG REST v2 primary payment and inquiry response fields."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 import json
@@ -128,7 +129,7 @@ def main():
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
             for key, rows in group.items():
-                actual = [r for r in catalog[key] if all(r[k] == v for k, v in SCOPE.items())]
+                actual = [r for r in catalog_collection(catalog, key) if all(r[k] == v for k, v in SCOPE.items())]
                 if actual != rows:
                     raise ValueError(f"Published Fiserv {key} differ from the reviewed build")
             print(f"Verified {len(group['entries'])} Fiserv IPG REST v2 assignments.")

@@ -1,5 +1,6 @@
 """Rebuild Authorize.net PayPal Express Checkout AIM field 3 from the September 2017 guide."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 from io import BytesIO
@@ -65,7 +66,7 @@ def main():
         generated = generate(args.upstream_dir)
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
-            published = {key: [row for row in catalog[key] if all(row[k] == v for k, v in SCOPE.items())]
+            published = {key: [row for row in catalog_collection(catalog, key) if all(row[k] == v for k, v in SCOPE.items())]
                          for key in ("processors", "entries")}
             if published != generated:
                 raise ValueError("The bundled AIM PayPal profile differs from the reviewed sources.")

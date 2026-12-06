@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "dataVersion": "0.66.0",
+  "dataVersion": "0.67.0",
   "cases": [
     {
       "id": "authorize-net-hold",
@@ -18,7 +18,7 @@
       "provenance": {"kind": "synthetic", "note": "A zero-padded variant exercises the unknown-code fallback."},
       "method": "lookup",
       "input": {"processor": "authorize.net", "api": "json", "field": "transactionResponse.responseCode", "code": "04"},
-      "expected": {"reason": "unknown", "code": "04", "dataVersion": "0.66.0"},
+      "expected": {"reason": "unknown", "code": "04", "dataVersion": "0.67.0"},
       "httpStatus": 404
     },
     {
@@ -221,7 +221,7 @@
       "expected": {
         "processor": "dwolla", "api": "ach-transfers", "operation": "failure", "primary": null,
         "signals": [
-          {"field": "code", "result": {"reason": "unknown", "code": "R24", "dataVersion": "0.66.0"}}
+          {"field": "code", "result": {"reason": "unknown", "code": "R24", "dataVersion": "0.67.0"}}
         ]
       }
     },
@@ -259,7 +259,7 @@
       "expected": {
         "processor": "plaid", "api": "auth-get-2020-09-14", "operation": "authError", "primary": null,
         "signals": [
-          {"field": "error_code", "result": {"reason": "unknown", "code": "FUTURE_TOKEN_ERROR", "dataVersion": "0.66.0"}}
+          {"field": "error_code", "result": {"reason": "unknown", "code": "FUTURE_TOKEN_ERROR", "dataVersion": "0.67.0"}}
         ]
       }
     },
@@ -423,7 +423,7 @@
         "processor": "square", "api": "v2", "operation": "error", "primary": null,
         "signals": [
           {"field": "errors[].code", "index": 0, "result": {"code": "CARD_EXPIRED", "reason": "expired_card", "baseAction": "ask_new_card", "cardStatus": "retire"}},
-          {"field": "errors[].code", "index": 1, "result": {"code": "UNMAPPED_TEST_CODE", "reason": "unknown", "dataVersion": "0.66.0"}}
+          {"field": "errors[].code", "index": 1, "result": {"code": "UNMAPPED_TEST_CODE", "reason": "unknown", "dataVersion": "0.67.0"}}
         ]
       }
     }

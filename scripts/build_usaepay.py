@@ -1,5 +1,6 @@
 """Reproduce USAePay CGI or PHP SDK assignments from pinned public sources."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 import json
@@ -203,7 +204,7 @@ if __name__ == "__main__":
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text())
             for key, expected in result.items():
-                actual = [row for row in catalog[key] if all(row.get(k) == v for k, v in scope.items())]
+                actual = [row for row in catalog_collection(catalog, key) if all(row.get(k) == v for k, v in scope.items())]
                 if key == "entries":
                     actual.sort(key=lambda row: (row["field"], row["code"]))
                 if actual != expected:

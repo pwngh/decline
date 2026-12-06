@@ -4,10 +4,14 @@ import json
 import os
 import subprocess
 import sys
+
 from contextlib import closing
 from datetime import date
 from http.client import HTTPConnection
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from catalog_format import catalog_entries
 from threading import Timer
 from urllib.parse import quote
 
@@ -114,7 +118,7 @@ def main():
     compare(1, vectors["formatVersion"], "formatVersion")
     catalog = json.loads(Path("node_modules/@pwngh/decline/data/catalog.json").read_bytes())
     compare(vectors["dataVersion"], catalog["dataVersion"], "bundled catalog version")
-    entries = {(r["processor"], r["api"], r["field"], r["code"]): r for r in catalog["entries"]}
+    entries = {(r["processor"], r["api"], r["field"], r["code"]): r for r in catalog_entries(catalog)}
     ids = set()
     assert vectors["cases"], "empty merchant fixture corpus"
     for case in vectors["cases"]:

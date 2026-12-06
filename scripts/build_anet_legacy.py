@@ -1,5 +1,6 @@
 """Verify selected Authorize.net codes against their historical response fields."""
 import argparse
+from catalog_format import catalog_collection
 from collections import defaultdict
 import csv
 import hashlib
@@ -279,7 +280,7 @@ def main():
             catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
             apis = {p["api"] for p in result["processors"]}
             for key in result:
-                scoped = [r for r in catalog[key] if r["processor"] == "authorize.net" and r["api"] in apis]
+                scoped = [r for r in catalog_collection(catalog, key) if r["processor"] == "authorize.net" and r["api"] in apis]
                 if result[key] != scoped:
                     raise ValueError(f"Published {key} differ from the reviewed protocol sources")
             fields = sum(len(p["fields"]) for p in result["processors"])

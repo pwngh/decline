@@ -1,3 +1,4 @@
+import { hydrateEntry, storedEntries } from "../clients/javascript/catalog-format.mjs";
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -104,10 +105,11 @@ async function expectError(input, statusCode, body, options) {
 
 test('decisions preserve field-level advice and citations across every processor', async () => {
   const rows = new Map();
-  for (const row of catalog.entries) {
+  const entries = [...storedEntries(catalog)].map(row => hydrateEntry(catalog, row));
+  for (const row of entries) {
     if (!rows.has(row.processor)) rows.set(row.processor, row);
   }
-  const samples = [...rows.values(), catalog.entries.find(row => row.tested),
+  const samples = [...rows.values(), entries.find(row => row.tested),
     lookup({processor: 'braintree', api: 'node', field: 'processorResponseCode', code: '2500'})];
   for (const row of samples) {
     const {processor, api, field, code} = row;
@@ -122,8 +124,8 @@ test('only a single-field processor can omit field, even when an API or code nar
   for (const [processor, code] of [
     ['nacha', 'R01'], ['iso8583', '00'], ['plaid', 'ITEM_LOGIN_REQUIRED'], ['quickbooks', 'PMT-1000'],
   ]) {
-    const row = catalog.entries.find(row => row.processor === processor && row.code === code);
-    assert.deepEqual(await (await get({processor, code})).json(), expected(row));
+    const row = [...storedEntries(catalog)].find(row => row.processor === processor && row.code === code);
+    assert.deepEqual(await (await get({processor, code})).json(), expected(hydrateEntry(catalog, row)));
   }
   for (const input of [{processor: 'stripe', code: 'insufficient_funds'},
     {processor: 'authorize.net', api: 'sim-hosted', code: '8'}]) {
@@ -222,15 +224,22 @@ test('GET revalidates the exact decision representation and other methods receiv
 
 test('a future context rule or retry cannot silently become a context-free decision', () => {
   const input = {...status, code: '4'};
-  const row = catalog.entries.find(row => row.processor === input.processor && row.api === input.api &&
+  const row = [...storedEntries(catalog)].find(row => row.processor === input.processor && row.api === input.api &&
       row.field === input.field && row.code === input.code);
   const rule = {id: 'fixture-only', effectiveFrom: '2026-01-01'};
-  const observation = catalog.entries.find(row => row.api === input.api && row.processor === input.processor &&
+  const observation = [...storedEntries(catalog)].find(row => row.api === input.api && row.processor === input.processor &&
       row.field === 'transactionResponse.avsResultCode' && row.code === 'A');
   for (const change of [{rules: [rule]}, {baseAction: 'retry'}]) {
-    const snapshot = {...catalog, entries: [{...row, ...change}]};
+    const snapshot = replacingEntry(catalog, row, change);
     assert.deepEqual(decideIn(snapshot, input), {error: 'decision_unavailable'});
-    const scoped = {...catalog, entries: [row, {...observation, ...change}]};
+    const scoped = replacingEntry(catalog, observation, change);
     assert.deepEqual(decideIn(scoped, {...input, avs: 'A'}), {error: 'decision_unavailable'});
   }
 });
+
+function replacingEntry(catalog, row, change) {
+  const key = [row.processor, row.api, row.field].join("|");
+  const scope = catalog.entriesByScope[key];
+  return {...catalog, entriesByScope: {...catalog.entriesByScope,
+    [key]: {...scope, exact: {...scope.exact, [row.code]: {...row, ...change}}}}};
+}

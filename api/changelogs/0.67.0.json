@@ -1,0 +1,20 @@
+{
+  "after": {
+    "dataVersion": "0.67.0",
+    "sha256": "2df68a3f95200b7b63e761294864be20ac2bfd569a54442e8c2fd1d3b3137656"
+  },
+  "before": {
+    "dataVersion": "0.66.0",
+    "sha256": "a72ab9140eafc38d1a670be8e7d819fa6ea7a419a0863547d3553150bcc655ff"
+  },
+  "entries": {
+    "added": [],
+    "changed": [],
+    "removed": []
+  },
+  "fields": {
+    "added": [],
+    "changed": [],
+    "removed": []
+  }
+}

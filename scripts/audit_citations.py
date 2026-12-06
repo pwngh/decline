@@ -1,5 +1,6 @@
 """Check cited GitHub lines and identifiers in Stripe and Dwolla documentation tables."""
 import argparse
+from catalog_format import catalog_entries
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -148,7 +149,7 @@ def check_directory(pairs, fetch, parser_type):
 def audit(catalog, fetch=fetch_document, stripe_fetch=fetch_stripe_directory, dwolla_fetch=fetch_dwolla_guide):
     references = defaultdict(set)
     occurrences = 0
-    for row in catalog["entries"]:
+    for row in catalog_entries(catalog):
         key = tuple(row[name] for name in KEY)
         for source in row["sources"]:
             references[source["url"], source["quote"]].add(key)

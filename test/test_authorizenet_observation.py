@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from catalog_fixture import fixture_catalog
 import observe_authorizenet as monitor
 
 
@@ -20,12 +21,12 @@ def catalog_row(processor, api, field, code):
     return {"processor": processor, "api": api, "field": field, "code": code}
 
 
-CATALOG = {"dataVersion": "fixture", "entries": [
+CATALOG = fixture_catalog([
     catalog_row("authorize.net", "json", "transaction.responseReasonCode", "8"),
     catalog_row("authorize.net", "accept-js", "messages.message[].code", "E00007"),
     catalog_row("authorize.net", "json", "transactionResponse.responseCode", "8"),
     catalog_row("other", "json", "messages.message[].code", "E00007"),
-]}
+], (), "fixture")
 
 
 def observe(rows, previous=None, reset=False, at="2026-12-05T01:02:03+00:00"):

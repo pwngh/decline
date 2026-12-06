@@ -1,6 +1,7 @@
 """Report catalog entries and rule references whose last effective day is near or past."""
 
 import argparse
+from catalog_format import catalog_entries
 from datetime import date, datetime, timezone
 import json
 from pathlib import Path
@@ -60,7 +61,7 @@ def audit(catalog, as_of):
         for key in ("entries", "ruleRefs")
     }
     findings = []
-    for row in catalog["entries"]:
+    for row in catalog_entries(catalog):
         key = {name: row[name] for name in KEY}
         if "codeRange" in row:
             key["codeRange"] = row["codeRange"]
