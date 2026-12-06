@@ -1,0 +1,28 @@
+name: Authorize.net response-code feed changes
+on:
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+    inputs:
+      reset_baseline:
+        description: Start a new observation without comparing the previous feed
+        type: boolean
+        default: false
+
+concurrency:
+  group: authorizenet-observation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    uses: ./.github/workflows/upstream-audit.yml
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    with:
+      feed: authorizenet
+      heading: Authorize.net response-code feed
+      spec_url: https://developer.authorize.net/api/reference/dist/json/responseCodes.json
+      reset_baseline: ${{ github.event_name == 'workflow_dispatch' && inputs.reset_baseline }}
