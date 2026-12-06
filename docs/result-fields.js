@@ -11,6 +11,7 @@
 
   function close() {
     clearTimeout(timer);
+    if (active && panel.contains(document.activeElement)) active.focus({ preventScroll: true });
     active?.setAttribute("aria-expanded", "false");
     active = null;
     pinned = false;
@@ -59,7 +60,7 @@
 
   for (const button of document.querySelectorAll("button[data-fields]")) {
     button.addEventListener("pointerenter", event => {
-      if (event.pointerType !== "touch" && !event.buttons) open(button);
+      if (!pinned && event.pointerType !== "touch" && !event.buttons) open(button);
     });
     button.addEventListener("pointerleave", leave);
     button.addEventListener("focus", () => open(button));
@@ -81,7 +82,6 @@
   document.addEventListener("keydown", event => {
     if (!active) return;
     if (event.key === "Escape" || (event.key === "Tab" && document.activeElement === panel)) {
-      if (document.activeElement === panel) active.focus({ preventScroll: true });
       close();
       if (event.key === "Escape") event.preventDefault();
     }
