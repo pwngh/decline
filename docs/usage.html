@@ -58,6 +58,18 @@
 <div class="code-block"><div class="code-head"><span>Shell</span></div><pre><code>docker build <span class="tok-option">-t</span> decline-api .
 docker run <span class="tok-option">--rm</span> <span class="tok-option">-p</span> 127.0.0.1:3000:3000 decline-api</code></pre></div>
 <p><code>GET /healthz</code> returns the catalog version. <code>GET /openapi.json</code> describes the routes. Send a lookup’s <code>ETag</code> in <code>If-None-Match</code> to revalidate it.</p></section>
+<section id="http-pins"><h2>Keep a versioned API URL working</h2>
+<p>On a self-hosted Docker deployment, <code>/v1/</code> uses the live image. <code>/v1@{dataVersion}/</code> serves the routes, status codes and response bodies from the image you registered for that version. From a source checkout with Python 3.9+ and Docker Compose v2 or later, run:</p>
+<div class="code-block"><div class="code-head"><span>Shell</span></div><pre><code>pin_dir=<span class="tok-string">"$HOME/.local/share/decline-http"</span>
+mkdir <span class="tok-option">-p</span> <span class="tok-string">"$pin_dir"</span>
+docker build <span class="tok-option">--iidfile</span> <span class="tok-string">"$pin_dir/live.id"</span> .
+image_id=$(cat <span class="tok-string">"$pin_dir/live.id"</span>)
+python3 <span class="tok-string">scripts/http_pins.py</span> add <span class="tok-string">"$pin_dir/pins"</span> <span class="tok-string">"$image_id"</span>
+python3 <span class="tok-string">scripts/http_pins.py</span> compose <span class="tok-string">"$pin_dir/pins"</span> <span class="tok-string">"$image_id"</span> &gt; <span class="tok-string">"$pin_dir/compose.new"</span> &amp;&amp;
+  mv <span class="tok-string">"$pin_dir/compose.new"</span> <span class="tok-string">"$pin_dir/compose.json"</span> &amp;&amp;
+  docker compose <span class="tok-option">-p</span> decline-http <span class="tok-option">-f</span> <span class="tok-string">"$pin_dir/compose.json"</span> up <span class="tok-option">-d</span> <span class="tok-option">--remove-orphans</span></code></pre></div>
+<div class="code-block"><div class="code-head"><span>Pinned lookup</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1@0.65.0-dev.1/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
+<p>To upgrade, rebuild the image and regenerate the Compose file with the new image ID. Run <code>add</code> for each new version you want to retain. The first registration owns that version even if a later build contains identical catalog data. Back up the pin directory and retained images with <code>docker image save</code> and restore images with <code>docker image load</code>. An unregistered version returns <code>404</code>. An unavailable registered service returns a gateway error.</p></section>
 <section><h2>Read the same code offline</h2>
 <div class="example-grid">
 <div class="code-block"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;

@@ -236,6 +236,27 @@ def usage(readme, schema, catalog, responses):
                      "shell", "Shell"),
         '<p><code>GET /healthz</code> returns the catalog version. <code>GET /openapi.json</code> describes '
         'the routes. Send a lookup’s <code>ETag</code> in <code>If-None-Match</code> to revalidate it.</p></section>',
+        '<section id="http-pins"><h2>Keep a versioned API URL working</h2>',
+        '<p>On a self-hosted Docker deployment, <code>/v1/</code> uses the live image. '
+        '<code>/v1@{dataVersion}/</code> serves the routes, status codes and response bodies from the '
+        'image you registered for that version. From a source checkout with Python 3.9+ and Docker Compose v2 '
+        'or later, run:</p>',
+        code_example("""pin_dir="$HOME/.local/share/decline-http"
+mkdir -p "$pin_dir"
+docker build --iidfile "$pin_dir/live.id" .
+image_id=$(cat "$pin_dir/live.id")
+python3 scripts/http_pins.py add "$pin_dir/pins" "$image_id"
+python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/compose.new" &&
+  mv "$pin_dir/compose.new" "$pin_dir/compose.json" &&
+  docker compose -p decline-http -f "$pin_dir/compose.json" up -d --remove-orphans""", "shell", "Shell"),
+        code_example(f"curl http://127.0.0.1:3000/v1@{catalog['dataVersion']}/authorize.net/json/transactionResponse.responseCode/4",
+                     "shell", "Pinned lookup"),
+        '<p>To upgrade, rebuild the image and regenerate the Compose file with the new image ID. '
+        'Run <code>add</code> for each new version you want to retain. The first registration owns that '
+        'version even if a later build contains identical catalog data. Back up the pin directory and '
+        'retained images with <code>docker image save</code> and restore images with '
+        '<code>docker image load</code>. An unregistered version returns <code>404</code>. An unavailable '
+        'registered service returns a gateway error.</p></section>',
         '<section><h2>Read the same code offline</h2>',
         '<div class="example-grid">', *clients, '</div></section>',
         '<section id="mcp"><h2>Use Decline with an MCP client</h2>',
