@@ -189,6 +189,10 @@ class Unknown(TypedDict):
 
 
 @final
+class CatalogIntegrityFailed(TypedDict):
+    error: Literal["catalog_integrity_failed"]
+
+
 class InvalidInput(TypedDict):
     error: Literal["invalid_input"]
 
@@ -204,7 +208,7 @@ class MultipleMatches(_Indices):
     count: int
 
 
-LookupResult = Union[Matched, Unknown, InvalidInput]
+LookupResult = Union[Matched, Unknown, InvalidInput, CatalogIntegrityFailed]
 ProviderResult = Union[LookupResult, MultipleMatches]
 
 
@@ -232,7 +236,7 @@ class OperationRequired(TypedDict):
     operations: List[str]
 
 
-InspectionResult = Union[Inspection, OperationRequired, InvalidInput]
+InspectionResult = Union[Inspection, OperationRequired, InvalidInput, CatalogIntegrityFailed]
 
 
 class DetectedInspection(TypedDict):
@@ -258,7 +262,7 @@ class AmbiguousOperation(TypedDict):
     candidates: List[str]
 
 
-DetectionResult = Union[DetectedInspection, DetectedInvalid, UnrecognizedOperation, AmbiguousOperation]
+DetectionResult = Union[DetectedInspection, DetectedInvalid, UnrecognizedOperation, AmbiguousOperation, InvalidInput, CatalogIntegrityFailed]
 
 
 @final
@@ -267,7 +271,7 @@ class ResponseDecision(TypedDict):
     primaryDecision: Optional[Union[Decision, DecisionUnavailable]]
 
 
-ResponseDecisionResult = Union[ResponseDecision, OperationRequired, InvalidInput]
+ResponseDecisionResult = Union[ResponseDecision, OperationRequired, InvalidInput, CatalogIntegrityFailed]
 
 
 class CodeInput(TypedDict):

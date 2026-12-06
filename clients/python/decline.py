@@ -1,5 +1,7 @@
 """Look up processor codes in the bundled Decline catalog."""
 
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -20,6 +22,7 @@ _REQUIRED_FIELDS = frozenset({"processor", "field", "code"})
 _ALLOWED_FIELDS = _REQUIRED_FIELDS | {"api"}
 _catalog_lock = Lock()
 _cached_catalog = None
+_NO_PIN = object()
 
 
 def _reset_catalog_lock():
@@ -53,9 +56,34 @@ def _catalog() -> dict:
         return catalog
 
 
-def processors() -> list:
+def _with_catalog(expected, operation):
+    pins = [(os.getenv("DECLINE_CATALOG_SHA256"), "sha256", 64),
+            (os.getenv("DECLINE_CATALOG_SHA384"), "sha384", 96)]
+    pins = [(value, name, size) for value, name, size in pins if value is not None]
+    if expected is not _NO_PIN:
+        pins.append((expected, "sha256", 64))
+    if not pins:
+        return operation(None)
+
+    failure = {"error": "catalog_integrity_failed"}
+    if any(type(value) is not str or len(value) != size or
+           re.fullmatch(r"[0-9a-fA-F]+", value) is None for value, _, size in pins):
+        return failure
+    try:
+        data = _CATALOG.read_bytes()
+        for value, name, _ in pins:
+            actual = hashlib.new(name, data).hexdigest()
+            if not hmac.compare_digest(actual, value.lower()):
+                return failure
+        catalog = json.loads(data)
+    except (OSError, ValueError):
+        return failure
+    return operation(catalog)
+
+
+def processors(*, expected_catalog_sha256=_NO_PIN) -> list | dict:
     """Return the available processors and their fields."""
-    return deepcopy(_catalog()["processors"])
+    return _with_catalog(expected_catalog_sha256, lambda catalog: deepcopy((catalog or _catalog())["processors"]))
 
 
 def _valid_lookup_input(data):
@@ -86,9 +114,9 @@ def _find_entry(scope, code):
     return None
 
 
-def lookup(input=None) -> dict:
+def lookup(input=None, *, expected_catalog_sha256=_NO_PIN) -> dict:
     """Resolve an exact processor field and code against the local catalog."""
-    return _lookup_in(input)
+    return _with_catalog(expected_catalog_sha256, partial(_lookup_in, input))
 
 
 def _lookup_in(input, catalog=None):
@@ -144,16 +172,20 @@ def _decision_policy():
     return _metadata(_OPERATIONS.with_name("decision-context.json"))["avs"]
 
 
-def decide(input=None) -> dict:
+def decide(input=None, *, expected_catalog_sha256=_NO_PIN) -> dict:
     """Decide an exact field or inspect a response and decide its primary field."""
     if __package__:
         from ._decline_responses.decision import field_decision, response_decision
     else:
         from _decline_responses.decision import field_decision, response_decision
 
-    if issubclass(type(input), dict) and dict.__contains__(input, "response"):
-        return response_decision(inspect(input), _decision_policy)
-    return field_decision(input, _catalog, _lookup_in, _decision_policy)
+    def resolve(catalog):
+        if issubclass(type(input), dict) and dict.__contains__(input, "response"):
+            report = _response_helpers()._inspect(input, catalog)
+            return response_decision(report, _decision_policy)
+        return field_decision(input, _catalog if catalog is None else lambda: catalog, _lookup_in, _decision_policy)
+
+    return _with_catalog(expected_catalog_sha256, resolve)
 
 
 @lru_cache(maxsize=1)
@@ -163,24 +195,29 @@ def _response_helpers():
     else:
         from _decline_responses import response_helpers
 
-    helpers = response_helpers(lookup, _metadata(_OPERATIONS), _OPERATIONS, _inspection_lookup)
+    helpers = response_helpers(lookup, _metadata(_OPERATIONS), _OPERATIONS, _inspection_lookup, _lookup_in)
     helpers.decide = decide
+    helpers.inspect = lambda request=None, *, expected_catalog_sha256=_NO_PIN: inspect(
+        request, expected_catalog_sha256=expected_catalog_sha256)
+    helpers.inspect_many = inspect_many
+    helpers.detect_and_inspect = detect_and_inspect
+    helpers.customer_text = partial(helpers.customer_text, inspect=inspect)
     return helpers
 
 
-def inspect(input=None) -> dict:
+def inspect(input=None, *, expected_catalog_sha256=_NO_PIN) -> dict:
     """Inspect all supported fields in a single provider operation response."""
-    return _response_helpers().inspect(input)
+    return _with_catalog(expected_catalog_sha256, partial(_response_helpers()._inspect, input))
 
 
-def inspect_many(items) -> list | dict:
+def inspect_many(items, *, expected_catalog_sha256=_NO_PIN) -> list | dict:
     """Inspect a list of requests using one catalog snapshot."""
-    return _response_helpers().inspect_many(items)
+    return _with_catalog(expected_catalog_sha256, partial(_response_helpers()._inspect_many, items))
 
 
-def detect_and_inspect(input) -> dict:
+def detect_and_inspect(input, *, expected_catalog_sha256=_NO_PIN) -> dict:
     """Inspect a parsed response with exactly one structural operation match."""
-    return _response_helpers().detect_and_inspect(input)
+    return _with_catalog(expected_catalog_sha256, partial(_response_helpers()._detect_and_inspect, input))
 
 
 def customer_text(input=None) -> Optional[str]:

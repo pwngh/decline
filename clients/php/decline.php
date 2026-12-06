@@ -14,34 +14,37 @@ function decline(): \stdClass
     return (object) $providers ;
 }
 
-function inspect(mixed $input = null): array
+function inspect(mixed $input = null, array $options = []): array
 {
     require_once __DIR__ . '/inspection.php' ;
-    return Internal\inspectResponse($input) ;
+    return withCatalog($options, static fn (?\stdClass $catalog) => Internal\inspectResponse($input, $catalog)) ;
 }
 
-function inspectBatch(mixed $items): array
+function inspectBatch(mixed $items, array $options = []): array
 {
     require_once __DIR__ . '/inspection.php' ;
-    return Internal\inspectBatchResponses($items) ;
+    return withCatalog($options, static fn (?\stdClass $catalog) => Internal\inspectBatchResponses($items, $catalog)) ;
 }
 
-function detectAndInspect(mixed $input): array
+function detectAndInspect(mixed $input, array $options = []): array
 {
     require_once __DIR__ . '/inspection.php' ;
-    return Internal\detectOperationAndInspect($input) ;
+    return withCatalog($options, static fn (?\stdClass $catalog) => Internal\detectOperationAndInspect($input, $catalog)) ;
 }
 
 /** Return a field decision or inspect a response and explain its primary signal. */
-function decide(mixed $input = null): array
+function decide(mixed $input = null, array $options = []): array
 {
     require_once __DIR__ . '/decision.php' ;
-    $members = $input instanceof \stdClass ? get_object_vars($input) : $input ;
-    if (is_array($members) && array_key_exists('response', $members))
-    {
-        return Internal\responseDecision(inspect($input)) ;
-    }
-    return Internal\fieldDecision($input) ;
+    return withCatalog($options, static function (?\stdClass $catalog) use ($input): array {
+        $members = $input instanceof \stdClass ? get_object_vars($input) : $input ;
+        if (is_array($members) && array_key_exists('response', $members))
+        {
+            require_once __DIR__ . '/inspection.php' ;
+            return Internal\responseDecision(Internal\inspectResponse($input, $catalog)) ;
+        }
+        return Internal\fieldDecision($input, $catalog) ;
+    }) ;
 }
 
 /** Return reviewed checkout text for a supported response, or null. */
@@ -49,6 +52,54 @@ function customerText(mixed $input = null): ?string
 {
     require_once __DIR__ . '/customer-text.php' ;
     return Internal\stripeCustomerText($input) ;
+}
+
+/** @internal Verify configured pins against the exact bytes passed to the decoder. */
+function withCatalog(array $options, callable $operation): array
+{
+    $sha256 = getenv('DECLINE_CATALOG_SHA256') ;
+    $sha384 = getenv('DECLINE_CATALOG_SHA384') ;
+    $pins = [] ;
+    if ($sha256 !== false)
+    {
+        $pins[] = ['sha256', 64, $sha256] ;
+    }
+    if ($sha384 !== false)
+    {
+        $pins[] = ['sha384', 96, $sha384] ;
+    }
+    if (array_key_exists('expectedCatalogSha256', $options))
+    {
+        $pins[] = ['sha256', 64, $options['expectedCatalogSha256']] ;
+    }
+    if (!$pins)
+    {
+        return $operation(null) ;
+    }
+
+    $failure = ['error' => 'catalog_integrity_failed'] ;
+    $source = @file_get_contents(dirname(__DIR__, 2) . '/data/catalog.json') ;
+    if ($source === false)
+    {
+        return $failure ;
+    }
+    foreach ($pins as [$algorithm, $size, $expected])
+    {
+        if (!is_string($expected) || strlen($expected) !== $size || preg_match('/^[0-9a-f]+$/iD', $expected) !== 1
+            || !hash_equals(hash($algorithm, $source), strtolower($expected)))
+        {
+            return $failure ;
+        }
+    }
+    try
+    {
+        $catalog = json_decode($source, false, 512, JSON_THROW_ON_ERROR) ;
+    }
+    catch (\JsonException)
+    {
+        return $failure ;
+    }
+    return $catalog instanceof \stdClass ? $operation($catalog) : $failure ;
 }
 
 /** @internal Only internal readers share parsed objects. */
@@ -103,14 +154,14 @@ function catalogFileVersion(array $metadata): array
     return [$metadata['dev'], $metadata['ino'], $metadata['size'], $metadata['mtime']] ;
 }
 
-function processors(): array
+function processors(array $options = []): array
 {
-    return catalogValue(catalog(true)->processors) ;
+    return withCatalog($options, static fn (?\stdClass $catalog) => catalogValue(($catalog ?? catalog(true))->processors)) ;
 }
 
-function lookup($input = null): array
+function lookup($input = null, array $options = []): array
 {
-    return lookupIn($input) ;
+    return withCatalog($options, static fn (?\stdClass $catalog) => lookupIn($input, $catalog ?? catalog(true))) ;
 }
 
 /** @internal Reuse one catalog snapshot across a response's lookups. */
@@ -149,7 +200,10 @@ function lookupIn(mixed $input, ?\stdClass $catalog = null): array
         return ['error' => 'invalid_input'] ;
     }
 
-    $catalog ??= catalog(true) ;
+    if ($catalog === null)
+    {
+        return lookup($input) ;
+    }
     $source = null ;
     foreach ($catalog->processors as $row)
     {

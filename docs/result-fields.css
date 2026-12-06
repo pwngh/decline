@@ -46,7 +46,7 @@
 }
 #result-fields dl {
   display: grid;
-  grid-template-columns: fit-content(45%) 1fr;
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
   gap: .25rem .75rem;
   margin: .4rem 0 0;
 }

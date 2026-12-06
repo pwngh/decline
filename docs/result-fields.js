@@ -43,7 +43,7 @@
     active = button;
     active.setAttribute("aria-expanded", "true");
     panel.replaceChildren(template.content.cloneNode(true));
-    panel.setAttribute("aria-label", `${button.textContent} result fields`);
+    panel.setAttribute("aria-label", panel.querySelector("h3").textContent);
     panel.hidden = false;
     panel.scrollTop = 0;
     place();

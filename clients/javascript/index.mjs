@@ -1,33 +1,37 @@
-import catalog from '../../data/catalog.json' with {type: 'json'};
 import bindings from '../operations.json' with {type: 'json'};
+import {withCatalog} from './catalog-integrity.mjs';
 import {customerTextFor} from './customer-text.mjs';
 import {decideIn} from './decision.mjs';
 import {detectOperationAndInspect, inspectBatchResponse, inspectResponse} from './inspection.mjs';
 import {lookupIn} from './lookup.mjs';
 import {responseHelpers} from './responses.mjs';
 
-export function processors() {
-  return structuredClone(catalog.processors);
+function inspector(catalog) {
+  return input => inspectResponse(bindings, args => lookupIn(catalog, args), input);
 }
 
-export function lookup(input) {
-  return lookupIn(catalog, input);
+export function processors(options) {
+  return withCatalog(options, catalog => structuredClone(catalog.processors));
 }
 
-export function decide(input) {
-  return decideIn(catalog, input, inspect);
+export function lookup(input, options) {
+  return withCatalog(options, catalog => lookupIn(catalog, input));
 }
 
-export function inspect(input) {
-  return inspectResponse(bindings, lookup, input);
+export function decide(input, options) {
+  return withCatalog(options, catalog => decideIn(catalog, input, inspector(catalog)));
 }
 
-export function inspectBatch(items) {
-  return inspectBatchResponse(bindings, lookup, items);
+export function inspect(input, options) {
+  return withCatalog(options, catalog => inspector(catalog)(input));
 }
 
-export function detectAndInspect(input) {
-  return detectOperationAndInspect(bindings, inspect, input);
+export function inspectBatch(items, options) {
+  return withCatalog(options, catalog => inspectBatchResponse(bindings, args => lookupIn(catalog, args), items));
+}
+
+export function detectAndInspect(input, options) {
+  return withCatalog(options, catalog => detectOperationAndInspect(bindings, inspector(catalog), input));
 }
 
 export function customerText(input) {

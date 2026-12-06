@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { detectAndInspect, inspect, inspectBatch, lookup } from "@pwngh/decline";
+import { withCatalog } from "../clients/javascript/catalog-integrity.mjs";
 import { decideIn } from "../clients/javascript/decision.mjs";
+import { maxBatchItems } from "../clients/javascript/inspection.mjs";
 import { loadChangelogs, processorCodeLists, vocabulary } from "./catalog.mjs";
 import { openApi } from "./openapi.mjs";
-import catalog from "../data/catalog.json" with { type: "json" };
 
 const inspectionRoutes = new Map([
   ["/v1/inspect", inspect],
@@ -40,15 +40,16 @@ function representation(body) {
   return byteRepresentation(JSON.stringify(body));
 }
 
+const startup = withCatalog(undefined, (catalog, bytes) => ({catalog, bytes}));
+const catalog = startup.catalog ?? {dataVersion: null, processors: [], entriesByScope: {}};
 const changelogs = new Map();
-for (const [file, bytes] of loadChangelogs(
-  join(import.meta.dirname, "changelogs"), catalog.dataVersion, readFileSync(new URL("../data/catalog.json", import.meta.url)),
-)) {
+for (const [file, bytes] of startup.error ? [] :
+  loadChangelogs(join(import.meta.dirname, "changelogs"), catalog.dataVersion, startup.bytes)) {
   changelogs.set(file, byteRepresentation(bytes));
 }
 const references = new Map([
   ["/healthz", representation({ ok: true, dataVersion: catalog.dataVersion })],
-  ["/openapi.json", representation(openApi(catalog.dataVersion, inspectionLimit))],
+  ["/openapi.json", representation(openApi(catalog.dataVersion, inspectionLimit, maxBatchItems))],
   ["/v1/processors", representation(catalog.processors)],
   ["/v1/vocabulary", representation({ dataVersion: catalog.dataVersion, vocabulary })],
   ["/v1/version", representation({
@@ -141,13 +142,20 @@ async function inspection(request, response, handler) {
     if (!response.destroyed) return json(response, 400, { error: "invalid_input" });
     return;
   }
+  if (handler === inspectBatch && Array.isArray(input) && input.length > maxBatchItems) {
+    return json(response, 413, { error: "invalid_input" });
+  }
   const result = handler(input);
-  return json(response, result.error ? 400 : 200, result);
+  return json(response, result.error === "catalog_integrity_failed" ? 503 : result.error ? 400 : 200, result);
 }
 
 const server = createServer((request, response) => {
   const { method, url } = request;
   response.setHeader("Access-Control-Allow-Origin", "*");
+  if (startup.error) {
+    response.setHeader("Cache-Control", "no-store");
+    return json(response, 503, startup);
+  }
   const inspectionHandler = inspectionRoutes.get(url.split("?", 1)[0]);
   if (inspectionHandler) return inspection(request, response, inspectionHandler);
   if (url === "/v1/decide" || url.startsWith("/v1/decide?")) return decision(request, response);

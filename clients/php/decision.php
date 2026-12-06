@@ -92,7 +92,7 @@ function decisionNeedsRules(array $entry): bool
     return $entry['rules'] !== [] || $entry['baseAction'] === 'retry' ;
 }
 
-function fieldDecision(mixed $input): array
+function fieldDecision(mixed $input, ?\stdClass $catalog = null): array
 {
     if ($input instanceof \stdClass && $input::class === \stdClass::class)
     {
@@ -119,7 +119,7 @@ function fieldDecision(mixed $input): array
         return invalidDecision('invalid_avs') ;
     }
 
-    $catalog = catalog(true) ;
+    $catalog ??= catalog(true) ;
     $entry = decisionEntry($catalog, $input) ;
     if (isset($entry['error']))
     {

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {decline, inspect, lookup} from '@pwngh/decline';
+import {decline, detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
 import bindings from '../clients/operations.json' with {type: 'json'};
 import fixtures from './provider-responses.json' with {type: 'json'};
 
@@ -172,4 +174,50 @@ test('Authorize.net inspection refines a decline and retains each original signa
     {field: detail, index: 1, result: at(detail, '27')},
   ]);
   assert.deepEqual(decline.authorizeNet.transaction(response), at(field, '2'));
+});
+
+test('batch size and hostile data properties fail without invoking accessors', () => {
+  const valid = auth({transactionResponse: {responseCode: '4'}});
+  const invalid = {error: 'invalid_input'};
+  assert.equal(inspectBatch(Array(1000).fill(null)).length, 1000);
+  assert.deepEqual(inspectBatch(Array(1001)), invalid);
+
+  const hostile = {transactionResponse: {get responseCode() { assert.fail('accessor ran'); }}};
+  const requests = [valid, auth(hostile), valid];
+  Object.defineProperty(requests, '2', {get() { assert.fail('slot accessor ran'); }});
+  assert.deepEqual(inspectBatch(requests), [inspect(valid), invalid, invalid]);
+  assert.deepEqual(detectAndInspect(hostile), invalid);
+  const inherited = Object.create({transactionResponse: {responseCode: '4'}});
+  assert.deepEqual(detectAndInspect(inherited), {error: 'unrecognized_operation'});
+  for (const key of ['__proto__', 'constructor', 'prototype']) {
+    const injected = {...valid.response, metadata: {[key]: {}}};
+    assert.deepEqual(detectAndInspect(injected), invalid);
+    assert.deepEqual(inspectBatch([auth(injected), valid]), [invalid, inspect(valid)]);
+  }
+});
+
+test('catalog integrity requires every configured pin and rejects accessor options', t => {
+  const bytes = readFileSync(new URL('../data/catalog.json', import.meta.url));
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  const sha384 = createHash('sha384').update(bytes).digest('hex');
+  const input = auth({transactionResponse: {responseCode: '4'}});
+  const expected = inspect(input);
+  const failed = {error: 'catalog_integrity_failed'};
+  assert.deepEqual(inspect(input, {expectedCatalogSha256: sha256.toUpperCase()}), expected);
+  assert.deepEqual(inspectBatch([], {expectedCatalogSha256: '0'.repeat(64)}), failed);
+  assert.deepEqual(detectAndInspect({}, {expectedCatalogSha256: null}), failed);
+  assert.deepEqual(inspect(input, {get expectedCatalogSha256() { assert.fail('pin getter ran'); }}), failed);
+
+  const previous = [process.env.DECLINE_CATALOG_SHA256, process.env.DECLINE_CATALOG_SHA384];
+  t.after(() => {
+    for (const [index, key] of ['DECLINE_CATALOG_SHA256', 'DECLINE_CATALOG_SHA384'].entries()) {
+      if (previous[index] === undefined) delete process.env[key];
+      else process.env[key] = previous[index];
+    }
+  });
+  process.env.DECLINE_CATALOG_SHA256 = sha256;
+  process.env.DECLINE_CATALOG_SHA384 = sha384;
+  assert.deepEqual(inspect(input), expected);
+  process.env.DECLINE_CATALOG_SHA384 = 'bad';
+  assert.deepEqual(inspect(input, {expectedCatalogSha256: sha256}), failed);
 });

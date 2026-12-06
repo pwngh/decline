@@ -1,7 +1,7 @@
 from collections import Counter, defaultdict
 from contextlib import closing, contextmanager
 from http.client import HTTPConnection
-from hashlib import sha256
+from hashlib import sha256, sha384
 import json
 import os
 import re
@@ -1017,6 +1017,53 @@ assert matches[2]["primary"]["sources"][0]["quote"] != "changed"
         for language, command in client_commands("inspectBatch").items():
             with self.subTest(language=language):
                 self.assertEqual(client_results(command, inputs, ROOT), expected)
+
+
+class InspectionBoundary(unittest.TestCase):
+    def test_batch_limit_and_hostile_keys(self):
+        for language, command in client_commands("inspectBatch").items():
+            with self.subTest(language=language):
+                invalid = {"error": "invalid_input"}
+                requests = [{"processor": "stripe", "response": {"error": {"prototype": {}}}}, None]
+                cases = [[None] * 1000, [None] * 1001, requests]
+                self.assertEqual(client_results(command, cases, ROOT), [[invalid] * 1000, invalid, [invalid, invalid]])
+
+    def test_local_catalog_pins(self):
+        contents = (ROOT / "data/catalog.json").read_bytes()
+        sha = sha256(contents).hexdigest()
+        sha_long = sha384(contents).hexdigest()
+        py = """import sys
+sys.path.insert(0, 'clients/python')
+import decline
+sha = sys.argv[1]
+failed = {"error": "catalog_integrity_failed"}
+assert decline.processors(expected_catalog_sha256=sha)
+assert decline.inspect_many([], expected_catalog_sha256=sha) == []
+assert decline.inspect_many([], expected_catalog_sha256="0" * 64) == failed
+assert decline.detect_and_inspect({}, expected_catalog_sha256=None) == failed
+assert decline.inspect_many(type("CustomList", (list,), {})()) == {"error": "invalid_input"}
+assert decline.detect_and_inspect(type("CustomDict", (dict,), {})()) == {"error": "invalid_input"}
+"""
+        php = r"""require 'clients/php/decline.php';
+$sha = $argv[1];
+$failed = ['error' => 'catalog_integrity_failed'];
+if (!array_is_list(Decline\processors(['expectedCatalogSha256' => $sha]))) exit(1);
+if (Decline\inspectBatch([], ['expectedCatalogSha256' => $sha]) !== []) exit(2);
+if (Decline\inspectBatch([], ['expectedCatalogSha256' => str_repeat('0', 64)]) !== $failed) exit(3);
+if (Decline\detectAndInspect(new stdClass, ['expectedCatalogSha256' => null]) !== $failed) exit(4);
+if (Decline\inspectBatch(new ArrayObject([])) !== ['error' => 'invalid_input']) exit(5);
+if (Decline\detectAndInspect(new class extends stdClass {}) !== ['error' => 'invalid_input']) exit(6);
+"""
+        env = {**os.environ, "DECLINE_CATALOG_SHA256": sha.upper(), "DECLINE_CATALOG_SHA384": sha_long}
+        for command in ([sys.executable, "-B", "-c", py, sha], ["php", "-r", php, sha]):
+            with self.subTest(language=command[0]):
+                subprocess.run(command, env=env, cwd=ROOT, timeout=10, check=True)
+        env["DECLINE_CATALOG_SHA384"] = ""
+        for language, command in client_commands("detectAndInspect").items():
+            with self.subTest(language=language):
+                result = subprocess.run(command, env=env, cwd=ROOT, input="[{}]", text=True,
+                                        capture_output=True, timeout=10, check=True)
+                self.assertEqual(json.loads(result.stdout), [{"error": "catalog_integrity_failed"}])
 
 
 class InspectionDetection(unittest.TestCase):

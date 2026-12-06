@@ -1,7 +1,7 @@
 import {
   decline, decide, inspect, lookup,
-  type BaseAction, type CardStatus, type DecisionInput, type DecisionResult,
-  type InspectInput, type Inspection, type LookupResult, type ResponseDecisionResult,
+  type BaseAction, type CardStatus, type CatalogIntegrityFailed, type DecisionInput, type DecisionResult,
+  type InspectInput, type Inspection, type InvalidInput, type LookupResult, type ResponseDecisionResult,
 } from "@pwngh/decline";
 
 const held = decline.authorizeNet.status({code: "4"});
@@ -139,8 +139,8 @@ decide({processor: "square", response: squareReply, avs: "A"});
 
 // The runtime selects response mode by own key, even when its value is undefined.
 const mixedField = {processor: "stripe", code: "card_declined", response: undefined} as const;
-const invalidField: {error: "invalid_input"} = decide(mixedField);
-const invalidRaw: {error: "invalid_input"} = decline.decide({processor: "square", response: squareReply, code: undefined});
+const invalidField: InvalidInput | CatalogIntegrityFailed = decide(mixedField);
+const invalidRaw: InvalidInput | CatalogIntegrityFailed = decline.decide({processor: "square", response: squareReply, code: undefined});
 // @ts-expect-error Inspection rejects a mixed call without an issue field.
 decide(mixedField).issue;
 

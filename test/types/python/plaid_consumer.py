@@ -10,9 +10,9 @@ def check(model: PlaidError, error: ApiError) -> None:
     assert decline.plaid.auth_error(model) == expected
     assert decline.plaid.auth_error(error, field="error_code") == expected
     inspected = inspect({"processor": "plaid", "operation": "authError", "response": error})
-    assert "signals" in inspected and inspected["primary"] == expected
+    assert "error" not in inspected and inspected["primary"] == expected
     raw = decide({"processor": "plaid", "response": error})
-    assert "report" in raw and raw["report"] == inspected
+    assert "error" not in raw and raw["report"] == inspected
     primary = raw["primaryDecision"]
     assert primary is not None and "action" in primary and primary["action"] == "reconnect_bank"
 

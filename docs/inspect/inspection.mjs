@@ -62,16 +62,61 @@ export function inspectResponse(bindings, lookup, request) {
   return {processor, api: binding.api, operation, primary, signals};
 }
 
-export function inspectBatchResponse(bindings, lookup, items) {
-  let slots;
-  try {
-    if (!Array.isArray(items)) return {error: 'invalid_input'};
-    slots = Object.getOwnPropertyDescriptors(items);
-  } catch {
-    return {error: 'invalid_input'};
+export const maxBatchItems = 1000;
+
+const blockedKeys = new Set(['__proto__', 'constructor', 'prototype']);
+const invalid = {error: 'invalid_input'};
+
+// Take an own-data snapshot before handing an object to existing response adapters.
+function snapshot(value, depth = 0) {
+  if (depth > 128) throw new TypeError('Response nesting limit exceeded');
+  if (value === null || typeof value !== 'object') {
+    if (typeof value === 'function') throw new TypeError('Expected data');
+    return value;
   }
-  return Array.from({length: slots.length.value}, (_, index) =>
-    inspectResponse(bindings, lookup, slots[index]?.value));
+  if (Object.getPrototypeOf(value) === URLSearchParams.prototype) {
+    // Invoke the native method directly, bypassing any custom instance methods.
+    return URLSearchParams.prototype.toString.call(value);
+  }
+  const result = Array.isArray(value) ? [] : Object.create(null);
+  for (const key of Reflect.ownKeys(value)) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (blockedKeys.has(key) || !descriptor || !Object.hasOwn(descriptor, 'value')) {
+      throw new TypeError('Expected an own data property');
+    }
+    if (key === 'length' && Array.isArray(result)) {
+      result.length = descriptor.value;
+    } else {
+      Object.defineProperty(result, key, {
+        value: snapshot(descriptor.value, depth + 1), enumerable: descriptor.enumerable,
+        configurable: true, writable: true,
+      });
+    }
+  }
+  return result;
+}
+
+export function inspectBatchResponse(bindings, lookup, items) {
+  let length;
+  try {
+    if (!Array.isArray(items)) return {...invalid};
+    length = Object.getOwnPropertyDescriptor(items, 'length')?.value;
+    if (!Number.isSafeInteger(length) || length > maxBatchItems ||
+        Reflect.ownKeys(items).some(key => blockedKeys.has(key))) return {...invalid};
+  } catch {
+    return {...invalid};
+  }
+  return Array.from({length}, (_, index) => {
+    let item;
+    try {
+      const slot = Object.getOwnPropertyDescriptor(items, index);
+      if (slot && !Object.hasOwn(slot, 'value')) return {...invalid};
+      item = snapshot(slot?.value);
+    } catch {
+      return {...invalid};
+    }
+    return inspectResponse(bindings, lookup, item);
+  });
 }
 
 function detectionValue(input, path) {
@@ -110,7 +155,15 @@ function detectsOperation(input, spec) {
 }
 
 export function detectOperationAndInspect(bindings, inspect, input) {
-  if (!readRequest(input)) return {error: 'unrecognized_operation'};
+  try {
+    if (input === null || typeof input !== 'object' || Array.isArray(input) ||
+        Object.getPrototypeOf(input) === URLSearchParams.prototype) {
+      return {error: 'unrecognized_operation'};
+    }
+    input = snapshot(input);
+  } catch {
+    return {...invalid};
+  }
   const candidates = Object.keys(bindings)
     .filter(name => name !== 'authorizeNet.status' && detectsOperation(input, bindings[name]))
     .sort();
