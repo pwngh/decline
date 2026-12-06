@@ -1,11 +1,11 @@
 ---
 name: decline
-description: Diagnose payment declines, holds, gateway responses and ACH returns with Decline MCP.
+description: Diagnose payment declines, holds, gateway responses and ACH returns. Set up Decline MCP in Codex or Claude Code.
 ---
 
 # Decline
 
-Use the Decline MCP tools directly. If unavailable, say so and stop.
+Use Decline MCP directly. For setup requests, follow [registration](references/registration.md). If the tools are unavailable during diagnosis, say so and stop.
 
 - **Code.** Call `lookup` with `processor`, `field` and exact string `code`. Keep leading zeros. Add `api` if the profile is ambiguous.
 - **Response.** Call `inspect` once with `processor`, `response` and any required `operation`. Keep relevant nesting and wire format. Omit unrelated payment data. If `operation_required`, pick from the returned choices or ask.

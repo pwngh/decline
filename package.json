@@ -13,6 +13,7 @@
   "files": [
     "bin/decline.mjs",
     "skills/decline/SKILL.md",
+    "skills/decline/references/registration.md",
     "api",
     "clients/javascript",
     "clients/operations.json",

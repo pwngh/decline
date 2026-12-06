@@ -37,6 +37,9 @@ export DECLINE_DECISION='{"processor":"authorize.net","field":"transactionRespon
 export DECLINE_RAW_DECISION='{"processor":"authorize.net","operation":"transaction","response":{"transactionResponse":{"responseCode":"2","errors":[{"errorCode":"27"}],"avsResultCode":"Y"}}}'
 
 archive=$(cd "$root" && npm pack --silent --pack-destination "$scratch")
+for guide in skills/decline/SKILL.md skills/decline/references/registration.md; do
+    tar -xOf "$scratch/$archive" "package/$guide" | cmp - "$root/$guide"
+done
 npm install --ignore-scripts --no-audit --no-fund "./$archive"
 node --input-type=module > js.json <<'JS'
 import {decide, decline, lookup} from '@pwngh/decline';
