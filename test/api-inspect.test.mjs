@@ -175,6 +175,40 @@ test('unknown lookups return a non-storable 404 with or without a conditional re
   }
 });
 
+test('discovery exposes schema vocabularies, serves conditional reads and rejects unknown processors', async () => {
+  const schemaEnums = Object.entries(entry.properties).filter(([, property]) => property.enum);
+  const expected = Object.fromEntries(schemaEnums.map(([name, property]) => [name, property.enum]));
+  const {dataVersion} = await (await fetch(address + '/healthz')).json();
+  const response = await fetch(address + '/v1/vocabulary');
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {dataVersion, vocabulary: expected});
+  const spec = await (await fetch(address + '/openapi.json')).json();
+  const vocab = spec.components.schemas.Vocabulary.properties.vocabulary;
+  assert.deepEqual([...vocab.required].sort(), Object.keys(expected).sort());
+  for (const [name, values] of Object.entries(expected)) assert.deepEqual(vocab.properties[name].items.enum, values);
+
+  for (const path of ['/v1/authorize%2Enet/codes', '/v1/vocabulary']) {
+    const found = await fetch(address + path);
+    assert.equal(found.status, 200);
+    assert.equal(found.headers.get('cache-control'), 'no-cache');
+    const tag = found.headers.get('etag');
+    assert.ok(tag);
+    const cached = await fetch(address + path, {headers: {'if-none-match': tag}});
+    assert.equal(cached.status, 304);
+    assert.equal(await cached.text(), '');
+    const withQuery = await fetch(address + path + '?extra=1');
+    assert.equal(withQuery.status, 400);
+    assert.deepEqual(await withQuery.json(), {error: 'unexpected_query'});
+  }
+  const unknown = await fetch(address + '/v1/nosuchprocessor/codes', {headers: {'if-none-match': '*'}});
+  await assertReply(unknown, 404, {error: 'unknown_processor'});
+  for (const path of ['/v1//codes', '/v1/%GG/codes']) {
+    const invalid = await fetch(address + path);
+    assert.equal(invalid.status, 400);
+    assert.deepEqual(await invalid.json(), {error: 'invalid_input'});
+  }
+});
+
 test('the Nacha inspection schema describes decoded returns and type-99 records', async () => {
   const spec = await (await fetch(address + '/openapi.json')).json();
   const choice = spec.components.schemas.InspectInput.oneOf.find(s => s.properties.processor.const === 'nacha');
@@ -218,11 +252,12 @@ test('OpenAPI describes exact lookup fields, processor operation choices and ins
   assert.equal(spec.openapi, '3.1.1');
   const route = '/v1/{processor}/{api}/{field}/{code}';
   assert.deepEqual(Object.keys(spec.paths).sort(), [
-    '/healthz', '/openapi.json', '/v1/inspect', '/v1/processors', route, '/v1/{processor}/{field}/{code}',
+    '/healthz', '/openapi.json', '/v1/inspect', '/v1/processors', '/v1/vocabulary',
+    '/v1/{processor}/codes', route, '/v1/{processor}/{field}/{code}',
   ].sort());
   assert.deepEqual(spec.paths[route].get.parameters.filter(p => p.in === 'path').map(p => p.name),
       ['processor', 'api', 'field', 'code']);
-  for (const path of [route, '/v1/{processor}/{field}/{code}']) {
+  for (const path of [route, '/v1/{processor}/{field}/{code}', '/v1/{processor}/codes']) {
     assert.equal(spec.paths[path].get.responses[404].headers['Cache-Control'].schema.const, 'no-store');
   }
   const shapes = spec.components.schemas;

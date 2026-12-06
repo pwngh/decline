@@ -1,5 +1,6 @@
 import {inspectInputSchema} from "../clients/javascript/inspect-schema.mjs";
 import entry from "../contracts/entry.schema.json" with { type: "json" };
+import { vocabulary } from "./catalog.mjs";
 
 const text = { type: "string" };
 const ref = name => ({ $ref: "#/components/schemas/" + name });
@@ -38,6 +39,14 @@ function lookupRoute(fields) {
   return { get };
 }
 
+function codeListRoute() {
+  const get = read("List every covered code grouped by API and exact response field.", ref("ProcessorCodes"),
+    [{ name: "processor", in: "path", required: true, schema: text }]);
+  get.responses[400] = reply("Invalid processor path or query parameters.", error("invalid_input", "unexpected_query"));
+  get.responses[404] = noStoreReply("Processor absent from this catalog.", error("unknown_processor"));
+  return { get };
+}
+
 function noStoreReply(description, schema, headers = {}) {
   return { ...reply(description, schema), headers: { "Cache-Control": noStore, ...headers } };
 }
@@ -55,6 +64,12 @@ function components() {
       processor: text, api: text, fields: { type: "object", additionalProperties: { type: "integer" } },
       codePatterns: { type: "object", additionalProperties: text },
     }, ["processor", "api", "fields"]),
+    ProcessorCodes: object({ processor: text, dataVersion: text, profiles: array(object({
+      api: text, fields: { type: "object", additionalProperties: { ...array(text), uniqueItems: true } },
+    })) }),
+    Vocabulary: object({ dataVersion: text, vocabulary: object(Object.fromEntries(
+      Object.entries(vocabulary).map(([name, values]) => [name, array({ type: "string", enum: values })]),
+    )) }),
     InspectInput: inspectInputSchema(),
     Signal: object({ field: text, index: { type: "integer", minimum: 0 },
       result: oneOf(ref("Matched"), ref("Unknown"), ref("Invalid")) }, ["field", "result"]),
@@ -73,6 +88,8 @@ export function openApi(dataVersion, inspectionLimit) {
       "/healthz": { get: read("Read service health and catalog version.", object({ ok: { const: true }, dataVersion: text })) },
       "/openapi.json": { get: read("Read the OpenAPI description.", { type: "object" }) },
       "/v1/processors": { get: read("List catalog profiles and field counts.", array(ref("Profile"))) },
+      "/v1/{processor}/codes": codeListRoute(),
+      "/v1/vocabulary": { get: read("List the entry schema's allowed vocabulary values.", ref("Vocabulary")) },
       "/v1/{processor}/{field}/{code}": lookupRoute(["processor", "field", "code"]),
       "/v1/{processor}/{api}/{field}/{code}": lookupRoute(["processor", "api", "field", "code"]),
       "/v1/inspect": { post: {

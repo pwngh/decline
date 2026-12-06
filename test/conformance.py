@@ -1885,6 +1885,22 @@ for (const input of [null, {}, Object.create({ code: "4" }), { code: "4", extra:
             checked = run(root, "42", "--check")
             self.assertEqual(checked.returncode, 0, checked.stderr)
 
+    def test_http_lists_every_lookup_key_under_its_processor_api_and_field(self):
+        expected = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+        for processor, api, field, code in sorted(PUBLISHED):
+            expected[processor][api][field].append(code)
+        with local_api() as port:
+            for processor, profiles in expected.items():
+                path = "/v1/" + quote(processor, safe="") + "/codes"
+                with self.subTest(processor=processor), urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as response:
+                    self.assertEqual(response.status, 200)
+                    listing = json.load(response)
+                    self.assertEqual(listing["processor"], processor)
+                    self.assertEqual(listing["dataVersion"], VERSION)
+                    self.assertCountEqual(listing["profiles"], [
+                        {"api": api, "fields": fields} for api, fields in profiles.items()
+                    ])
+
     def test_http(self):
         with local_api() as port:
             url = f"http://127.0.0.1:{port}"
