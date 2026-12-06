@@ -53,6 +53,22 @@ class AdyenFeed(unittest.TestCase):
             "changed": [{"code": "Authorised", "changes": {"description": {"before": "Accepted.", "after": "New wording."}}}],
         }})
 
+    def test_removing_the_optional_description_reports_lost_definitions(self):
+        spec = specification()
+        for schema in spec["components"]["schemas"].values():
+            del schema["properties"]["resultCode"]["description"]
+        report = self.compare(spec)
+        self.assertEqual(report["status"], "changed")
+        changes = report["fields"]["resultCode"]["changed"]
+        self.assertEqual([item["code"] for item in changes], ["Authorised", "Pending"])
+        self.assertTrue(all(item["changes"]["description"]["after"] is None for item in changes))
+
+    def test_detached_field_prose_is_outside_the_last_code_definition(self):
+        spec = specification()
+        field = spec["components"]["schemas"]["PaymentDetailsResponse"]["properties"]["resultCode"]
+        field["description"] += "\n\nSee the payment flow guide for examples."
+        self.assertEqual(self.compare(spec)["status"], "unchanged")
+
     def test_changed_details_response_cannot_be_reported_as_payment_coverage(self):
         for change in ("member", "description"):
             with self.subTest(change=change):
@@ -78,6 +94,7 @@ class AdyenFeed(unittest.TestCase):
             ("object", {"allOf": [{"required": ["resultCode"]}]}),
             ("field", {"type": ["string", "null"]}),
             ("field", {"nullable": True}),
+            ("field", {"description": None}),
             ("field", {"allOf": [{"const": "Success"}]}),
             ("field", {"enum": ["Authorised", 4]}),
             ("field", {"enum": ["Authorised", "Authorised"]}),

@@ -10,26 +10,35 @@ def published_values(codes, description):
     if (not isinstance(codes, list) or not codes or not all(isinstance(code, str) and code for code in codes)
             or len(set(codes)) != len(codes)):
         raise ValueError("Expected distinct nonempty resultCode strings")
-    lines = description.splitlines() if isinstance(description, str) else []
+    values = {code: {"description": None} for code in codes}
+    if description is None:
+        return values
+    lines = description.splitlines()
     if lines.count("Possible values:") != 1:
         raise ValueError("Unrecognized resultCode description list")
-    values = {code: {"description": None} for code in codes}
     current = None
-    for line in lines[lines.index("Possible values:") + 1:]:
-        line = line.strip()
+    paragraph_break = False
+    ended = False
+    for raw in lines[lines.index("Possible values:") + 1:]:
+        line = raw.strip()
         if not line:
+            paragraph_break = True
             continue
         bullet = re.fullmatch(r"\* \*\*(.+?)\*\*\s+[–-]\s+(.+)", line)
         if bullet:
             code, text = bullet.groups()
-            if code not in values or values[code]["description"] is not None:
+            if ended or code not in values or values[code]["description"] is not None:
                 raise ValueError(f"Unknown or duplicate resultCode description: {code}")
             current = code
             values[code]["description"] = text
         elif current is not None and not re.match(r"[*#+>|-]|[0-9]+[.)]\s", line):
-            values[current]["description"] += " " + line
+            if paragraph_break and not raw.startswith(("  ", "\t")):
+                ended = True
+            if not ended:
+                values[current]["description"] += " " + line
         else:
             raise ValueError("Unrecognized resultCode description bullet")
+        paragraph_break = False
     if current is None:
         raise ValueError("Empty resultCode description list")
     return values
@@ -47,6 +56,8 @@ def field_values(field, schemas):
             break
         string_type |= field.get("type") == "string"
         if "description" in field:
+            if not isinstance(field["description"], str):
+                raise ValueError("Expected a string resultCode description")
             if description is not None and field["description"] != description:
                 raise ValueError("Conflicting resultCode descriptions in a referenced schema")
             description = field["description"]
