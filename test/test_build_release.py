@@ -48,6 +48,7 @@ class BuildReleaseTests(unittest.TestCase):
 
         self.enter_patch(patch.object(build_release, "make_manifest", manifest))
         self.enter_patch(patch.object(build_release, "write_attestation"))
+        self.enter_patch(patch.object(build_release, "make_cbom", return_value={}))
 
     def enter_patch(self, context):
         context.start()

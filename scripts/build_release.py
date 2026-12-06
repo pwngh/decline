@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from release_manifest import make_manifest, write_attestation
+from release_manifest import make_cbom, make_manifest, write_attestation
 from verify_attestation import sign_attestation
 
 
@@ -67,6 +67,7 @@ def build(destination, *, check_types=False, signing_keys=None, openssl="openssl
         manifest = make_manifest(bundle, checkout / "data/catalog.json", commit, tags, source_date_epoch=stamp)
         (bundle / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         write_attestation(bundle, checkout, manifest)
+        (bundle / "cbom.json").write_text(json.dumps(make_cbom(checkout), indent=2) + "\n", encoding="utf-8")
         if signing_keys is not None:
             sign_attestation(bundle, signing_keys, openssl=openssl)
         if os.name == "nt":

@@ -682,7 +682,7 @@ class Authorize_net_lib
         }
 
         // Pick a transport before submitting. A network failure must never replay the write.
-        if ( function_exists('curl_init') )
+        if ( function_exists('curl_init') && defined('CURL_SSLVERSION_TLSv1_3') )
         {
             return $this->postWithCurl($json);
         }
@@ -709,7 +709,7 @@ class Authorize_net_lib
             CURLOPT_FOLLOWLOCATION    => FALSE,
             CURLOPT_SSL_VERIFYPEER    => TRUE,
             CURLOPT_SSL_VERIFYHOST    => 2,
-            CURLOPT_SSLVERSION        => CURL_SSLVERSION_TLSv1_2,
+            CURLOPT_SSLVERSION        => CURL_SSLVERSION_TLSv1_3,
             CURLOPT_NOSIGNAL          => TRUE,
             CURLOPT_CONNECTTIMEOUT_MS => (int) ceil($connect_timeout * 1000),
             CURLOPT_TIMEOUT_MS        => (int) ceil($this->timeout_seconds * 1000),
@@ -749,7 +749,7 @@ class Authorize_net_lib
             'ssl' => array(
                 'verify_peer'      => TRUE,
                 'verify_peer_name' => TRUE,
-                'crypto_method'    => STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT,
+                'crypto_method'    => STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT,
             ),
         ));
 
