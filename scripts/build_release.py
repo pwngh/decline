@@ -1,6 +1,7 @@
 """Keep the four installed and tested client archives from one Git commit."""
 
 import argparse
+from contextlib import suppress
 import json
 import os
 from pathlib import Path
@@ -13,8 +14,9 @@ from release_manifest import make_manifest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def git(directory, *arguments):
-    return subprocess.check_output(["git", "-C", directory, *arguments], text=True).strip()
+def git(directory, *arguments, env=None):
+    command = ["git", "-C", directory, "-c", "core.hooksPath=" + os.devnull, *arguments]
+    return subprocess.check_output(command, env=env, text=True).removesuffix("\n")
 
 
 def build(destination):
@@ -22,25 +24,39 @@ def build(destination):
     destination = destination.parent.resolve() / destination.name
     if os.path.lexists(destination):
         raise FileExistsError(f"Choose a new output directory: {destination}")
-    commit = git(ROOT, "rev-parse", "--verify", "HEAD^{commit}")
-    tags = git(ROOT, "tag", "--points-at", commit).splitlines()
+    env = os.environ.copy()
+    for key in git(ROOT, "rev-parse", "--local-env-vars").split("\n"):
+        env.pop(key, None)
+    env["GIT_ATTR_NOSYSTEM"] = "1"
+    commit = git(ROOT, "rev-parse", "--verify", "HEAD^{commit}", env=env)
+    tag_names = git(ROOT, "tag", "--points-at", commit, "--format=%(refname:strip=2)", env=env)
+    tags = tag_names.split("\n") if tag_names else []
     destination.parent.mkdir(parents=True, exist_ok=True)
 
     with TemporaryDirectory(dir=destination.parent) as work:
         checkout = Path(work) / "source"
         bundle = Path(work) / "artifacts"
-        git(ROOT, "init", "--quiet", checkout)
-        git(checkout, "fetch", "--quiet", "--no-tags", ROOT, commit)
-        git(checkout, "checkout", "--quiet", "--detach", commit)
+        git(ROOT, "init", "--quiet", "--template=", checkout, env=env)
+        git(checkout, "fetch", "--quiet", "--no-tags", ROOT, commit, env=env)
+        git(checkout, "-c", "core.autocrlf=false", "-c", "core.eol=lf", "-c", "core.attributesFile=" + os.devnull,
+            "checkout", "--quiet", "--detach", commit, env=env)
         subprocess.run(
             ["bash", "test/install-clients.sh", "--artifacts", str(bundle)],
-            cwd=checkout, check=True,
+            cwd=checkout, env=env, check=True,
         )
         manifest = make_manifest(bundle, checkout / "data/catalog.json", commit, tags)
         (bundle / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-        if os.path.lexists(destination):
-            raise FileExistsError(f"Output directory already exists: {destination}")
-        bundle.rename(destination)
+        if os.name == "nt":
+            # On Windows rename already refuses every existing destination.
+            bundle.rename(destination)
+        else:
+            destination.mkdir()
+            try:
+                bundle.rename(destination)
+            except OSError:
+                with suppress(OSError):
+                    destination.rmdir()
+                raise
     print(f"Tested artifacts and manifest: {destination}")
 
 
