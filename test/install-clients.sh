@@ -278,6 +278,7 @@ if [[ $types == true ]]; then
     venv/bin/python -I positive.py
     "${MYPY:-mypy}" --strict --warn-unused-ignores --python-executable "$PWD/venv/bin/python" positive.py negative.py
     sh "$root/test/types/php/check.sh"
+    sh "$root/test/types/psalm/check.sh"
 fi
 
 if [[ -n $artifacts ]]; then
