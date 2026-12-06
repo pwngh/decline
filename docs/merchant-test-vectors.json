@@ -174,6 +174,103 @@
       "httpStatus": 200
     },
     {
+      "id": "dwolla-failure-r01",
+      "provenance": {"kind": "synthetic", "note": "A merchant inspects the linked Dwolla transfer failure resource."},
+      "method": "inspect",
+      "input": {"processor": "dwolla", "operation": "failure", "response": {"code": "R01"}},
+      "expected": {
+        "processor": "dwolla", "api": "ach-transfers", "operation": "failure",
+        "primary": {
+          "processor": "dwolla", "field": "code", "code": "R01", "reason": "insufficient_funds", "baseAction": "check_status_first",
+          "sources": [
+            {"url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns"},
+            {"url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72"},
+            {"url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6"},
+            {"url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L344"}
+          ]
+        },
+        "signals": [
+          {"field": "code", "result": {"processor": "dwolla", "code": "R01", "reason": "insufficient_funds", "errorKind": "ach_return"}}
+        ]
+      }
+    },
+    {
+      "id": "nacha-return-r01",
+      "provenance": {"kind": "synthetic", "note": "The merchant separately receives a decoded ACH return entry with the same R01 code."},
+      "method": "inspect",
+      "input": {"processor": "nacha", "operation": "returnEntry", "response": {"returnCode": "R01"}},
+      "expected": {
+        "processor": "nacha", "api": "ach", "operation": "returnEntry",
+        "primary": {
+          "processor": "nacha", "field": "returnCode", "code": "R01", "reason": "insufficient_funds", "baseAction": "check_status_first",
+          "sources": [
+            {"url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6"},
+            {"url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L344"}
+          ]
+        },
+        "signals": [
+          {"field": "returnCode", "result": {"processor": "nacha", "code": "R01", "reason": "insufficient_funds", "errorKind": "ach_return"}}
+        ]
+      }
+    },
+    {
+      "id": "dwolla-unmapped-r24",
+      "provenance": {"kind": "synthetic", "note": "A hypothetical failure resource carries a well-formed code absent from Dwolla’s linked transfer-failure table."},
+      "method": "inspect",
+      "input": {"processor": "dwolla", "operation": "failure", "response": {"code": "R24"}},
+      "expected": {
+        "processor": "dwolla", "api": "ach-transfers", "operation": "failure", "primary": null,
+        "signals": [
+          {"field": "code", "result": {"reason": "unknown", "code": "R24", "dataVersion": "0.65.0-dev.1"}}
+        ]
+      }
+    },
+    {
+      "id": "nacha-return-r24",
+      "provenance": {"kind": "synthetic", "note": "An independently supplied type-99 addenda record carries R24 with synthetic trace and bank identifiers."},
+      "method": "inspect",
+      "input": {"processor": "nacha", "operation": "returnEntry", "response": "799R24091000010000001      09100002                                            091000020000002"},
+      "expected": {
+        "processor": "nacha", "api": "ach", "operation": "returnEntry",
+        "primary": {"processor": "nacha", "field": "returnCode", "code": "R24", "reason": "duplicate", "baseAction": "check_status_first"},
+        "signals": [
+          {"field": "returnCode", "result": {"processor": "nacha", "code": "R24", "reason": "duplicate", "errorKind": "ach_return"}}
+        ]
+      }
+    },
+    {
+      "id": "plaid-auth-login-required",
+      "provenance": {"kind": "synthetic", "note": "A top-level Auth Get error tells the merchant to reconnect the institution."},
+      "method": "inspect",
+      "input": {"processor": "plaid", "response": {"error_type": "ITEM_ERROR", "error_code": "ITEM_LOGIN_REQUIRED"}},
+      "expected": {
+        "processor": "plaid", "api": "auth-get-2020-09-14", "operation": "authError",
+        "primary": {"field": "error_code", "code": "ITEM_LOGIN_REQUIRED", "reason": "authentication_required", "baseAction": "reconnect_bank"},
+        "signals": [
+          {"field": "error_code", "result": {"code": "ITEM_LOGIN_REQUIRED", "reason": "authentication_required", "errorKind": "gateway_state"}}
+        ]
+      }
+    },
+    {
+      "id": "plaid-auth-unmapped-token",
+      "provenance": {"kind": "synthetic", "note": "This catalog version has no Auth Get mapping for INVALID_ACCESS_TOKEN."},
+      "method": "inspect",
+      "input": {"processor": "plaid", "operation": "authError", "response": {"error_type": "INVALID_INPUT", "error_code": "INVALID_ACCESS_TOKEN"}},
+      "expected": {
+        "processor": "plaid", "api": "auth-get-2020-09-14", "operation": "authError", "primary": null,
+        "signals": [
+          {"field": "error_code", "result": {"reason": "unknown", "code": "INVALID_ACCESS_TOKEN", "dataVersion": "0.65.0-dev.1"}}
+        ]
+      }
+    },
+    {
+      "id": "plaid-auth-no-error-code",
+      "provenance": {"kind": "synthetic", "note": "An Auth Get response excerpt has no top-level error code. Error inspection yields no payment outcome."},
+      "method": "inspect",
+      "input": {"processor": "plaid", "operation": "authError", "response": {"accounts": [], "item": {"error": null}}},
+      "expected": {"processor": "plaid", "api": "auth-get-2020-09-14", "operation": "authError", "primary": null, "signals": []}
+    },
+    {
       "id": "braintree-recurring-advice",
       "provenance": {"kind": "synthetic", "note": "The processor decline describes this payment and the advice applies to its recurring arrangement."},
       "method": "inspect",

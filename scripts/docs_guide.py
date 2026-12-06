@@ -163,6 +163,9 @@ def merchant_vectors(catalog):
         'For other objects, match the listed fields recursively. Arrays must match in order and length. '
         'For lookups, <code>codeRange</code> appears only on range matches. Cases with <code>httpStatus</code> '
         'also run through GET lookup. Inspection cases run through POST on the self-hosted API.</p>',
+        '<p>The ACH pairs show how to keep sources attached to the right response. Dwolla and Nacha '
+        'each explain <code>R01</code>. In these fixtures, Dwolla returns unknown for <code>R24</code>. '
+        'The separate Nacha return record identifies a duplicate entry.</p>',
         code_example('''import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lookup } from "decline";
