@@ -36,6 +36,21 @@
 <main id="content">
 <header class="page-header"><p class="eyebrow">Getting Started</p><h1 id="page-heading">Overview &amp; Installation</h1></header>
 <p class="lead"><strong>Tell a hold from a decline.</strong> Look up payment responses from 20+ processors, acquirers, and banking standards. Get the reason, a suggested next step, and dated sources. Use it offline in JavaScript, Python, or PHP, or run the HTTP API yourself.</p>
+<section><h2>Inspect a gateway response</h2>
+<p>Braintree declined a recurring payment. The processor code explains this attempt. The merchant advice tells you what to do with the recurring payment it covers.</p>
+<div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
+
+<span class="tok-keyword">const</span> { primary, signals } = decline.<span class="tok-name">inspect</span>({
+  <span class="tok-name">processor</span>: <span class="tok-string">"braintree"</span>,
+  <span class="tok-name">response</span>: { <span class="tok-name">processorResponseCode</span>: <span class="tok-string">"2001"</span>, <span class="tok-name">merchantAdviceCode</span>: <span class="tok-string">"21"</span> }
+});
+
+primary?.reason;     <span class="tok-comment">// "insufficient_funds"</span>
+primary?.baseAction; <span class="tok-comment">// "contact_customer"</span>
+<span class="tok-keyword">const</span> advice = signals.<span class="tok-name">find</span>(s =&gt; s.field === <span class="tok-string">"merchantAdviceCode"</span>);
+advice?.result.baseAction; <span class="tok-comment">// "stop_recurring"</span></code></pre></div>
+<p>Here, <code>primary.audience</code> is <code>&quot;merchant&quot;</code> and <code>primary.cardStatus</code> is <code>&quot;unknown&quot;</code>. Contact the customer and stop the affected recurring payment. The response gives no instruction to retire the card.</p>
+<p><a href="usage.html#braintree-sale">Inspect a Braintree SDK result</a> · <a href="usage.html#response-decision">Use decide() for the primary next step</a></p></section>
 <section><h2>Install from GitHub</h2>
 <div class="example-grid install-grid">
 <div class="code-block"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">npm</span> install <span class="tok-string">github:pwngh/decline</span></code></pre></div>

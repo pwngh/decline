@@ -2,6 +2,26 @@
 
 **Tell a hold from a decline.** Look up payment responses from 20+ processors, acquirers, and banking standards. Get the reason, a suggested next step, and dated sources. Use it offline in JavaScript, Python, or PHP, or run the HTTP API yourself.
 
+## Inspect a gateway response
+
+Braintree declined a recurring payment. The processor code explains this attempt. The merchant advice tells you what to do with the recurring payment it covers.
+
+```js
+import { decline } from "@pwngh/decline";
+
+const { primary, signals } = decline.inspect({
+  processor: "braintree",
+  response: { processorResponseCode: "2001", merchantAdviceCode: "21" }
+});
+
+primary?.reason;     // "insufficient_funds"
+primary?.baseAction; // "contact_customer"
+const advice = signals.find(s => s.field === "merchantAdviceCode");
+advice?.result.baseAction; // "stop_recurring"
+```
+
+Here, `primary.audience` is `"merchant"` and `primary.cardStatus` is `"unknown"`. Contact the customer and stop the affected recurring payment. The response gives no instruction to retire the card.
+
 ## Quick start
 
 Authorize.net returned transaction status `"4"`. Here’s how to read it in each client.
@@ -67,7 +87,7 @@ COMPOSER_DISABLE_NETWORK=1 COMPOSER_MIRROR_PATH_REPOS=1 composer require 'pwngh/
 
 ## Look up an exact field
 
-All three clients also export a generic `lookup`.
+Use `lookup` for a field and code, or [`decide` for a cited next step](https://pwngh.github.io/decline/usage.html#offline-decide).
 
 ```js
 import { lookup } from "@pwngh/decline";

@@ -87,6 +87,21 @@ def sidebar(page, groups, paths):
         return f'<section class="nav-section"><h2>{title}</h2>{content}</section>'
 
     guides = "".join(link(title, target) for title, target in GUIDES)
+    if page == "usage.html":
+        recipes = (
+            ("Stripe", "official-sdks"), ("Braintree", "braintree-sale"),
+            ("Square", "square-payment-errors"), ("AffiniPay", "affinipay-failed-charge"),
+            ("Plaid", "plaid-auth-error"), ("Dwolla", "dwolla-transfer-failure"),
+            ("Adyen", "adyen-checkout"),
+        )
+        references = (
+            ("Decide a next step", "http-decide"), ("Inspect a response", "http-inspect"),
+            ("MCP setup", "mcp"), ("Response fields", "response-contract"),
+            ("Merchant test vectors", "merchant-test-vectors"),
+        )
+        for heading, entries in (("SDK recipes", recipes), ("Usage reference", references)):
+            items = "".join(f'<li><a href="#{anchor}">{title}</a></li>' for title, anchor in entries)
+            guides += f'<h3>{heading}</h3><ul>{items}</ul>'
     categories = "".join(link(value[0], f"categories/{slug}.html") for slug, value in CATEGORIES.items())
     providers = "".join(
         f"<h3>{escape(title)}</h3>" + "".join(link(name, paths[key]) for key, name in members.items())

@@ -56,12 +56,19 @@ def overview(readme, _catalog):
             source = "\n".join(re.findall(r"`([^`]+)`", commands))
             install.append(code_example(source, "shell", client.strip(), heading=True))
 
+    intro, sample, interpretation = re.split(r"^```(?:js)?\n?", parts["Inspect a gateway response"], flags=re.MULTILINE)
     offline = parts["Install from a local checkout"]
     service = parts["Local HTTP API"]
     setup, request = fences(service)
     offline_commands, = fences(offline)
     return "\n".join([
         f'<p class="lead">{inline(parts[""])}</p>',
+        '<section><h2>Inspect a gateway response</h2>',
+        f'<p>{inline(intro.strip())}</p>',
+        code_example(sample.rstrip(), "javascript", "JavaScript"),
+        f'<p>{inline(interpretation.strip())}</p>',
+        '<p><a href="usage.html#braintree-sale">Inspect a Braintree SDK result</a> · '
+        '<a href="usage.html#response-decision">Use decide() for the primary next step</a></p></section>',
         '<section><h2>Install from GitHub</h2>',
         '<div class="example-grid install-grid">', *install, '</div></section>',
         '<section><h2>Install offline</h2>',
@@ -369,7 +376,9 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         '<h3 id="stripe-exceptions">Catch a Stripe API error</h3>',
         '<p>Inside your existing Stripe v1 request handler, use the Decline imports above. '
         'In JavaScript, also <code>import Stripe from "stripe"</code>. In Python, <code>import stripe</code>. '
-        'Each snippet reads the parsed API error and rethrows connection failures.</p>',
+        'Each snippet rethrows connection failures. The Node SDK exposes the inner error as <code>err.raw</code>. '
+        'Python’s <code>err.json_body</code> already includes the outer <code>error</code> key. '
+        'Pass that dictionary as one argument.</p>',
         '<div class="example-grid">', *stripe_catch_examples(), '</div>',
         '<p>Tested with '
         '<a href="https://github.com/stripe/stripe-node/blob/v23.2.0/src/Error.ts" target="_blank" '
