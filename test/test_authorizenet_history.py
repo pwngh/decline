@@ -100,7 +100,7 @@ class AuthorizeNetHistory(unittest.TestCase):
         stamp = "a" * 64 + "-" + "b" * 64
         older["steps"].append({"name": "Preserve retry copy " + stamp, "conclusion": "success"})
         failed = observe_job(2, "failure", "skipped")
-        failed["steps"].append({"name": "Preserve retry copy " + "c" * 129, "conclusion": "success"})
+        failed["steps"].append({"name": "Preserve retry copy " + "c" * 129, "conclusion": "failure"})
         with TemporaryDirectory() as root:
             result = prepare([workflow_run(11)], lambda _: [older, failed], lambda _: [], Mock(),
                              saved=Path(root), repository_id=7, branch="main", run_id=11, run_number=11,
@@ -108,8 +108,24 @@ class AuthorizeNetHistory(unittest.TestCase):
         self.assertEqual(result["stamp"], stamp)
         self.assertTrue(result["missing_report"] and result["missing_observation"])
         self.assertEqual(job_stamp([observe_job()]), "")
+        failed["steps"][-1]["conclusion"] = "success"
         with self.assertRaisesRegex(ValueError, "inconsistent"):
             job_stamp([older, failed])
+
+    def test_verified_copy_survives_a_later_artifact_upload_failure(self):
+        stamp = "a" * 64 + "-" + "b" * 64
+        job = observe_job(conclusion="failure", upload="skipped")
+        job["steps"].insert(0, {"name": "Preserve retry copy " + stamp, "conclusion": "success"})
+        runs = [workflow_run(10), workflow_run(11, conclusion="failure")]
+        jobs = {10: [observe_job()], 11: [job]}
+        for current, attempt, mode in [(11, 2, "replay"), (12, 1, "previous")]:
+            with self.subTest(mode=mode):
+                result = prepare(runs, jobs.__getitem__, lambda _: [], Mock(), saved=Path("saved"),
+                                 repository_id=7, branch="main", run_id=current, run_number=current,
+                                 attempt=attempt, reset=False)
+                self.assertEqual((result["mode"], result["source"], result["stamp"]), (mode, 11, stamp))
+                self.assertTrue(result["missing_observation"])
+                self.assertEqual(result["missing_report"], mode == "replay")
 
     def test_legacy_recovery_requires_missing_target_trusted_source_and_verified_feed_digest(self):
         feed = [{"code": "8", "text": "example", "integration_suggestions": "", "other_suggestions": ""}]

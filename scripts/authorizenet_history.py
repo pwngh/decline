@@ -18,7 +18,7 @@ def completed(jobs, before_attempt=None):
     for job in jobs:
         if job["name"] != "audit / observe" or (before_attempt and job["run_attempt"] >= before_attempt):
             continue
-        if job["conclusion"] == "success":
+        if job["conclusion"] == "success" or job_stamp([job]):
             return True
         # A runner can be cancelled or fail cleanup after it successfully persisted the observation.
         if any(step["name"] == "Save completed Authorize.net observation" and step["conclusion"] == "success"
@@ -71,9 +71,9 @@ def prepare(runs, jobs_for, artifacts_for, download, *, saved, recovery="", **co
     if source is None:
         return result
     jobs = jobs_for(source)
-    # A stamp in an attempt without a completed observation must never authorize a retry copy.
-    result["stamp"] = job_stamp([job for job in jobs if completed([job])
-                                 and (mode != "replay" or job["run_attempt"] < context["attempt"])])
+    # Only attempts that already persisted an observation can supply its stamp.
+    result["stamp"] = job_stamp([job for job in jobs if (mode != "replay" or job["run_attempt"] < context["attempt"])
+                                 and completed([job])])
     available = {artifact["name"] for artifact in artifacts_for(source) if not artifact["expired"]}
     for name in (FILES if mode == "replay" else (SNAPSHOT,)):
         artifact = "authorizenet-report" if name == REPORT else "authorizenet-observation"

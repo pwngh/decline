@@ -524,7 +524,7 @@ The first successful observation starts a baseline. Later runs compare against t
 
 Artifacts are retained for 90 days. A full workflow rerun can remove an earlier attempt’s artifacts. The audit keeps a second copy in the Actions cache under the exact run ID and file hashes. A rerun verifies the files against the original job’s recorded SHA-256 hashes and restores any missing artifacts. GitHub can evict the cache.
 
-If a pre-cache baseline is lost, maintainers with an independently verified feed digest can dispatch `recover_legacy` as `missingRunId/substituteRunId/feedSHA256`. The substitute must be an earlier completed observation of this feed with identical content. The report and summary identify both runs and record the substitute’s observation date. If recovery is impossible, a fresh dispatch with `reset_baseline` records the gap and starts a new baseline.
+If a pre-cache baseline is lost, maintainers can dispatch `recover_legacy` as `missingRunId/substituteRunId/observationDigest`. Use independently verified evidence of the missing report’s `currentDigest`, the SHA-256 of its canonical field fingerprints. The substitute must be an earlier completed observation of this feed with identical content. The report and summary identify both runs and record the substitute’s observation date. If recovery is impossible, a fresh dispatch with `reset_baseline` records the gap and starts a new baseline.
 
 To replay a comparison, download and unpack the previous run’s `authorizenet-observation` artifact and supply your saved copy of the publisher feed. Omit `--feed` to fetch the current download. Running without `--previous` creates an initial observation.
 

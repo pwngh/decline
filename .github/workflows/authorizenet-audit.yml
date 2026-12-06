@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       recover_legacy:
-        description: Missing pre-retry-copy run ID / substitute run ID / verified feed SHA-256 (no spaces)
+        description: Missing pre-retry-copy run ID / substitute run ID / missing run's verified currentDigest (no spaces)
         type: string
       reset_baseline:
         description: Start a new observation without comparing the previous feed
