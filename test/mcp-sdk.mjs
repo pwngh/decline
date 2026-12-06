@@ -62,11 +62,14 @@ for (const {version, client, transport} of peers) {
     assert.match(operation.description, /authorize\.net \(transaction, getTransactionDetails, acceptJs\)/u);
     assert.deepEqual(body.type, ['object', 'string']);
     assert.match(body.description, /Elavon requires original Converge XML/u);
+    assert.match(body.description, /"returnCode":"R01"/u);
     const cases = [
       ['lookup', hold], ['lookup', {...hold, code: '04'}], ['lookup', {...hold, code: 4}],
       ['inspect', response], ['inspect', {processor: 'authorize.net', response: {}}],
       ['inspect', {processor: 'elavon', response: '<txn><ssl_result>0</ssl_result><ssl_result_message>PARTIAL APPROVAL</ssl_result_message></txn>'}],
       ['inspect', {processor: 'elavon', response: {ssl_result: '0'}}],
+      ['inspect', {processor: 'nacha', response: {returnCode: 'R01'}}],
+      ['inspect', {processor: 'nacha', response: 'R01'}],
     ];
     for (const [name, args] of cases) {
       const expected = name === 'lookup' ? lookup(args) : inspect(args);

@@ -175,6 +175,42 @@ test('unknown lookups return a non-storable 404 with or without a conditional re
   }
 });
 
+test('the Nacha inspection schema describes decoded returns and type-99 records', async () => {
+  const spec = await (await fetch(address + '/openapi.json')).json();
+  const choice = spec.components.schemas.InspectInput.oneOf.find(s => s.properties.processor.const === 'nacha');
+  const {oneOf} = choice.properties.response;
+  const decoded = oneOf.find(s => s.type === 'object');
+  const record = oneOf.find(s => s.type === 'string');
+  assert.deepEqual(decoded.required, ['returnCode']);
+  assert.equal(decoded.properties.returnCode.type, 'string');
+  assert.equal(decoded.properties.returnCode.maxLength, 3);
+  assert.notEqual(decoded.additionalProperties, false);
+  assert.deepEqual(record.anyOf.map(s => s.maxLength), [94, 95, 96]);
+
+  const line = '799R01' + ' '.repeat(88);
+  const cases = [
+    [{returnCode: 'R01', traceNumber: '123'}, 200], [{returnCode: 'R00'}, 200],
+    [{returnCode: 'R01\n'}, 400], [{code: 'R01'}, 400], [{returnCode: 1}, 400],
+    [line, 200], [line + '\n', 200], [line + '\r\n', 200], ['R01', 400],
+    [line.slice(1), 400], [line + ' ', 400], [line + '\r', 400], [line + '\n\n', 400],
+    [line.replace('R01', 'X01'), 400], [line.replace(' ', 'é'), 400],
+  ];
+  for (const [response, status] of cases) {
+    let accepted;
+    if (typeof response === 'string') {
+      accepted = new RegExp(record.pattern, 'u').test(response) && record.anyOf.some(
+        s => response.length <= s.maxLength && (!s.pattern || new RegExp(s.pattern, 'u').test(response)));
+    } else {
+      const code = decoded.properties.returnCode;
+      accepted = typeof response.returnCode === 'string' && response.returnCode.length <= code.maxLength &&
+        new RegExp(code.pattern, 'u').test(response.returnCode);
+    }
+    assert.equal(accepted, status === 200, JSON.stringify(response));
+    const input = {processor: 'nacha', response};
+    await assertReply(await post(JSON.stringify(input)), status, inspect(input));
+  }
+});
+
 test('OpenAPI describes exact lookup fields, processor operation choices and inspection responses', async () => {
   const response = await fetch(address + '/openapi.json');
   assert.equal(response.status, 200);
