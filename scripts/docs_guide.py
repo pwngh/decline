@@ -202,6 +202,68 @@ assert.equal(payment.baseAction, hold.expected.baseAction);''', "javascript", "J
     ])
 
 
+def batch_and_detection():
+    body = {"transactionResponse": {"responseCode": "4"}}
+    request = {"processor": "authorize.net", "operation": "transaction", "response": body}
+    overlap = {**body, "error": {"decline_code": "insufficient_funds"}}
+    unknown = {"status": "declined"}
+
+    def post(route, payload):
+        return (f"curl http://127.0.0.1:3000/v1/inspect/{route} "
+                f"--json '{json.dumps(payload, separators=(',', ':'))}'")
+
+    return "\n".join([
+        '<section id="inspect-batch"><h2>Inspect a batch</h2>',
+        '<p>Pass an array of inspection requests. Each response stays at its input position, '
+        'including <code>{error: "invalid_input"}</code> for an invalid item. '
+        'The HTTP endpoint accepts the array as its JSON body.</p>',
+        '<div class="example-grid">',
+        code_example('import { inspectBatch } from "@pwngh/decline";\n'
+                     f'const results = inspectBatch([{json.dumps(request)}, null]);',
+                     "javascript", "JavaScript", variables={"results": "batch"}),
+        code_example('from decline import inspect_many\n'
+                     f'results = inspect_many([{json.dumps(request)}, None])',
+                     "python", "Python", variables={"results": "batch"}),
+        code_example(r"""<?php
+require_once __DIR__ . '/vendor/autoload.php';
+
+$results = \Decline\inspectBatch([[
+    'processor' => 'authorize.net',
+    'operation' => 'transaction',
+    'response' => ['transactionResponse' => ['responseCode' => '4']],
+], null]);""", "php", "PHP", variables={"$results": "batch"}),
+        '</div>',
+        code_example(post("batch", [request, None]), "shell", "curl"),
+        '</section>',
+        '<section id="inspect-detect"><h2>Detect the operation and inspect</h2>',
+        '<p>Pass a parsed response object. One matching operation adds <code>detectedOperation</code> '
+        'to the inspection. Several matches return <code>ambiguous_operation</code> with '
+        '<code>candidates</code>. With no match, the result is <code>unrecognized_operation</code>. '
+        'If you know the operation, call <code>inspect</code> with it explicitly. '
+        'The HTTP endpoint accepts the response object as its JSON body and returns 400 '
+        'for either detection error.</p>',
+        '<div class="example-grid">',
+        code_example('import { detectAndInspect } from "@pwngh/decline";\n'
+                     f'const detected = detectAndInspect({json.dumps(body)});\n'
+                     'detected.detectedOperation; // "authorizeNet.transaction"',
+                     "javascript", "JavaScript", variables={"detected": "detection"}),
+        code_example('from decline import detect_and_inspect\n'
+                     f'detected = detect_and_inspect({json.dumps(overlap)})\n'
+                     'detected["error"]  # "ambiguous_operation"',
+                     "python", "Python", variables={"detected": "detection"}),
+        code_example(r"""<?php
+require_once __DIR__ . '/vendor/autoload.php';
+
+$detected = \Decline\detectAndInspect(['status' => 'declined']);
+echo $detected['error']; // unrecognized_operation""",
+                     "php", "PHP", variables={"$detected": "detection"}),
+        '</div>',
+        code_example("\n".join(post("detect", payload) for payload in (body, overlap, unknown)),
+                     "shell", "curl"),
+        '</section>',
+    ])
+
+
 def usage(readme, schema, catalog, responses):
     parts = readme_sections(readme)
     service = parts["Local HTTP API"]
@@ -316,6 +378,7 @@ report.signals.length;       // 2''', "javascript", "JavaScript",
         'An invalid request or missing required operation returns <code>400</code>. The server returns '
         '<code>413</code> for an oversized body and <code>415</code> for an unsupported media type or encoding.</p>',
         '</section>',
+        batch_and_detection(),
         '<section id="container"><h2>Run the API in Docker</h2>',
         '<p>From the repository root, build the image and publish port 3000 on loopback.</p>',
         code_example("docker build -t decline-api .\ndocker run --rm -p 127.0.0.1:3000:3000 decline-api",

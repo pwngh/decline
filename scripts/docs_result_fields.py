@@ -90,6 +90,13 @@ def preview_templates(schema, hold_case, example_entry, decision_schema):
     undefined = "<p>On an inspection error, destructuring this field gives <code>undefined</code>.</p>"
     previews = {
         "inspection": ("Inspection report", inspection + inspection_errors + signal_fields),
+        "batch": ("Batch results", "<p>Each item contains an inspection report or an input error "
+                  "in the same order as the request.</p>" + inspection + inspection_errors + signal_fields),
+        "detection": ("Operation detection", definitions([
+            (code("detectedOperation"), "Qualified operation name when exactly one operation matches."),
+            (code("ambiguous_operation"), "The candidates array lists all matching operations."),
+            (code("unrecognized_operation"), "No operation matched the response shape."),
+        ]) + inspection + signal_fields),
         "decision-report": ("Inspection inside the decision", inspection + missing_decision_field + signal_fields),
         "field-decision": ("Field decision", decision_fields + "<p>An unmapped code returns "
                            + code('{reason: "unknown", dataVersion}') + ". Invalid input returns "

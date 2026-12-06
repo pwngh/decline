@@ -9,11 +9,14 @@
 - [Local MCP setup](https://pwngh.github.io/decline/usage.html#mcp): Connect the lookup and inspection tools over stdio.
 - [API and SDK examples](https://pwngh.github.io/decline/usage.html): Requests, response fields and examples with official SDKs.
 - [Provider operations](https://raw.githubusercontent.com/pwngh/decline/main/docs/javascript.md): Response helpers and inspection in JavaScript, Python and PHP.
+- [Batch inspection](https://pwngh.github.io/decline/usage.html#inspect-batch): `inspectBatch` or `inspect_many`, and `POST /v1/inspect/batch`.
+- [Operation detection](https://pwngh.github.io/decline/usage.html#inspect-detect): `detectAndInspect` or `detect_and_inspect`, and `POST /v1/inspect/detect`.
+- [Provider examples](https://raw.githubusercontent.com/pwngh/decline/main/examples/README.md): 23 standalone JavaScript, Python and PHP examples.
 - [Coverage](https://raw.githubusercontent.com/pwngh/decline/main/docs/coverage.md): Supported processors and fields.
 - [ISO 8583](https://raw.githubusercontent.com/pwngh/decline/main/docs/iso8583.md): Field 39 and its supported profile.
 
 ## Data
 
 - [Merchant test vectors](https://pwngh.github.io/decline/merchant-test-vectors.json): Pin these inputs, expected results and sources to the same commit as the client.
-- [Catalog JSON](https://raw.githubusercontent.com/pwngh/decline/main/data/catalog.json): Entries, ranges, decisions and dated citations.
-- [Entry schema](https://raw.githubusercontent.com/pwngh/decline/main/contracts/entry.schema.json): Required fields, allowed values and optional context.
+- [Catalog JSON](https://raw.githubusercontent.com/pwngh/decline/main/data/catalog.json): V2 stores exact codes and ranges under `entriesByScope`. Resolve each entry’s `sourceIds` into the top-level `sources` array.
+- [Entry schema](https://raw.githubusercontent.com/pwngh/decline/main/contracts/entry.schema.json): Schema for hydrated entries with citation objects.
