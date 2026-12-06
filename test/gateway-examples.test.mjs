@@ -291,6 +291,33 @@ test("ISO 8583 keeps a partial approval distinct for both decoded input shapes",
   }
 });
 
+test("Visa reattempt limits require an applicable rule edition and an explicit transaction context", async () => {
+  const { visaReattemptLimit } = await import("../examples/js/iso8583.mjs");
+  const context = {
+    network: "visa", rulesEdition: "2026-10-24", category: 1, sameCredential: true,
+    mobilityOrTransport: false, requestType: "authorization",
+  };
+  assert.equal(visaReattemptLimit(context).restriction, "same_credential_prohibited");
+  assert.equal(visaReattemptLimit({...context, requestType: "account_verification"}).rule, "0030640");
+  for (const override of [
+    {network: "mastercard"}, {rulesEdition: "2025-10-18"}, {category: "1"},
+    {sameCredential: false}, {mobilityOrTransport: true}, {mobilityOrTransport: undefined},
+    {requestType: "refund"}, {category: undefined, fields: {"39": "04"}},
+  ]) {
+    assert.equal(visaReattemptLimit({...context, ...override}), null);
+  }
+  for (const category of [2, 3, 4]) {
+    for (const priorReattemptsIn30Days of [undefined, -1, 19, "20", 20.5]) {
+      assert.equal(visaReattemptLimit({...context, category, priorReattemptsIn30Days}), null);
+    }
+    for (const priorReattemptsIn30Days of [20, 21]) {
+      const result = visaReattemptLimit({...context, category, priorReattemptsIn30Days});
+      assert.equal(result.restriction, "reattempt_limit_reached");
+      assert.match(result.source, /visa-rules-public\.pdf#page=547$/);
+    }
+  }
+});
+
 test("Clover distinguishes a completed charge from a transport error", async () => {
   const {normalize} = await import("../examples/js/clover.mjs");
   const charge = {object:"charge", paid:true, captured:true};
