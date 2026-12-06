@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from docs_highlight import highlight
+from docs_result_fields import preview_templates
 
 
 def readme_sections(readme):
@@ -31,12 +32,13 @@ def inline(text):
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
 
 
-def code_example(source, language, label, *, heading=False, source_urls=()):
+def code_example(source, language, label, *, heading=False, source_urls=(), variables=None):
     tag = "h3" if heading else "span"
+    rendered = highlight(source, language, source_urls=source_urls, variables=variables)
     return (
         '<div class="code-block">'
         f'<div class="code-head"><{tag}>{escape(label)}</{tag}></div>'
-        f'<pre><code>{highlight(source, language, source_urls=source_urls)}</code></pre></div>'
+        f'<pre><code>{rendered}</code></pre></div>'
     )
 
 
@@ -129,12 +131,15 @@ $payment = \Decline\decline()->stripe->error($err->getJsonBody()) ;"""),
     return [code_example(source, label.lower(), label) for label, source in examples]
 
 
-def merchant_vectors(catalog):
+def merchant_vectors(catalog, schema, example_entry):
     path = Path(__file__).resolve().parents[1] / "docs/merchant-test-vectors.json"
     suite = json.loads(path.read_bytes())
     if suite["dataVersion"] != catalog["dataVersion"]:
         raise ValueError("Review merchant test vectors against the current catalog and update dataVersion.")
 
+    hold = next(case for case in suite["cases"] if case["id"] == "authorize-net-hold")
+    if any(example_entry[key] != value for key, value in hold["input"].items()):
+        raise ValueError("The hold fixture and the documented lookup must identify the same entry.")
     decisions = []
     for case in suite["cases"]:
         expected = case["expected"]
@@ -172,12 +177,15 @@ import { lookup } from "decline";
 
 const suite = JSON.parse(readFileSync("merchant-test-vectors.json", "utf8"));
 const hold = suite.cases.find(test => test.id === "authorize-net-hold");
+assert.ok(hold);
 const payment = lookup(hold.input);
 
 assert.equal(payment.dataVersion, suite.dataVersion);
-assert.equal(payment.baseAction, hold.expected.baseAction);''', "javascript", "JavaScript"),
+assert.equal(payment.baseAction, hold.expected.baseAction);''', "javascript", "JavaScript", variables={"hold": "hold", "payment": "hold-payment"}),
         f'<p>These {len(suite["cases"])} cases exercise {" and ".join(coverage)} in the catalog.</p>',
         '<details><summary>Catalog outcomes outside this sample</summary>', *remaining, '</details>',
+        '<aside id="result-fields" aria-label="Result fields" hidden></aside>',
+        preview_templates(json.loads(schema), hold, example_entry),
     ])
 
 
@@ -193,7 +201,8 @@ def usage(readme, schema, catalog, responses):
     published = (f'<p><a href="{escape(path)}">Open this response as JSON</a></p>'
                  if path in responses else "")
     clients = [
-        code_example(fences(parts[language])[0], language.lower(), language, heading=True)
+        code_example(fences(parts[language])[0], language.lower(), language, heading=True,
+                     variables={"$payment" if language == "PHP" else "payment": "hold-payment"})
         for language in ("JavaScript", "Python", "PHP")
     ]
     return "\n".join([
@@ -335,12 +344,12 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
 
 const report = result.success === false && result.transaction
   ? decline.inspect({ processor: "braintree", operation: "transaction", response: result })
-  : null;""", "javascript", "Braintree Node SDK 3.41.1"),
+  : null;""", "javascript", "Braintree Node SDK 3.41.1", variables={"report": "optional-inspection"}),
         code_example(r"""$report = null ;
 if ($result->success === false && isset($result->transaction))
 {
     $report = \Decline\inspect(['processor' => 'braintree', 'response' => $result]) ;
-}""", "php", "Braintree PHP SDK 6.40.1"),
+}""", "php", "Braintree PHP SDK 6.40.1", variables={"$report": "optional-inspection"}),
         '<p>In PHP, pass the SDK transaction directly or its successful or failed result. '
         'Decline reads its populated transaction properties using the existing <code>braintree / node</code> catalog profile. '
         'The SDK treats null properties as absent. A result without a transaction returns <code>invalid_input</code>. '
@@ -368,7 +377,8 @@ const payment = reply.payment;
 const card = payment?.sourceType === "CARD" ? payment.cardDetails : null;
 const requestReport = decline.inspect({ processor: "square", response: reply });
 const cardReport = card ? decline.inspect({ processor: "square", response: card }) : null;""",
-                     "javascript", "Square · JavaScript"),
+                     "javascript", "Square · JavaScript",
+                     variables={"requestReport": "inspection", "cardReport": "optional-inspection"}),
         '<p>Read <code>payment?.status</code> for the payment state. Each entry in <code>signals</code> '
         'identifies the field and zero-based error index. A valid unmapped code keeps its value and returns '
         '<code>reason: "unknown"</code>. An empty error list yields zero signals.</p>',
@@ -378,8 +388,8 @@ const cardReport = card ? decline.inspect({ processor: "square", response: card 
         'Import it from <code>"square"</code>. The SDK can synthesize a fallback error when the response has no v2 error list.</p>',
         code_example("""if (!(err instanceof SquareError) || !Array.isArray(err.body?.errors)) throw err;
 const requestReport = decline.inspect({ processor: "square", response: err.body });
-if (!requestReport.signals.some(({ result }) => "reason" in result)) throw err;""",
-                     "javascript", "Square · request failure"),
+if (!requestReport.signals?.some(({ result }) => "reason" in result)) throw err;""",
+                     "javascript", "Square · request failure", variables={"requestReport": "inspection"}),
         '<h3 id="affinipay-failed-charge">Read a failed AffiniPay charge event</h3>',
         '<p>After your application verifies a '
         '<a href="https://developers.8am.com/reference/api.html#transactionfailed" target="_blank" '
@@ -387,7 +397,7 @@ if (!requestReport.signals.some(({ result }) => "reason" in result)) throw err;"
         'pass the event with its <code>data</code> object intact. Inspect the failed charge’s '
         '<code>failure_code</code> for the cause.</p>',
         code_example('const report = decline.inspect({ processor: "affinipay", response: event });',
-                     "javascript", "AffiniPay · JavaScript"),
+                     "javascript", "AffiniPay · JavaScript", variables={"report": "inspection"}),
         '<p>For <code>settlement_failed</code>, the primary reason is <code>settlement_failure</code> '
         'and the next step is <code>check_status_first</code>.</p>',
         '<h3 id="plaid-auth-error">Catch a Plaid Auth Get error</h3>',
@@ -399,7 +409,7 @@ if (!requestReport.signals.some(({ result }) => "reason" in result)) throw err;"
                      'const body = err.body;\n'
                      'if (typeof body?.error_type !== "string" || !body.error_type.trim()) throw err;\n'
                      'const failure = decline.plaid.authError({ error_code: body.error_code });\n'
-                     'if (failure.error) throw err;', "javascript", "Plaid · JavaScript"),
+                     'if (failure.error) throw err;', "javascript", "Plaid · JavaScript", variables={"failure": "lookup"}),
         '<p>With <a href="https://github.com/plaid/plaid-python/blob/00e9611950656a60d72bc2b46f113ca2670321c3/MIGRATION.md#update-error-handling" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-python 48.0.0</a>, '
         'pass the exception from <code>client.auth.get</code> or its parsed <code>PlaidError</code> body '
@@ -412,7 +422,7 @@ try:
 except ApiError as error:
     failure = decline.plaid.auth_error(error)
     if "error" in failure:
-        raise""", "python", "Plaid · Python"),
+        raise""", "python", "Plaid · Python", variables={"failure": "lookup"}),
         '<p>For <code>ITEM_LOGIN_REQUIRED</code>, the result has <code>reason = authentication_required</code> '
         'and <code>baseAction = reconnect_bank</code>. A valid, unmapped code keeps its original value '
         'and returns <code>reason = unknown</code>.</p>',
@@ -432,7 +442,8 @@ failure = None
 if transfer["status"] == "failed":
     failure_url = transfer.get("_links", {}).get("failure", {}).get("href")
     if failure_url:
-        failure = decline.dwolla.failure(app_token.get(failure_url).body)""", "python", "Dwolla · Python"),
+        failure = decline.dwolla.failure(app_token.get(failure_url).body)""", "python", "Dwolla · Python",
+                     variables={"state": "lookup", "failure": "optional-provider"}),
         '<p><code>state</code> describes the transfer. Without a failure link, <code>failure</code> stays '
         '<code>None</code>. For <code>R01</code>, <code>failure["reason"]</code> is '
         '<code>insufficient_funds</code>. An unmapped return code keeps its value and gives '
@@ -446,7 +457,7 @@ if transfer["status"] == "failed":
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">Adyen Node 32.3.0 (Checkout v72)</a>.</p>',
         code_example('const { primary, signals } = decline.inspect({\n'
                      '  processor: "adyen", operation: "payment", response: paymentResponse\n'
-                     '});', "javascript", "JavaScript"),
+                     '});', "javascript", "JavaScript", variables={"primary": "primary", "signals": "signals"}),
         '<p>For <code>resultCode="Refused"</code>, <code>primary.reason</code> is <code>payment_declined</code>. '
         'A <code>refusalReasonCode</code> of <code>"12"</code> adds an <code>insufficient_funds</code> signal. '
         'Handle the authorization outcome in your verified '
@@ -474,7 +485,7 @@ if transfer["status"] == "failed":
         'If a response helper finds several matches, select the relevant one. '
         'For a matched code, apply any saved-card instruction, then route the payment action.</p>',
         code_example(handler, "javascript", "JavaScript"),
-        merchant_vectors(catalog),
+        merchant_vectors(catalog, schema, entry),
         '<h3>Validate a catalog entry</h3>',
         '<p>Validate entries from the '
         '<a href="https://github.com/pwngh/decline/blob/main/data/catalog.json" target="_blank" '
