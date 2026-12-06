@@ -159,6 +159,9 @@ export interface Inspection {
 }
 export interface OperationRequired { error: "operation_required"; operations: string[]; }
 export type InspectResult = Inspection | InvalidInput | OperationRequired;
+export type DetectionResult = ((Inspection | InvalidInput) & { detectedOperation: string })
+    | { error: "unrecognized_operation" }
+    | { error: "ambiguous_operation"; candidates: string[] };
 
 export interface ResponseDecision {
   report: Inspection;
@@ -185,6 +188,7 @@ export function lookup(input: LookupInput): LookupResult;
 export function inspect(input: InspectInput): InspectResult;
 export function inspectBatch(items: readonly InspectInput[]): InspectResult[];
 export function inspectBatch(items: unknown): InspectResult[] | InvalidInput;
+export function detectAndInspect(input: unknown): DetectionResult;
 export function customerText(input: InspectInput): string | null;
 export function processors(): ProcessorProfile[];
 
@@ -217,6 +221,7 @@ export const decline: {
   decide: typeof decide;
   inspect: typeof inspect;
   inspectBatch: typeof inspectBatch;
+  detectAndInspect: typeof detectAndInspect;
   customerText: typeof customerText;
   authorizeNet: {
     transaction(response: unknown, options?: { field?: "transactionResponse.responseCode" | "messages.message[].code" | "messages.resultCode" | "transactionResponse.errors[].errorCode" | "transactionResponse.messages[].code" | "transactionResponse.avsResultCode" | "transactionResponse.cvvResultCode" | "transactionResponse.cavvResultCode"; index?: number }): ResponseResult;

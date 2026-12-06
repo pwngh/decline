@@ -170,6 +170,11 @@ def inspect_many(items) -> list | dict:
     return _response_helpers().inspect_many(items)
 
 
+def detect_and_inspect(input) -> dict:
+    """Inspect a parsed response with exactly one structural operation match."""
+    return _response_helpers().detect_and_inspect(input)
+
+
 def customer_text(input=None) -> Optional[str]:
     """Return reviewed checkout text for a supported response, or None."""
     return _response_helpers().customer_text(input)

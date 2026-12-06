@@ -74,6 +74,53 @@ export function inspectBatchResponse(bindings, lookup, items) {
     inspectResponse(bindings, lookup, slots[index]?.value));
 }
 
+function detectionValue(input, path) {
+  try {
+    for (const key of path.split('.')) {
+      if (input === null || typeof input !== 'object') return undefined;
+      input = Object.getOwnPropertyDescriptor(input, key)?.value;
+    }
+    return input;
+  } catch {
+    return undefined;
+  }
+}
+
+function detectionMatch(input, conditions) {
+  return Object.entries(conditions).every(([path, expected]) => {
+    const value = detectionValue(input, path);
+    return expected === true ? value !== undefined && value !== null : value === expected;
+  });
+}
+
+function detectsOperation(input, spec) {
+  if (spec.detect?.some(rule => detectionMatch(input, rule))) return true;
+  const wrappers = spec.inspectWrappers ?? (spec.wrapper ? {[spec.wrapper]: true} : {});
+  for (const [name, rule] of Object.entries(wrappers)) {
+    const wrapped = detectionValue(input, name);
+    if (rule && readRequest(wrapped) && (rule === true || detectionMatch(wrapped, rule))) return true;
+  }
+  if (spec.inspectEvent) {
+    const {type, data} = spec.inspectEvent;
+    if (detectionValue(input, 'type') === type && detectionMatch(detectionValue(input, 'data'), data)) return true;
+  }
+  return Object.values(spec.inspectErrorSources ?? {}).some(source =>
+    readRequest(detectionValue(input, source.path)) &&
+    detectionMatch(input, source.when ?? {}));
+}
+
+export function detectOperationAndInspect(bindings, inspect, input) {
+  if (!readRequest(input)) return {error: 'unrecognized_operation'};
+  const candidates = Object.keys(bindings)
+    .filter(name => name !== 'authorizeNet.status' && detectsOperation(input, bindings[name]))
+    .sort();
+  if (candidates.length === 0) return {error: 'unrecognized_operation'};
+  if (candidates.length > 1) return {error: 'ambiguous_operation', candidates};
+  const [name] = candidates;
+  const {processor} = bindings[name];
+  return {...inspect({processor, operation: name.split('.')[1], response: input}), detectedOperation: name};
+}
+
 function primaryRule(binding, primary) {
   const rule = binding.detailPrimary;
   if (rule?.whenField === primary.field && rule.whenCodes.includes(primary.code)) return rule;

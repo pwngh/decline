@@ -72,6 +72,10 @@ def render(schema, operations, decisions):
         "DeclineReport": "array{processor: string, api: string, operation: string, primary: DeclineMatch|null, signals: list<DeclineSignal>}",
         "DeclineOperationRequired": "array{error: 'operation_required', operations: list<string>}",
         "DeclineInspection": "DeclineReport|DeclineInvalid|DeclineOperationRequired",
+        "DeclineDetection": "array{processor: string, api: string, operation: string, primary: DeclineMatch|null, "
+                            "signals: list<DeclineSignal>, detectedOperation: string}"
+                            "|array{error: 'invalid_input', detectedOperation: string}"
+                            "|array{error: 'unrecognized_operation'}|array{error: 'ambiguous_operation', candidates: list<string>}",
         "DeclineBody": r"array<array-key, mixed>|\stdClass|string",
         "DeclineLookupInput": r"array{processor: string, api?: string, field: string, code: string}|\stdClass",
     })
@@ -124,6 +128,8 @@ def render(schema, operations, decisions):
         "function inspect(mixed $input = null): array", "{", "}", "",
         "/** @return list<DeclineInspection>|DeclineInvalid */",
         "function inspectBatch(mixed $items): array", "{", "}", "",
+        "/** @return DeclineDetection */",
+        "function detectAndInspect(mixed $input): array", "{", "}", "",
         "/** @param DeclineInspectInput $input */",
         "function customerText(mixed $input = null): ?string", "{", "}", "",
         "/** @return list<array{processor: string, api: string, fields: array<array-key, int>|\\stdClass, codePatterns?: array<array-key, string>|\\stdClass}> */",

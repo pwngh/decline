@@ -25,6 +25,7 @@ parameters:
         DeclineReport: "array{processor: string, api: string, operation: string, primary: DeclineMatch|null, signals: list<DeclineSignal>}"
         DeclineOperationRequired: "array{error: 'operation_required', operations: list<string>}"
         DeclineInspection: "DeclineReport|DeclineInvalid|DeclineOperationRequired"
+        DeclineDetection: "array{processor: string, api: string, operation: string, primary: DeclineMatch|null, signals: list<DeclineSignal>, detectedOperation: string}|array{error: 'invalid_input', detectedOperation: string}|array{error: 'unrecognized_operation'}|array{error: 'ambiguous_operation', candidates: list<string>}"
         DeclineBody: "array<array-key, mixed>|\\stdClass|string"
         DeclineLookupInput: "array{processor: string, api?: string, field: string, code: string}|\\stdClass"
         DeclineDecisionInput: "array{processor: string, api?: string, field?: string, code: string, avs?: string}"

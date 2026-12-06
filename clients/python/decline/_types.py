@@ -235,6 +235,32 @@ class OperationRequired(TypedDict):
 InspectionResult = Union[Inspection, OperationRequired, InvalidInput]
 
 
+class DetectedInspection(TypedDict):
+    processor: str
+    api: str
+    operation: str
+    primary: Optional[Matched]
+    signals: List[Signal]
+    detectedOperation: str
+
+
+class DetectedInvalid(TypedDict):
+    error: Literal["invalid_input"]
+    detectedOperation: str
+
+
+class UnrecognizedOperation(TypedDict):
+    error: Literal["unrecognized_operation"]
+
+
+class AmbiguousOperation(TypedDict):
+    error: Literal["ambiguous_operation"]
+    candidates: List[str]
+
+
+DetectionResult = Union[DetectedInspection, DetectedInvalid, UnrecognizedOperation, AmbiguousOperation]
+
+
 @final
 class ResponseDecision(TypedDict):
     report: Inspection

@@ -7,6 +7,96 @@ use function Decline\catalog ;
 
 require_once __DIR__ . '/responses.php' ;
 
+function detectionValue(mixed $input, string $path): mixed
+{
+    foreach (explode('.', $path) as $key)
+    {
+        $input = isList($input) && preg_match('/^[0-9]+$/D', $key) === 1
+            ? ($input[$key] ?? ResponseSlot::Missing)
+            : property($input, $key) ;
+    }
+    return $input ;
+}
+
+function detectionMatches(mixed $input, array $conditions): bool
+{
+    foreach ($conditions as $path => $expected)
+    {
+        $value = detectionValue($input, (string) $path) ;
+        if ($expected === true ? $value === ResponseSlot::Missing || $value === null : $value !== $expected)
+        {
+            return false ;
+        }
+    }
+    return true ;
+}
+
+function detectsOperation(mixed $input, array $binding): bool
+{
+    foreach ($binding['detect'] ?? [] as $rule)
+    {
+        if (detectionMatches($input, $rule))
+        {
+            return true ;
+        }
+    }
+    $wrappers = $binding['inspectWrappers'] ?? (isset($binding['wrapper']) ? [$binding['wrapper'] => true] : []) ;
+    foreach ($wrappers as $name => $rule)
+    {
+        $wrapped = detectionValue($input, $name) ;
+        if ($rule && isRecord($wrapped) && ($rule === true || detectionMatches($wrapped, $rule)))
+        {
+            return true ;
+        }
+    }
+    $event = $binding['inspectEvent'] ?? null ;
+    if ($event && detectionValue($input, 'type') === $event['type']
+        && detectionMatches(detectionValue($input, 'data'), $event['data']))
+    {
+        return true ;
+    }
+    foreach ($binding['inspectErrorSources'] ?? [] as $source)
+    {
+        if (isRecord(detectionValue($input, $source['path'])) && detectionMatches($input, $source['when'] ?? []))
+        {
+            return true ;
+        }
+    }
+    return false ;
+}
+
+function detectOperationAndInspect(mixed $input): array
+{
+    $unrecognized = ['error' => 'unrecognized_operation'] ;
+    if (!isRecord($input))
+    {
+        return $unrecognized ;
+    }
+    $bindings = responseBindings() ;
+    $candidates = [] ;
+    foreach ($bindings as $name => $binding)
+    {
+        if ($name !== 'authorizeNet.status' && detectsOperation($input, $binding))
+        {
+            $candidates[] = $name ;
+        }
+    }
+    if ($candidates === [])
+    {
+        return $unrecognized ;
+    }
+    if (count($candidates) > 1)
+    {
+        sort($candidates, SORT_STRING) ;
+        return ['error' => 'ambiguous_operation', 'candidates' => $candidates] ;
+    }
+    [$name] = $candidates ;
+    [, $operation] = explode('.', $name, 2) ;
+    $report = inspectResponse(['processor' => $bindings[$name]['processor'],
+                               'operation' => $operation, 'response' => $input], bindings: $bindings) ;
+    return [...$report, 'detectedOperation' => $name] ;
+}
+
 function inspectBatchResponses(mixed $items): array
 {
     if (!is_array($items) || !array_is_list($items))
