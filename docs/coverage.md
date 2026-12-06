@@ -436,7 +436,7 @@ From a Git checkout, run the following with Git, Node/npm, Python/pip/venv, PHP 
 python3 -B scripts/build_release.py ../decline-packages
 ```
 
-The command builds committed `HEAD` in a clean local checkout and installs all four archives before writing the bundle to a new directory. Its `manifest.json` identifies the source commit, local tags pointing to it, the catalog version and digest, and the filename, package identity, byte size and SHA-256 of each archive. Composer’s version is `null` when its package metadata omits it. The digests identify the files in this bundle. A fresh Composer build can have different ZIP timestamps.
+The command builds committed `HEAD` in a clean local checkout and installs all four archives before writing the bundle to a new directory. Its `manifest.json` identifies the source commit, local tags pointing to it, the catalog version and digest, and the filename, package identity, byte size and SHA-256 of each archive. Composer’s version is `null` when its package metadata omits it. The digests identify the files in this bundle. On POSIX the build preserves Git’s executable bits, sets tracked file timestamps to the commit time and runs packaging in UTC. Rebuilding the same commit with the same package tools and compression libraries produces matching archives in the tested environments. Different toolchains can produce different bytes.
 
 ### Verify a cited passage
 

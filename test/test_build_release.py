@@ -3,10 +3,13 @@
 import json
 import os
 from pathlib import Path
+import shutil
+import stat
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -86,6 +89,41 @@ class BuildReleaseTests(unittest.TestCase):
         tag = "\u00a0local\u2028tag\u00a0"
         self.git("tag", tag)
         self.assertEqual(self.build()["tags"], [tag])
+
+    @unittest.skipUnless(os.name == "posix" and shutil.which("composer"), "needs Composer and POSIX modes")
+    def test_composer_archives_match_across_timezones_and_umasks(self):
+        binary = self.repo / "bin" / "command with spaces"
+        binary.parent.mkdir()
+        binary.write_text("#!/bin/sh\necho fixture\n")
+        binary.chmod(0o751)
+        original = binary.stat()
+        (self.repo / "composer.json").write_text('{"name":"example/fixture","description":"Fixture"}')
+        with (self.repo / "test/install-clients.sh").open("a") as script:
+            script.write('composer archive --format=zip --file=decline-composer --dir="$2" --no-interaction\n')
+        self.git("add", ".")
+        with patch.dict(os.environ, {"GIT_COMMITTER_DATE": "2002-07-11T15:42:30Z"}):
+            self.git("-c", "user.name=Release Test", "-c", "user.email=test@example.org", "commit", "-qm", "CLI")
+
+        archives = []
+        for zone, mask in (("Pacific/Auckland", 0o077), ("America/Los_Angeles", 0o022)):
+            self.destination = self.root / f"release {mask}"
+            previous = os.umask(mask)
+            try:
+                with patch.dict(os.environ, {"TZ": zone, "COMPOSER_HOME": str(self.root / "composer"),
+                                             "COMPOSER_DISABLE_NETWORK": "1"}):
+                    self.build()
+            finally:
+                os.umask(previous)
+            archive = self.destination / "decline-composer.zip"
+            with zipfile.ZipFile(archive) as dist:
+                entry = dist.getinfo("bin/command with spaces")
+                self.assertEqual(stat.S_IMODE(entry.external_attr >> 16), 0o755)
+                self.assertEqual(entry.date_time, (2002, 7, 11, 15, 42, 30))
+            archives.append(archive.read_bytes())
+
+        self.assertEqual(archives[0], archives[1])
+        self.assertEqual(binary.stat().st_mode, original.st_mode)
+        self.assertEqual(binary.stat().st_mtime_ns, original.st_mtime_ns)
 
     def test_competing_empty_destination_keeps_its_identity(self):
         original_mkdir, original_rename = os.mkdir, os.rename

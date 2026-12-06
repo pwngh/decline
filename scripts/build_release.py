@@ -14,9 +14,9 @@ from release_manifest import make_manifest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def git(directory, *arguments, env=None):
+def git(directory, *arguments, env=None, umask=-1):
     command = ["git", "-C", directory, "-c", "core.hooksPath=" + os.devnull, *arguments]
-    return subprocess.check_output(command, env=env, text=True).removesuffix("\n")
+    return subprocess.check_output(command, env=env, text=True, umask=umask).removesuffix("\n")
 
 
 def build(destination):
@@ -39,10 +39,16 @@ def build(destination):
         git(ROOT, "init", "--quiet", "--template=", checkout, env=env)
         git(checkout, "fetch", "--quiet", "--no-tags", ROOT, commit, env=env)
         git(checkout, "-c", "core.autocrlf=false", "-c", "core.eol=lf", "-c", "core.attributesFile=" + os.devnull,
-            "checkout", "--quiet", "--detach", commit, env=env)
+            "checkout", "--quiet", "--detach", commit, env=env, umask=0o022 if os.name == "posix" else -1)
+
+        # Composer records each file's checkout permissions and local modification time.
+        stamp = int(git(checkout, "log", "-1", "--no-show-signature", "--format=%ct", commit, env=env))
+        tracked = subprocess.check_output(["git", "-C", checkout, "ls-files", "-z"], env=env)
+        for name in tracked.split(b"\0")[:-1]:
+            os.utime(checkout / os.fsdecode(name), (stamp, stamp), follow_symlinks=False)
         subprocess.run(
             ["bash", "test/install-clients.sh", "--artifacts", str(bundle)],
-            cwd=checkout, env=env, check=True,
+            cwd=checkout, env={**env, "TZ": "UTC"}, check=True,
         )
         manifest = make_manifest(bundle, checkout / "data/catalog.json", commit, tags)
         (bundle / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
