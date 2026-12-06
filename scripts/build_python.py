@@ -6,7 +6,9 @@ import gzip
 import hashlib
 import io
 import json
+import os
 import tarfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -68,8 +70,15 @@ def _wheel_contents():
     )
 
 
-def _write_member(archive, name, data):
-    member = zipfile.ZipInfo(name)  # Fixed timestamp for reproducible wheels.
+def _source_date_epoch():
+    value = os.environ.get("SOURCE_DATE_EPOCH", "0")
+    if not value.isascii() or not value.isdecimal() or int(value) > 0xFFFFFFFF:
+        raise ValueError("SOURCE_DATE_EPOCH must be an integer between 0 and 4294967295")
+    return int(value)
+
+
+def _write_member(archive, name, data, timestamp):
+    member = zipfile.ZipInfo(name, timestamp)
     member.create_system = 3
     member.external_attr = 0o100644 << 16
     archive.writestr(member, data, zipfile.ZIP_DEFLATED)
@@ -77,17 +86,18 @@ def _write_member(archive, name, data):
 
 def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
     filename = f"{DISTRIBUTION}-py3-none-any.whl"
+    timestamp = time.gmtime(max(_source_date_epoch(), 315532800))[:6]
     record = io.StringIO(newline="")
     rows = csv.writer(record, lineterminator="\n")
     with zipfile.ZipFile(Path(wheel_directory) / filename, "w") as archive:
         for name, data in _wheel_contents():
-            _write_member(archive, name, data)
+            _write_member(archive, name, data, timestamp)
             digest = hashlib.sha256(data).digest()
             checksum = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
             rows.writerow([name, f"sha256={checksum}", len(data)])
         name = f"{DIST_INFO}/RECORD"
         rows.writerow([name, "", ""])
-        _write_member(archive, name, record.getvalue())
+        _write_member(archive, name, record.getvalue(), timestamp)
     return filename
 
 
@@ -104,10 +114,13 @@ def build_sdist(sdist_directory, config_settings=None):
         (path.as_posix(), (ROOT / path).read_bytes()) for path in sources
     ]
     contents.append(("PKG-INFO", _metadata()))
-    with gzip.GzipFile(Path(sdist_directory) / filename, "wb", mtime=0) as gz:
+    stamp = _source_date_epoch()
+    with (Path(sdist_directory) / filename).open("wb") as out, \
+            gzip.GzipFile(filename="", mode="wb", fileobj=out, mtime=stamp) as gz:
         with tarfile.open(fileobj=gz, mode="w") as tar:
             for name, data in contents:
                 member = tarfile.TarInfo(f"{DISTRIBUTION}/{name}")
                 member.size = len(data)
+                member.mtime = stamp
                 tar.addfile(member, io.BytesIO(data))
     return filename

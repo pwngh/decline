@@ -19,6 +19,13 @@ def git(directory, *arguments, env=None, umask=-1):
     return subprocess.check_output(command, env=env, text=True, umask=umask).removesuffix("\n")
 
 
+def release_epoch(value):
+    """Read a nonnegative Unix timestamp representable in a gzip header."""
+    if not value.isascii() or not value.isdecimal() or int(value) > 0xFFFFFFFF:
+        raise ValueError("SOURCE_DATE_EPOCH must be an integer between 0 and 4294967295")
+    return int(value)
+
+
 def build(destination, *, check_types=False):
     # Keep the last component as supplied, so dangling symlinks count as existing paths.
     destination = destination.parent.resolve() / destination.name
@@ -31,6 +38,9 @@ def build(destination, *, check_types=False):
     commit = git(ROOT, "rev-parse", "--verify", "HEAD^{commit}", env=env)
     tag_names = git(ROOT, "tag", "--points-at", commit, "--format=%(refname:strip=2)", env=env)
     tags = tag_names.split("\n") if tag_names else []
+    stamp = release_epoch(env.get("SOURCE_DATE_EPOCH", git(ROOT, "log", "-1", "--no-show-signature",
+                                                          "--format=%ct", commit, env=env)))
+    env["SOURCE_DATE_EPOCH"] = str(stamp)
     destination.parent.mkdir(parents=True, exist_ok=True)
 
     with TemporaryDirectory(dir=destination.parent) as work:
@@ -42,10 +52,10 @@ def build(destination, *, check_types=False):
             "checkout", "--quiet", "--detach", commit, env=env, umask=0o022 if os.name == "posix" else -1)
 
         # Composer records each file's checkout permissions and local modification time.
-        stamp = int(git(checkout, "log", "-1", "--no-show-signature", "--format=%ct", commit, env=env))
+        zip_stamp = max(stamp, 315532800)  # ZIP timestamps begin on 1980-01-01 UTC.
         tracked = subprocess.check_output(["git", "-C", checkout, "ls-files", "-z"], env=env)
         for name in tracked.split(b"\0")[:-1]:
-            os.utime(checkout / os.fsdecode(name), (stamp, stamp), follow_symlinks=False)
+            os.utime(checkout / os.fsdecode(name), (zip_stamp, zip_stamp), follow_symlinks=False)
         installer = ["bash", "test/install-clients.sh"]
         if check_types:
             installer.append("--types")
@@ -53,7 +63,7 @@ def build(destination, *, check_types=False):
             [*installer, "--artifacts", str(bundle)],
             cwd=checkout, env={**env, "TZ": "UTC"}, check=True,
         )
-        manifest = make_manifest(bundle, checkout / "data/catalog.json", commit, tags)
+        manifest = make_manifest(bundle, checkout / "data/catalog.json", commit, tags, source_date_epoch=stamp)
         (bundle / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         if os.name == "nt":
             # On Windows rename already refuses every existing destination.
