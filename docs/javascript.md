@@ -27,6 +27,31 @@ const payment = decline.authorizeNet.transaction(body);
 const address = decline.authorizeNet.transaction(body, { field: "transactionResponse.avsResultCode" });
 ```
 
+### Keep the field with an unknown code
+
+A valid unmapped lookup returns `reason`, `code`, and `dataVersion`. For a fully qualified incident record, supply the API and keep the original lookup fields alongside the result.
+
+```js
+import { lookup } from "decline";
+
+function lookupWithContext(input) {
+  const result = lookup(input);
+  if ("reason" in result && result.reason === "unknown") {
+    return { ...input, ...result };
+  }
+  return result;
+}
+
+const payment = lookupWithContext({
+  processor: "authorize.net",
+  api: "json",
+  field: "transactionResponse.responseCode",
+  code: "04"
+});
+```
+
+Here `payment.code` stays `"04"` and `payment.reason` is `"unknown"`. The same string in ISO 8583’s 1987 ASCII field 39 means `card_retention_requested`.
+
 ## Terminal
 
 After installing the npm package locally, pipe an exact lookup request or gateway response to the included command.
