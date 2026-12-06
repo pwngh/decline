@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { inspect, lookup } from "decline";
+import { processorCodeLists, vocabulary } from "./catalog.mjs";
 import { openApi } from "./openapi.mjs";
 import catalog from "../data/catalog.json" with { type: "json" };
 
@@ -32,7 +33,10 @@ const references = new Map([
   ["/healthz", representation({ ok: true, dataVersion: catalog.dataVersion })],
   ["/openapi.json", representation(openApi(catalog.dataVersion, inspectionLimit))],
   ["/v1/processors", representation(catalog.processors)],
+  ["/v1/vocabulary", representation({ dataVersion: catalog.dataVersion, vocabulary })],
 ]);
+const codeLists = new Map(Array.from(processorCodeLists(catalog), listing =>
+  [listing.processor, representation(listing)]));
 
 function read(request, response, { bytes, tag }) {
   response.setHeader("Cache-Control", "no-cache");
@@ -113,6 +117,13 @@ const server = createServer((request, response) => {
         input = Object.fromEntries(parts.map((part, i) => [names[i], decodeURIComponent(part)]));
       } catch {
         return json(response, 400, { error: "invalid_input" });
+      }
+      if (parts.length === 2 && input.field === "codes") {
+        if (!input.processor || input.processor.length > 128) return json(response, 400, { error: "invalid_input" });
+        const listing = codeLists.get(input.processor);
+        if (listing) return read(request, response, listing);
+        response.setHeader("Cache-Control", "no-store");
+        return json(response, 404, { error: "unknown_processor" });
       }
       const result = lookup(input);
       if (result.error) return json(response, 400, result);

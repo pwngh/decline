@@ -206,6 +206,16 @@ def usage(readme, schema, catalog, responses):
         'You can omit the API segment when the field identifies one profile for that processor. '
         '<code>GET /v1/processors</code> lists the profiles and their fields.</p>',
         code_example(command, "shell", "curl"), f'<p>{inline(service.splitlines()[-1])}</p>', '</section>',
+        '<section id="catalog-discovery"><h2>Discover codes and vocabulary</h2>',
+        '<p>On the self-hosted API, <code>GET /v1/{processor}/codes</code> returns <code>processor</code>, '
+        '<code>dataVersion</code> and <code>profiles</code>. Each profile names its <code>api</code> and maps '
+        'each exact field to a sorted list of code strings, including every value in a documented range. '
+        'An unknown processor returns <code>404</code>.</p>',
+        code_example("curl http://127.0.0.1:3000/v1/braintree/codes\ncurl http://127.0.0.1:3000/v1/vocabulary",
+                     "shell", "curl"),
+        '<p><code>GET /v1/vocabulary</code> returns <code>dataVersion</code> and the entry schema’s '
+        '<code>vocabulary</code>. For example, <code>vocabulary.baseAction</code> lists the values a lookup '
+        'can return for the next step.</p></section>',
         '<section><h2 id="http-inspect">Inspect a response over HTTP</h2>',
         '<p>On your own server, POST the same processor, operation and response you pass to '
         '<code>inspect</code>. Send at most 64 KiB of UTF-8 JSON. This example inspects a '
