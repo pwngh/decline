@@ -240,6 +240,11 @@ function inspectBatch(mixed $items): array
 {
 }
 
+/** @return DeclineDetection */
+function detectAndInspect(mixed $input): array
+{
+}
+
 /** @param DeclineInspectInput $input */
 function customerText(mixed $input = null): ?string
 {

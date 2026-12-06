@@ -485,6 +485,60 @@ def _inspect(by_processor, make_lookup, request=None):
     return _inspect_response(name, spec, body, make_lookup())
 
 
+def _detection_value(body, path):
+    for key in path.split("."):
+        if issubclass(type(body), dict):
+            body = dict.get(body, key, _MISSING)
+        elif issubclass(type(body), list) and re.fullmatch(r"0|[1-9][0-9]*", key):
+            index = int(key)
+            body = list.__getitem__(body, index) if index < list.__len__(body) else _MISSING
+        else:
+            return _MISSING
+    return body
+
+
+def _detection_match(body, conditions):
+    for path, expected in conditions.items():
+        value = _detection_value(body, path)
+        if expected is True:
+            if value is _MISSING or value is None:
+                return False
+        elif type(value) is not type(expected) or value != expected:
+            return False
+    return True
+
+
+def _detects_operation(body, spec):
+    if any(_detection_match(body, rule) for rule in spec.get("detect", ())):
+        return True
+    wrappers = spec.get("inspectWrappers", {spec["wrapper"]: True} if "wrapper" in spec else {})
+    for name, rule in wrappers.items():
+        wrapped = _detection_value(body, name)
+        if rule and issubclass(type(wrapped), dict) and (rule is True or _detection_match(wrapped, rule)):
+            return True
+    event = spec.get("inspectEvent")
+    if event and _detection_match(body, {"type": event["type"]}):
+        if _detection_match(_detection_value(body, "data"), event["data"]):
+            return True
+    return any(issubclass(type(_detection_value(body, source["path"])), dict)
+               and _detection_match(body, source.get("when", {}))
+               for source in spec.get("inspectErrorSources", {}).values())
+
+
+def _detect_and_inspect(operations, inspect, body):
+    if not issubclass(type(body), dict):
+        return {"error": "unrecognized_operation"}
+    candidates = sorted(name for name, spec in operations.items()
+                        if name != "authorizeNet.status" and _detects_operation(body, spec))
+    if not candidates:
+        return {"error": "unrecognized_operation"}
+    if len(candidates) > 1:
+        return {"error": "ambiguous_operation", "candidates": candidates}
+    name = candidates[0]
+    result = inspect({"processor": operations[name]["processor"], "operation": name.split(".", 1)[1], "response": body})
+    return {**result, "detectedOperation": name}
+
+
 def response_helpers(lookup, manifest, make_lookup):
     operations = json.loads(manifest.read_text(encoding="utf-8"))
     namespaces = {}
@@ -510,4 +564,6 @@ def response_helpers(lookup, manifest, make_lookup):
                 for item in list.__iter__(items)]
 
     guidance = partial(customer_text, inspect, manifest.with_name("customer-text.json"))
-    return SimpleNamespace(**namespaces, inspect=inspect, inspect_many=inspect_many, customer_text=guidance)
+    return SimpleNamespace(**namespaces, inspect=inspect, inspect_many=inspect_many,
+                           detect_and_inspect=partial(_detect_and_inspect, operations, inspect),
+                           customer_text=guidance)

@@ -1,5 +1,8 @@
 {
   "authorizeNet.transaction": {
+    "detect": [
+      {"transactionResponse.responseCode": true}
+    ],
     "processor": "authorize.net",
     "api": "json",
     "primary": ["transactionResponse.responseCode", "messages.message[].code", "messages.resultCode"],
@@ -32,6 +35,10 @@
     ]
   },
   "authorizeNet.getTransactionDetails": {
+    "detect": [
+      {"transaction.transactionStatus": true},
+      {"transaction.responseReasonCode": true}
+    ],
     "processor": "authorize.net",
     "api": "json",
     "wrapper": "getTransactionDetailsResponse",
@@ -56,6 +63,9 @@
     "extra": ["transaction.responseReasonCode", "transaction.AVSResponse", "transaction.cardCodeResponse", "transaction.CAVVResponse"]
   },
   "authorizeNet.acceptJs": {
+    "detect": [
+      {"opaqueData.dataDescriptor": true, "opaqueData.dataValue": true, "messages.resultCode": true}
+    ],
     "processor": "authorize.net",
     "api": "accept-js",
     "primary": ["messages.resultCode"],
@@ -67,6 +77,9 @@
     "primary": ["transactionResponse.responseCode"]
   },
   "affiniPay.charge": {
+    "detect": [
+      {"type": "CHARGE", "status": true}
+    ],
     "processor": "affinipay",
     "api": "chargeio-v1",
     "inspectEvent": {"type": "transaction.failed", "data": {"type": "CHARGE", "status": "FAILED"}},
@@ -74,12 +87,24 @@
     "extra": ["messages[].sub_code", "avs_result", "cvv_result"]
   },
   "adyen.payment": {
+    "detect": [
+      {"resultCode": true, "pspReference": true},
+      {"resultCode": true, "refusalReasonCode": true}
+    ],
     "processor": "adyen",
     "api": "checkout-v72-payments",
     "primary": ["resultCode"],
     "extra": ["refusalReasonCode"]
   },
   "braintree.transaction": {
+    "detect": [
+      {"transaction.processorResponseCode": true},
+      {"transaction.processorSettlementResponseCode": true},
+      {"transaction.gatewayRejectionReason": true},
+      {"processorResponseCode": true},
+      {"processorSettlementResponseCode": true},
+      {"gatewayRejectionReason": true}
+    ],
     "processor": "braintree",
     "api": "node",
     "primary": ["status"],
@@ -117,6 +142,9 @@
     ]
   },
   "checkout.payment": {
+    "detect": [
+      {"response_code": true, "approved": true}
+    ],
     "processor": "checkout.com",
     "api": "payments-201",
     "primary": ["response_code", "status"]
@@ -127,6 +155,9 @@
     "primary": ["error.code", "error.type"]
   },
   "dwolla.transfer": {
+    "detect": [
+      {"_links.self.href": true, "_links.funding-transfer.href": true, "status": true}
+    ],
     "processor": "dwolla",
     "api": "ach-transfers",
     "primary": ["status"]
@@ -137,6 +168,9 @@
     "primary": ["code"]
   },
   "dwolla.event": {
+    "detect": [
+      {"topic": true, "_links.resource.href": true}
+    ],
     "processor": "dwolla",
     "api": "ach-failure-events",
     "primary": ["topic"]
@@ -150,11 +184,17 @@
     "knownOnly": ["ssl_result_message"]
   },
   "fiserv.payment": {
+    "detect": [
+      {"transactionResult": true, "transactionState": true}
+    ],
     "processor": "fiserv",
     "api": "ipg-rest-v2",
     "primary": ["transactionResult", "transactionState"]
   },
   "heartland.gateway": {
+    "detect": [
+      {"Header.GatewayRspCode": true}
+    ],
     "processor": "heartland",
     "api": "portico-soap-v1",
     "primary": ["Header.GatewayRspCode"],
@@ -162,12 +202,18 @@
     "extra": ["CheckQuery.TransactionStatus"]
   },
   "jpmorgan.payment": {
+    "detect": [
+      {"responseStatus": true, "transactionState": true, "responseCode": true}
+    ],
     "processor": "jpmorgan",
     "api": "online-payments-v2",
     "primary": ["responseStatus", "transactionState", "responseCode"],
     "extra": ["paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode"]
   },
   "nmi.payment": {
+    "detect": [
+      {"response_code": true, "response": true, "responsetext": true}
+    ],
     "processor": "nmi",
     "api": "direct-post",
     "primary": ["response_code", "response"],
@@ -175,6 +221,9 @@
     "extra": ["avsresponse", "cvvresponse"]
   },
   "nuvei.sale": {
+    "detect": [
+      {"paymentId": true, "result.status": true}
+    ],
     "processor": "nuvei",
     "api": "rest-v2-card-sale",
     "primary": ["result.status"],
@@ -188,6 +237,9 @@
     "extra": ["result.errors.code"]
   },
   "paypal.order": {
+    "detect": [
+      {"purchase_units": true, "status": true}
+    ],
     "processor": "paypal",
     "api": "orders-v2",
     "primary": ["status"],
@@ -199,11 +251,17 @@
     ]
   },
   "paypal.captureError": {
+    "detect": [
+      {"name": "UNPROCESSABLE_ENTITY", "details.0.issue": true}
+    ],
     "processor": "paypal",
     "api": "orders-v2-capture",
     "primary": ["details[].issue"]
   },
   "plaid.authError": {
+    "detect": [
+      {"error_code": true, "error_type": true}
+    ],
     "processor": "plaid",
     "api": "auth-get-2020-09-14",
     "primary": ["error_code"]
@@ -214,6 +272,9 @@
     "primary": ["errors[].code"]
   },
   "square.error": {
+    "detect": [
+      {"errors.0.category": "PAYMENT_METHOD_ERROR", "errors.0.code": true}
+    ],
     "processor": "square",
     "api": "v2",
     "primary": ["errors[].code"],
@@ -225,6 +286,9 @@
     "primary": ["status", "success", "message"]
   },
   "stripe.error": {
+    "detect": [
+      {"error.decline_code": true}
+    ],
     "processor": "stripe",
     "api": "v1",
     "primary": ["error.decline_code", "error.code", "error.type"],
@@ -239,12 +303,19 @@
     "nullable": ["error.decline_code", "error.code"]
   },
   "usaEpay.transaction": {
+    "detect": [
+      {"result_code": true, "refnum": true},
+      {"result_code": true, "error_code": true}
+    ],
     "processor": "usaepay",
     "api": "rest-v2",
     "primary": ["result_code", "errorcode", "error_code", "status_code"],
     "extra": ["avs.result_code", "cvc.result_code"]
   },
   "worldpay.payment": {
+    "detect": [
+      {"outcome": true, "paymentId": true}
+    ],
     "processor": "worldpay",
     "api": "access-card-payments-v7",
     "primary": ["outcome"],
@@ -257,6 +328,9 @@
     "format": "nacha"
   },
   "iso8583.response1987": {
+    "detect": [
+      {"fields.39": true}
+    ],
     "processor": "iso8583",
     "api": "iso8583tool-spec87ascii",
     "primary": ["39"],

@@ -143,6 +143,32 @@ class OperationRequired(TypedDict):
 InspectionResult = Union[Inspection, OperationRequired, InvalidInput]
 
 
+class DetectedInspection(TypedDict):
+    processor: str
+    api: str
+    operation: str
+    primary: Optional[Matched]
+    signals: List[Signal]
+    detectedOperation: str
+
+
+class DetectedInvalid(TypedDict):
+    error: Literal["invalid_input"]
+    detectedOperation: str
+
+
+class UnrecognizedOperation(TypedDict):
+    error: Literal["unrecognized_operation"]
+
+
+class AmbiguousOperation(TypedDict):
+    error: Literal["ambiguous_operation"]
+    candidates: List[str]
+
+
+DetectionResult = Union[DetectedInspection, DetectedInvalid, UnrecognizedOperation, AmbiguousOperation]
+
+
 @final
 class ResponseDecision(TypedDict):
     report: Inspection
@@ -272,6 +298,7 @@ def provider_stubs(operations):
         "    def inspect_many(self, items: List[InspectInput]) -> List[InspectionResult]: ...",
         "    @overload",
         "    def inspect_many(self, items: object) -> Union[List[InspectionResult], InvalidInput]: ...",
+        "    def detect_and_inspect(self, input: object) -> DetectionResult: ...",
         "    def customer_text(self, input: Optional[InspectInput] = ...) -> Optional[str]: ...",
     ])
     blocks.append("\n".join(namespace))
@@ -287,7 +314,7 @@ def render(schema, operations, decisions):
             "from plaid.core.api_error import ApiError as _SdkApiError  # type: ignore[import-not-found,unused-ignore]\n"
             "from plaid.types.plaid_error import PlaidError as _SdkPlaidError  # type: ignore[import-not-found,unused-ignore]\n"
             "from ._types import (\n"
-            "    CodeInput, DecisionInput, DecisionInvalid, DecisionResult, InspectionResult, InspectInput, InvalidInput, LookupInput,\n"
+            "    CodeInput, DecisionInput, DecisionInvalid, DecisionResult, DetectionResult, InspectionResult, InspectInput, InvalidInput, LookupInput,\n"
             "    LookupResult, ProcessorProfile, ProviderResult, ResponseDecisionResult,\n"
             ")\n\n"
             "_Body = Union[str, Mapping[str, object]]\n\n"
@@ -297,6 +324,7 @@ def render(schema, operations, decisions):
             "def inspect(input: Optional[InspectInput] = ...) -> InspectionResult: ...\n"
             "@overload\ndef inspect_many(items: List[InspectInput]) -> List[InspectionResult]: ...\n"
             "@overload\ndef inspect_many(items: object) -> Union[List[InspectionResult], InvalidInput]: ...\n"
+            "def detect_and_inspect(input: object) -> DetectionResult: ...\n"
             "def customer_text(input: Optional[InspectInput] = ...) -> Optional[str]: ...\n"
             "def processors() -> List[ProcessorProfile]: ...\n\n"
             + provider_stubs(operations) + "\n\ndecline: _Decline\n")
