@@ -52,6 +52,22 @@
 <p>Call <code>GET /v1/decide</code> on the self-hosted API. Supply the exact field when the processor has several. Add <code>api</code> when two profiles use the same field. A Nacha return needs only its processor and code. Send only code fields and supported result letters. Configure reverse proxies and access logs to omit query strings.</p>
 <div class="code-block"><div class="code-head"><span>Nacha return</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">'http://127.0.0.1:3000/v1/decide?processor=nacha&amp;code=R24'</span></code></pre></div>
 <p>For <code>R24</code>, <code>reason</code> is <code>duplicate</code> and <code>action</code> is <code>check_status_first</code>. <code>staffText</code> explains why, and <code>sources</code> provides the dated evidence. An unmapped code returns <code>404</code> with <code>reason: "unknown"</code> and the catalog version.</p>
+<h3 id="offline-decide">Make the same decision offline</h3>
+<div class="example-grid">
+<div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decide } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;
+
+<span class="tok-keyword">const</span> result = <span class="tok-name">decide</span>({ <span class="tok-name">processor</span>: <span class="tok-string">"nacha"</span>, <span class="tok-name">code</span>: <span class="tok-string">"R24"</span> });
+result.action; <span class="tok-comment">// "check_status_first"</span></code></pre></div>
+<div class="code-block"><div class="code-head"><span>Python</span></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> decide
+
+result = <span class="tok-name">decide</span>({<span class="tok-string">"processor"</span>: <span class="tok-string">"nacha"</span>, <span class="tok-string">"code"</span>: <span class="tok-string">"R24"</span>})
+result[<span class="tok-string">"action"</span>]  <span class="tok-comment"># "check_status_first"</span></code></pre></div>
+<div class="code-block"><div class="code-head"><span>PHP</span></div><pre><code><span class="tok-keyword">&lt;?php</span>
+<span class="tok-keyword">require_once</span> <span class="tok-value">__DIR__</span> . <span class="tok-string">'/vendor/autoload.php'</span> ;
+
+<span class="tok-name">$result</span> = \Decline\<span class="tok-name">decide</span>([<span class="tok-string">'processor'</span> =&gt; <span class="tok-string">'nacha'</span>, <span class="tok-string">'code'</span> =&gt; <span class="tok-string">'R24'</span>]) ;
+echo <span class="tok-name">$result</span>[<span class="tok-string">'action'</span>] ; <span class="tok-comment">// check_status_first</span></code></pre></div>
+</div>
 <div class="code-block"><div class="code-head"><span>Held transaction with AVS</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-option">--get</span> <span class="tok-string">'http://127.0.0.1:3000/v1/decide'</span> \
   <span class="tok-option">--data-urlencode</span> <span class="tok-string">'processor=authorize.net'</span> <span class="tok-option">--data-urlencode</span> <span class="tok-string">'api=json'</span> \
   <span class="tok-option">--data-urlencode</span> <span class="tok-string">'field=transactionResponse.responseCode'</span> \
