@@ -17,8 +17,10 @@ for (const [processor, file] of Object.entries(files)) {
     const expected = inspect({ processor, operation: fixture.method, response: body });
     const result = mod.normalize(body);
     assert.deepEqual(result.signals, expected.signals);
-    assert.equal(result.reason, expected.primary?.reason ?? null);
-    assert.deepEqual(result.sources, expected.primary?.sources ?? []);
+    const explanation = processor === "adyen" && body.resultCode === "Refused"
+      ? expected.signals.find(signal => signal.field === "refusalReasonCode").result : expected.primary;
+    assert.equal(result.reason, explanation?.reason ?? null);
+    assert.deepEqual(result.sources, explanation?.sources ?? []);
     for (const status of [200, 422]) {
       let count = 0;
       const client = new Client({ baseUrl: "https://gateway.invalid/api/", transport: async (_, options) => {
@@ -126,4 +128,98 @@ test("capture and void outcomes describe the action that completed", async () =>
     assert.equal(unconfirmed.outcome, "unresolved");
     assert.equal(unconfirmed.reason, "approved");
   }
+});
+
+test("Stripe card decline advice survives HTTP 402 and current intent state wins over stale errors", async () => {
+  const {normalize, StripeClient} = await import("../examples/js/stripe.mjs");
+  for (const [decline_code, retire, reverify] of [
+    ["stolen_card", true, false], ["incorrect_cvc", false, true], ["expired_card", false, false],
+  ]) {
+    const error = {type: "card_error", code: "card_declined", decline_code};
+    const client = new StripeClient({baseUrl: "https://gateway.invalid",
+      transport: async () => Response.json({error}, {status: 402})});
+    const decline = await client.confirmPaymentIntent("pi_test", {});
+    const intent = {object: "payment_intent", status: "requires_payment_method", last_payment_error: error};
+    const event = {type: "payment_intent.payment_failed", data: {object: intent}};
+    assert.deepEqual(decline, normalize(event));
+    assert.equal(decline.outcome, "declined");
+    assert.equal(decline.retireCard, retire);
+    assert.equal(decline.reverifyCard, reverify);
+    assert.equal(normalize({error}, 500).outcome, "http_error");
+    assert.equal(normalize({error}, 500).retireCard, false);
+    const challenge = normalize({...intent, status: "requires_action", next_action: {type: "use_stripe_sdk"}});
+    assert.equal(challenge.outcome, "authentication_required");
+    assert.equal(challenge.nextStep, "complete_authentication");
+    assert.equal(challenge.retireCard, false);
+    assert.deepEqual(challenge.sources, []);
+  }
+  assert.equal(normalize({error: {decline_code: "stolen_card"}}, 402).retireCard, true);
+  assert.equal(normalize({error: {decline_code: "stolen_card", type: "api_error"}}, 402).retireCard, false);
+  const intent = {object: "payment_intent", status: "requires_action"};
+  assert.equal(normalize({...intent, payment_method_types: ["card"]}).nextStep, "complete_authentication");
+  assert.equal(normalize({...intent, next_action: {type: "display_boleto_voucher"}}).outcome, "payer_action_required");
+  assert.equal(normalize({object: "payment_intent", status: "requires_payment_method"}).outcome, "unresolved");
+});
+
+test("Adyen refusal details and webhook evidence stay scoped to the failed authorisation", async () => {
+  const {normalize, authorisations} = await import("../examples/js/adyen.mjs");
+  const item = (success, reason, raw) => ({NotificationRequestItem: {
+    eventCode: "AUTHORISATION", success, reason, additionalData: {refusalReasonRaw: raw},
+  }});
+  for (const [code, label, reason, flag] of [
+    ["6", "Expired Card", "expired_card", "retireCard"], ["12", "Not enough balance", "insufficient_funds", null],
+    ["24", "CVC Declined", "cvv_invalid", "reverifyCard"], ["26", "Revocation Of Auth", "authorization_revoked", "stopRecurring"],
+  ]) {
+    const reply = {resultCode: "Refused", refusalReasonCode: code};
+    const result = normalize(reply);
+    const [event] = authorisations({notificationItems: [item("false", label, "05 : do not honor")]});
+    for (const r of [result, event, normalize(reply, 402)]) {
+      assert.equal(r.outcome, "declined");
+      assert.equal(r.reason, reason);
+      assert.deepEqual(r.sources, r.signals.find(s => s.field === "refusalReasonCode").result.sources);
+      if (flag) assert.equal(r[flag], true);
+    }
+    assert.equal(normalize({...reply, resultCode: "Authorised"})[flag ?? "retireCard"], false);
+    assert.equal(normalize(reply, 500)[flag ?? "retireCard"], false);
+  }
+  assert.equal(authorisations({notificationItems:[item("false", "6 : Expired Card")]})[0].retireCard, true);
+  assert.equal(authorisations({notificationItems:[item("false", "12 : Expired Card")]})[0].retireCard, false);
+  const [unknown, approved] = authorisations({notificationItems: [
+    item("false", "unmapped", "6 : acquirer code"), item("true", "sensitive authorization detail"), {}, null,
+  ]});
+  assert.deepEqual(unknown.webhookRefusal, {reason: "unmapped", refusalReasonRaw: "6 : acquirer code"});
+  assert.equal(unknown.retireCard, false);
+  assert.equal(unknown.reason, null);
+  assert.equal(approved.ok, true);
+  assert.equal(JSON.stringify(approved).includes("sensitive"), false);
+  assert.equal(normalize({resultCode:"Refused", refusalReasonCode:"unknown"}).reason, "payment_declined");
+});
+
+test("Square separates payment failures, request errors, and delayed card errors", async () => {
+  const {normalize} = await import("../examples/js/square.mjs");
+  const errors = [{category: "PAYMENT_METHOD_ERROR", code: "CARD_EXPIRED"}];
+  for (const status of [400, 402]) {
+    assert.equal(normalize({errors}, status).retireCard, true);
+    assert.equal(normalize({errors}, status).outcome, "declined");
+    assert.equal(normalize({errors:[{code:"CVV_FAILURE"}]}, status).reverifyCard, true);
+    assert.equal(normalize({errors:[{code:"CARD_DECLINED_VERIFICATION_REQUIRED"}]}, status).nextStep, "complete_authentication");
+    assert.equal(normalize({errors:[{code:"BAD_REQUEST"}]}, status).outcome, "http_error");
+  }
+  assert.equal(normalize({errors}, 503).retireCard, false);
+  for (const details of ["cardDetails", "card_details"]) {
+    const payment = {status: "FAILED", [details]: {errors}};
+    for (const body of [{body:{payment}}, {type:"payment.updated", data:{object:{payment}}}]) {
+      const result = normalize(body);
+      assert.equal(result.reason, "expired_card");
+      assert.equal(result.retireCard, true);
+      assert.equal(result.signals[0].scope, "card_details");
+      assert.ok(result.sources.length);
+    }
+    const both = normalize({errors: [{code:"BAD_REQUEST"}], payment});
+    assert.equal(both.reason, null);
+    assert.equal(both.retireCard, false);
+    assert.equal(both.signals.length, 3);
+    assert.equal(normalize({payment:{...payment, status:"COMPLETED"}}).retireCard, false);
+  }
+  assert.equal(normalize({payment:{status:"FAILED"}}).outcome, "failed");
 });

@@ -362,6 +362,11 @@ class Braintree_lib
         );
     }
 
+    public function __serialize(): array
+    {
+        throw new LogicException('Gateway credentials cannot be serialized.') ;
+    }
+
 
     // --------------------------------------------------------------------
     // Private Helpers
@@ -1334,7 +1339,7 @@ class Braintree_lib
 
             $instrument = $this->responseString($transaction['paymentInstrumentType'] ?? NULL);
             $is_card = $operation !== 'ChargeBank'
-                && ($instrument === NULL || $instrument === 'credit_card');
+                && ($instrument === NULL || $this->isCardInstrument($instrument));
 
             if ( $is_card && $refusal && $primary !== NULL )
             {

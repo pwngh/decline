@@ -37,6 +37,36 @@ class GatewayExamples(unittest.TestCase):
         self.assertIsNone(transfer(200, b'{"code":"R24"}', transfer_id=txn, failure=True).reason)
         self.assertFalse(transfer(502, b"<html>", transfer_id=txn).ok)
 
+    def test_plaid_item_error_matches_across_http_and_webhook(self):
+        body = {"error_type": "ITEM_ERROR", "error_code": "ITEM_LOGIN_REQUIRED"}
+        response = plaid_auth.auth_get("demo", "secret", "token", transport=lambda _: (
+            400, b'{"error_type":"ITEM_ERROR","error_code":"ITEM_LOGIN_REQUIRED"}'))
+        event = {"webhook_type": "ITEM", "webhook_code": "ERROR"}
+        self.assertEqual(response, plaid_auth.webhook({**event, "error": body}))
+        self.assertEqual(response.outcome, "matched")
+        self.assertTrue(response.reconnect_required)
+        self.assertFalse(response.ok)
+        for malformed in [None, [], '{"error_code":"ITEM_LOGIN_REQUIRED"}']:
+            self.assertEqual(plaid_auth.webhook({**event, "error": malformed}), plaid_auth.GatewayResult())
+        self.assertEqual(plaid_auth.normalized({"error_code": "FUTURE"}, "authError", 400).outcome, "http_error")
+
+    def test_dwolla_transfer_state_and_request_errors_are_distinct(self):
+        txn = "00000000-0000-0000-0000-000000000001"
+        def read(status, body, **kwargs):
+            return dwolla_gateway.transfer("demo", transport=lambda _: (status, body), **kwargs)
+        for state in ("processed", "pending", "failed", "cancelled"):
+            result = read(200, ('{"status":"%s"}' % state).encode(), transfer_id=txn)
+            self.assertEqual(result.outcome, "matched")
+            self.assertIs(result.ok, state == "processed")
+        self.assertFalse(read(400, b'{"status":"processed"}', transfer_id=txn).ok)
+        self.assertFalse(read(400, b'{"status":"processed"}', payload={}).ok)
+        for params in ({"payload": {}}, {"transfer_id": txn, "failure": True}):
+            result = read(400, b'{"code":"ValidationError","_embedded":{"errors":[{"code":"InsufficientFunds"}]}}', **params)
+            self.assertFalse(result.ok)
+            self.assertEqual(result.outcome, "http_error")
+            self.assertEqual(result.api_error_codes, ("ValidationError", "InsufficientFunds"))
+            self.assertIsNone(result.reason)
+
     def test_nacha(self):
         start = date(2026, 1, 1)
         for code, sec, days, attempts, valid in [

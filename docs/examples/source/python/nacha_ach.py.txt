@@ -1,9 +1,20 @@
 """Read decoded ACH returns or a 94-character type-99 addenda record offline."""
+from __future__ import annotations
+
 from dataclasses import dataclass
 from datetime import date
-from typing import TypedDict
+from typing import TYPE_CHECKING, TypedDict
 
 from decline import decline
+
+
+if TYPE_CHECKING:
+    from decline._types import LookupResult
+
+
+class ReturnReviewResult(TypedDict):
+    result: LookupResult
+    review_reinitiation: bool
 
 
 class ReturnEntry(TypedDict):
@@ -20,7 +31,7 @@ class ReviewContext:
 
 
 # [START return_entry]
-def return_entry(entry: ReturnEntry | str, context: ReviewContext | None = None):
+def return_entry(entry: ReturnEntry | str, context: ReviewContext | None = None) -> ReturnReviewResult:
     """Read a return and identify candidates for merchant review.
 
     Args:

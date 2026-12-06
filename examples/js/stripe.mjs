@@ -10,6 +10,7 @@ import { decline } from "@pwngh/decline";
 export function normalize(body, status = 200) {
   let report;
   let state;
+  let stateAction;
   try {
     if (body && typeof body === "object" && !Array.isArray(body)) {
       const intent = body.type === "payment_intent.payment_failed" ? body.data?.object : body;
@@ -17,23 +18,42 @@ export function normalize(body, status = 200) {
       if (error) report = decline.inspect({ processor: "stripe", operation: "error", response: { error } });
       if (intent?.object === "payment_intent" && intent.status === "succeeded") state = "approved";
       if (intent?.object === "payment_intent" && intent.status === "processing") state = "pending";
+      if (intent?.object === "payment_intent" && intent.status === "requires_action") {
+        // Some methods issue vouchers or bank-transfer instructions instead of a 3DS challenge.
+        const action = intent.next_action?.type;
+        const methods = intent.payment_method_types;
+        const cardOnly = Array.isArray(methods) && methods.length === 1 && methods[0] === "card";
+        const authentication = action === "use_stripe_sdk" || (cardOnly && (!action || action === "redirect_to_url"));
+        state = authentication ? "authentication_required" : "payer_action_required";
+        stateAction = authentication ? "complete_authentication" : "inspect_response";
+      }
       if (body.object === "refund" && body.status === "succeeded") state = "refunded";
     }
   } catch { /* Malformed or unsupported response. */ }
   const signals = report?.signals ?? [];
   const row = report?.primary;
   const success = Number.isInteger(status) && status >= 200 && status < 300;
-  const reason = row?.reason ?? null;
-  const outcome = !success ? (status ? "http_error" : "transport_error") :
-    state ?? (reason === "approved" ? "approved" :
-      reason === "held_for_review" ? "held_for_review" :
-      row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline" ? "declined" : "unresolved");
+  const type = body?.error?.type;
+  const hasDeclineCode = !type && row?.field === "error.decline_code" && Boolean(row.sources?.length);
+  const cardError = (status === 400 || status === 402) && (type === "card_error" || hasDeclineCode);
+  const currentError = !state && (success || cardError);
+  const declined = row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline";
+  let outcome = state ?? "unresolved";
+  if (!success) {
+    outcome = cardError && declined ? "declined" : (status ? "http_error" : "transport_error");
+  } else if (!state && declined) {
+    outcome = "declined";
+  } else if (!state && row?.reason === "held_for_review") {
+    outcome = "held_for_review";
+  }
   return {
-    ok: outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
-    retireCard: success && row?.cardStatus === "retire",
-    reverifyCard: success && row?.cardStatus === "reverify",
-    stopRecurring: success && signals.some(s => s.result?.baseAction === "stop_recurring"),
-    signals, sources: row?.sources ?? [],
+    ok: outcome === "approved", outcome,
+    reason: success && state ? (stateAction ? state : null) : (row?.reason ?? null),
+    nextStep: success && state ? (stateAction ?? null) : (row?.baseAction ?? null),
+    retireCard: currentError && row?.cardStatus === "retire",
+    reverifyCard: currentError && row?.cardStatus === "reverify",
+    stopRecurring: currentError && signals.some(s => s.result?.baseAction === "stop_recurring"),
+    signals, sources: success && state ? [] : (row?.sources ?? []),
     catalogVersion: row?.dataVersion ?? signals.find(s => s.result?.dataVersion)?.result.dataVersion ?? null,
   };
 }

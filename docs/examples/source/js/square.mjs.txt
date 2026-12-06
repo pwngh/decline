@@ -8,33 +8,39 @@ import { decline } from "@pwngh/decline";
 
 /** Interpret a decoded gateway reply independently of transport. @returns {GatewayResult} */
 export function normalize(body, status = 200) {
-  let report;
-  let state;
-  try {
-    if (body && typeof body === "object" && !Array.isArray(body)) {
-      const reply = body.body ?? body;
-      report = decline.inspect({ processor: "square", operation: "error", response: reply });
-      if (!reply.errors?.length) {
-        if (reply.payment?.status === "COMPLETED") state = "approved";
-        if (reply.payment?.status === "APPROVED") state = "authorized";
-        if (reply.payment?.status === "CANCELED") state = "canceled";
-        if (reply.refund?.status === "COMPLETED") state = "refunded";
-      }
-    }
-  } catch { /* Malformed or unsupported response. */ }
-  const signals = report?.signals ?? [];
-  const row = report?.primary;
+  const reply = body?.body ?? body;
+  const payment = reply?.type === "payment.updated" ? reply.data?.object?.payment : reply?.payment;
+  const sourceType = payment?.source_type ?? payment?.sourceType;
+  const card = payment?.card_details ?? payment?.cardDetails;
+  const requestReport = decline.inspect({ processor: "square", operation: "error", response: reply });
+  const requestSignals = requestReport.signals ?? [];
+  const failed = payment?.status === "FAILED";
+  const cardReport = failed && (!sourceType || sourceType === "CARD") && card
+    ? decline.inspect({ processor: "square", operation: "error", response: card })
+    : null;
+  const cardSignals = (cardReport?.signals ?? []).map(signal => ({ ...signal, scope: "card_details" }));
+  const signals = [...requestSignals, ...cardSignals];
+  // Request and card errors describe different scopes. Preserve both when neither can decide alone.
+  const row = requestSignals.length && cardSignals.length ? null : (cardReport?.primary ?? requestReport.primary);
+  const declined = row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline";
   const success = Number.isInteger(status) && status >= 200 && status < 300;
-  const reason = row?.reason ?? null;
-  const outcome = !success ? (status ? "http_error" : "transport_error") :
-    state ?? (reason === "approved" ? "approved" :
-      reason === "held_for_review" ? "held_for_review" :
-      row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline" ? "declined" : "unresolved");
+  const actionable = success || status === 400 || status === 402;
+  const paymentError = declined && actionable;
+  let outcome = "unresolved";
+  if (paymentError) outcome = "declined";
+  else if (!success) outcome = status ? "http_error" : "transport_error";
+  else if (failed) outcome = "failed";
+  else if (!reply?.errors?.length) {
+    if (payment?.status === "COMPLETED") outcome = "approved";
+    if (payment?.status === "APPROVED") outcome = "authorized";
+    if (payment?.status === "CANCELED") outcome = "canceled";
+    if (reply?.refund?.status === "COMPLETED") outcome = "refunded";
+  }
   return {
-    ok: outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
-    retireCard: success && row?.cardStatus === "retire",
-    reverifyCard: success && row?.cardStatus === "reverify",
-    stopRecurring: success && signals.some(s => s.result?.baseAction === "stop_recurring"),
+    ok: outcome === "approved", outcome, reason: row?.reason ?? null, nextStep: row?.baseAction ?? null,
+    retireCard: actionable && row?.cardStatus === "retire",
+    reverifyCard: actionable && row?.cardStatus === "reverify",
+    stopRecurring: actionable && row?.baseAction === "stop_recurring",
     signals, sources: row?.sources ?? [],
     catalogVersion: row?.dataVersion ?? signals.find(s => s.result?.dataVersion)?.result.dataVersion ?? null,
   };

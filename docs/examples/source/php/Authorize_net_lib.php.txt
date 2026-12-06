@@ -361,6 +361,11 @@ class Authorize_net_lib
         );
     }
 
+    public function __serialize(): array
+    {
+        throw new LogicException('Gateway credentials cannot be serialized.') ;
+    }
+
     // --------------------------------------------------------------------
     // Private Helpers
     // --------------------------------------------------------------------
@@ -1827,6 +1832,19 @@ class Authorize_net_lib
 
         foreach ( $signals as $signal )
         {
+            if ( $card_failure && $signal['Sources'] !== array() )
+            {
+                if ( $signal['Next_Step'] === 'stop_recurring' )
+                {
+                    $results_array['Stop_Recurring'] = TRUE ;
+                    $results_array['Advice'] = $signal ;
+                }
+                elseif ( $signal['Error_Kind'] === 'network_advice' && $results_array['Advice'] === NULL )
+                {
+                    $results_array['Advice'] = $signal ;
+                }
+            }
+
             if ( $card_failure && $signal['Next_Step'] === 'reverify_card' )
             {
                 $results_array['Reverify_Card'] = TRUE;
@@ -1978,7 +1996,7 @@ class Authorize_net_lib
             'Reverify_Card'                  => FALSE,
             'Can_Retry_After_Reconciliation' => FALSE,
             'Stop_Recurring'                   => FALSE,
-            'Advice'                           => array(),
+            'Advice'                           => NULL,
             'Error_Kind'                     => NULL,
             'Audience'                       => NULL,
             'Sources'                        => array(),
