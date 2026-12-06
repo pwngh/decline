@@ -366,6 +366,8 @@ def llms_index(version):
 ## Guides
 
 - [Install and run]({raw}README.md): Offline clients and the self-hosted HTTP API.
+- [Decline agent skill]({raw}skills/decline/SKILL.md): Look up a code or inspect a response.
+- [Local MCP setup]({SITE_URL}usage.html#mcp): Connect the two tools over stdio.
 - [API and SDK examples]({SITE_URL}usage.html): Requests, response fields and examples with official SDKs.
 - [Provider operations]({raw}docs/javascript.md): Response helpers and inspection in JavaScript, Python and PHP.
 - [Coverage]({raw}docs/coverage.md): Supported processors and fields.
@@ -373,6 +375,7 @@ def llms_index(version):
 
 ## Data
 
+- [Merchant test vectors]({SITE_URL}merchant-test-vectors.json): Pin these inputs, expected results and sources to the same commit as the client.
 - [Catalog JSON]({raw}data/catalog.json): Entries, ranges, decisions and dated citations.
 - [Entry schema]({raw}contracts/entry.schema.json): Required fields, allowed values and optional context.
 """

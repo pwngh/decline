@@ -8,6 +8,7 @@
   },
   "files": [
     "bin/decline.mjs",
+    "skills/decline/SKILL.md",
     "api",
     "clients/javascript",
     "clients/operations.json",
