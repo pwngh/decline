@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check cited GitHub lines and Stripe error-code anchors
+      - name: Check cited GitHub lines and provider tables
         run: python3 -B scripts/audit_citations.py --json > citation-report.json
       - name: Summarize coverage and findings
         run: |
@@ -26,6 +26,7 @@ jobs:
             "In scope: \(.summary.inScopePairs) of \(.summary.pairs) distinct citation pairs.",
             "GitHub: \(.summary.pinnedLinePairs) line-range pairs across \(.summary.pinnedDocuments) pinned files.",
             "Stripe: \(.summary.stripeAnchorPairs) anchored error-code pairs.",
+            "Dwolla: \(.summary.dwollaAnchorPairs) return-code table pairs.",
             "",
             "| Result | Pairs |", "| --- | ---: |",
             (.summary.statuses | to_entries[] | "| \(.key) | \(.value) |")
@@ -40,5 +41,6 @@ jobs:
       - name: Flag incomplete source checks
         run: >-
           jq -e '.summary.pinnedLinePairs > 0 and .summary.stripeAnchorPairs > 0
-          and .summary.statuses.unavailable == 0 and .summary.stripeUnsupportedPairs == 0'
+          and .summary.dwollaAnchorPairs > 0 and .summary.statuses.unavailable == 0
+          and .summary.stripeUnsupportedPairs == 0 and .summary.dwollaUnsupportedPairs == 0'
           citation-report.json > /dev/null
