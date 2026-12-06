@@ -486,7 +486,7 @@ Each checker identifies its own source URLs and filenames in the [build scripts]
 | Checkout.com | `build_checkout.py` | `--upstream DIR` with `swagger.json`, `response-codes.html`, `test-cards.html`, `requestPayment.js` and `decline-codes.ts`. |
 | Dwolla | `build_dwolla.py` | `--upstream DIR` with `Transfer.yml`, `retrieveTransferFailureReason.yml`, `addenda99.go`, `lifecycle.md` and `failures.md`. Run separately with `--events` using `Event.yml`, `failures.md` and `webhook-events.md`. |
 | Worldpay | `build_worldpay.py` | `--upstream DIR` with `card-payments-v7.json`, `authorize-a-payment.html`, `repeat-payments.html`, `refusal-response.html` and `checkout_orders_v2.json`. |
-| Plaid | `build_plaid.py` | `--upstream DIR` with `overview.md`, `item.md`, `institution.md` and the five named SDK files. |
+| Plaid | `build_plaid.py` | `--upstream DIR` with `overview.md`, `item.md`, `institution.md`, `invalid-input.md` and the five named SDK files. |
 | QuickBooks / Clover / Heartland | `build_quickbooks.py` / `build_clover.py` / `build_heartland.py` | `--upstream-dir DIR`. QuickBooks uses `errors.html` and `quickbooks.rb`. Clover uses `errors.html`, `createcharge.html` and three PHP files. Heartland uses the five files in `SOURCES`. |
 | Fiserv | `build_fiserv.py` | `--upstream DIR` with `primary.md`, `inquiry.md`, `moto.md` and `response-handling.md`. |
 | Elavon / J.P. Morgan | `build_elavon.py` / `build_jpmorgan.py` | `--upstream DIR` with the inputs in each checker. |

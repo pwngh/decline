@@ -274,6 +274,18 @@ export function createPasteView(dialog, back, close) {
   const status = pane.querySelector("[role=status]");
   const results = pane.querySelector(".paste-results");
   let data;
+  let pendingHash;
+
+  function showShared() {
+      if (!pendingHash || !data || pane.hidden) return;
+      const signals = decodeReference(data.catalog, pendingHash);
+      pendingHash = null;
+      status.textContent = signals ? "Partial shared example. Catalog references only." :
+        "This example link is invalid or belongs to a different catalog version.";
+      if (signals) group(results, "Shared catalog fields", signals.map(signal => [
+        signalLabel(signal), signal.result.processor + " / " + signal.result.api + " · " + signal.result.reason,
+      ]));
+  }
 
   async function load() {
     if (data) return;
@@ -313,7 +325,7 @@ export function createPasteView(dialog, back, close) {
 
   pane.querySelector("[data-back]").addEventListener("click", back);
   pane.querySelector("[data-close]").addEventListener("click", close);
-  retry.addEventListener("click", load);
+  retry.addEventListener("click", async () => { await load(); showShared(); });
   scope.addEventListener("change", resetResults);
   input.addEventListener("input", resetResults);
   inspect.addEventListener("click", run);
@@ -325,19 +337,15 @@ export function createPasteView(dialog, back, close) {
   });
   return {
     async open(hash) {
+      pendingHash = hash;
       pane.hidden = false;
       const loading = load();
       (scope.disabled ? input : scope).focus();
       await loading;
-      if (!hash || !data || pane.hidden) return;
-      const signals = decodeReference(data.catalog, hash);
-      status.textContent = signals ? "Partial shared example. Catalog references only." :
-        "This example link is invalid or belongs to a different catalog version.";
-      if (signals) group(results, "Shared catalog fields", signals.map(signal => [
-        signalLabel(signal), signal.result.processor + " / " + signal.result.api + " · " + signal.result.reason,
-      ]));
+      showShared();
     },
     clear() {
+      pendingHash = null;
       input.value = "";
       scope.selectedIndex = 0;
       resetResults();

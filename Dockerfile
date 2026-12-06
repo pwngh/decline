@@ -1,7 +1,7 @@
 FROM node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694
 
 WORKDIR /app
-COPY package.json THIRD_PARTY_NOTICES.md ./
+COPY package.json LICENSE THIRD_PARTY_NOTICES.md ./
 COPY api/ api/
 COPY clients/javascript/ clients/javascript/
 COPY clients/operations.json clients/customer-text.json clients/decision-context.json clients/

@@ -538,10 +538,16 @@
     }
   });
   const params = new URLSearchParams(location.search);
-  if (location.hash.startsWith("#inspect=")) {
+  function sharedInspection() {
+    if (!location.hash.startsWith("#inspect=")) return false;
+    clearSearch();
     openSearch();
     openTool("paste", location.hash);
-  } else if (params.has("compare")) {
+    return true;
+  }
+  window.addEventListener("hashchange", sharedInspection);
+  if (sharedInspection()) return;
+  if (params.has("compare")) {
     incomingIds = params.getAll("compare");
     openSearch();
   } else if (params.get("q")) {
