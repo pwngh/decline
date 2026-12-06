@@ -11,6 +11,7 @@
 !clients/customer-text.json
 !contracts/
 !contracts/entry.schema.json
+!contracts/decision.schema.json
 !data/
 !data/catalog.json
 !licenses/

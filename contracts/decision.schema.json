@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Decline field decision",
+  "$ref": "#/$defs/Decision",
+  "$defs": {
+    "DecisionToken": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "DecisionInput": {
+      "description": "Decoded GET /v1/decide query parameters. Supply each key once. The catalog defines the processor, API, field and code grammar.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["processor", "code"],
+      "properties": {
+        "processor": { "$ref": "#/$defs/DecisionToken" },
+        "api": { "$ref": "#/$defs/DecisionToken", "description": "Required when the field appears in multiple profiles." },
+        "field": { "$ref": "#/$defs/DecisionToken", "description": "Required for processors with more than one code field." },
+        "code": { "$ref": "#/$defs/DecisionToken", "not": { "pattern": "[^ -~]" }, "description": "The exact code string, including any leading zeros." },
+        "avs": {
+          "type": "string", "maxLength": 1, "pattern": "^[A-Z]$",
+          "description": "An address verification result from the same Authorize.net JSON transaction. Supported with transactionResponse.responseCode 2, 3 or 4 and transactionResponse.errors[].errorCode 27."
+        }
+      }
+    },
+    "Decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "processor", "api", "field", "code", "reason", "errorKind", "audience", "cardStatus", "action",
+        "appliedRules", "usedContext", "wouldChangeWith", "staffText", "customerText", "sources", "dataVersion"
+      ],
+      "properties": {
+        "processor": { "$ref": "entry.schema.json#/properties/processor" },
+        "api": { "$ref": "entry.schema.json#/properties/api" },
+        "field": { "$ref": "entry.schema.json#/properties/field" },
+        "code": { "$ref": "entry.schema.json#/properties/code" },
+        "reason": { "$ref": "entry.schema.json#/properties/reason" },
+        "errorKind": { "$ref": "entry.schema.json#/properties/errorKind" },
+        "audience": { "$ref": "entry.schema.json#/properties/audience" },
+        "cardStatus": { "$ref": "entry.schema.json#/properties/cardStatus" },
+        "action": { "$ref": "entry.schema.json#/properties/baseAction" },
+        "appliedRules": { "const": [] },
+        "usedContext": { "type": "array", "maxItems": 1, "items": { "const": "avs" } },
+        "wouldChangeWith": {
+          "type": "array", "maxItems": 1,
+          "items": { "const": { "field": "avs", "changes": ["staffText", "sources"] } }
+        },
+        "staffText": { "type": "string", "minLength": 1 },
+        "customerText": { "type": "null" },
+        "sources": { "$ref": "entry.schema.json#/properties/sources" },
+        "tested": { "$ref": "entry.schema.json#/properties/tested" },
+        "dataVersion": { "type": "string", "minLength": 1 }
+      }
+    },
+    "DecisionUnknown": {
+      "type": "object", "additionalProperties": false, "required": ["reason", "dataVersion"],
+      "properties": { "reason": { "const": "unknown" }, "dataVersion": { "type": "string", "minLength": 1 } }
+    },
+    "DecisionInvalid": {
+      "type": "object", "additionalProperties": false, "required": ["error", "issue"],
+      "properties": {
+        "error": { "const": "invalid_input" },
+        "issue": { "enum": ["invalid_parameters", "field_required", "api_required", "invalid_lookup", "unsupported_context", "invalid_avs"] }
+      }
+    },
+    "DecisionUnavailable": {
+      "type": "object", "additionalProperties": false, "required": ["error"],
+      "properties": { "error": { "const": "decision_unavailable" } }
+    }
+  }
+}

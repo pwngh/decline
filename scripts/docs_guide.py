@@ -220,6 +220,35 @@ def usage(readme, schema, catalog, responses):
         'Resolve its <code>changelog</code> link relative to the response URL. The report identifies '
         'both snapshots by data version and SHA-256 and lists the added, removed and changed codes '
         'and fields.</p></section>',
+        '<section id="http-decide"><h2>Get the next step for a code</h2>',
+        '<p>Call <code>GET /v1/decide</code> on the self-hosted API. Supply the exact field when the processor '
+        'has several. Add <code>api</code> when two profiles use the same field. A Nacha return needs only '
+        'its processor and code. Send only code fields and supported result letters. Configure reverse proxies '
+        'and access logs to omit query strings.</p>',
+        code_example("curl 'http://127.0.0.1:3000/v1/decide?processor=nacha&code=R24'", "shell", "Nacha return"),
+        '<p>For <code>R24</code>, <code>reason</code> is <code>duplicate</code> and <code>action</code> is '
+        '<code>check_status_first</code>. <code>staffText</code> explains why, and <code>sources</code> '
+        'provides the dated evidence. An unmapped code returns <code>404</code> with '
+        '<code>reason: "unknown"</code> and the catalog version.</p>',
+        code_example(" \\\n  ".join([
+            "curl --get 'http://127.0.0.1:3000/v1/decide'",
+            "--data-urlencode 'processor=authorize.net' --data-urlencode 'api=json'",
+            "--data-urlencode 'field=transactionResponse.responseCode'",
+            "--data-urlencode 'code=4' --data-urlencode 'avs=A'",
+        ]), "shell", "Held transaction with AVS"),
+        '<p>The transaction stays <code>held_for_review</code>. AVS result <code>A</code> adds a cited observation '
+        'that the street address matched and the ZIP differed. Supply the result letter from the same transaction. '
+        'The JSON profile accepts AVS for response codes 2, 3 and 4 and for '
+        '<code>transactionResponse.errors[].errorCode</code> 27.</p>',
+        '<p><code>usedContext</code> lists the inputs that contributed to the answer. '
+        '<code>wouldChangeWith</code> names the fields that additional context could refine. '
+        'The current catalog supplies base actions. Retry schedules require an applicable rule. '
+        'Use <code>action</code> to route the result. <code>customerText: null</code> means this field alone '
+        'supplies no checkout wording.</p>',
+        '<p>A decision describes the selected field. For example, Authorize.net response code 1 reports an '
+        'approval, but an outer <code>messages.resultCode</code> of <code>Error</code> can make the operation '
+        'a request error. Use <a href="#http-inspect">POST /v1/inspect</a> with the complete response '
+        'to read its outcome and accompanying signals. The self-hosted <code>/openapi.json</code> describes both routes.</p></section>',
         '<section><h2 id="http-inspect">Inspect a response over HTTP</h2>',
         '<p>On your own server, POST the same processor, operation and response you pass to '
         '<code>inspect</code>. Send at most 64 KiB of UTF-8 JSON. This example inspects a '

@@ -77,6 +77,13 @@ const spec = await reference.json();
 assert.equal(spec.openapi, '3.1.1');
 assert.equal(spec['x-dataVersion'], held.dataVersion);
 assert.ok(spec.paths['/v1/inspect'].post.requestBody.required);
+assert.ok(spec.paths['/v1/decide'].get);
+const decision = await fetch(address + '/v1/decide?processor=nacha&code=R24');
+assert.equal(decision.status, 200);
+const next = await decision.json();
+assert.equal(next.reason, 'duplicate');
+assert.equal(next.action, 'check_status_first');
+assert.equal(next.dataVersion, held.dataVersion);
 console.log('Container health, catalog discovery, lookup, inspection, OpenAPI and HTTP 200/304/400/404/405 passed.');
 JS
 echo "Container PID 1 runs as UID $uid."
