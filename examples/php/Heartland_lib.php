@@ -1,5 +1,27 @@
 <?php
-// https://cert.api2.heartlandportico.com/Gateway/PorticoDevGuide/build/PorticoDeveloperGuidePDF.pdf
+
+/*
+ * @filename:    application/libraries/Heartland_lib.php
+ * @description: CodeIgniter library for Heartland Portico payment transactions.
+ *
+ * Sends Portico requests and interprets card responses with the
+ * local pwngh/decline catalog. Requires PHP 8.2+.
+ */
+
+// ------------------------------------------------------------------------
+// Heartland Portico SOAP endpoint
+//
+// Certification   https://cert.api2.heartlandportico.com/Hps.Exchange.PosGateway/PosGatewayService.asmx
+// Reference       https://cert.api2.heartlandportico.com/Gateway/PorticoDevGuide/build/PorticoDeveloperGuidePDF.pdf
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Certification testing
+//
+// Credentials       Use Portico certification credentials assigned to your integration.
+// Request fixture   See the Portico Developer Guide for certification examples.
+// ------------------------------------------------------------------------
+
 declare(strict_types=1) ;
 
 if ( PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__ )

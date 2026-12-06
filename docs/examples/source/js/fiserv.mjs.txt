@@ -1,5 +1,28 @@
-// https://docs.fiserv.dev/public/reference/submitsecondarytransaction
-// Supply provider-ready request fields and credentials from the calling application.
+/*
+ * @filename:    examples/js/fiserv.mjs
+ * @description: Fiserv IPG REST and Commerce Hub payment examples.
+ *
+ * Handles IPG authorizations and secondary transactions alongside
+ * Commerce Hub charges, cancellations and refunds.
+ * Supply gateway credentials and request fields from the calling app.
+ */
+
+// ------------------------------------------------------------------------
+// Fiserv IPG REST and Commerce Hub
+//
+// IPG base URL        Use the REST gateway URL assigned to your store.
+// IPG reference       https://docs.fiserv.dev/public/reference/submitsecondarytransaction
+// Commerce Hub cert   https://cert.api.fiservapps.com/ch/
+// Commerce Hub live   https://connect.fiservapis.com/ch/
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Certification testing
+//
+// Commerce Hub       Use cert credentials and request signing supplied by your app.
+// Charge simulator   https://commercehub.fiserv.com/api-reference/commercehub/charges
+// ------------------------------------------------------------------------
+
 import { decline } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,

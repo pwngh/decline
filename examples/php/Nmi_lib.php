@@ -1,5 +1,30 @@
 <?php
-// https://docs.nmi.com/docs/processing
+
+/*
+ * @filename:    application/libraries/Nmi_lib.php
+ * @description: CodeIgniter library for NMI Transaction API requests.
+ *
+ * Sends form-encoded card and ACH transactions and interprets query-string
+ * replies with the local pwngh/decline catalog. Requires PHP 8.2+.
+ */
+
+// ------------------------------------------------------------------------
+// NMI Transaction API endpoint
+//
+// Endpoint    https://secure.networkmerchants.com/api/transact.php
+// Reference   https://docs.nmi.com/docs/processing
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Sandbox testing
+//
+// Credentials   Use a sandbox security key for simulated transactions.
+// Visa          4111111111111111  Expiry 10/29
+// AVS match     Address1 888  ZIP 77777
+// CVV match     999
+// Test values   https://docs.nmi.com/reference/testing-methods
+// ------------------------------------------------------------------------
+
 declare(strict_types=1) ;
 
 if ( PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__ )

@@ -1,5 +1,27 @@
-// Decoded 1987 ASCII DE39. Retain the exact two-character string.
-// Supply provider-ready request fields and credentials from the calling application.
+/*
+ * @filename:    examples/js/iso8583.mjs
+ * @description: ISO 8583:1987 ASCII field 39 response decoder.
+ *
+ * Interprets field 39 locally with the Decline catalog and preserves
+ * the two-character response code.
+ */
+
+// ------------------------------------------------------------------------
+// ISO 8583 decoder profile
+//
+// Catalog profile   iso8583tool-spec87ascii
+// Response field    DE39, as an exact two-character string
+// Reference         https://pwngh.github.io/decline/providers/iso8583.html
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Offline test values
+//
+// Approval           00
+// Partial approval   10
+// Do not honor       05
+// ------------------------------------------------------------------------
+
 import { decline } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,

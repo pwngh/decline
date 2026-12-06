@@ -1,5 +1,28 @@
-// https://docs.staxpayments.com/reference/transactions
-// Supply provider-ready request fields and credentials from the calling application.
+/*
+ * @filename:    examples/js/stax.mjs
+ * @description: Stax charges, captures, voids and refunds.
+ *
+ * Sends Stax transaction requests and interprets transaction replies
+ * with the local Decline catalog.
+ * Supply gateway credentials and request fields from the calling app.
+ */
+
+// ------------------------------------------------------------------------
+// Stax API endpoint
+//
+// Sandbox and live   https://apiprod.fattlabs.com/
+// Environment        Supply the sandbox API key to use the test gateway.
+// Reference          https://docs.staxpayments.com/reference/transactions
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Sandbox testing
+//
+// Card decline       4111111111111129 for a $201.00 test charge.
+// Environment setup   https://docs.staxpayments.com/docs/test-environments
+// Cards and ACH       https://docs.staxpayments.com/docs/sandbox-workflow-testing
+// ------------------------------------------------------------------------
+
 import { decline } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,

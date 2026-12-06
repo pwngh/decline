@@ -1,5 +1,26 @@
-// https://developer.payments.jpmorgan.com/docs/commerce/online-payments/capabilities/online-payments/how-to/auth-and-capture-payment
-// Supply provider-ready request fields and credentials from the calling application.
+/*
+ * @filename:    examples/js/jpmorgan.mjs
+ * @description: J.P. Morgan Online Payments v2 example.
+ *
+ * Sends payments, captures and refunds and preserves separate merchant
+ * advice when the reply includes it.
+ * Supply gateway credentials and request fields from the calling app.
+ */
+
+// ------------------------------------------------------------------------
+// J.P. Morgan Online Payments v2
+//
+// Base URL    Use the Online Payments v2 URL for your onboarded environment.
+// Reference   https://developer.payments.jpmorgan.com/docs/commerce/online-payments/capabilities/online-payments/how-to/auth-and-capture-payment
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// US and Canada test data
+//
+// Partial approval   Mastercard 5555555555555565 with an amount above $70.
+// Test matrix        https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing
+// ------------------------------------------------------------------------
+
 import { decline } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,

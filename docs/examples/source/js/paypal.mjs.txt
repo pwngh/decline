@@ -1,5 +1,27 @@
-// https://developer.paypal.com/api/orders/v2/
-// Supply provider-ready request fields and credentials from the calling application.
+/*
+ * @filename:    examples/js/paypal.mjs
+ * @description: PayPal Orders v2, Payments v2 refunds and Payflow decoding.
+ *
+ * Sends Orders and Payments requests and decodes Payflow NVP
+ * responses separately with the local Decline catalog.
+ * Supply gateway credentials and request fields from the calling app.
+ */
+
+// ------------------------------------------------------------------------
+// PayPal REST API endpoints
+//
+// Sandbox      https://api-m.sandbox.paypal.com
+// Production   https://api-m.paypal.com
+// Orders v2    https://developer.paypal.com/api/orders/v2/
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Sandbox negative testing
+//
+// Request header   PayPal-Mock-Response: {"mock_application_codes":"DUPLICATE_INVOICE_ID"}
+// Reference        https://developer.paypal.com/negative-testing/request-headers/
+// ------------------------------------------------------------------------
+
 import { decline, lookup } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,

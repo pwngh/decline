@@ -1,5 +1,29 @@
-// https://docs.clover.com/dev/docs/ecommerce-app-permissions
-// Supply provider-ready request fields and credentials from the calling application.
+/*
+ * @filename:    examples/js/clover.mjs
+ * @description: Clover Ecommerce API charges, captures and refunds.
+ *
+ * Sends Ecommerce requests and interprets charge and refund replies
+ * with the local Decline catalog.
+ * Supply gateway credentials and request fields from the calling app.
+ */
+
+// ------------------------------------------------------------------------
+// Clover Ecommerce API endpoints
+//
+// Sandbox      https://scl-sandbox.dev.clover.com
+// Production   https://scl.clover.com
+// Reference    https://docs.clover.com/dev/docs/ecommerce-api-tutorials
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Sandbox testing
+//
+// Visa approval   4242424242424242
+// Visa decline    4005571702222222
+// Payment source  Tokenize the test card before charging it.
+// Test cards     https://docs.clover.com/dev/docs/test-card-numbers
+// ------------------------------------------------------------------------
+
 import { decline } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,
