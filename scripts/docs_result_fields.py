@@ -70,24 +70,43 @@ def preview_templates(schema, hold_case, example_entry, decision_schema):
         (field_list(("processor", "api", "operation")), "Names identifying the inspected response."),
         (code("primary"), "Matched entry below, or <code>null</code> when the outcome is unresolved."),
         (code("signals"), "Array of field results in inspection order. May be empty."),
-    ]) + f"<p>Invalid input returns {invalid}.</p><h4>Each signal</h4>" + signal + alternatives
+    ])
+    signal_fields = ("<h4>Each signal</h4>" + signal
+                     + f"<p>For an unmapped code, the signal’s result is {unknown}. "
+                     + f"For an invalid code, its result is {invalid}.</p>" + matched)
+    inspection_errors = (
+        f"<p>Invalid input returns {invalid}. If the processor requires an operation and it is omitted, "
+        + code('{error: "operation_required", operations}') + " lists the available operations.</p>"
+    )
+    decision_fields = ("<p>A matched decision contains " + field_list(decision_schema["required"]) + ". "
+                       + code("tested") + " is present when the entry has a sandbox observation.</p>")
+    decision_fields += definitions([
+        (code("sources[]"), field_list(schema["$defs"]["source"]["properties"])),
+        (code("tested") + " (optional)", field_list(schema["properties"]["tested"]["properties"])),
+        (code("wouldChangeWith[]"), field_list(decision_schema["properties"]["wouldChangeWith"]["items"]["const"])),
+    ])
+    unavailable = code('{error: "decision_unavailable"}')
+    missing_decision_field = "<p>If the outer decision returns an error, this variable is <code>undefined</code>.</p>"
     undefined = "<p>On an inspection error, destructuring this field gives <code>undefined</code>.</p>"
     previews = {
-        "inspection": ("Inspection report", inspection + matched),
-        "primary-decision": ("Decision for the primary field",
-                             "<p>A matched decision contains "
-                             + field_list(decision_schema["required"]) + ". "
-                             + code("tested") + " is present when the entry has a sandbox observation.</p>"
-                             "<p>An unresolved inspection gives <code>null</code>. A rule the client cannot "
-                             "apply gives <code>{error: &quot;decision_unavailable&quot;}</code>.</p>" + undefined),
+        "inspection": ("Inspection report", inspection + inspection_errors + signal_fields),
+        "decision-report": ("Inspection inside the decision", inspection + missing_decision_field + signal_fields),
+        "field-decision": ("Field decision", decision_fields + "<p>An unmapped code returns "
+                           + code('{reason: "unknown", dataVersion}') + ". Invalid input returns "
+                           + invalid + " and may include an " + code("issue") + " explaining the field error. "
+                           "An unsupported rule returns "
+                           + unavailable + ".</p>"),
+        "primary-decision": ("Decision for the primary field", decision_fields
+                             + "<p>An unresolved primary gives <code>null</code>. An unsupported rule returns "
+                             + unavailable + ".</p>" + missing_decision_field),
         "optional-inspection": ("Inspection report or null",
                                 "<p>The example sets this variable to <code>null</code> when "
-                                "it skips inspection.</p>" + inspection + matched),
+                                "it skips inspection.</p>" + inspection + inspection_errors + signal_fields),
         "primary": ("Primary result", "<p>A matched entry, or <code>null</code> when no primary "
                     "result was resolved.</p>" + undefined + matched),
         "signals": ("Inspection signals", "<p>An array with one item for each reported field "
                     "occurrence. The array can be empty.</p>" + undefined
-                    + "<h4>Each signal</h4>" + signal + alternatives + matched),
+                    + signal_fields),
         "lookup": ("Lookup result", alternatives + matched),
         "optional-provider": ("Failure lookup or None", "<p>The example keeps <code>None</code> "
                               "until it retrieves a failure resource.</p>" + alternatives + matched),

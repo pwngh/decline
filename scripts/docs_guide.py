@@ -129,7 +129,9 @@ if ($err instanceof \Stripe\Exception\ApiConnectionException || $err->getError()
 }
 $payment = \Decline\decline()->stripe->error($err->getJsonBody()) ;"""),
     ]
-    return [code_example(source, label.lower(), label, run="stripe-error") for label, source in examples]
+    return [code_example(source, label.lower(), label, run="stripe-error",
+                         variables={"$payment" if label == "PHP" else "payment": "lookup"})
+            for label, source in examples]
 
 
 def merchant_vectors(catalog, schema, example_entry):
@@ -245,15 +247,18 @@ def usage(readme, schema, catalog, responses):
         '<div class="example-grid">',
         code_example('import { decide } from "decline";\n\n'
                      'const result = decide({ processor: "nacha", code: "R24" });\n'
-                     'result.action; // "check_status_first"', "javascript", "JavaScript", run="nacha-decision"),
+                     'result.action; // "check_status_first"', "javascript", "JavaScript",
+                     variables={"result": "field-decision"}, run="nacha-decision"),
         code_example('from decline import decide\n\n'
                      'result = decide({"processor": "nacha", "code": "R24"})\n'
-                     'result["action"]  # "check_status_first"', "python", "Python", run="nacha-decision"),
+                     'result["action"]  # "check_status_first"', "python", "Python",
+                     variables={"result": "field-decision"}, run="nacha-decision"),
         code_example(r"""<?php
 require_once __DIR__ . '/vendor/autoload.php' ;
 
 $result = \Decline\decide(['processor' => 'nacha', 'code' => 'R24']) ;
-echo $result['action'] ; // check_status_first""", "php", "PHP", run="nacha-decision"),
+echo $result['action'] ; // check_status_first""", "php", "PHP",
+                     variables={"$result": "field-decision"}, run="nacha-decision"),
         '</div>',
         code_example(" \\\n  ".join([
             "curl --get 'http://127.0.0.1:3000/v1/decide'",
@@ -282,7 +287,7 @@ const { report, primaryDecision } = decide({
 primaryDecision.action;      // "check_status_first"
 primaryDecision.usedContext; // ["avs"]
 report.signals.length;       // 2''', "javascript", "JavaScript",
-                     variables={"report": "inspection", "primaryDecision": "primary-decision"}),
+                     variables={"report": "decision-report", "primaryDecision": "primary-decision"}),
         '<p><code>report</code> contains the complete inspection, including unmapped codes and separate advice. '
         '<code>primaryDecision</code> describes the selected field and is <code>null</code> for an unresolved '
         'primary. Check for an <code>error</code> on the outer result when processing arbitrary input. '
@@ -441,7 +446,8 @@ const cardReport = card ? decline.inspect({ processor: "square", response: card 
         code_example("""if (!(err instanceof SquareError) || !Array.isArray(err.body?.errors)) throw err;
 const requestReport = decline.inspect({ processor: "square", response: err.body });
 if (!requestReport.signals?.some(({ result }) => "reason" in result)) throw err;""",
-                     "javascript", "Square · request failure", variables={"requestReport": "inspection"}, run="square-error"),
+                     "javascript", "Square · request failure",
+                     variables={"requestReport": "inspection", "result": "lookup"}, run="square-error"),
         '<h3 id="affinipay-failed-charge">Read a failed AffiniPay charge event</h3>',
         '<p>After your application verifies a '
         '<a href="https://developers.8am.com/reference/api.html#transactionfailed" target="_blank" '
