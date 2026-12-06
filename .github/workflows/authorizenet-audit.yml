@@ -4,6 +4,9 @@ on:
     - cron: '17 9 * * 1'
   workflow_dispatch:
     inputs:
+      recover_legacy:
+        description: Missing pre-retry-copy run ID / substitute run ID / missing run's verified currentDigest (no spaces)
+        type: string
       reset_baseline:
         description: Start a new observation without comparing the previous feed
         type: boolean
@@ -22,6 +25,7 @@ jobs:
       contents: read
       issues: write
     with:
+      recover_legacy: ${{ inputs.recover_legacy }}
       feed: authorizenet
       heading: Authorize.net response-code feed
       spec_url: https://developer.authorize.net/api/reference/dist/json/responseCodes.json
