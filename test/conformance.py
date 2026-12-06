@@ -682,6 +682,15 @@ class Inspection(DecisionExpectations, unittest.TestCase):
         ]:
             add(f"report reason {raw!r}", "getTransactionDetails",
                 {"transaction": {"responseReasonCode": raw}}, [signal(reason, want)])
+        for key, code in (("AVSResponse", "X"), ("cardCodeResponse", "M"), ("CAVVResponse", "2")):
+            field = "transaction." + key
+            for empty in ("", None):
+                add("empty " + field, "getTransactionDetails", {"transaction": {key: empty}}, [])
+            add(field, "getTransactionDetails", {"transaction": {key: code}}, [signal(field, published(field, code))])
+        for errors in ({"errorCode": "8"}, [{"errorCode": "8"}]):
+            leaf = published(tx_error, "8")
+            add("expired at submission", "transaction", {"transactionResponse": {"responseCode": "3", "errors": errors}},
+                [signal(status, published(status, "3")), signal(tx_error, leaf, 0)], leaf)
         add("absent report reason", "getTransactionDetails", {"transaction": {}}, [])
 
         error = published(message, "E00007")

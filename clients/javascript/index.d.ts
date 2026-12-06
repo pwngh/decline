@@ -217,7 +217,7 @@ export const decline: {
   customerText: typeof customerText;
   authorizeNet: {
     transaction(response: unknown, options?: { field?: "transactionResponse.responseCode" | "messages.message[].code" | "messages.resultCode" | "transactionResponse.errors[].errorCode" | "transactionResponse.messages[].code" | "transactionResponse.avsResultCode" | "transactionResponse.cvvResultCode" | "transactionResponse.cavvResultCode"; index?: number }): ResponseResult;
-    getTransactionDetails(response: unknown, options?: { field?: "transaction.transactionStatus" | "transaction.responseReasonCode"; index?: number }): LookupResult;
+    getTransactionDetails(response: unknown, options?: { field?: "transaction.transactionStatus" | "transaction.responseReasonCode" | "transaction.AVSResponse" | "transaction.cardCodeResponse" | "transaction.CAVVResponse"; index?: number }): LookupResult;
     acceptJs(response: unknown, options?: { field?: "messages.resultCode" | "messages.message[].code"; index?: number }): ResponseResult;
     status(input: { code: string }): LookupResult;
   };
