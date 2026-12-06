@@ -327,7 +327,10 @@ test("Fiserv scopes Commerce Hub confirmations to the requested operation and pr
   for (const [op, state, status, expected] of [
     ["charge", "AUTHORIZED", 201, "approved"], ["charge", "CAPTURED", 201, "captured"],
     ["capture", "CAPTURED", 200, "captured"], ["capture", "AUTHORIZED", 201, "unresolved"],
-    ["void", "AUTHORIZED", 201, "unresolved"], ["refund", "CAPTURED", 201, "unresolved"],
+    ["void", "AUTHORIZED", 201, "unresolved"], ["void", "CANCELLED", 200, "voided"],
+    ["refund", "CAPTURED", 201, "refunded"], ["refund", "CANCELLED", 200, "unresolved"],
+    ["void", "CAPTURED", 200, "unresolved"], ["refund", "CAPTURED", 500, "http_error"],
+    ["void", "CANCELLED", 422, "http_error"],
     ["charge", undefined, 201, "unresolved"], ["charge", "CAPTURED", 400, "http_error"],
   ]) {
     const client = new FiservClient({baseUrl: "https://gateway.invalid", transport: () => Response.json({
@@ -335,7 +338,7 @@ test("Fiserv scopes Commerce Hub confirmations to the requested operation and pr
     }, {status})});
     const result = await client.commerceHub(op, {});
     assert.equal(result.outcome, expected);
-    assert.equal(result.ok, ["approved", "captured"].includes(expected));
+    assert.equal(result.ok, ["approved", "captured", "voided", "refunded"].includes(expected));
     assert.deepEqual(result.signals, []);
   }
 });

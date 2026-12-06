@@ -51,6 +51,8 @@ function commerceHubResult(body, status, operation) {
   const result = normalize(null, status);
   if (!Number.isInteger(status) || status < 200 || status >= 300) return result;
   const state = body?.gatewayResponse?.transactionState;
+  if (operation === "void" && state === "CANCELLED") return { ...result, ok: true, outcome: "voided" };
+  if (operation === "refund" && state === "CAPTURED") return { ...result, ok: true, outcome: "refunded" };
   if (operation === "charge" && state === "AUTHORIZED") return { ...result, ok: true, outcome: "approved" };
   if ((operation === "capture" || operation === "charge") && state === "CAPTURED") {
     return { ...result, ok: true, outcome: "captured" };
