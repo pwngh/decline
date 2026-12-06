@@ -1,30 +1,11 @@
 import context from "../decision-context.json" with { type: "json" };
 import { lookupIn } from "./lookup.mjs";
+import { readRequest } from "./wire.mjs";
 
 const parameters = new Set(["processor", "api", "field", "code", "avs"]);
 
 function isToken(value) {
   return typeof value === "string" && value.length > 0 && value.length <= 128;
-}
-
-function readParameters(input) {
-  if (input === null || typeof input !== "object") return null;
-  let descriptors;
-  try {
-    if (Array.isArray(input)) return null;
-    descriptors = Object.getOwnPropertyDescriptors(input);
-  } catch {
-    return null;
-  }
-  if (!Object.hasOwn(descriptors, "processor") || !Object.hasOwn(descriptors, "code")) return null;
-
-  const values = Object.create(null);
-  for (const key of Reflect.ownKeys(descriptors)) {
-    const { value } = descriptors[key];
-    if (!parameters.has(key) || !isToken(value)) return null;
-    values[key] = value;
-  }
-  return values;
 }
 
 function invalid(issue) {
@@ -62,33 +43,62 @@ function needsRules(entry) {
   return entry.rules.length > 0 || entry.baseAction === "retry";
 }
 
-export function decideIn(catalog, request) {
-  const input = readParameters(request);
+export function decideIn(catalog, request, inspect) {
+  const input = readRequest(request);
   if (input === null) return invalid("invalid_parameters");
+  if (inspect && Object.hasOwn(input, "response")) return responseDecision(inspect, input);
+  if (!Object.hasOwn(input, "processor") || !Object.hasOwn(input, "code") ||
+      Reflect.ownKeys(input).some(key => !parameters.has(key) || !isToken(input[key]))) {
+    return invalid("invalid_parameters");
+  }
   if (Object.hasOwn(input, "avs") && !/^[A-Z]$/u.test(input.avs)) return invalid("invalid_avs");
   const entry = findEntry(catalog, input);
   if (entry.error) return entry;
   if (!entry.sources) return { reason: "unknown", dataVersion: entry.dataVersion };
   if (needsRules(entry)) return { error: "decision_unavailable" };
 
+  if (!Object.hasOwn(input, "avs")) return decisionFor(entry);
+  if (!supportsAvs(entry)) return invalid("unsupported_context");
+  const avs = lookupIn(catalog, {
+    processor: entry.processor, api: entry.api, field: context.avs.field, code: input.avs,
+  });
+  return avs.sources ? decisionFor(entry, avs) : invalid("invalid_avs");
+}
+
+function responseDecision(inspect, input) {
+  let report;
+  try {
+    report = inspect(input);
+  } catch {
+    // A native SDK object may expose an unreadable property.
+    return { error: "invalid_input" };
+  }
+  if (report.error) return report;
+  const entry = report.primary;
+  if (!entry) return { report, primaryDecision: null };
+
+  const observations = supportsAvs(entry) ?
+      report.signals.filter(signal => signal.field === context.avs.field) : [];
+  const avs = observations.length === 1 ? observations[0].result : null;
+  const decision = decisionFor(entry, avs?.sources ? avs : undefined);
+  return { report, primaryDecision: structuredClone(decision) };
+}
+
+function decisionFor(entry, avs) {
+  if (needsRules(entry) || (avs && needsRules(avs))) return { error: "decision_unavailable" };
   const { processor, api, field, code, reason, errorKind, audience, cardStatus, dataVersion } = entry;
   const decision = {
     processor, api, field, code, reason, errorKind, audience, cardStatus,
     action: entry.baseAction, appliedRules: [], usedContext: [], wouldChangeWith: [],
-    staffText: entry.processorText, customerText: null, sources: entry.sources, dataVersion,
+    staffText: entry.processorText, customerText: null, sources: [...entry.sources], dataVersion,
   };
   if (entry.tested) decision.tested = entry.tested;
 
-  const canUseAvs = supportsAvs(entry);
-  if (!Object.hasOwn(input, "avs")) {
-    if (canUseAvs) decision.wouldChangeWith.push({ field: "avs", changes: ["staffText", "sources"] });
+  if (!avs) {
+    if (supportsAvs(entry)) decision.wouldChangeWith.push({ field: "avs", changes: ["staffText", "sources"] });
     return decision;
   }
-  if (!canUseAvs) return invalid("unsupported_context");
   const rule = context.avs;
-  const avs = lookupIn(catalog, { processor, api, field: rule.field, code: input.avs });
-  if (!avs.sources) return invalid("invalid_avs");
-  if (needsRules(avs)) return { error: "decision_unavailable" };
 
   decision.usedContext.push("avs");
   const addressError = field === rule.errorField;

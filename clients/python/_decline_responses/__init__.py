@@ -86,20 +86,57 @@ def _nested(body, parent, key):
     return node.get(key) if isinstance(node, dict) else None
 
 
-def _inspect_wrapper(body, wrappers):
-    names = wrappers.keys() & body.keys()
-    if not names:
-        return body
-    if len(body) != 1:
+def _stored_fields(body, paths):
+    """Read only the declared paths from a decoded record's underlying storage."""
+    if not issubclass(type(body), dict):
+        return _INVALID
+    groups = {}
+    for path in paths:
+        part, _, rest = path.partition(".")
+        children = groups.setdefault(part, [])
+        if rest:
+            children.append(rest)
+
+    result = {}
+    for part, children in groups.items():
+        is_array = part.endswith("[]")
+        key = part[:-2] if is_array else part
+        value = dict.get(body, key, _MISSING)
+        if value is _MISSING:
+            continue
+        if children:
+            if is_array and issubclass(type(value), list):
+                value = [_stored_fields(item, children) for item in list.__iter__(value)]
+            else:
+                value = _stored_fields(value, children)
+        elif issubclass(type(value), str):
+            value = str.__str__(value)
+        elif type(value) not in (int, float, bool, type(None)):
+            value = _INVALID
+        result[key] = value
+    return result
+
+
+def _inspect_wrapper(body, wrappers, paths=()):
+    if not issubclass(type(body), dict):
         return None
-    name, = names
-    inner = body[name]
-    rule = wrappers[name]
-    if rule is False or not isinstance(inner, dict) or wrappers.keys() & inner.keys():
+    names = [key for key in wrappers if dict.__contains__(body, key)]
+    rule = None
+    if names:
+        if dict.__len__(body) != 1:
+            return None
+        name, = names
+        body = dict.__getitem__(body, name)
+        rule = wrappers[name]
+        if rule is False or not issubclass(type(body), dict):
+            return None
+        if any(dict.__contains__(body, key) for key in wrappers):
+            return None
+    if paths:
+        body = _stored_fields(body, paths)
+    if isinstance(rule, dict) and any(_values(body, field) != [value] for field, value in rule.items()):
         return None
-    if isinstance(rule, dict) and any(_values(inner, field) != [value] for field, value in rule.items()):
-        return None
-    return inner
+    return body
 
 
 def _data_at(body, path):
@@ -178,7 +215,9 @@ def _response_body(name, spec, raw, *, inspection=False):
         return _event_body(body, spec)
     wrapper = spec.get("wrapper")
     if inspection and "inspectWrappers" in spec:
-        body = _inspect_wrapper(body, spec["inspectWrappers"])
+        # Status, detail and verification must describe the same transaction.
+        paths = (*spec["primary"], *spec.get("extra", ())) if name == "authorizeNet.transaction" else ()
+        body = _inspect_wrapper(body, spec["inspectWrappers"], paths)
         if body is None:
             return None
     elif wrapper is not None and wrapper in body:
@@ -420,18 +459,18 @@ def _inspect_response(name, spec, body, lookup):
 
 
 def _inspect(by_processor, make_lookup, request=None):
-    if not isinstance(request, dict):
+    if not issubclass(type(request), dict):
         return {"error": "invalid_input"}
     required = {"processor", "response"}
-    if not required <= request.keys() <= required | {"operation"}:
+    if not required <= dict.keys(request) <= required | {"operation"}:
         return {"error": "invalid_input"}
-    processor = request["processor"]
+    processor = dict.__getitem__(request, "processor")
     if not isinstance(processor, str) or processor not in by_processor:
         return {"error": "invalid_input"}
 
     operations = by_processor[processor]
-    if "operation" in request:
-        method = request["operation"]
+    if dict.__contains__(request, "operation"):
+        method = dict.__getitem__(request, "operation")
         if not isinstance(method, str) or method not in operations:
             return {"error": "invalid_input"}
     elif len(operations) == 1:
@@ -440,7 +479,7 @@ def _inspect(by_processor, make_lookup, request=None):
         return {"error": "operation_required", "operations": list(operations)}
 
     name, spec = operations[method]
-    body = _response_body(name, spec, request["response"], inspection=True)
+    body = _response_body(name, spec, dict.__getitem__(request, "response"), inspection=True)
     if not isinstance(body, dict):
         return {"error": "invalid_input"}
     return _inspect_response(name, spec, body, make_lookup())

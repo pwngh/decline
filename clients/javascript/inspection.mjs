@@ -1,4 +1,5 @@
 import {presentIndices, responseFields} from './responses.mjs';
+import {readRequest, unreadable} from './wire.mjs';
 
 function readSignals(name, binding, response, field, values, lookup) {
   const indexed = field.includes('[]') || (name === 'paypal.order' && field !== 'status');
@@ -18,10 +19,11 @@ function readSignals(name, binding, response, field, values, lookup) {
   return signals;
 }
 
-export function inspectResponse(bindings, lookup, input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input) ||
+export function inspectResponse(bindings, lookup, request) {
+  const input = readRequest(request);
+  if (!input ||
       !Object.hasOwn(input, 'processor') || !Object.hasOwn(input, 'response') ||
-      Reflect.ownKeys(input).some(key => !['processor', 'operation', 'response'].includes(key))) {
+      Reflect.ownKeys(input).some(key => !['processor', 'operation', 'response'].includes(key) || input[key] === unreadable)) {
     return {error: 'invalid_input'};
   }
   const {processor} = input;

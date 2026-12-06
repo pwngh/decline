@@ -205,16 +205,59 @@ function memberAt(body, path) {
   return path.split('.').reduce(own, body);
 }
 
-function unwrapInspection(body, wrappers) {
+// A transaction status and AVS result must come from the same response. Read
+// each bound property once, without invoking getters or visiting payment data.
+function transactionSnapshot(body, binding) {
+  const tree = Object.create(null);
+  for (const field of [...binding.primary, ...(binding.extra ?? []), ...binding.requestEnvelope.fields]) {
+    let branch = tree;
+    for (const part of field.split('.')) {
+      branch = branch[part] ??= Object.create(null);
+    }
+  }
+  return projectFields(body, tree);
+}
+
+function dataValue(descriptor) {
+  if (!descriptor) return undefined;
+  if (!Object.hasOwn(descriptor, 'value')) throw new TypeError('Expected a data property');
+  return descriptor.value;
+}
+
+function projectFields(record, tree) {
+  if (!isRecord(record)) return record;
+  const result = Object.create(null);
+  for (const [part, branches] of Object.entries(tree)) {
+    const repeated = part.endsWith('[]');
+    const key = repeated ? part.slice(0, -2) : part;
+    const descriptor = Object.getOwnPropertyDescriptor(record, key);
+    if (!descriptor) continue;
+    const value = dataValue(descriptor);
+    if (repeated && Array.isArray(value)) {
+      const items = [];
+      const length = dataValue(Object.getOwnPropertyDescriptor(value, 'length'));
+      for (let index = 0; index < length; index++) {
+        items.push(projectFields(dataValue(Object.getOwnPropertyDescriptor(value, index)), branches));
+      }
+      result[key] = items;
+    } else {
+      result[key] = projectFields(value, branches);
+    }
+  }
+  return result;
+}
+
+function unwrapInspection(body, wrappers, snapshot) {
   const wrapper = Object.keys(wrappers).find(key => Object.hasOwn(body, key));
-  if (!wrapper) return body;
-  const nested = body[wrapper];
+  if (!wrapper) return snapshot ? snapshot(body) : body;
   const rule = wrappers[wrapper];
-  if (!rule || Reflect.ownKeys(body).length !== 1 || !isRecord(nested) ||
-      Object.keys(wrappers).some(key => Object.hasOwn(nested, key))) return;
+  if (!rule || Reflect.ownKeys(body).length !== 1) return;
+  const nested = snapshot ? dataValue(Object.getOwnPropertyDescriptor(body, wrapper)) : body[wrapper];
+  if (!isRecord(nested) || Object.keys(wrappers).some(key => Object.hasOwn(nested, key))) return;
+  const value = snapshot ? snapshot(nested) : nested;
   if (rule !== true && !Object.entries(rule).every(([field, expected]) =>
-    memberAt(nested, field) === expected)) return;
-  return nested;
+    memberAt(value, field) === expected)) return;
+  return value;
 }
 
 // Inspect only decoded data properties along the paths named in the manifest.
@@ -267,7 +310,7 @@ function projectedError(body, sources) {
   if (isRecord(error)) return {error};
 }
 
-function responseBody(input, binding, prepare, inspecting) {
+function responseBody(input, binding, prepare, inspecting, snapshot) {
   let body = decodeBody(input, binding.format ?? 'json');
   if (!isRecord(body)) {
     return undefined;
@@ -283,7 +326,11 @@ function responseBody(input, binding, prepare, inspecting) {
   }
   const {wrapper} = binding;
   if (inspecting && binding.inspectWrappers) {
-    body = unwrapInspection(body, binding.inspectWrappers);
+    try {
+      body = unwrapInspection(body, binding.inspectWrappers, snapshot);
+    } catch {
+      return;
+    }
     if (!body) return;
   } else if (wrapper && Object.hasOwn(body, wrapper)) {
     if (Reflect.ownKeys(body).length !== 1 || !isRecord(body[wrapper])) {
@@ -312,7 +359,9 @@ function multipleMatches(field, indices) {
 // Both the single-result helper and inspection read the same prepared response.
 export function responseFields(name, binding, input, inspecting = false) {
   const {prepare, select, read, normalize} = handlers[name] ?? {};
-  const body = responseBody(input, binding, prepare, inspecting);
+  const snapshot = inspecting && name === 'authorizeNet.transaction' && typeof input !== 'string' ?
+      body => transactionSnapshot(body, binding) : undefined;
+  const body = responseBody(input, binding, prepare, inspecting, snapshot);
   if (!isRecord(body)) return;
 
   const envelope = inspecting && binding.requestEnvelope;

@@ -13,6 +13,24 @@ function record(value) {
   }
 }
 
+// Preserve the input mode even when an own accessor makes the request unreadable.
+export const unreadable = Symbol('unreadable property');
+
+export function readRequest(input) {
+  try {
+    if (!record(input)) return null;
+    const descriptors = Object.getOwnPropertyDescriptors(input);
+    const values = Object.create(null);
+    for (const key of Reflect.ownKeys(descriptors)) {
+      const descriptor = descriptors[key];
+      values[key] = Object.hasOwn(descriptor, 'value') ? descriptor.value : unreadable;
+    }
+    return values;
+  } catch {
+    return null;
+  }
+}
+
 function property(value, key) {
   if (record(value) && Object.hasOwn(value, key)) {
     return value[key];

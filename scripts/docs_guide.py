@@ -132,8 +132,9 @@ $payment = \Decline\decline()->stripe->error($err->getJsonBody()) ;"""),
 
 
 def merchant_vectors(catalog, schema, example_entry):
-    path = Path(__file__).resolve().parents[1] / "docs/merchant-test-vectors.json"
-    suite = json.loads(path.read_bytes())
+    root = Path(__file__).resolve().parents[1]
+    suite = json.loads((root / "docs/merchant-test-vectors.json").read_bytes())
+    decision_schema = json.loads((root / "contracts/decision.schema.json").read_bytes())
     if suite["dataVersion"] != catalog["dataVersion"]:
         raise ValueError("Review merchant test vectors against the current catalog and update dataVersion.")
 
@@ -185,7 +186,7 @@ assert.equal(payment.baseAction, hold.expected.baseAction);''', "javascript", "J
         f'<p>These {len(suite["cases"])} cases exercise {" and ".join(coverage)} in the catalog.</p>',
         '<details><summary>Catalog outcomes outside this sample</summary>', *remaining, '</details>',
         '<aside id="result-fields" aria-label="Result fields" hidden></aside>',
-        preview_templates(json.loads(schema), hold, example_entry),
+        preview_templates(json.loads(schema), hold, example_entry, decision_schema["$defs"]["Decision"]),
     ])
 
 
@@ -268,6 +269,24 @@ echo $result['action'] ; // check_status_first""", "php", "PHP"),
         'The current catalog supplies base actions. Retry schedules require an applicable rule. '
         'Use <code>action</code> to route the result. <code>customerText: null</code> means this field alone '
         'supplies no checkout wording.</p>',
+        '<h3 id="response-decision">Get the primary decision from a response</h3>',
+        '<p>In any offline client, pass the response and the same processor and operation you use for '
+        '<code>inspect</code>. A held transaction with an address mismatch still needs a status check.</p>',
+        code_example('''import { decide } from "decline";
+
+const response = { transactionResponse: { responseCode: "4", avsResultCode: "N" } };
+const { report, primaryDecision } = decide({
+  processor: "authorize.net", operation: "transaction", response
+});
+primaryDecision.action;      // "check_status_first"
+primaryDecision.usedContext; // ["avs"]
+report.signals.length;       // 2''', "javascript", "JavaScript",
+                     variables={"report": "inspection", "primaryDecision": "primary-decision"}),
+        '<p><code>report</code> contains the complete inspection, including unmapped codes and separate advice. '
+        '<code>primaryDecision</code> describes the selected field and is <code>null</code> for an unresolved '
+        'primary. Check for an <code>error</code> on the outer result when processing arbitrary input. '
+        'A decision that requires an unsupported rule has <code>error: "decision_unavailable"</code>. '
+        'The raw response stays in your process.</p>',
         '<p>A decision describes the selected field. For example, Authorize.net response code 1 reports an '
         'approval, but an outer <code>messages.resultCode</code> of <code>Error</code> can make the operation '
         'a request error. Use <a href="#http-inspect">POST /v1/inspect</a> with the complete response '

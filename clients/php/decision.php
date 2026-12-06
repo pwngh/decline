@@ -4,6 +4,7 @@ declare(strict_types=1) ;
 namespace Decline\Internal ;
 
 use function Decline\catalog ;
+use function Decline\catalogValue ;
 use function Decline\lookupIn ;
 
 function decisionContext(): array
@@ -128,6 +129,62 @@ function fieldDecision(mixed $input): array
     {
         return ['reason' => 'unknown', 'dataVersion' => $entry['dataVersion']] ;
     }
+    $policy = decisionContext()['avs'] ;
+    $decision = baseDecision($entry, $policy) ;
+    if (isset($decision['error']) || !isset($input['avs']))
+    {
+        return $decision ;
+    }
+    if (!supportsDecisionAvs($entry, $policy))
+    {
+        return invalidDecision('unsupported_context') ;
+    }
+    $avs = lookupIn([
+        'processor' => $entry['processor'], 'api' => $entry['api'],
+        'field' => $policy['field'], 'code' => $input['avs'],
+    ], $catalog) ;
+    if (!isset($avs['sources']))
+    {
+        return invalidDecision('invalid_avs') ;
+    }
+    return applyDecisionAvs($decision, $avs, $policy) ;
+}
+
+function responseDecision(array $report): array
+{
+    if (isset($report['error']))
+    {
+        return $report ;
+    }
+    $entry = $report['primary'] ;
+    if ($entry === null)
+    {
+        return ['report' => $report, 'primaryDecision' => null] ;
+    }
+
+    $policy = decisionContext()['avs'] ;
+    $decision = baseDecision($entry, $policy) ;
+    if (!isset($decision['error']) && supportsDecisionAvs($entry, $policy))
+    {
+        $observations = array_values(array_filter(
+            $report['signals'], static fn (array $signal) => $signal['field'] === $policy['field']
+        )) ;
+        if (count($observations) === 1 && isset($observations[0]['result']['sources']))
+        {
+            $decision = applyDecisionAvs($decision, $observations[0]['result'], $policy) ;
+        }
+    }
+    return ['report' => $report, 'primaryDecision' => $decision] ;
+}
+
+function supportsDecisionAvs(array $entry, array $policy): bool
+{
+    return $entry['processor'] === $policy['processor'] && $entry['api'] === $policy['api']
+        && in_array($entry['code'], $policy['primaryFields'][$entry['field']] ?? [], true) ;
+}
+
+function baseDecision(array $entry, array $policy): array
+{
     if (decisionNeedsRules($entry))
     {
         return ['error' => 'decision_unavailable'] ;
@@ -145,44 +202,24 @@ function fieldDecision(mixed $input): array
     ] ;
     if (isset($entry['tested']))
     {
-        $decision['tested'] = $entry['tested'] ;
+        $decision['tested'] = catalogValue($entry['tested']) ;
     }
-    return applyDecisionAvs($catalog, $decision, $input['avs'] ?? null) ;
+    if (supportsDecisionAvs($entry, $policy))
+    {
+        $decision['wouldChangeWith'][] = ['field' => 'avs', 'changes' => ['staffText', 'sources']] ;
+    }
+    return $decision ;
 }
 
-function applyDecisionAvs(\stdClass $catalog, array $decision, ?string $code): array
+function applyDecisionAvs(array $decision, array $avs, array $policy): array
 {
-    $policy = decisionContext()['avs'] ;
-    $field = $decision['field'] ;
-    $eligible = $decision['processor'] === $policy['processor'] && $decision['api'] === $policy['api']
-        && in_array($decision['code'], $policy['primaryFields'][$field] ?? [], true) ;
-    if ($code === null)
-    {
-        if ($eligible)
-        {
-            $decision['wouldChangeWith'][] = ['field' => 'avs', 'changes' => ['staffText', 'sources']] ;
-        }
-        return $decision ;
-    }
-    if (!$eligible)
-    {
-        return invalidDecision('unsupported_context') ;
-    }
-    $avs = lookupIn([
-        'processor' => $policy['processor'], 'api' => $policy['api'],
-        'field' => $policy['field'], 'code' => $code,
-    ], $catalog) ;
-    if (!isset($avs['sources']))
-    {
-        return invalidDecision('invalid_avs') ;
-    }
     if (decisionNeedsRules($avs))
     {
         return ['error' => 'decision_unavailable'] ;
     }
-
+    $decision['wouldChangeWith'] = [] ;
     $decision['usedContext'][] = 'avs' ;
-    $addressError = $field === $policy['errorField'] ;
+    $addressError = $decision['field'] === $policy['errorField'] ;
     if ($addressError)
     {
         $prefix = str_replace('{code}', $decision['code'], $policy['errorPrefix']) ;
