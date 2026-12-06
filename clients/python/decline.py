@@ -165,6 +165,11 @@ def inspect(input=None) -> dict:
     return _response_helpers().inspect(input)
 
 
+def inspect_many(items) -> list | dict:
+    """Inspect a list of requests using one catalog snapshot."""
+    return _response_helpers().inspect_many(items)
+
+
 def customer_text(input=None) -> Optional[str]:
     """Return reviewed checkout text for a supported response, or None."""
     return _response_helpers().customer_text(input)

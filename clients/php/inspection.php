@@ -7,7 +7,23 @@ use function Decline\catalog ;
 
 require_once __DIR__ . '/responses.php' ;
 
-function inspectResponse(mixed $input): array
+function inspectBatchResponses(mixed $items): array
+{
+    if (!is_array($items) || !array_is_list($items))
+    {
+        return ['error' => 'invalid_input'] ;
+    }
+    if ($items === [])
+    {
+        return [] ;
+    }
+
+    $catalog = catalog(true) ;
+    $bindings = responseBindings() ;
+    return array_map(static fn (mixed $item) => inspectResponse($item, $catalog, $bindings), $items) ;
+}
+
+function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindings = null): array
 {
     $invalid = ['error' => 'invalid_input'] ;
     $input = isRecord($input) ? recordProperties($input) : [] ;
@@ -23,7 +39,8 @@ function inspectResponse(mixed $input): array
     }
 
     $operations = [] ;
-    foreach (responseBindings() as $name => $binding)
+    $bindings ??= responseBindings() ;
+    foreach ($bindings as $name => $binding)
     {
         if ($binding['processor'] === $input['processor'] && $name !== 'authorizeNet.status')
         {
@@ -45,7 +62,7 @@ function inspectResponse(mixed $input): array
         return $invalid ;
     }
     $name = $operations[$method] ;
-    $binding = responseBindings()[$name] ;
+    $binding = $bindings[$name] ;
     $nativeArrays = is_array($input['response']) ;
     $body = inspectionBody($name, $binding, $input['response']) ;
     if (!isRecord($body))
@@ -75,7 +92,6 @@ function inspectResponse(mixed $input): array
         : inspectionFields($name, $body, $binding['primary']) ;
     $fields = array_unique([...$priority, ...$binding['primary'], ...($binding['extra'] ?? []), ...($envelope['fields'] ?? [])]) ;
     $scope = ['processor' => $binding['processor'], 'api' => $binding['api']] ;
-    $catalog = null ;
     $signals = [] ;
     $primary = null ;
     $primaryChosen = false ;
