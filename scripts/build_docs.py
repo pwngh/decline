@@ -383,6 +383,7 @@ def sitemap(pages):
 
 def llms_index(version):
     raw = "https://raw.githubusercontent.com/pwngh/decline/main/"
+    examples = json.loads((ROOT / "examples/providers.json").read_bytes())
     return f"""# Decline
 
 > Offline payment response lookup. Catalog {version} uses the processor, API, field, and exact code string to identify each result.
@@ -394,14 +395,17 @@ def llms_index(version):
 - [Local MCP setup]({SITE_URL}usage.html#mcp): Connect the lookup and inspection tools over stdio.
 - [API and SDK examples]({SITE_URL}usage.html): Requests, response fields and examples with official SDKs.
 - [Provider operations]({raw}docs/javascript.md): Response helpers and inspection in JavaScript, Python and PHP.
+- [Batch inspection]({SITE_URL}usage.html#inspect-batch): `inspectBatch` or `inspect_many`, and `POST /v1/inspect/batch`.
+- [Operation detection]({SITE_URL}usage.html#inspect-detect): `detectAndInspect` or `detect_and_inspect`, and `POST /v1/inspect/detect`.
+- [Provider examples]({raw}examples/README.md): {len(examples)} standalone JavaScript, Python and PHP examples.
 - [Coverage]({raw}docs/coverage.md): Supported processors and fields.
 - [ISO 8583]({raw}docs/iso8583.md): Field 39 and its supported profile.
 
 ## Data
 
 - [Merchant test vectors]({SITE_URL}merchant-test-vectors.json): Pin these inputs, expected results and sources to the same commit as the client.
-- [Catalog JSON]({raw}data/catalog.json): Entries, ranges, decisions and dated citations.
-- [Entry schema]({raw}contracts/entry.schema.json): Required fields, allowed values and optional context.
+- [Catalog JSON]({raw}data/catalog.json): V2 stores exact codes and ranges under `entriesByScope`. Resolve each entry’s `sourceIds` into the top-level `sources` array.
+- [Entry schema]({raw}contracts/entry.schema.json): Schema for hydrated entries with citation objects.
 """
 
 
