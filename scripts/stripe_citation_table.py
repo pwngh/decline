@@ -48,15 +48,14 @@ class DirectoryParser(HTMLParser):
         if not in_template and attrs.get("id"):
             self.ids[attrs["id"]] += 1
         style = re.sub(r"/\*.*?\*/", "", attrs.get("style") or "", flags=re.S)
-        hidden = (parent_hidden or tag in IGNORED or "hidden" in attrs
-                  or (attrs.get("aria-hidden") or "").lower() == "true" or HIDDEN_STYLE.search(style))
+        hidden = parent_hidden or tag in IGNORED or "hidden" in attrs or HIDDEN_STYLE.search(style)
         if tag not in VOID:
             self.stack.append((tag, bool(hidden), in_template or tag == "template"))
         if hidden:
-            if self.table_depth and not parent_hidden and tag in {"td", "th"}:
-                # Do not allow later cells to take the place of an excluded column.
-                self.tree.start("hidden-cell", attrs)
-                self.tree.end("hidden-cell")
+            if self.table_depth and not parent_hidden:
+                # Preserve the column position and never join text across omitted markup.
+                self.tree.start("omitted", attrs)
+                self.tree.end("omitted")
             return
         if tag == "table":
             self.table_depth += 1
@@ -97,6 +96,7 @@ class DirectoryParser(HTMLParser):
         for table in self.tree.close().findall("table"):
             rows = list(two_column_rows(table))
             if any(group in {"table", "thead"} and [cell.tag for cell in row] == ["th", "th"]
+                   and row.find(".//omitted") is None
                    and ["".join(cell.itertext()).strip() for cell in row] == ["Error code", "Description"]
                    for group, row in rows):
                 directories.append(rows)
@@ -108,6 +108,8 @@ class DirectoryParser(HTMLParser):
                 continue
             first = row[0]
             codes = first.findall(".//code")
+            if first.find(".//omitted") is not None:
+                continue
             if len(codes) == 1 and first.find(".//table") is None and (anchor := first.get("id")):
                 value = "".join(codes[0].itertext())
                 if re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*", value) and "".join(first.itertext()).strip() == value:

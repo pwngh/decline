@@ -135,6 +135,22 @@ class CitationAudit(unittest.TestCase):
                 self.assertNotIn("outside_anchor", findings.values())
                 self.assertEqual(report["summary"]["statuses"]["matched"], 1)
 
+    def test_skipping_visually_present_text_cannot_manufacture_a_code(self):
+        target = DIRECTORY + "#expired-card"
+        for extra in (b'<span aria-hidden="true">extra</span>',
+                      b'<span style="display:none; display:inline">extra</span>',
+                      b'<span style="visibility:hidden"><i style="visibility:visible">extra</i></span>'):
+            with self.subTest(extra=extra):
+                page = STRIPE_ROWS.replace(b'expired<!-- -->', b'expired' + extra)
+                row = entry("1", (target, "expired_card"), (DIRECTORY + "#old", "expired_card"),
+                            (target, "expiredextra_card"))
+                report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+                findings = {(f["url"], f["quote"]): f["status"] for f in report["findings"]}
+                self.assertIn((target, "expired_card"), findings)
+                self.assertNotEqual(findings[DIRECTORY + "#old", "expired_card"], "outside_anchor")
+                if b"aria-hidden" in extra:
+                    self.assertNotIn((target, "expiredextra_card"), findings)
+
     def test_template_contents_do_not_duplicate_live_ids_or_supply_table_evidence(self):
         page = b'<template>' + STRIPE_ROWS.replace(b'another_code', b'template_only') + b'</template>' + STRIPE_ROWS
         row = entry("1", (DIRECTORY + "#expired-card", "expired_card"), (DIRECTORY + "#old", "template_only"))
