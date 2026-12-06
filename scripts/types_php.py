@@ -70,13 +70,16 @@ def render(schema, operations, decisions):
         "DeclineResponse": "DeclineLookup|DeclineMultiple",
         "DeclineSignal": "array{field: string, index?: int, result: DeclineLookup}",
         "DeclineReport": "array{processor: string, api: string, operation: string, primary: DeclineMatch|null, signals: list<DeclineSignal>}",
-        "DeclineInspection": "DeclineReport|DeclineInvalid|array{error: 'operation_required', operations: list<string>}",
+        "DeclineOperationRequired": "array{error: 'operation_required', operations: list<string>}",
+        "DeclineInspection": "DeclineReport|DeclineInvalid|DeclineOperationRequired",
         "DeclineBody": r"array<array-key, mixed>|\stdClass|string",
         "DeclineLookupInput": r"array{processor: string, api?: string, field: string, code: string}|\stdClass",
     })
     for name, node in decisions.items():
         aliases[f"Decline{name}"] = schema_type(node, schema["$defs"], entry_fields)
     aliases["DeclineDecisionResult"] = "|".join(f"Decline{name}" for name in RESULT)
+    aliases["DeclineInspectedDecision"] = "array{report: DeclineReport, primaryDecision: DeclineDecision|DeclineDecisionUnavailable|null}"
+    aliases["DeclineResponseDecision"] = "DeclineInspectedDecision|DeclineInvalid|DeclineOperationRequired"
     inputs = []
     for (provider, body), names in methods.items():
         shape = f"{{processor: {literals([provider])}, operation?: {literals(names)}, response: {body}}}"
@@ -108,7 +111,9 @@ def render(schema, operations, decisions):
     declarations.extend([
         "namespace Decline ;", "",
         "/** @return DeclineProviders */", r"function decline(): \stdClass", "{", "}", "",
-        r"/** @param DeclineDecisionInput|\stdClass $input", " *  @return DeclineDecisionResult */",
+        "/** @param DeclineDecisionInput|DeclineInspectInput $input",
+        " *  @return ($input is array{response: mixed, ...}|object{response: mixed} ? DeclineResponseDecision",
+        " *      : ($input is array|object{code: string} ? DeclineDecisionResult : DeclineDecisionResult|DeclineResponseDecision)) */",
         "function decide(mixed $input = null): array", "{", "}", "",
         "/** @param DeclineLookupInput $input", " *  @return DeclineLookup */",
         "function lookup($input = null): array", "{", "}", "",

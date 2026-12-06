@@ -157,7 +157,17 @@ export interface Inspection {
   primary: Matched | null;
   signals: Signal[];
 }
-export type InspectResult = Inspection | InvalidInput | { error: "operation_required"; operations: string[] };
+export interface OperationRequired { error: "operation_required"; operations: string[]; }
+export type InspectResult = Inspection | InvalidInput | OperationRequired;
+
+export interface ResponseDecision {
+  report: Inspection;
+  primaryDecision: Decision | DecisionUnavailable | null;
+}
+export type ResponseDecisionResult = ResponseDecision | OperationRequired | (InvalidInput & { issue?: "invalid_parameters" });
+export type FieldDecisionInput = DecisionInput & { operation?: never; response?: never };
+export type ResponseDecisionInput = InspectInput & { [K in Exclude<keyof DecisionInput, "processor">]?: never };
+
 export type ResponseResult = LookupResult | { error: "multiple_matches"; field: string; count: number; indices?: number[] };
 export interface ProcessorProfile {
   processor: string;
@@ -166,7 +176,9 @@ export interface ProcessorProfile {
   codePatterns?: Record<string, string>;
 }
 
-export function decide(input: DecisionInput): DecisionResult;
+export function decide(input: FieldDecisionInput): DecisionResult;
+export function decide(input: ResponseDecisionInput): ResponseDecisionResult;
+export function decide(input: FieldDecisionInput | ResponseDecisionInput): DecisionResult | ResponseDecisionResult;
 export function lookup(input: LookupInput): LookupResult;
 export function inspect(input: InspectInput): InspectResult;
 export function customerText(input: InspectInput): string | null;

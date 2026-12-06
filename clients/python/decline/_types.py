@@ -112,6 +112,7 @@ class _DecisionInputOptions(TypedDict, total=False):
     api: str
     field: str
     avs: str
+    response: NoReturn
 
 
 @final
@@ -232,6 +233,15 @@ class OperationRequired(TypedDict):
 
 
 InspectionResult = Union[Inspection, OperationRequired, InvalidInput]
+
+
+@final
+class ResponseDecision(TypedDict):
+    report: Inspection
+    primaryDecision: Optional[Union[Decision, DecisionUnavailable]]
+
+
+ResponseDecisionResult = Union[ResponseDecision, OperationRequired, InvalidInput]
 
 
 class CodeInput(TypedDict):

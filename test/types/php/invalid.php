@@ -29,3 +29,14 @@ if (!isset($decision['action']) && isset($decision['reason']))
 {
     $missingCode = $decision['code'] ;
 }
+
+\Decline\decide(['processor' => 'elavon', 'response' => $decoded]) ;
+$raw = \Decline\decide(['processor' => 'square', 'response' => []]) ;
+if (($raw['error'] ?? null) === 'invalid_input')
+{
+    $unexpectedIssue = $raw['issue'] ;
+}
+if (isset($raw['report']))
+{
+    $unexpectedAction = $raw['baseAction'] ;
+}

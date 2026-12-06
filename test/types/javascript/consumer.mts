@@ -1,4 +1,8 @@
-import {decline, decide, inspect, lookup, type BaseAction, type CardStatus} from "decline";
+import {
+  decline, decide, inspect, lookup,
+  type BaseAction, type CardStatus, type DecisionInput, type DecisionResult,
+  type InspectInput, type Inspection, type LookupResult, type ResponseDecisionResult,
+} from "decline";
 
 const held = decline.authorizeNet.status({code: "4"});
 if ("sources" in held) {
@@ -55,3 +59,80 @@ if ("action" in decision) {
 }
 // @ts-expect-error Leading zeros require string codes.
 decline.decide({processor: "nacha", code: 4});
+
+// SDKs own these bodies. Decline accepts each parsed value and describes what it returns.
+declare const squareReply: { payment?: { cardDetails?: unknown } };
+declare const squareException: Error & { body: { errors: { code: string }[] } };
+declare const event: { type: string; data: unknown };
+declare const plaidError: Error & { body: { error_type: string; error_code: string } };
+for (const requestReport of [
+  decline.inspect({processor: "square", response: squareReply}),
+  decline.inspect({processor: "square", response: squareException.body}),
+  decline.inspect({processor: "affinipay", response: event}),
+]) {
+  if ("signals" in requestReport) {
+    const report: Inspection = requestReport;
+    report.processor.toUpperCase();
+    report.api.toUpperCase();
+    report.operation.toUpperCase();
+    report.primary?.sources[0].quote.toUpperCase();
+    for (const signal of report.signals) {
+      signal.field.toUpperCase();
+      signal.index?.toFixed();
+      const observed: LookupResult = signal.result;
+    }
+  }
+}
+const failure = decline.plaid.authError({error_code: plaidError.body.error_code});
+if ("sources" in failure) {
+  const kind = failure.errorKind;
+  const owner = failure.audience;
+  const action: BaseAction = failure.baseAction;
+}
+const adyen = decline.inspect({processor: "adyen", operation: "payment", response: event.data});
+if ("signals" in adyen) {
+  const {primary, signals} = adyen;
+  primary?.code.toUpperCase();
+  signals.map(signal => signal.result);
+}
+
+const raw = decline.decide({processor: "square", response: squareReply});
+// @ts-expect-error A raw response returns an inspection envelope or diagnostic.
+raw.action;
+if ("report" in raw) {
+  raw.report.primary?.baseAction;
+  raw.report.signals.map(signal => signal.result);
+  const primary = raw.primaryDecision;
+  if (primary && "action" in primary) {
+    const action: BaseAction = primary.action;
+    const context: [] | ["avs"] = primary.usedContext;
+    primary.sources[0].url.toUpperCase();
+  } else if (primary) {
+    const error: "decision_unavailable" = primary.error;
+    // @ts-expect-error An unavailable decision has no action.
+    primary.action;
+  }
+} else if (raw.error === "operation_required") {
+  raw.operations.map(operation => operation.toUpperCase());
+}
+// @ts-expect-error A field decision has no inspection report.
+decision.report;
+
+function decideEither(input: InspectInput | DecisionInput): ResponseDecisionResult | DecisionResult {
+  return decide(input);
+}
+declare const declaredField: DecisionInput;
+const fieldOnly: DecisionResult = decline.decide(declaredField);
+declare const declaredResponse: InspectInput;
+const responseOnly: ResponseDecisionResult = decline.decide(declaredResponse);
+
+// @ts-expect-error This operation belongs to a different processor.
+decide({processor: "stripe", operation: "sale", response: {}});
+// @ts-expect-error Elavon takes the original XML for raw decisions too.
+decide({processor: "elavon", response: decoded});
+decide({processor: "elavon", response: xml});
+const mixed = {processor: "square", response: squareReply, code: "4"} as const;
+// @ts-expect-error A request cannot mix a response and a field-qualified code.
+decline.decide(mixed);
+// @ts-expect-error Raw responses carry their own verification fields.
+decide({processor: "square", response: squareReply, avs: "A"});

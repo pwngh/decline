@@ -24,7 +24,8 @@ php -r '
     $file = array_values($report["files"]) ;
     $messages = $file[0]["messages"] ?? [] ;
     $expected = ["argument.type", "argument.type", "method.notFound", "argument.type", "offsetAccess.notFound", "identical.alwaysFalse", "identical.alwaysFalse",
-                 "argument.type", "argument.type", "argument.type", "argument.type", "offsetAccess.notFound"] ;
+                 "argument.type", "argument.type", "argument.type", "argument.type", "offsetAccess.notFound",
+                 "argument.type", "offsetAccess.notFound", "offsetAccess.notFound"] ;
     if ($report["errors"] || count($file) !== 1 || array_column($messages, "identifier") !== $expected)
     {
         fwrite(STDERR, json_encode($report) . PHP_EOL) ;

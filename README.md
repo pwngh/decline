@@ -41,6 +41,8 @@ Use the exact code the gateway sent. `"04"` is unknown and numeric `4` is invali
 
 ## Install
 
+The packages include [TypeScript, Python and PHPStan types](docs/javascript.md#type-checking).
+
 | Client | Install from GitHub |
 | --- | --- |
 | JavaScript | `npm install github:pwngh/decline` |

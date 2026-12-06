@@ -129,7 +129,8 @@ python3 <span class="tok-string">scripts/http_pins.py</span> compose <span class
 <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button> = \Decline\<span class="tok-name">decline</span>()-&gt;authorizeNet-&gt;<span class="tok-name">status</span>([<span class="tok-string">'code'</span> =&gt; <span class="tok-string">'4'</span>]) ;
 <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button>[<span class="tok-string">'reason'</span>] ;     <span class="tok-comment">// 'held_for_review'</span>
 <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button>[<span class="tok-string">'baseAction'</span>] ; <span class="tok-comment">// 'check_status_first'</span></code></pre></div>
-</div></section>
+</div>
+<p>The installed packages include TypeScript declarations, Python type hints and PHPStan signatures. See the <a href="https://github.com/pwngh/decline/blob/main/docs/javascript.md#type-checking" target="_blank" rel="noopener noreferrer" aria-describedby="external">type-checking guide</a> for narrowing matched, unknown and invalid results.</p></section>
 <section id="mcp"><h2>Use Decline with an MCP client</h2>
 <p>Install the npm package in your project. In a client that uses <code>mcpServers</code>, replace the example path with the absolute path to its <code>decline</code> executable.</p>
 <div class="code-block"><div class="code-head"><span>Client configuration</span></div><pre><code>{

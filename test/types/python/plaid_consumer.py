@@ -1,5 +1,5 @@
 """Use genuine plaid-python inputs through Decline's installed public API."""
-from decline import decline, inspect
+from decline import decide, decline, inspect
 from decline._types import LookupResult
 from plaid.core.api_error import ApiError
 from plaid.types.plaid_error import PlaidError
@@ -11,6 +11,10 @@ def check(model: PlaidError, error: ApiError) -> None:
     assert decline.plaid.auth_error(error, field="error_code") == expected
     inspected = inspect({"processor": "plaid", "operation": "authError", "response": error})
     assert "signals" in inspected and inspected["primary"] == expected
+    raw = decide({"processor": "plaid", "response": error})
+    assert "report" in raw and raw["report"] == inspected
+    primary = raw["primaryDecision"]
+    assert primary is not None and "action" in primary and primary["action"] == "reconnect_bank"
 
 
 class OtherModel:

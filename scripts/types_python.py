@@ -62,6 +62,9 @@ def catalog_types(schema, decisions):
             entry_fields.update(fields)
         required = set(node.get("required", []))
         optional = [f"    {k}: {v}" for k, v in fields.items() if k not in required]
+        if name == "DecisionInput":
+            # The presence of response selects a different overload at runtime.
+            optional.append("    response: NoReturn")
         base = "TypedDict"
         if optional:
             base = f"_{name}Options"
@@ -140,6 +143,15 @@ class OperationRequired(TypedDict):
 InspectionResult = Union[Inspection, OperationRequired, InvalidInput]
 
 
+@final
+class ResponseDecision(TypedDict):
+    report: Inspection
+    primaryDecision: Optional[Union[Decision, DecisionUnavailable]]
+
+
+ResponseDecisionResult = Union[ResponseDecision, OperationRequired, InvalidInput]
+
+
 class CodeInput(TypedDict):
     code: str
 
@@ -216,6 +228,17 @@ _PlaidInput = Union[_Body, _PlaidModel, _PlaidException]
 """
 
 
+def decide_overloads(receiver=""):
+    return [
+        "@overload",
+        f"def decide({receiver}input: None = ...) -> DecisionInvalid: ...",
+        "@overload",
+        f"def decide({receiver}input: DecisionInput) -> DecisionResult: ...",
+        "@overload",
+        f"def decide({receiver}input: InspectInput) -> ResponseDecisionResult: ...",
+    ]
+
+
 def provider_stubs(operations):
     aliases = []
     providers = {}
@@ -243,7 +266,7 @@ def provider_stubs(operations):
     namespace = ["class _Decline:"]
     namespace.extend(f"    {snake_case(name)}: _{type_name(name)}" for name in providers)
     namespace.extend([
-        "    def decide(self, input: Optional[DecisionInput] = ...) -> DecisionResult: ...",
+        *("    " + line for line in decide_overloads("self, ")),
         "    def inspect(self, request: Optional[InspectInput] = ...) -> InspectionResult: ...",
         "    def customer_text(self, input: Optional[InspectInput] = ...) -> Optional[str]: ...",
     ])
@@ -256,16 +279,16 @@ def render(schema, operations, decisions):
     types = (header + "from typing import Dict, List, Literal, NoReturn, Optional, TypedDict, Union, final\n\n\n"
              + catalog_types(schema, decisions) + "\n\n\n" + RESULTS + "\n\n\n" + inspection_input(operations) + "\n")
     stub = (header + "from types import TracebackType\n"
-            "from typing import List, Literal, Mapping, Optional, Protocol, Union\n"
+            "from typing import List, Literal, Mapping, Optional, Protocol, Union, overload\n"
             "from plaid.core.api_error import ApiError as _SdkApiError  # type: ignore[import-not-found,unused-ignore]\n"
             "from plaid.types.plaid_error import PlaidError as _SdkPlaidError  # type: ignore[import-not-found,unused-ignore]\n"
             "from ._types import (\n"
-            "    CodeInput, DecisionInput, DecisionResult, InspectionResult, InspectInput, LookupInput, LookupResult,\n"
-            "    ProcessorProfile, ProviderResult,\n"
+            "    CodeInput, DecisionInput, DecisionInvalid, DecisionResult, InspectionResult, InspectInput, LookupInput,\n"
+            "    LookupResult, ProcessorProfile, ProviderResult, ResponseDecisionResult,\n"
             ")\n\n"
             "_Body = Union[str, Mapping[str, object]]\n\n"
             + PLAID_INPUT + "\n"
-            "def decide(input: Optional[DecisionInput] = ...) -> DecisionResult: ...\n"
+            + "\n".join(decide_overloads()) + "\n"
             "def lookup(input: Optional[LookupInput] = ...) -> LookupResult: ...\n"
             "def inspect(input: Optional[InspectInput] = ...) -> InspectionResult: ...\n"
             "def customer_text(input: Optional[InspectInput] = ...) -> Optional[str]: ...\n"

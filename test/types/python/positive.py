@@ -1,7 +1,10 @@
-from typing import Literal, Optional, TypedDict
+from typing import List, Literal, Optional, TypedDict, Union
 
 from decline import customer_text, decide, decline, inspect, lookup, processors
-from decline._types import BaseAction, InspectionResult, ProcessorName
+from decline._types import (
+    BaseAction, DecisionInput, InspectionResult, InspectInput, LookupResult,
+    ProcessorName, ResponseDecisionResult, Signal,
+)
 
 payment = decline.authorize_net.status({"code": "4"})
 if "sources" in payment:
@@ -75,3 +78,44 @@ elif "error" in decision:
 else:
     unknown: Literal["unknown"] = decision["reason"]
     snapshot: str = decision["dataVersion"]
+
+
+# Response decisions keep the full report, including signals when no primary is selected.
+raw = decide({"processor": "square", "operation": "error", "response": {"errors": []}})
+if "report" in raw:
+    signals: List[Signal] = raw["report"]["signals"]
+    primary = raw["primaryDecision"]
+    if primary is not None:
+        if "error" in primary:
+            unavailable: Literal["decision_unavailable"] = primary["error"]
+        else:
+            primary_action: BaseAction = primary["action"]
+            primary_source: str = primary["sources"][0]["url"]
+elif raw["error"] == "operation_required":
+    operation: str = raw["operations"][0]
+
+assert "report" in decline.decide({"processor": "elavon", "operation": "sale", "response": xml})
+missing_issue: str = decline.decide()["issue"]
+
+
+def decide_text(processor: ProcessorName, text: str) -> ResponseDecisionResult:
+    return decline.decide({"processor": processor, "response": text})
+
+
+def action_for(args: Union[DecisionInput, InspectInput]) -> Optional[BaseAction]:
+    result = decide(args)
+    if "action" in result:
+        return result["action"]
+    if "report" in result:
+        decision_for_field = result["primaryDecision"]
+        if decision_for_field is not None and "action" in decision_for_field:
+            return decision_for_field["action"]
+    return None
+
+
+state: LookupResult = decline.dwolla.transfer({"status": "failed"})
+failure: Optional[LookupResult] = None
+if "reason" in state:
+    failure = decline.dwolla.failure({"code": "R01"})
+if failure is not None and "sources" in failure:
+    failure_action: BaseAction = failure["baseAction"]

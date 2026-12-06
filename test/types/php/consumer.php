@@ -54,7 +54,11 @@ $checkoutRequest->response = ['error' => ['type' => 'card_error', 'code' => 'car
 \Decline\customerText($checkoutRequest) ;
 
 $decision = \Decline\decide(['processor' => 'nacha', 'code' => 'R24']) ;
-\Decline\decide((object) ['processor' => 'authorize.net', 'api' => 'json', 'field' => 'transactionResponse.responseCode', 'code' => '4', 'avs' => 'A']) ;
+$fieldObject = \Decline\decide((object) ['processor' => 'nacha', 'code' => 'R24']) ;
+if (($fieldObject['error'] ?? null) === 'invalid_input')
+{
+    echo $fieldObject['issue'] ;
+}
 if (isset($decision['action']))
 {
     echo $decision['action'], $decision['staffText'], $decision['sources'][0]['checkedAt'] ;
@@ -70,4 +74,34 @@ elseif (($decision['error'] ?? null) === 'invalid_input')
 elseif (isset($decision['reason']))
 {
     echo $decision['reason'], $decision['dataVersion'] ;
+}
+
+$raw = \Decline\decide(['processor' => 'square', 'response' => ['errors' => [['code' => 'CARD_DECLINED']]]]) ;
+if (!isset($raw['error']))
+{
+    foreach ($raw['report']['signals'] as $signal)
+    {
+        echo $signal['field'] ;
+    }
+    $primary = $raw['primaryDecision'] ;
+    if ($primary !== null && !isset($primary['error']))
+    {
+        echo $primary['action'], $primary['staffText'], $primary['sources'][0]['checkedAt'] ;
+    }
+}
+elseif ($raw['error'] === 'operation_required')
+{
+    echo implode(', ', $raw['operations']) ;
+}
+
+$xmlDecision = \Decline\decide($reportRequest) ;
+if (isset($xmlDecision['report']))
+{
+    echo $xmlDecision['report']['operation'] ;
+}
+
+$objectDecision = \Decline\decide((object) ['processor' => 'elavon', 'response' => $xml]) ;
+if (!isset($objectDecision['error']))
+{
+    echo $objectDecision['report']['operation'] ;
 }
