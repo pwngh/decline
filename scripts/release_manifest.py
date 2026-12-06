@@ -11,6 +11,8 @@ from email.parser import BytesHeaderParser
 from pathlib import Path
 from shutil import copyfile
 
+from release_cbom import make_cbom
+
 
 ARCHIVE_FORMATS = {
     "npm": ("*.tgz", r"package/package\.json"),

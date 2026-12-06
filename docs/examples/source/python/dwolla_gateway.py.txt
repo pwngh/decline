@@ -23,10 +23,11 @@ parsed events with the local Decline catalog. Requires Python 3.11+.
 from __future__ import annotations
 
 import json
+import ssl
 from dataclasses import dataclass
 from typing import Callable, TypedDict
 from urllib.error import HTTPError
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
 from decline import inspect
 
@@ -96,8 +97,12 @@ def _pairs(pairs):
 
 
 def urllib_transport(request):
+    if request.type != "https":
+        raise ValueError("Gateway transport requires HTTPS")
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
     try:
-        reply = build_opener(_NoRedirect()).open(request, timeout=15)
+        reply = build_opener(_NoRedirect(), HTTPSHandler(context=context)).open(request, timeout=15)
     except HTTPError as error:
         reply = error
     with reply:

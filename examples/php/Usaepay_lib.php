@@ -119,20 +119,29 @@ final class Usaepay_lib
         {
             return ($this->transport)($method, $endpoint, $headers, $body) ;
         }
-        if ( function_exists('curl_init') )
+        if ( function_exists('curl_init') && defined('CURL_SSLVERSION_TLSv1_3') )
         {
             $handle = curl_init($endpoint) ;
-            curl_setopt_array($handle, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_HTTPHEADER => $headers, CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 15]) ;
-            if ( $method !== 'GET' )
+            if ( $handle === false || !curl_setopt_array($handle, [
+                CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HTTPHEADER => $headers, CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 15,
+                CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_SSLVERSION => CURL_SSLVERSION_TLSv1_3,
+            ]) )
             {
-                curl_setopt($handle, CURLOPT_POSTFIELDS, $body) ;
+                return [0, false] ;
+            }
+            if ( $method !== 'GET' && !curl_setopt($handle, CURLOPT_POSTFIELDS, $body) )
+            {
+                return [0, false] ;
             }
             $reply = curl_exec($handle) ;
             return [curl_getinfo($handle, CURLINFO_RESPONSE_CODE), $reply] ;
         }
         $context = stream_context_create(['http' => ['method' => $method, 'header' => implode("\r\n", $headers),
-            'content' => $body, 'timeout' => 15, 'ignore_errors' => true, 'follow_location' => 0]]) ;
+            'content' => $body, 'timeout' => 15, 'ignore_errors' => true, 'follow_location' => 0],
+            'ssl' => ['verify_peer' => true, 'verify_peer_name' => true,
+                'crypto_method' => STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT]]) ;
         $reply = @file_get_contents($endpoint, false, $context, 0, 1048577) ;
         preg_match('~^HTTP/\S+ (\d{3})~', $http_response_header[0] ?? '', $match) ;
         return [(int) ($match[1] ?? 0), $reply] ;

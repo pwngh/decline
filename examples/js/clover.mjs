@@ -24,7 +24,33 @@
 // Test cards     https://docs.clover.com/dev/docs/test-card-numbers
 // ------------------------------------------------------------------------
 
+import { request as httpsRequest } from "node:https";
 import { decline } from "@pwngh/decline";
+
+// Use the runtime trust store and TLS groups, with no redirect or TLS 1.2 fallback.
+function httpsTransport(url, {method, headers, body, signal}) {
+  return new Promise((resolve, reject) => {
+    const request = httpsRequest(url, {
+      method, headers, signal, agent: false,
+      minVersion: "TLSv1.3", rejectUnauthorized: true,
+    }, async response => {
+      try {
+        if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
+          response.destroy();
+          throw new Error("Gateway redirect");
+        }
+        const chunks = [];
+        for await (const chunk of response) chunks.push(chunk);
+        const bytes = Buffer.concat(chunks);
+        resolve({status: response.statusCode, json: () => JSON.parse(bytes.toString("utf8"))});
+      } catch (error) {
+        reject(error);
+      }
+    });
+    request.once("error", reject);
+    request.end(body == null ? undefined : String(body));
+  });
+}
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,
  * retireCard:boolean, reverifyCard:boolean, stopRecurring:boolean, signals:Array,
@@ -64,7 +90,7 @@ export class CloverClient {
   #headers;
   #transport;
 
-  constructor({ baseUrl, headers = {}, transport = fetch }) {
+  constructor({ baseUrl, headers = {}, transport = httpsTransport }) {
     this.#base = new URL(baseUrl);
     if (this.#base.protocol !== "https:" || this.#base.username || this.#base.password) {
       throw new TypeError("Supply an HTTPS gateway base URL.");
