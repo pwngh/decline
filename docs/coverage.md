@@ -389,7 +389,9 @@ In the [partial approval example](https://developer.payments.jpmorgan.com/docs/c
 
 `responseCode` covers 19 exact denial identifiers bound to this operation by the [Australian test cases](https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing#payment-response-1). For a generic `DECLINED`, read the payment’s `responseMessage`.
 
-Lookup accepts 2–50 ASCII letters or underscores or an exact two-digit string. Unlisted `APPROVED` and `00` return unknown here. The [response example](https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/paths/~1payments/post/responses/200/content/application~1json/examples/Success) places network `00` in `paymentMethodType.card.networkResponse.networkResponseCode`.
+The [card network advice field](https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/additionalData/properties/merchantAdviceCode) accepts exact two-digit strings. Advice `03` stops the indicated payment and `21` stops recurring payments covered by the instruction. Inspection keeps this field separate from the payment outcome.
+
+For `responseCode`, lookup accepts 2–50 ASCII letters or underscores or an exact two-digit string. Unlisted `APPROVED` and `00` return unknown here. The [response example](https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/paths/~1payments/post/responses/200/content/application~1json/examples/Success) places network `00` in `paymentMethodType.card.networkResponse.networkResponseCode`.
 
 ## Nuvei REST 2.0 card sales
 

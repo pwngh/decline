@@ -27,3 +27,5 @@ responseCode	LOST_STOLEN_CARD	lost_or_stolen	issuer_decline	stop	The issuer iden
 responseCode	NEW_CARD_ISSUED	invalid_card	issuer_decline	ask_new_card	The issuer has replaced the card. Have the customer enter the replacement card details at secure checkout.
 responseCode	PICK_UP_CARD	card_retention_requested	issuer_decline	stop	The issuer returned a card-retention instruction. Stop this online payment.
 responseCode	USE_IS_RESTRICTED	account_restricted	payment_decline	inspect_response	A usage restriction prevented this payment. Check responseMessage for the applicable restriction, such as a domestic-use limit.
+paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode	03	not_permitted	network_advice	stop	Stop this payment attempt and ask for a different payment method.
+paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode	21	payment_stopped	network_advice	stop_recurring	Stop recurring payments covered by this issuer instruction.

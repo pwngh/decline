@@ -32,7 +32,8 @@ FILES = {
     "transformers.rs": (f"https://raw.githubusercontent.com/juspay/hyperswitch/{REV}/{TRANSFORMERS}",
                         "0dfc121c32bd3dc0cbd95430244e3096b14cf7e3a47908027ef2b676af8f798b"),
 }
-PATTERNS = {"responseStatus": "[A-Z]+", "transactionState": "[A-Z]+", "responseCode": "[A-Za-z_]{2,50}|[0-9]{2}"}
+ADVICE = "paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode"
+PATTERNS = {ADVICE: "[0-9]{2}", "responseStatus": "[A-Z]+", "transactionState": "[A-Z]+", "responseCode": "[A-Za-z_]{2,50}|[0-9]{2}"}
 
 
 def source_files(directory):
@@ -105,6 +106,22 @@ def enum_evidence(files):
     evidence["transactionState", "CLOSED"].append(cite(PARTIAL, "partialAuthorization"))
     evidence["responseStatus", "SUCCESS"].append(cite(CODES, "CUSTOMER_PENDING"))
     evidence["responseStatus", "DENIED"].append(cite(CODES, "DENIED"))
+    schema = payment
+    for part in ADVICE.split("."):
+        schema = schema["properties"][part]
+        if "$ref" in schema:
+            schema = schemas[schema["$ref"].split("/")[-1]]
+    if schema["type"] != "string":
+        raise ValueError("Unexpected merchant advice wire type")
+    url = OAS + "#/components/schemas/additionalData/properties/merchantAdviceCode"
+    for code, passage in {
+        "03": "Do not try again. Obtain another type of payment from the consumer.",
+        "21": "Do not try again. Issuer has blocked recurring payment transaction.",
+    }.items():
+        quote = f"`{code}` | {passage}"
+        if quote not in schema["description"]:
+            raise ValueError(f"Review merchant advice {code}")
+        evidence[ADVICE, code] = [{"url": url, "checkedAt": "2026-12-05", "quote": quote}]
     return evidence
 
 
