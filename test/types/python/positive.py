@@ -7,7 +7,7 @@ from decline._types import (
 )
 
 payment = decline.authorize_net.status({"code": "4"})
-if "sources" in payment:
+if "error" not in payment and "sources" in payment:
     action: BaseAction = payment["baseAction"]
     checked: str = payment["sources"][0]["checkedAt"]
     if "tested" in payment:
@@ -19,7 +19,7 @@ if "error" not in matched and "sources" not in matched:
 
 response = {"transaction": {"responseReasonCode": 8}}
 report = inspect({"processor": "authorize.net", "operation": "getTransactionDetails", "response": response})
-if "signals" in report:
+if "error" not in report:
     if report["primary"] is not None:
         status: str = report["primary"]["cardStatus"]
     for signal in report["signals"]:
@@ -38,7 +38,8 @@ decline.nacha.return_entry({"returnCode": "R01"})
 decline.iso8583.response1987({"fields": {"39": "05"}})
 decline.elavon.sale("<txn><ssl_result>0</ssl_result></txn>")
 inspect({"processor": "authorize.net", "response": response})
-assert processors()[0]["fields"]
+profiles = processors()
+assert isinstance(profiles, list) and profiles[0]["fields"]
 copy: Optional[str] = customer_text({"processor": "stripe", "response": {}})
 
 class StripeError(TypedDict):
@@ -51,7 +52,7 @@ class StripeResponse(TypedDict):
 
 stripe_error: StripeResponse = {"error": {"code": "card_declined"}}
 mapped = decline.stripe.error(stripe_error)
-assert "sources" in mapped and mapped["reason"] == "card_declined"
+assert "error" not in mapped and "sources" in mapped and mapped["reason"] == "card_declined"
 
 xml = "<txn><ssl_result>0</ssl_result></txn>"
 inspect({"processor": "elavon", "response": xml})
@@ -66,7 +67,7 @@ assert "signals" in inspect_text("elavon", xml)
 
 decision = decide({"processor": "nacha", "code": "R24"})
 decline.decide({"processor": "authorize.net", "api": "json", "field": "transactionResponse.responseCode", "code": "4", "avs": "A"})
-if "action" in decision:
+if "error" not in decision and "action" in decision:
     next_step: BaseAction = decision["action"]
     payer_text: None = decision["customerText"]
     decision_checked: str = decision["sources"][0]["checkedAt"]
@@ -82,7 +83,7 @@ else:
 
 # Response decisions keep the full report, including signals when no primary is selected.
 raw = decide({"processor": "square", "operation": "error", "response": {"errors": []}})
-if "report" in raw:
+if "error" not in raw:
     signals: List[Signal] = raw["report"]["signals"]
     primary = raw["primaryDecision"]
     if primary is not None:
@@ -95,7 +96,9 @@ elif raw["error"] == "operation_required":
     operation: str = raw["operations"][0]
 
 assert "report" in decline.decide({"processor": "elavon", "operation": "sale", "response": xml})
-missing_issue: str = decline.decide()["issue"]
+missing = decline.decide()
+if missing["error"] == "invalid_input":
+    missing_issue: str = missing["issue"]
 
 
 def decide_text(processor: ProcessorName, text: str) -> ResponseDecisionResult:
@@ -104,9 +107,9 @@ def decide_text(processor: ProcessorName, text: str) -> ResponseDecisionResult:
 
 def action_for(args: Union[DecisionInput, InspectInput]) -> Optional[BaseAction]:
     result = decide(args)
-    if "action" in result:
+    if "error" not in result and "action" in result:
         return result["action"]
-    if "report" in result:
+    if "error" not in result and "report" in result:
         decision_for_field = result["primaryDecision"]
         if decision_for_field is not None and "action" in decision_for_field:
             return decision_for_field["action"]
@@ -117,5 +120,5 @@ state: LookupResult = decline.dwolla.transfer({"status": "failed"})
 failure: Optional[LookupResult] = None
 if "reason" in state:
     failure = decline.dwolla.failure({"code": "R01"})
-if failure is not None and "sources" in failure:
+if failure is not None and "error" not in failure and "sources" in failure:
     failure_action: BaseAction = failure["baseAction"]

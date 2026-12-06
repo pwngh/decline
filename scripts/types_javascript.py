@@ -67,11 +67,13 @@ def render(schema, operations, decisions):
     # A structurally typed field input can hide an own response key. At runtime
     # inspection rejects this mixed call with a bare invalid_input diagnostic.
     declarations.append("export type DecisionResult = " + " | ".join(RESULT) +
-                        " | (InvalidInput & { issue?: never });")
+                        " | (InvalidInput & { issue?: never }) | CatalogIntegrityFailed;")
     declarations.append("""export interface Matched extends CatalogEntry { dataVersion: string; }
 export interface UnknownCode { reason: "unknown"; code: string; dataVersion: string; }
 export interface InvalidInput { error: "invalid_input"; }
-export type LookupResult = Matched | UnknownCode | InvalidInput;
+export interface CatalogIntegrityFailed { error: "catalog_integrity_failed"; }
+export interface CatalogOptions { expectedCatalogSha256?: string; }
+export type LookupResult = Matched | UnknownCode | InvalidInput | CatalogIntegrityFailed;
 
 export interface LookupInput { processor: string; api?: string; field: string; code: string; }
 export interface Signal { field: string; index?: number; result: LookupResult; }
@@ -83,16 +85,16 @@ export interface Inspection {
   signals: Signal[];
 }
 export interface OperationRequired { error: "operation_required"; operations: string[]; }
-export type InspectResult = Inspection | InvalidInput | OperationRequired;
+export type InspectResult = Inspection | InvalidInput | OperationRequired | CatalogIntegrityFailed;
 export type DetectionResult = ((Inspection | InvalidInput) & { detectedOperation: string })
-    | { error: "unrecognized_operation" }
+    | InvalidInput | CatalogIntegrityFailed | { error: "unrecognized_operation" }
     | { error: "ambiguous_operation"; candidates: string[] };
 
 export interface ResponseDecision {
   report: Inspection;
   primaryDecision: Decision | DecisionUnavailable | null;
 }
-export type ResponseDecisionResult = ResponseDecision | OperationRequired | (InvalidInput & { issue?: "invalid_parameters" });
+export type ResponseDecisionResult = ResponseDecision | OperationRequired | CatalogIntegrityFailed | (InvalidInput & { issue?: "invalid_parameters" });
 export type FieldDecisionInput = DecisionInput & { operation?: never; response?: never };
 export type ResponseDecisionInput = InspectInput & { [K in Exclude<keyof DecisionInput, "processor">]?: never };
 
@@ -104,18 +106,17 @@ export interface ProcessorProfile {
   codePatterns?: Record<string, string>;
 }
 
-export function decide(input: DecisionInput & { response: undefined }): InvalidInput;
-export function decide(input: InspectInput & { code: undefined }): InvalidInput;
-export function decide(input: FieldDecisionInput): DecisionResult;
-export function decide(input: ResponseDecisionInput): ResponseDecisionResult;
-export function decide(input: FieldDecisionInput | ResponseDecisionInput): DecisionResult | ResponseDecisionResult;
-export function lookup(input: LookupInput): LookupResult;
-export function inspect(input: InspectInput): InspectResult;
-export function inspectBatch(items: readonly InspectInput[]): InspectResult[];
-export function inspectBatch(items: unknown): InspectResult[] | InvalidInput;
-export function detectAndInspect(input: unknown): DetectionResult;
+export function decide(input: DecisionInput & { response: undefined }, options?: CatalogOptions): InvalidInput | CatalogIntegrityFailed;
+export function decide(input: InspectInput & { code: undefined }, options?: CatalogOptions): InvalidInput | CatalogIntegrityFailed;
+export function decide(input: FieldDecisionInput, options?: CatalogOptions): DecisionResult;
+export function decide(input: ResponseDecisionInput, options?: CatalogOptions): ResponseDecisionResult;
+export function decide(input: FieldDecisionInput | ResponseDecisionInput, options?: CatalogOptions): DecisionResult | ResponseDecisionResult;
+export function lookup(input: LookupInput, options?: CatalogOptions): LookupResult;
+export function inspect(input: InspectInput, options?: CatalogOptions): InspectResult;
+export function inspectBatch(items: unknown, options?: CatalogOptions): InspectResult[] | InvalidInput | CatalogIntegrityFailed;
+export function detectAndInspect(input: unknown, options?: CatalogOptions): DetectionResult;
 export function customerText(input: InspectInput): string | null;
-export function processors(): ProcessorProfile[];""")
+export function processors(options?: CatalogOptions): ProcessorProfile[] | CatalogIntegrityFailed;""")
     providers = defaultdict(list)
     inspect_operations = defaultdict(list)
     for name, binding in operations.items():

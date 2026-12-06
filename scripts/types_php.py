@@ -65,28 +65,31 @@ def render(schema, operations, decisions):
     aliases.update({
         "DeclineUnknown": "array{reason: 'unknown', code: string, dataVersion: string}",
         "DeclineInvalid": "array{error: 'invalid_input'}",
-        "DeclineLookup": "DeclineMatch|DeclineUnknown|DeclineInvalid",
+        "DeclineCatalogIntegrityFailed": "array{error: 'catalog_integrity_failed'}",
+        "DeclineCatalogOptions": "array{expectedCatalogSha256?: string}",
+        "DeclineLookup": "DeclineMatch|DeclineUnknown|DeclineInvalid|DeclineCatalogIntegrityFailed",
         "DeclineMultiple": "array{error: 'multiple_matches', field: string, count: int, indices?: list<int>}",
         "DeclineResponse": "DeclineLookup|DeclineMultiple",
         "DeclineSignal": "array{field: string, index?: int, result: DeclineLookup}",
         "DeclineReport": "array{processor: string, api: string, operation: string, primary: DeclineMatch|null, signals: list<DeclineSignal>}",
         "DeclineOperationRequired": "array{error: 'operation_required', operations: list<string>}",
-        "DeclineInspection": "DeclineReport|DeclineInvalid|DeclineOperationRequired",
+        "DeclineInspection": "DeclineReport|DeclineInvalid|DeclineOperationRequired|DeclineCatalogIntegrityFailed",
         "DeclineDetection": "array{processor: string, api: string, operation: string, primary: DeclineMatch|null, "
                             "signals: list<DeclineSignal>, detectedOperation: string}"
                             "|array{error: 'invalid_input', detectedOperation: string}"
-                            "|array{error: 'unrecognized_operation'}|array{error: 'ambiguous_operation', candidates: list<string>}",
+                            "|array{error: 'unrecognized_operation'}|array{error: 'ambiguous_operation', candidates: list<string>}"
+                            "|DeclineInvalid|DeclineCatalogIntegrityFailed",
         "DeclineBody": r"array<array-key, mixed>|\stdClass|string",
         "DeclineLookupInput": r"array{processor: string, api?: string, field: string, code: string}|\stdClass",
     })
     for name, node in decisions.items():
         aliases[f"Decline{name}"] = schema_type(node, schema["$defs"], entry_fields)
-    aliases["DeclineDecisionResult"] = "|".join(f"Decline{name}" for name in RESULT)
+    aliases["DeclineDecisionResult"] = "|".join([*(f"Decline{name}" for name in RESULT), "DeclineCatalogIntegrityFailed"])
     # PHPStan permits wider shapes. An array typed with code may also carry response,
     # which the raw inspector rejects as a bare invalid_input.
     aliases["DeclineFieldDecision"] = "DeclineDecisionResult|DeclineInvalid"
     aliases["DeclineInspectedDecision"] = "array{report: DeclineReport, primaryDecision: DeclineDecision|DeclineDecisionUnavailable|null}"
-    aliases["DeclineResponseDecision"] = "DeclineInspectedDecision|DeclineInvalid|DeclineOperationRequired"
+    aliases["DeclineResponseDecision"] = "DeclineInspectedDecision|DeclineInvalid|DeclineOperationRequired|DeclineCatalogIntegrityFailed"
     inputs = []
     for (provider, body), names in methods.items():
         shape = f"{{processor: {literals([provider])}, operation?: {literals(names)}, response: {body}}}"
@@ -119,21 +122,23 @@ def render(schema, operations, decisions):
         "namespace Decline ;", "",
         "/** @return DeclineProviders */", r"function decline(): \stdClass", "{", "}", "",
         "/** @param DeclineDecisionInput|DeclineInspectInput $input",
+        " *  @param DeclineCatalogOptions $options",
         " *  @return ($input is array{response: mixed, ...}|object{response: mixed} ? DeclineResponseDecision",
         " *      : ($input is array{code: string, ...} ? DeclineFieldDecision : DeclineDecisionResult|DeclineResponseDecision)) */",
-        "function decide(mixed $input = null): array", "{", "}", "",
-        "/** @param DeclineLookupInput $input", " *  @return DeclineLookup */",
-        "function lookup($input = null): array", "{", "}", "",
-        "/** @param DeclineInspectInput $input", " *  @return DeclineInspection */",
-        "function inspect(mixed $input = null): array", "{", "}", "",
-        "/** @return list<DeclineInspection>|DeclineInvalid */",
-        "function inspectBatch(mixed $items): array", "{", "}", "",
-        "/** @return DeclineDetection */",
-        "function detectAndInspect(mixed $input): array", "{", "}", "",
+        "function decide(mixed $input = null, array $options = []): array", "{", "}", "",
+        "/** @param DeclineLookupInput $input", " *  @param DeclineCatalogOptions $options", " *  @return DeclineLookup */",
+        "function lookup($input = null, array $options = []): array", "{", "}", "",
+        "/** @param DeclineInspectInput $input", " *  @param DeclineCatalogOptions $options", " *  @return DeclineInspection */",
+        "function inspect(mixed $input = null, array $options = []): array", "{", "}", "",
+        "/** @param DeclineCatalogOptions $options", " *  @return list<DeclineInspection>|DeclineInvalid|DeclineCatalogIntegrityFailed */",
+        "function inspectBatch(mixed $items, array $options = []): array", "{", "}", "",
+        "/** @param DeclineCatalogOptions $options", " *  @return DeclineDetection */",
+        "function detectAndInspect(mixed $input, array $options = []): array", "{", "}", "",
         "/** @param DeclineInspectInput $input */",
         "function customerText(mixed $input = null): ?string", "{", "}", "",
-        "/** @return list<array{processor: string, api: string, fields: array<array-key, int>|\\stdClass, codePatterns?: array<array-key, string>|\\stdClass}> */",
-        "function processors(): array", "{", "}", "",
+        "/** @param DeclineCatalogOptions $options",
+        " *  @return list<array{processor: string, api: string, fields: array<array-key, int>|\\stdClass, codePatterns?: array<array-key, string>|\\stdClass}>|DeclineCatalogIntegrityFailed */",
+        "function processors(array $options = []): array", "{", "}", "",
     ])
     config = ["# Generated by scripts/build_types.py.",
               "parameters:", "    stubFiles:", "        - decline.stub",

@@ -65,12 +65,37 @@ function detectsOperation(mixed $input, array $binding): bool
     return false ;
 }
 
-function detectOperationAndInspect(mixed $input): array
+function validBoundaryData(mixed $value, int $depth = 0): bool
+{
+    if ($depth > 128)
+    {
+        return false ;
+    }
+    if (is_array($value) || (is_object($value) && $value::class === \stdClass::class))
+    {
+        foreach ($value as $key => $child)
+        {
+            if (in_array($key, ['__proto__', 'constructor', 'prototype'], true)
+                || !validBoundaryData($child, $depth + 1))
+            {
+                return false ;
+            }
+        }
+        return true ;
+    }
+    return $value === null || is_scalar($value) ;
+}
+
+function detectOperationAndInspect(mixed $input, ?\stdClass $catalog = null): array
 {
     $unrecognized = ['error' => 'unrecognized_operation'] ;
     if (!isRecord($input))
     {
         return $unrecognized ;
+    }
+    if (!validBoundaryData($input))
+    {
+        return ['error' => 'invalid_input'] ;
     }
     $bindings = responseBindings() ;
     $candidates = [] ;
@@ -93,13 +118,13 @@ function detectOperationAndInspect(mixed $input): array
     [$name] = $candidates ;
     [, $operation] = explode('.', $name, 2) ;
     $report = inspectResponse(['processor' => $bindings[$name]['processor'],
-                               'operation' => $operation, 'response' => $input], bindings: $bindings) ;
+                               'operation' => $operation, 'response' => $input], $catalog, $bindings) ;
     return [...$report, 'detectedOperation' => $name] ;
 }
 
-function inspectBatchResponses(mixed $items): array
+function inspectBatchResponses(mixed $items, ?\stdClass $catalog = null): array
 {
-    if (!is_array($items) || !array_is_list($items))
+    if (!is_array($items) || !array_is_list($items) || count($items) > 1000)
     {
         return ['error' => 'invalid_input'] ;
     }
@@ -108,9 +133,10 @@ function inspectBatchResponses(mixed $items): array
         return [] ;
     }
 
-    $catalog = catalog(true) ;
+    $catalog ??= catalog(true) ;
     $bindings = responseBindings() ;
-    return array_map(static fn (mixed $item) => inspectResponse($item, $catalog, $bindings), $items) ;
+    return array_map(static fn (mixed $item) => validBoundaryData($item)
+        ? inspectResponse($item, $catalog, $bindings) : ['error' => 'invalid_input'], $items) ;
 }
 
 function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindings = null): array

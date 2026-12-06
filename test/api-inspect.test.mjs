@@ -403,6 +403,7 @@ test('batch and detection use the public clients with bounded, non-cacheable JSO
   const cases = [
     ['batch', items, 200, inspectBatch(items)],
     ['batch', {items}, 400, {error: 'invalid_input'}],
+    ['batch', Array(1001).fill(null), 413, {error: 'invalid_input'}],
     ['detect', response, 200, detectAndInspect(response)],
     ['detect', {...response, error: {decline_code: 'insufficient_funds'}}, 400,
       {error: 'ambiguous_operation', candidates: ['authorizeNet.transaction', 'stripe.error']}],

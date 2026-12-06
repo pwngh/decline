@@ -97,6 +97,10 @@ class Unknown(TypedDict):
 
 
 @final
+class CatalogIntegrityFailed(TypedDict):
+    error: Literal["catalog_integrity_failed"]
+
+
 class InvalidInput(TypedDict):
     error: Literal["invalid_input"]
 
@@ -112,7 +116,7 @@ class MultipleMatches(_Indices):
     count: int
 
 
-LookupResult = Union[Matched, Unknown, InvalidInput]
+LookupResult = Union[Matched, Unknown, InvalidInput, CatalogIntegrityFailed]
 ProviderResult = Union[LookupResult, MultipleMatches]
 
 
@@ -140,7 +144,7 @@ class OperationRequired(TypedDict):
     operations: List[str]
 
 
-InspectionResult = Union[Inspection, OperationRequired, InvalidInput]
+InspectionResult = Union[Inspection, OperationRequired, InvalidInput, CatalogIntegrityFailed]
 
 
 class DetectedInspection(TypedDict):
@@ -166,7 +170,7 @@ class AmbiguousOperation(TypedDict):
     candidates: List[str]
 
 
-DetectionResult = Union[DetectedInspection, DetectedInvalid, UnrecognizedOperation, AmbiguousOperation]
+DetectionResult = Union[DetectedInspection, DetectedInvalid, UnrecognizedOperation, AmbiguousOperation, InvalidInput, CatalogIntegrityFailed]
 
 
 @final
@@ -175,7 +179,7 @@ class ResponseDecision(TypedDict):
     primaryDecision: Optional[Union[Decision, DecisionUnavailable]]
 
 
-ResponseDecisionResult = Union[ResponseDecision, OperationRequired, InvalidInput]
+ResponseDecisionResult = Union[ResponseDecision, OperationRequired, InvalidInput, CatalogIntegrityFailed]
 
 
 class CodeInput(TypedDict):
@@ -257,11 +261,11 @@ _PlaidInput = Union[_Body, _PlaidModel, _PlaidException]
 def decide_overloads(receiver=""):
     return [
         "@overload",
-        f"def decide({receiver}input: None = ...) -> DecisionInvalid: ...",
+        f"def decide({receiver}input: None = ..., *, expected_catalog_sha256: str = ...) -> Union[DecisionInvalid, CatalogIntegrityFailed]: ...",
         "@overload",
-        f"def decide({receiver}input: DecisionInput) -> DecisionResult: ...",
+        f"def decide({receiver}input: DecisionInput, *, expected_catalog_sha256: str = ...) -> Union[DecisionResult, CatalogIntegrityFailed]: ...",
         "@overload",
-        f"def decide({receiver}input: InspectInput) -> ResponseDecisionResult: ...",
+        f"def decide({receiver}input: InspectInput, *, expected_catalog_sha256: str = ...) -> ResponseDecisionResult: ...",
     ]
 
 
@@ -293,12 +297,9 @@ def provider_stubs(operations):
     namespace.extend(f"    {snake_case(name)}: _{type_name(name)}" for name in providers)
     namespace.extend([
         *("    " + line for line in decide_overloads("self, ")),
-        "    def inspect(self, request: Optional[InspectInput] = ...) -> InspectionResult: ...",
-        "    @overload",
-        "    def inspect_many(self, items: List[InspectInput]) -> List[InspectionResult]: ...",
-        "    @overload",
-        "    def inspect_many(self, items: object) -> Union[List[InspectionResult], InvalidInput]: ...",
-        "    def detect_and_inspect(self, input: object) -> DetectionResult: ...",
+        "    def inspect(self, request: Optional[InspectInput] = ..., *, expected_catalog_sha256: str = ...) -> InspectionResult: ...",
+        "    def inspect_many(self, items: object, *, expected_catalog_sha256: str = ...) -> Union[List[InspectionResult], InvalidInput, CatalogIntegrityFailed]: ...",
+        "    def detect_and_inspect(self, input: object, *, expected_catalog_sha256: str = ...) -> DetectionResult: ...",
         "    def customer_text(self, input: Optional[InspectInput] = ...) -> Optional[str]: ...",
     ])
     blocks.append("\n".join(namespace))
@@ -314,19 +315,18 @@ def render(schema, operations, decisions):
             "from plaid.core.api_error import ApiError as _SdkApiError  # type: ignore[import-not-found,unused-ignore]\n"
             "from plaid.types.plaid_error import PlaidError as _SdkPlaidError  # type: ignore[import-not-found,unused-ignore]\n"
             "from ._types import (\n"
-            "    CodeInput, DecisionInput, DecisionInvalid, DecisionResult, DetectionResult, InspectionResult, InspectInput, InvalidInput, LookupInput,\n"
+            "    CatalogIntegrityFailed, CodeInput, DecisionInput, DecisionInvalid, DecisionResult, DetectionResult, InspectionResult, InspectInput, InvalidInput, LookupInput,\n"
             "    LookupResult, ProcessorProfile, ProviderResult, ResponseDecisionResult,\n"
             ")\n\n"
             "_Body = Union[str, Mapping[str, object]]\n\n"
             + PLAID_INPUT + "\n"
             + "\n".join(decide_overloads()) + "\n"
-            "def lookup(input: Optional[LookupInput] = ...) -> LookupResult: ...\n"
-            "def inspect(input: Optional[InspectInput] = ...) -> InspectionResult: ...\n"
-            "@overload\ndef inspect_many(items: List[InspectInput]) -> List[InspectionResult]: ...\n"
-            "@overload\ndef inspect_many(items: object) -> Union[List[InspectionResult], InvalidInput]: ...\n"
-            "def detect_and_inspect(input: object) -> DetectionResult: ...\n"
+            "def lookup(input: Optional[LookupInput] = ..., *, expected_catalog_sha256: str = ...) -> LookupResult: ...\n"
+            "def inspect(input: Optional[InspectInput] = ..., *, expected_catalog_sha256: str = ...) -> InspectionResult: ...\n"
+            "def inspect_many(items: object, *, expected_catalog_sha256: str = ...) -> Union[List[InspectionResult], InvalidInput, CatalogIntegrityFailed]: ...\n"
+            "def detect_and_inspect(input: object, *, expected_catalog_sha256: str = ...) -> DetectionResult: ...\n"
             "def customer_text(input: Optional[InspectInput] = ...) -> Optional[str]: ...\n"
-            "def processors() -> List[ProcessorProfile]: ...\n\n"
+            "def processors(*, expected_catalog_sha256: str = ...) -> Union[List[ProcessorProfile], CatalogIntegrityFailed]: ...\n\n"
             + provider_stubs(operations) + "\n\ndecline: _Decline\n")
     directory = "clients/python/decline/"
     return {directory + "_types.py": types, directory + "__init__.pyi": stub, directory + "py.typed": ""}

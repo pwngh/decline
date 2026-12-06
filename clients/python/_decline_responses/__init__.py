@@ -486,9 +486,9 @@ def _inspect(by_processor, make_lookup, request=None):
 
 def _detection_value(body, path):
     for key in path.split("."):
-        if issubclass(type(body), dict):
-            body = dict.get(body, key, _MISSING)
-        elif issubclass(type(body), list) and re.fullmatch(r"0|[1-9][0-9]*", key):
+        if type(body) is dict:
+            body = body.get(key, _MISSING)
+        elif type(body) is list and re.fullmatch(r"0|[1-9][0-9]*", key):
             index = int(key)
             body = list.__getitem__(body, index) if index < list.__len__(body) else _MISSING
         else:
@@ -513,20 +513,36 @@ def _detects_operation(body, spec):
     wrappers = spec.get("inspectWrappers", {spec["wrapper"]: True} if "wrapper" in spec else {})
     for name, rule in wrappers.items():
         wrapped = _detection_value(body, name)
-        if rule and issubclass(type(wrapped), dict) and (rule is True or _detection_match(wrapped, rule)):
+        if rule and type(wrapped) is dict and (rule is True or _detection_match(wrapped, rule)):
             return True
     event = spec.get("inspectEvent")
     if event and _detection_match(body, {"type": event["type"]}):
         if _detection_match(_detection_value(body, "data"), event["data"]):
             return True
-    return any(issubclass(type(_detection_value(body, source["path"])), dict)
+    return any(type(_detection_value(body, source["path"])) is dict
                and _detection_match(body, source.get("when", {}))
                for source in spec.get("inspectErrorSources", {}).values())
 
 
+_BLOCKED_KEYS = frozenset({"__proto__", "constructor", "prototype"})
+
+
+def _valid_boundary_data(value, depth=0):
+    if depth > 128:
+        return False
+    if type(value) is dict:
+        return all(type(key) is str and key not in _BLOCKED_KEYS and _valid_boundary_data(child, depth + 1)
+                   for key, child in value.items())
+    if type(value) is list:
+        return all(_valid_boundary_data(child, depth + 1) for child in value)
+    return type(value) in (type(None), bool, int, float, str)
+
+
 def _detect_and_inspect(operations, inspect, body):
-    if not issubclass(type(body), dict):
-        return {"error": "unrecognized_operation"}
+    if type(body) is not dict:
+        return {"error": "invalid_input" if isinstance(body, dict) else "unrecognized_operation"}
+    if not _valid_boundary_data(body):
+        return {"error": "invalid_input"}
     candidates = sorted(name for name, spec in operations.items()
                         if name != "authorizeNet.status" and _detects_operation(body, spec))
     if not candidates:
@@ -538,7 +554,7 @@ def _detect_and_inspect(operations, inspect, body):
     return {**result, "detectedOperation": name}
 
 
-def response_helpers(lookup, operations, manifest, make_lookup):
+def response_helpers(lookup, operations, manifest, make_lookup, lookup_in):
     namespaces = {}
     by_processor = {}
     for name, spec in operations.items():
@@ -550,18 +566,24 @@ def response_helpers(lookup, operations, manifest, make_lookup):
         if name != "authorizeNet.status":
             methods = by_processor.setdefault(spec["processor"], {})
             methods[name.split(".", 1)[1]] = (name, spec)
-    inspect = partial(_inspect, by_processor, make_lookup)
+    def inspect(request, catalog):
+        resolve = make_lookup if catalog is None else lambda: partial(lookup_in, catalog=catalog)
+        return _inspect(by_processor, resolve, request)
 
-    def inspect_many(items):
-        if not issubclass(type(items), list):
+    def inspect_many(items, catalog):
+        if type(items) is not list or len(items) > 1000:
             return {"error": "invalid_input"}
-        if list.__len__(items) == 0:
+        if not items:
             return []
-        lookup_snapshot = make_lookup()
-        return [_inspect(by_processor, lambda: lookup_snapshot, item)
-                for item in list.__iter__(items)]
+        lookup_snapshot = make_lookup() if catalog is None else partial(lookup_in, catalog=catalog)
+        return [_inspect(by_processor, lambda: lookup_snapshot, item) if _valid_boundary_data(item)
+                else {"error": "invalid_input"} for item in items]
 
-    guidance = partial(customer_text, inspect, manifest.with_name("customer-text.json"))
-    return SimpleNamespace(**namespaces, inspect=inspect, inspect_many=inspect_many,
-                           detect_and_inspect=partial(_detect_and_inspect, operations, inspect),
-                           customer_text=guidance)
+    def detect(body, catalog):
+        return _detect_and_inspect(operations, lambda request: inspect(request, catalog), body)
+
+    def guidance(request, inspect):
+        return customer_text(inspect, manifest.with_name("customer-text.json"), request)
+
+    return SimpleNamespace(**namespaces, _inspect=inspect, _inspect_many=inspect_many,
+                           _detect_and_inspect=detect, customer_text=guidance)

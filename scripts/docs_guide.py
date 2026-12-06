@@ -216,7 +216,8 @@ def batch_and_detection():
         '<section id="inspect-batch"><h2>Inspect a batch</h2>',
         '<p>Pass an array of inspection requests. Each response stays at its input position, '
         'including <code>{error: "invalid_input"}</code> for an invalid item. '
-        'The HTTP endpoint accepts the array as its JSON body.</p>',
+        'Submit at most 1,000 items. A larger batch returns <code>{error: "invalid_input"}</code> '
+        'for the whole batch and HTTP returns status 413. Send the array directly as the JSON body.</p>',
         '<div class="example-grid">',
         code_example('import { inspectBatch } from "@pwngh/decline";\n'
                      f'const results = inspectBatch([{json.dumps(request)}, null]);',
@@ -635,6 +636,11 @@ if transfer["status"] == "failed":
         'Replace <code>sourceIds</code> with <code>sources</code> by resolving each zero-based index '
         'against the top-level <code>sources</code> array in order.</p>',
         '<p>For a matched lookup response, validate the hydrated entry after removing <code>dataVersion</code>.</p>',
+        '<p>Pin the installed catalog bytes with a hexadecimal digest in <code>DECLINE_CATALOG_SHA256</code> '
+        'or <code>DECLINE_CATALOG_SHA384</code>. The JavaScript and PHP lookup and inspection functions '
+        'also accept an options object or array with <code>expectedCatalogSha256</code>. In Python, use '
+        '<code>expected_catalog_sha256</code>. Every supplied pin must match. A mismatch or malformed pin '
+        'returns <code>{error: "catalog_integrity_failed"}</code>.</p>',
         '<details><summary>Full JSON Schema, including allowed values</summary>',
         code_example(schema, "json", "JSON Schema"),
         '</details></section>',

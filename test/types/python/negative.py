@@ -34,7 +34,7 @@ if "reason" in decision and "action" not in decision:
     print(decision["code"])  # type: ignore[typeddict-item]
 
 raw = decide({"processor": "square", "response": {"errors": []}})
-if "report" in raw:
+if "error" not in raw:
     print(raw["report"]["issue"])  # type: ignore[typeddict-item]
     primary = raw["primaryDecision"]
     if primary is not None and "error" not in primary:

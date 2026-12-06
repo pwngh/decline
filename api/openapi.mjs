@@ -127,7 +127,7 @@ function components() {
   }));
 }
 
-function inspectionRoute(summary, input, result, errors, limit) {
+function inspectionRoute(summary, input, result, errors, limit, maxItems) {
   return { post: {
     summary,
     requestBody: { required: true, description: "UTF-8 JSON, maximum " + limit + " bytes.",
@@ -136,13 +136,14 @@ function inspectionRoute(summary, input, result, errors, limit) {
       200: noStoreReply("Inspection results.", result),
       400: noStoreReply("Invalid, unsupported or ambiguous request.", oneOf(...errors, error("unexpected_query"))),
       405: noStoreReply("Use POST.", error("method_not_allowed"), { Allow: allow("POST") }),
-      413: noStoreReply("Request exceeds the byte limit.", error("payload_too_large")),
+      413: noStoreReply(maxItems ? "Request exceeds the byte or batch item limit." : "Request exceeds the byte limit.",
+        maxItems ? oneOf(error("payload_too_large"), ref("Invalid")) : error("payload_too_large")),
       415: noStoreReply("Send uncompressed UTF-8 application/json.", error("unsupported_media_type")),
     },
   } };
 }
 
-export function openApi(dataVersion, inspectionLimit) {
+export function openApi(dataVersion, inspectionLimit, maxBatchItems) {
   const schemas = components();
   return {
     openapi: "3.1.1", info: { title: "Decline self-hosted API", version: "1" }, "x-dataVersion": dataVersion,
@@ -160,7 +161,8 @@ export function openApi(dataVersion, inspectionLimit) {
       "/v1/inspect": inspectionRoute("Inspect the supplied operation response.", ref("InspectInput"),
         ref("Inspection"), [ref("Invalid"), ref("OperationRequired")], inspectionLimit),
       "/v1/inspect/batch": inspectionRoute("Inspect a list in input order against one catalog snapshot.",
-        array(ref("InspectInput")), array(ref("InspectionItem")), [ref("Invalid")], inspectionLimit),
+        { ...array(ref("InspectInput")), maxItems: maxBatchItems }, array(ref("InspectionItem")),
+        [ref("Invalid")], inspectionLimit, maxBatchItems),
       "/v1/inspect/detect": inspectionRoute("Identify one operation from a parsed response and inspect it.",
         { type: "object" }, ref("DetectedInspection"),
         [ref("Invalid"), ref("DetectedInvalid"), error("unrecognized_operation"), ref("AmbiguousOperation")],

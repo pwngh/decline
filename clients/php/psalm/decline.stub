@@ -13,14 +13,16 @@
 /** @psalm-type DeclineMatch = array{processor: string, api: string, field: string, code: string, codeRange?: DeclineCodeRange, processorText: string, processorDeclineType?: DeclineProcessorDeclineType, reason: DeclineReason, errorKind: DeclineErrorKind, audience: DeclineAudience, cardStatus: DeclineCardStatus, issuerCode?: string, baseAction: DeclineBaseAction, rules: DeclineRules, sources: DeclineSources, tested?: DeclineTested, effectiveFrom?: string, effectiveTo?: string, dataVersion: string} */
 /** @psalm-type DeclineUnknown = array{reason: 'unknown', code: string, dataVersion: string} */
 /** @psalm-type DeclineInvalid = array{error: 'invalid_input'} */
-/** @psalm-type DeclineLookup = DeclineMatch|DeclineUnknown|DeclineInvalid */
+/** @psalm-type DeclineCatalogIntegrityFailed = array{error: 'catalog_integrity_failed'} */
+/** @psalm-type DeclineCatalogOptions = array{expectedCatalogSha256?: string} */
+/** @psalm-type DeclineLookup = DeclineMatch|DeclineUnknown|DeclineInvalid|DeclineCatalogIntegrityFailed */
 /** @psalm-type DeclineMultiple = array{error: 'multiple_matches', field: string, count: int, indices?: list<int>} */
 /** @psalm-type DeclineResponse = DeclineLookup|DeclineMultiple */
 /** @psalm-type DeclineSignal = array{field: string, index?: int, result: DeclineLookup} */
 /** @psalm-type DeclineReport = array{processor: string, api: string, operation: string, primary: DeclineMatch|null, signals: list<DeclineSignal>} */
 /** @psalm-type DeclineOperationRequired = array{error: 'operation_required', operations: list<string>} */
-/** @psalm-type DeclineInspection = DeclineReport|DeclineInvalid|DeclineOperationRequired */
-/** @psalm-type DeclineDetection = array{processor: string, api: string, operation: string, primary: DeclineMatch|null, signals: list<DeclineSignal>, detectedOperation: string}|array{error: 'invalid_input', detectedOperation: string}|array{error: 'unrecognized_operation'}|array{error: 'ambiguous_operation', candidates: list<string>} */
+/** @psalm-type DeclineInspection = DeclineReport|DeclineInvalid|DeclineOperationRequired|DeclineCatalogIntegrityFailed */
+/** @psalm-type DeclineDetection = array{processor: string, api: string, operation: string, primary: DeclineMatch|null, signals: list<DeclineSignal>, detectedOperation: string}|array{error: 'invalid_input', detectedOperation: string}|array{error: 'unrecognized_operation'}|array{error: 'ambiguous_operation', candidates: list<string>}|DeclineInvalid|DeclineCatalogIntegrityFailed */
 /** @psalm-type DeclineBody = array<array-key, mixed>|\stdClass|string */
 /** @psalm-type DeclineLookupInput = array{processor: string, api?: string, field: string, code: string}|\stdClass */
 /** @psalm-type DeclineDecisionInput = array{processor: string, api?: string, field?: string, code: string, avs?: string} */
@@ -28,10 +30,10 @@
 /** @psalm-type DeclineDecisionUnknown = array{reason: 'unknown', dataVersion: string} */
 /** @psalm-type DeclineDecisionInvalid = array{error: 'invalid_input', issue: 'invalid_parameters'|'field_required'|'api_required'|'invalid_lookup'|'unsupported_context'|'invalid_avs'} */
 /** @psalm-type DeclineDecisionUnavailable = array{error: 'decision_unavailable'} */
-/** @psalm-type DeclineDecisionResult = DeclineDecision|DeclineDecisionUnknown|DeclineDecisionInvalid|DeclineDecisionUnavailable */
+/** @psalm-type DeclineDecisionResult = DeclineDecision|DeclineDecisionUnknown|DeclineDecisionInvalid|DeclineDecisionUnavailable|DeclineCatalogIntegrityFailed */
 /** @psalm-type DeclineFieldDecision = DeclineDecisionResult|DeclineInvalid */
 /** @psalm-type DeclineInspectedDecision = array{report: DeclineReport, primaryDecision: DeclineDecision|DeclineDecisionUnavailable|null} */
-/** @psalm-type DeclineResponseDecision = DeclineInspectedDecision|DeclineInvalid|DeclineOperationRequired */
+/** @psalm-type DeclineResponseDecision = DeclineInspectedDecision|DeclineInvalid|DeclineOperationRequired|DeclineCatalogIntegrityFailed */
 /** @psalm-type DeclineInspectInput = array{processor: 'authorize.net', operation?: 'transaction'|'getTransactionDetails'|'acceptJs', response: DeclineBody}|array{processor: 'affinipay', operation?: 'charge', response: DeclineBody}|array{processor: 'adyen', operation?: 'payment', response: DeclineBody}|array{processor: 'braintree', operation?: 'transaction', response: DeclineBody}|array{processor: 'checkout.com', operation?: 'payment', response: DeclineBody}|array{processor: 'clover', operation?: 'chargeError', response: DeclineBody}|array{processor: 'dwolla', operation?: 'transfer'|'failure'|'event', response: DeclineBody}|array{processor: 'elavon', operation?: 'sale', response: string}|array{processor: 'fiserv', operation?: 'payment', response: DeclineBody}|array{processor: 'heartland', operation?: 'gateway', response: DeclineBody}|array{processor: 'jpmorgan', operation?: 'payment', response: DeclineBody}|array{processor: 'nmi', operation?: 'payment', response: DeclineBody}|array{processor: 'nuvei', operation?: 'sale', response: DeclineBody}|array{processor: 'paypal', operation?: 'order'|'captureError', response: DeclineBody}|array{processor: 'plaid', operation?: 'authError', response: DeclineBody}|array{processor: 'quickbooks', operation?: 'error', response: DeclineBody}|array{processor: 'square', operation?: 'error', response: DeclineBody}|array{processor: 'stax', operation?: 'transaction', response: DeclineBody}|array{processor: 'stripe', operation?: 'error', response: DeclineBody}|array{processor: 'usaepay', operation?: 'transaction', response: DeclineBody}|array{processor: 'worldpay', operation?: 'payment', response: DeclineBody}|array{processor: 'nacha', operation?: 'returnEntry', response: DeclineBody}|array{processor: 'iso8583', operation?: 'response1987', response: DeclineBody}|\stdClass */
 /** @psalm-type DeclineProviders = \stdClass&object{authorizeNet: \Decline\PHPStan\AuthorizeNetOperations, affiniPay: \Decline\PHPStan\AffiniPayOperations, adyen: \Decline\PHPStan\AdyenOperations, braintree: \Decline\PHPStan\BraintreeOperations, checkout: \Decline\PHPStan\CheckoutOperations, clover: \Decline\PHPStan\CloverOperations, dwolla: \Decline\PHPStan\DwollaOperations, elavon: \Decline\PHPStan\ElavonOperations, fiserv: \Decline\PHPStan\FiservOperations, heartland: \Decline\PHPStan\HeartlandOperations, jpmorgan: \Decline\PHPStan\JpmorganOperations, nmi: \Decline\PHPStan\NmiOperations, nuvei: \Decline\PHPStan\NuveiOperations, paypal: \Decline\PHPStan\PaypalOperations, plaid: \Decline\PHPStan\PlaidOperations, quickbooks: \Decline\PHPStan\QuickbooksOperations, square: \Decline\PHPStan\SquareOperations, stax: \Decline\PHPStan\StaxOperations, stripe: \Decline\PHPStan\StripeOperations, usaEpay: \Decline\PHPStan\UsaEpayOperations, worldpay: \Decline\PHPStan\WorldpayOperations, nacha: \Decline\PHPStan\NachaOperations, iso8583: \Decline\PHPStan\Iso8583Operations} */
 namespace Decline\PHPStan ;
@@ -251,31 +253,36 @@ function decline(): \stdClass
 }
 
 /** @param DeclineDecisionInput|DeclineInspectInput $input
+ *  @param DeclineCatalogOptions $options
  *  @return ($input is array{response: mixed, ...}|object{response: mixed} ? DeclineResponseDecision
  *      : ($input is array{code: string, ...} ? DeclineFieldDecision : DeclineDecisionResult|DeclineResponseDecision)) */
-function decide(mixed $input = null): array
+function decide(mixed $input = null, array $options = []): array
 {
 }
 
 /** @param DeclineLookupInput $input
+ *  @param DeclineCatalogOptions $options
  *  @return DeclineLookup */
-function lookup($input = null): array
+function lookup($input = null, array $options = []): array
 {
 }
 
 /** @param DeclineInspectInput $input
+ *  @param DeclineCatalogOptions $options
  *  @return DeclineInspection */
-function inspect(mixed $input = null): array
+function inspect(mixed $input = null, array $options = []): array
 {
 }
 
-/** @return list<DeclineInspection>|DeclineInvalid */
-function inspectBatch(mixed $items): array
+/** @param DeclineCatalogOptions $options
+ *  @return list<DeclineInspection>|DeclineInvalid|DeclineCatalogIntegrityFailed */
+function inspectBatch(mixed $items, array $options = []): array
 {
 }
 
-/** @return DeclineDetection */
-function detectAndInspect(mixed $input): array
+/** @param DeclineCatalogOptions $options
+ *  @return DeclineDetection */
+function detectAndInspect(mixed $input, array $options = []): array
 {
 }
 
@@ -284,7 +291,8 @@ function customerText(mixed $input = null): ?string
 {
 }
 
-/** @return list<array{processor: string, api: string, fields: array<array-key, int>|\stdClass, codePatterns?: array<array-key, string>|\stdClass}> */
-function processors(): array
+/** @param DeclineCatalogOptions $options
+ *  @return list<array{processor: string, api: string, fields: array<array-key, int>|\stdClass, codePatterns?: array<array-key, string>|\stdClass}>|DeclineCatalogIntegrityFailed */
+function processors(array $options = []): array
 {
 }
