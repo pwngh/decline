@@ -100,3 +100,23 @@ test("conflicting payment states preserve the primary signal and withhold approv
     assert.ok(result.signals.length >= 2);
   }
 });
+
+test("capture and void outcomes describe the action that completed", async () => {
+  const checkout = await import("../examples/js/checkout.mjs");
+  const fiserv = await import("../examples/js/fiserv.mjs");
+  for (const response_code of [undefined, "10000"]) {
+    const body = {status: "Captured", approved: true};
+    if (response_code) body.response_code = response_code;
+    assert.equal(checkout.normalize(body).outcome, "captured");
+    assert.equal(checkout.normalize(body).ok, true);
+    assert.equal(checkout.normalize({...body, approved: false}).ok, false);
+    assert.equal(checkout.normalize({...body, status: "Partially Captured"}).ok, false);
+  }
+  const reply = {transactionResult: "APPROVED", transactionState: "VOIDED"};
+  const client = new fiserv.FiservClient({baseUrl: "https://gateway.invalid", transport: async () => Response.json(reply)});
+  const voided = await client.void("transaction", {});
+  assert.equal(voided.outcome, "voided");
+  assert.equal(voided.ok, true);
+  assert.equal((await client.payment({})).ok, false);
+  assert.equal((await client.refund("transaction", {})).ok, false);
+});

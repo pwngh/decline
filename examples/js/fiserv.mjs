@@ -6,8 +6,22 @@ import { decline } from "@pwngh/decline";
  * retireCard:boolean, reverifyCard:boolean, stopRecurring:boolean, signals:Array,
  * sources:Array, catalogVersion:string|null}} GatewayResult */
 
+// A successful IPG void describes the reversal, independent of the original authorization.
+// https://docs.fiserv.dev/public/docs/response-handling-restapi
+function paymentOutcome(body, row) {
+  if (body?.transactionResult === "APPROVED" && body.transactionState === "VOIDED") return "voided";
+  if (row?.reason === "approved") {
+    if (Object.hasOwn(body, "transactionResult") && body.transactionResult !== "APPROVED") return "unresolved";
+    if (Object.hasOwn(body, "transactionState") && !["AUTHORIZED", "CAPTURED", "SETTLED"].includes(body.transactionState)) return "unresolved";
+    return "approved";
+  }
+  if (row?.reason === "held_for_review") return "held_for_review";
+  if (row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline") return "declined";
+  return "unresolved";
+}
+
 /** Interpret a decoded gateway reply independently of transport. @returns {GatewayResult} */
-export function normalize(body, status = 200) {
+export function normalize(body, status = 200, operation = "payment") {
   let report;
   try {
     if (body && typeof body === "object" && !Array.isArray(body)) {
@@ -18,16 +32,9 @@ export function normalize(body, status = 200) {
   const row = report?.primary;
   const success = Number.isInteger(status) && status >= 200 && status < 300;
   const reason = row?.reason ?? null;
-  const conflictingApproval = reason === "approved" && (
-      (Object.hasOwn(body, "transactionResult") && body.transactionResult !== "APPROVED") ||
-      (Object.hasOwn(body, "transactionState") && !["AUTHORIZED", "CAPTURED", "SETTLED"].includes(body.transactionState))
-  );
-  const outcome = !success ? (status ? "http_error" : "transport_error") :
-    conflictingApproval ? "unresolved" : (reason === "approved" ? "approved" :
-      reason === "held_for_review" ? "held_for_review" :
-      row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline" ? "declined" : "unresolved");
+  const outcome = success ? paymentOutcome(body, row) : (status ? "http_error" : "transport_error");
   return {
-    ok: outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
+    ok: outcome === "approved" || (operation === "void" && outcome === "voided"), outcome, reason, nextStep: row?.baseAction ?? null,
     retireCard: success && row?.cardStatus === "retire",
     reverifyCard: success && row?.cardStatus === "reverify",
     stopRecurring: success && signals.some(s => s.result?.baseAction === "stop_recurring"),
@@ -62,7 +69,7 @@ export class FiservClient {
 
   void(id, payload) {
     if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) return Promise.resolve(normalize(null, 0));
-    return this.#request("POST", `payments/${encodeURIComponent(id)}`, { ...payload, requestType: "VoidTransaction" });
+    return this.#request("POST", `payments/${encodeURIComponent(id)}`, { ...payload, requestType: "VoidTransaction" }, "void");
   }
 
   refund(id, payload) {
@@ -77,10 +84,10 @@ export class FiservClient {
     if (operation === "capture") {
       payload = { ...payload, transactionDetails: { ...payload?.transactionDetails, captureFlag: true } };
     }
-    return this.#request("POST", "payments/v1/" + route[operation], payload, false);
+    return this.#request("POST", "payments/v1/" + route[operation], payload, "commerceHub");
   }
 
-  async #request(method, path, payload, ipg = true) {
+  async #request(method, path, payload, operation = "payment") {
     try {
       const url = new URL(path, this.#base);
       if (url.origin !== this.#base.origin || url.username || url.password) return normalize(null, 0);
@@ -91,7 +98,7 @@ export class FiservClient {
       });
       let body;
       try { body = await response.json(); } catch { body = null; }
-      return normalize(ipg ? body : null, response.status);
+      return normalize(operation === "commerceHub" ? null : body, response.status, operation);
     } catch {
       return normalize(null, 0);
     }

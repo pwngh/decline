@@ -6,6 +6,23 @@ import { decline } from "@pwngh/decline";
  * retireCard:boolean, reverifyCard:boolean, stopRecurring:boolean, signals:Array,
  * sources:Array, catalogVersion:string|null}} GatewayResult */
 
+// Checkout.com payment details can report capture before any top-level response_code is present.
+// https://support.checkout.com/hc/en-us/articles/37223151583506-Understanding-your-payment-statuses
+function paymentOutcome(body, row) {
+  if (body?.approved === true && (!row || ["approved", "unknown"].includes(row.reason))) {
+    if (body.status === "Captured") return "captured";
+    if (body.status === "Partially Captured") return "partially_captured";
+  }
+  if (row?.reason === "approved") {
+    if (Object.hasOwn(body, "approved") && body.approved !== true) return "unresolved";
+    if (Object.hasOwn(body, "status") && body.status !== "Authorized") return "unresolved";
+    return "approved";
+  }
+  if (row?.reason === "held_for_review") return "held_for_review";
+  if (row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline") return "declined";
+  return "unresolved";
+}
+
 /** Interpret a decoded gateway reply independently of transport. @returns {GatewayResult} */
 export function normalize(body, status = 200) {
   let report;
@@ -18,16 +35,9 @@ export function normalize(body, status = 200) {
   const row = report?.primary;
   const success = Number.isInteger(status) && status >= 200 && status < 300;
   const reason = row?.reason ?? null;
-  const conflictingApproval = reason === "approved" && (
-      (Object.hasOwn(body, "approved") && body.approved !== true) ||
-      (Object.hasOwn(body, "status") && body.status !== "Authorized")
-  );
-  const outcome = !success ? (status ? "http_error" : "transport_error") :
-    conflictingApproval ? "unresolved" : (reason === "approved" ? "approved" :
-      reason === "held_for_review" ? "held_for_review" :
-      row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline" ? "declined" : "unresolved");
+  const outcome = success ? paymentOutcome(body, row) : (status ? "http_error" : "transport_error");
   return {
-    ok: outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
+    ok: outcome === "approved" || outcome === "captured", outcome, reason, nextStep: row?.baseAction ?? null,
     retireCard: success && row?.cardStatus === "retire",
     reverifyCard: success && row?.cardStatus === "reverify",
     stopRecurring: success && signals.some(s => s.result?.baseAction === "stop_recurring"),
