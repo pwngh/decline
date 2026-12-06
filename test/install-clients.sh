@@ -83,7 +83,7 @@ with zipfile.ZipFile(archive) as dist:
 packages = json.loads(Path("checkout-consumer/composer.lock").read_bytes())["packages"]
 version = next(item["version"] for item in packages if item["name"] == "pwngh/decline")
 package.setdefault("version", version)
-package["dist"] = {"type": "zip", "url": archive.as_uri()}
+package["dist"] = {"type": "zip", "url": str(archive)}
 consumer = {
     "name": "example/dist-consumer",
     "repositories": [{"type": "package", "package": package}, {"packagist.org": False}],
@@ -156,7 +156,7 @@ for package, member in ((wheel, "decline/catalog.json"), ("decline-composer.zip"
 installed = json.loads(Path("vendor/composer/installed.json").read_bytes())["packages"]
 php_package = next(item for item in installed if item["name"] == "pwngh/decline")
 assert php_package["installation-source"] == "dist", "Expected a Composer distribution install"
-assert php_package["dist"]["url"] == Path("decline-composer.zip").resolve().as_uri(), "Composer installed another archive"
+assert php_package["dist"]["url"] == str(Path("decline-composer.zip").resolve()), "Composer installed another archive"
 version = json.loads(catalog)["dataVersion"]
 print(f"All four package archives contain catalog {version} (SHA-256 {hashlib.sha256(catalog).hexdigest()}).")
 
