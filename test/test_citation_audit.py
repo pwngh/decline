@@ -40,7 +40,7 @@ class CitationAudit(unittest.TestCase):
         self.assertEqual(report["dataVersion"], "fixture")
         self.assertEqual(report["summary"], {
             "occurrences": 6, "pairs": 4, "pinnedDocuments": 1, "pinnedLinePairs": 4,
-            "inScopePairs": 4, "stripeAnchorPairs": 0,
+            "inScopePairs": 4, "stripeAnchorPairs": 0, "stripeUnsupportedPairs": 0,
             "statuses": {"matched": 2, "outside_anchor": 1, "missing_quote": 1, "invalid_anchor": 0,
                          "unavailable": 0, "unsupported": 0},
         })
@@ -81,6 +81,7 @@ class CitationAudit(unittest.TestCase):
         self.assertEqual(report["summary"]["statuses"]["unsupported"], 1)
         report = run(lambda _: b"\x00H = held", row)
         self.assertEqual(report["summary"]["statuses"]["unsupported"], 2)
+        self.assertEqual(report["summary"]["stripeUnsupportedPairs"], 0)
 
     def test_stripe_identifiers_at_unique_anchors_and_grouped_findings(self):
         old = (DIRECTORY + "#old-name", "another_code")
@@ -113,6 +114,58 @@ class CitationAudit(unittest.TestCase):
                                                          "invalid_anchor": 2, "unavailable": 0, "unsupported": 0})
         self.assertEqual(report["findings"][0]["detail"], "duplicate HTML id")
 
+    def test_hidden_text_and_forced_breaks_cannot_confirm_or_relocate_an_identifier(self):
+        code_cell = b'<td id="candidate"><code>hidden_code</code></td><td>Example</td>'
+        quote = "hidden_code"
+        row = entry("1", (DIRECTORY + "#candidate", quote), (DIRECTORY + "#old", quote),
+                    (DIRECTORY + "#expired-card", "expired_card"))
+        for candidate in [
+                b'<tr hidden>' + code_cell + b'</tr>',
+                b'<tr>' + code_cell.replace(b'<code>', b'<div hidden><em><code>').replace(
+                    b'</code>', b'</code></em></div>') + b'</tr>',
+                b'<tr>' + code_cell.replace(b'<code>', b'<code style="display: none !important">') + b'</tr>',
+                b'<tr style="color: red; VISIBILITY : HIDDEN !important">' + code_cell + b'</tr>',
+                b'<tr>' + code_cell.replace(b'_code', b'<span hidden>_code</span>') + b'</tr>',
+                b'<tr>' + code_cell.replace(b'_code', b'<br/>_code') + b'</tr>']:
+            with self.subTest(candidate=candidate):
+                page = STRIPE_ROWS.replace(b'<tbody>', b'<tbody>' + candidate)
+                report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+                findings = {f["url"]: f["status"] for f in report["findings"]}
+                self.assertEqual(set(findings), {DIRECTORY + "#candidate", DIRECTORY + "#old"})
+                self.assertNotIn("outside_anchor", findings.values())
+                self.assertEqual(report["summary"]["statuses"]["matched"], 1)
+
+    def test_template_contents_do_not_duplicate_live_ids_or_supply_table_evidence(self):
+        page = b'<template>' + STRIPE_ROWS.replace(b'another_code', b'template_only') + b'</template>' + STRIPE_ROWS
+        row = entry("1", (DIRECTORY + "#expired-card", "expired_card"), (DIRECTORY + "#old", "template_only"))
+        report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+        self.assertEqual(report["summary"]["statuses"]["matched"], 1)
+        finding, = report["findings"]
+        self.assertEqual((finding["url"], finding["status"]), (DIRECTORY + "#old", "invalid_anchor"))
+
+    def test_directory_requires_two_unspanned_header_cells(self):
+        row = entry("1", (DIRECTORY + "#expired-card", "expired_card"))
+        for header in [b'<th>Error code</th><td>Example</td><th>Description</th>',
+                       b'<th colspan="2">Error code</th><th>Description</th>',
+                       b'<th>Error code</th><th rowspan="2">Description</th>']:
+            with self.subTest(header=header):
+                page = STRIPE_ROWS.replace(b'<th>Error code</th><th>Description</th>', header)
+                report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+                self.assertEqual(report["summary"]["statuses"]["unsupported"], 1)
+
+    def test_spans_cannot_shift_an_identifier_into_the_expected_column(self):
+        candidate = b'<tr><td id="candidate"><code>span_code</code></td><td>Example</td></tr>'
+        row = entry("1", (DIRECTORY + "#candidate", "span_code"), (DIRECTORY + "#old", "span_code"))
+        for rows in [candidate.replace(b'id="candidate"', b'id="candidate" colspan="2"'),
+                     candidate.replace(b'<td>Example', b'<td colspan="2">Example'),
+                     candidate.replace(b'id="candidate"', b'id="candidate" rowspan="2"'),
+                     b'<tr><td rowspan="2">Note</td><td>Example</td></tr>' + candidate]:
+            with self.subTest(rows=rows):
+                page = STRIPE_ROWS.replace(b'</tbody>', rows + b'</tbody>')
+                report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+                self.assertEqual(report["summary"]["statuses"]["matched"], 0)
+                self.assertEqual(report["summary"]["statuses"]["outside_anchor"], 0)
+
     def test_unavailable_stripe_page_and_changed_directory_format(self):
         catalog = {"dataVersion": "test", "entries": [entry("1", (DIRECTORY + "#expired-card", "expired_card"))]}
         for fetch, status in [(Mock(side_effect=OSError("HTTP 503")), "unavailable"),
@@ -124,6 +177,7 @@ class CitationAudit(unittest.TestCase):
             with self.subTest(status=status, fetch=fetch):
                 report = audit(catalog, None, fetch)
                 self.assertEqual(report["summary"]["inScopePairs"], 1)
+                self.assertEqual(report["summary"]["stripeUnsupportedPairs"], int(status == "unsupported"))
                 finding, = report["findings"]
                 self.assertEqual(finding["status"], status)
                 self.assertTrue(finding["detail"])

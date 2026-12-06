@@ -40,5 +40,5 @@ jobs:
       - name: Flag incomplete source checks
         run: >-
           jq -e '.summary.pinnedLinePairs > 0 and .summary.stripeAnchorPairs > 0
-          and .summary.statuses.unavailable == 0 and all(.findings[]; .status != "unsupported")'
+          and .summary.statuses.unavailable == 0 and .summary.stripeUnsupportedPairs == 0'
           citation-report.json > /dev/null

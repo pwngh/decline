@@ -165,11 +165,14 @@ def audit(catalog, fetch=fetch_document, stripe_fetch=fetch_stripe_directory):
                     findings.append({"url": pair[0], "quote": pair[1], "status": status, **detail,
                                      "entries": [dict(zip(KEY, key)) for key in sorted(references[pair])]})
     pinned_pairs = sum(map(len, groups.values()))
+    stripe_unsupported = sum(1 for finding in findings
+                             if finding["status"] == "unsupported" and STRIPE_ANCHOR.fullmatch(finding["url"]))
     return {
         "dataVersion": catalog["dataVersion"],
         "observedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "summary": {"occurrences": occurrences, "pairs": len(references), "pinnedDocuments": len(groups),
                     "pinnedLinePairs": pinned_pairs, "stripeAnchorPairs": len(stripe_pairs),
+                    "stripeUnsupportedPairs": stripe_unsupported,
                     "inScopePairs": pinned_pairs + len(stripe_pairs), "statuses": dict(counts)},
         "findings": findings,
     }
