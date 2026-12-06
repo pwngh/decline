@@ -66,7 +66,11 @@ export class WorldpayClient {
       if (url.origin !== this.#base.origin || url.username || url.password) return normalize(null, 0);
       const response = await this.#transport(url, {
         method, redirect: "error", signal: AbortSignal.timeout(15000),
-        headers: { "content-type": "application/vnd.worldpay.payments-v7+json", ...this.#headers },
+        headers: {
+          accept: "application/vnd.worldpay.payments-v7+json",
+          "content-type": "application/vnd.worldpay.payments-v7+json",
+          ...this.#headers,
+        },
         body: payload == null ? undefined : JSON.stringify(payload),
       });
       let body;

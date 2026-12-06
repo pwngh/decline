@@ -39,7 +39,7 @@
 
 declare(strict_types=1);
 
-if ( PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' )
+if ( PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__ )
 {
     defined('BASEPATH') OR exit('No direct script access allowed');
 }
@@ -1502,7 +1502,7 @@ class Authorize_net_lib
             $messages['message'] ?? array(),
         );
 
-        $message = $this->gatewayDescription($outcome, $primary, $transaction, $error_message);
+        $message = $this->gatewayDescription($outcome, $primary, $error_message);
 
         if ( $http_status < 200 || $http_status >= 300 )
         {
@@ -1870,7 +1870,7 @@ class Authorize_net_lib
         $index = $primary['Index'] ?? 0;
         $entry = NULL;
 
-        // Pair the message text with the same indexed field that supplied the decision.
+        // Pair the wire code with the field that supplied the decision.
         if ( $field === self::ERROR_CODE )
         {
             $entry = $errors[$index] ?? NULL;
@@ -1898,13 +1898,9 @@ class Authorize_net_lib
         $wire_code ??= $entry['code'] ?? NULL;
         $code = $this->gatewayString($wire_code);
 
-        $wire_text = $entry['errorText'] ?? NULL;
-        $wire_text ??= $entry['text'] ?? NULL;
-        $text = $this->gatewayString($wire_text);
-
+        $text = NULL;
         if (
-            $text === NULL
-            && $code !== NULL
+            $code !== NULL
             && $code === ($primary['Code'] ?? NULL)
             && in_array($field, array(self::ERROR_CODE, self::MESSAGE_CODE), TRUE)
         )
@@ -1917,32 +1913,14 @@ class Authorize_net_lib
 
     /**
      * @param array<string, mixed>|null $primary
-     * @param array<string, mixed> $transaction
      */
     private function gatewayDescription(
         string $outcome,
         ?array $primary,
-        #[SensitiveParameter] array $transaction,
         ?string $error_message,
     ): string
     {
-        if ( $outcome === 'approved' )
-        {
-            $approval = $this->gatewayString($transaction['messages'][0]['description'] ?? NULL);
-
-            if ( $approval !== NULL )
-            {
-                return $approval;
-            }
-        }
-
-        $description = $error_message;
-        $description ??= $primary['Processor_Text'] ?? NULL;
-
-        if ( $outcome === 'details' )
-        {
-            $description ??= $this->gatewayString($transaction['transactionStatus'] ?? NULL);
-        }
+        $description = $error_message ?? $primary['Processor_Text'] ?? NULL;
 
         if ( $description !== NULL )
         {

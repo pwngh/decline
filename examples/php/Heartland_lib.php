@@ -2,7 +2,7 @@
 // https://cert.api2.heartlandportico.com/Gateway/PorticoDevGuide/build/PorticoDeveloperGuidePDF.pdf
 declare(strict_types=1) ;
 
-if ( PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' )
+if ( PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__ )
 {
     defined('BASEPATH') OR exit('No direct script access allowed') ;
 }

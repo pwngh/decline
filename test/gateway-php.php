@@ -31,6 +31,11 @@ $cards = ['Card_Number' => '4111111111111111', 'Expiration_Date' => '2030-12', '
 foreach ( ['1' => 'approved', '2' => 'declined', '4' => 'held_for_review'] as $code => $outcome )
 {
     $reply = ['messages' => ['resultCode' => 'Ok'], 'transactionResponse' => ['responseCode' => (string)$code, 'secret' => 'PRIVATE_MARKER']] ;
+    $reply['transactionResponse']['messages'] = [['code' => '1', 'description' => 'PRIVATE_MARKER']] ;
+    if ( (string) $code === '2' )
+    {
+        $reply['transactionResponse']['errors'] = [['errorCode' => '8', 'errorText' => 'PRIVATE_MARKER']] ;
+    }
     $gateway = new Authorize_net_lib(['api_login_id' => 'demo', 'transaction_key' => 'demo'],
         fn () => ['status' => 200, 'body' => json_encode($reply)]) ;
     $result = $gateway->ChargeCard($cards) ;
@@ -41,12 +46,23 @@ foreach ( ['1' => 'approved', '2' => 'declined', '4' => 'held_for_review'] as $c
 }
 foreach ( ['03', '21'] as $advice )
 {
-    $xml = "<transaction><id>txn1</id><status>processor_declined</status><processor-response-code>2001</processor-response-code><merchant-advice-code>$advice</merchant-advice-code></transaction>" ;
+    $xml = "<transaction><id>txn1</id><status>processor_declined</status><processor-response-code>2001</processor-response-code><merchant-advice-code>$advice</merchant-advice-code><merchant-advice-code-text>PRIVATE_MARKER</merchant-advice-code-text><processor-response-text>PRIVATE_MARKER</processor-response-text><additional-processor-response>PRIVATE_MARKER</additional-processor-response></transaction>" ;
     $gateway = new Braintree_lib(['Merchant_Id' => 'merchant123', 'Public_Key' => 'test', 'Private_Key' => 'test'],
         fn () => ['status' => 200, 'body' => $xml]) ;
     $result = $gateway->ChargeCard(['Amount' => '1.00', 'Payment_Method_Token' => 'test-token']) ;
-    if ( $result['Reason'] !== 'insufficient_funds' || $result['Stop_Recurring'] !== ($advice === '21') )
+    if ( $result['Reason'] !== 'insufficient_funds' || $result['Stop_Recurring'] !== ($advice === '21') || str_contains(json_encode($result), 'PRIVATE_MARKER') )
     {
         throw new RuntimeException('Unexpected Braintree advice: ' . json_encode([$result['Reason'], $result['Advice']])) ;
     }
+}
+
+$commands = [] ;
+$gateway = new Usaepay_lib([], function ($method, $endpoint, $headers, $body) use (&$commands) {
+    $commands[] = json_decode($body, true, flags: JSON_THROW_ON_ERROR)['command'] ;
+    return [422, '{}'] ;
+}) ;
+$gateway->CaptureCharge(['refnum' => 'synthetic']) ;
+if ( $commands !== ['cc:capture:error'] )
+{
+    throw new RuntimeException('Capture must fail on an expired authorization.') ;
 }

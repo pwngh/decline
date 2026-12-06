@@ -28,7 +28,7 @@
 
 declare(strict_types=1);
 
-if ( PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' )
+if ( PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__ )
 {
     defined('BASEPATH') OR exit('No direct script access allowed');
 }
@@ -1325,7 +1325,6 @@ class Braintree_lib
 
             if ( $advice !== NULL )
             {
-                $advice['Gateway_Text'] = $this->responseString($transaction['merchantAdviceCodeText'] ?? NULL);
                 $results_array['Advice'] = $advice;
             }
 
@@ -1368,11 +1367,7 @@ class Braintree_lib
 
         if ( $transaction !== array() || $is_error )
         {
-            $results_array['Payment_Processor_Payload_JSON'] = $this->diagnosticPayload(
-                $transaction,
-                $validation,
-                $is_error
-            );
+            $results_array['Payment_Processor_Payload_JSON'] = $this->diagnosticPayload($signals);
         }
 
         return $results_array;
@@ -1750,54 +1745,19 @@ class Braintree_lib
         return $entries;
     }
 
-    /**
-     * Preserve transaction and reconciliation fields without copying echoed request parameters,
-     * vaulted tokens, addresses, bank/card objects, or customer records into diagnostics.
-     *
-     * @param array<string, mixed> $transaction
-     * @param list<array{Code: string, Message: ?string, Attribute: ?string}> $validation
-     */
-    private function diagnosticPayload(
-        #[SensitiveParameter] array $transaction,
-        #[SensitiveParameter] array $validation,
-        bool $is_error
-    ): string
+    /** @param array<string, array<string, mixed>> $signals */
+    private function diagnosticPayload(array $signals): string
     {
-        $fields = array(
-            'id', 'status', 'type', 'orderId', 'amount', 'authorizedAmount', 'currencyIsoCode',
-            'createdAt', 'updatedAt', 'merchantAccountId', 'paymentInstrumentType',
-            'refundedTransactionId', 'refundId', 'processorAuthorizationCode',
-            'processorResponseCode', 'processorResponseText', 'processorResponseType',
-            'gatewayRejectionReason', 'processorSettlementResponseCode', 'processorSettlementResponseText',
-            'avsPostalCodeResponseCode', 'avsStreetAddressResponseCode', 'avsErrorResponseCode',
-            'cvvResponseCode', 'merchantAdviceCode', 'merchantAdviceCodeText', 'networkResponseCode',
-            'networkResponseText', 'additionalProcessorResponse', 'upcomingRetryDate',
-            'achReturnCode', 'achRejectReason',
-        );
-        $safe = array();
-
-        foreach ( $fields as $field )
+        $codes = array();
+        foreach ( $signals as $field => $signal )
         {
-            if ( array_key_exists($field, $transaction) && !is_array($transaction[$field]) )
+            if ( $signal['Sources'] !== array() )
             {
-                $safe[$field] = $transaction[$field];
+                $codes[$field] = $signal['Code'];
             }
         }
 
-        $payload = array();
-
-        if ( $safe !== array() )
-        {
-            $payload['transaction'] = $safe;
-        }
-
-        if ( $is_error )
-        {
-            $payload['errors'] = $validation;
-            $payload = array('apiErrorResponse' => $payload);
-        }
-
-        return json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        return json_encode((object) $codes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
     }
 
     /** @return array<string, mixed> */

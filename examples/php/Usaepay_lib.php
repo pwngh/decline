@@ -2,7 +2,7 @@
 // https://help.usaepay.info/api/rest/
 declare(strict_types=1) ;
 
-if ( PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' )
+if ( PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__ )
 {
     defined('BASEPATH') OR exit('No direct script access allowed') ;
 }
@@ -35,7 +35,7 @@ final class Usaepay_lib
 
     public function CaptureCharge(#[SensitiveParameter] mixed $fields): array
     {
-        return $this->request('cc:capture', $fields) ;
+        return $this->request('cc:capture:error', $fields) ;
     }
 
     public function Void(#[SensitiveParameter] mixed $fields): array

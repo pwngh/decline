@@ -67,6 +67,10 @@ test("secondary actions stay on the configured origin and run at most once", asy
   const { JPMorganClient } = await import("../examples/js/jpmorgan.mjs");
   const calls = [];
   const config = {baseUrl:"https://example.invalid/api", transport: async (url, init) => {
+    if (url.pathname.includes("settlements")) {
+      assert.equal(init.headers.accept, "application/vnd.worldpay.payments-v7+json");
+      assert.equal(init.headers["content-type"], init.headers.accept);
+    }
     calls.push([url.pathname, init.method]);
     throw new Error("ambiguous network outcome");
   }};
@@ -76,4 +80,23 @@ test("secondary actions stay on the configured origin and run at most once", asy
   assert.equal((await worldpay.settle("/payments/settlements/full/reference", {})).outcome, "transport_error");
   assert.equal((await new JPMorganClient(config).capture("txn", {})).outcome, "transport_error");
   assert.deepEqual(calls, [["/payments/settlements/full/reference", "POST"], ["/api/payments/txn/captures","POST"]]);
+});
+
+test("conflicting payment states preserve the primary signal and withhold approval", async () => {
+  const checkout = await import("../examples/js/checkout.mjs");
+  const fiserv = await import("../examples/js/fiserv.mjs");
+  for (const [mod, clear, conflict] of [
+    [checkout, {response_code: "10000", approved: true, status: "Authorized"},
+      {approved: false, status: "Pending"}],
+    [fiserv, {transactionResult: "APPROVED", transactionState: "AUTHORIZED"},
+      {transactionState: "DECLINED"}],
+  ]) {
+    assert.equal(mod.normalize(clear).ok, true);
+    const result = mod.normalize({...clear, ...conflict});
+    assert.equal(result.ok, false);
+    assert.equal(result.outcome, "unresolved");
+    assert.equal(result.reason, "approved");
+    assert.ok(result.sources.length > 0);
+    assert.ok(result.signals.length >= 2);
+  }
 });

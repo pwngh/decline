@@ -9,7 +9,6 @@ import { decline } from "@pwngh/decline";
 /** Interpret a decoded gateway reply independently of transport. @returns {GatewayResult} */
 export function normalize(body, status = 200) {
   let report;
-  let state;
   try {
     if (body && typeof body === "object" && !Array.isArray(body)) {
       report = decline.inspect({ processor: "fiserv", operation: "payment", response: body });
@@ -19,8 +18,12 @@ export function normalize(body, status = 200) {
   const row = report?.primary;
   const success = Number.isInteger(status) && status >= 200 && status < 300;
   const reason = row?.reason ?? null;
+  const conflictingApproval = reason === "approved" && (
+      (Object.hasOwn(body, "transactionResult") && body.transactionResult !== "APPROVED") ||
+      (Object.hasOwn(body, "transactionState") && !["AUTHORIZED", "CAPTURED", "SETTLED"].includes(body.transactionState))
+  );
   const outcome = !success ? (status ? "http_error" : "transport_error") :
-    state ?? (reason === "approved" ? "approved" :
+    conflictingApproval ? "unresolved" : (reason === "approved" ? "approved" :
       reason === "held_for_review" ? "held_for_review" :
       row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline" ? "declined" : "unresolved");
   return {
