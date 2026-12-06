@@ -114,6 +114,9 @@ def document(page, title, section, description, body, menu, version):
         example_assets = '\n<link rel="stylesheet" href="code-blocks.css">\n<script src="copy-code.js" defer></script>'
     else:
         example_assets = f'\n<script src="{href(page, "row-links.js")}" defer></script>'
+    if page == "usage.html":
+        example_assets += ('\n<link rel="stylesheet" href="result-fields.css">'
+                           '\n<script src="result-fields.js" defer></script>')
     return f"""<!doctype html>
 {MARKER}
 <html lang="en">
@@ -394,7 +397,7 @@ def build(check):
     catalog = json.loads((ROOT / "data/catalog.json").read_bytes())
     schema = (ROOT / "contracts/entry.schema.json").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    for asset in ("style.css", "code-blocks.css", "copy-code.js", "search.css", "search.js",
+    for asset in ("style.css", "code-blocks.css", "copy-code.js", "result-fields.css", "result-fields.js", "search.css", "search.js",
                   "row-links.js", "paste.mjs", "load-catalog.mjs", "compare.mjs", "wordmark.webp", "social-card.png", "icon.png"):
         if not (DOCS / asset).is_file():
             raise FileNotFoundError(DOCS / asset)

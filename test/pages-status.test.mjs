@@ -106,3 +106,28 @@ test("the copyable Stripe SDK example reads only the failed PaymentIntent’s la
     assert.equal(payment.cardStatus, cardStatus);
   }
 });
+
+test("usage examples expose field previews for the local variables in each snippet", async () => {
+  const page = await readFile(new URL("../docs/usage.html", import.meta.url), "utf8");
+  const blocks = [...page.matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)].map(match => match[1]);
+  const targets = [
+    ["response: reply", {requestReport: "inspection", cardReport: "optional-inspection"}],
+    ["response: err.body", {requestReport: "inspection"}],
+    ['"affinipay"', {report: "inspection"}],
+    ["PlaidError", {failure: "lookup"}],
+    ["plaid.core.api_error", {failure: "lookup"}],
+    ["failure_url", {state: "lookup", failure: "optional-provider"}],
+    ["response: paymentResponse", {primary: "primary", signals: "signals"}],
+    ["suite.cases.find", {hold: "hold", payment: "hold-payment"}],
+  ];
+  for (const [fragment, variables] of targets) {
+    const block = blocks.find(html => html.replace(/<[^>]+>/g, "").includes(fragment));
+    assert.ok(block, fragment);
+    const buttons = [...block.matchAll(/<button [^>]*data-fields="([^"]+)"[^>]*>([^<]+)<\/button>/g)];
+    assert.deepEqual(Object.fromEntries(buttons.map(([, kind, name]) => [name, kind])), variables);
+    for (const [, kind] of buttons) assert.ok(page.includes(`<template id="fields-${kind}">`));
+  }
+  const [, preview] = page.match(/<template id="fields-hold-payment">([\s\S]*?)<\/template>/);
+  const example = decline.authorizeNet.status({code: "4"});
+  for (const field of Object.keys(example)) assert.ok(preview.includes(`<dt><code>${field}</code></dt>`));
+});
