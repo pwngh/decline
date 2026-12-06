@@ -71,6 +71,8 @@ def main():
                 )
                 if committed.returncode == 0 and committed.stdout != expected:
                     raise ValueError(f"dataVersion {version} already has a different committed changelog")
+            elif output.exists() and output.read_bytes() != expected:
+                raise ValueError(f"dataVersion {version} already has a different bundled changelog")
             output.parent.mkdir(exist_ok=True)
             output.write_bytes(expected)
     except subprocess.CalledProcessError:

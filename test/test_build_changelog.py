@@ -20,6 +20,7 @@ class ChangelogBuildTest(unittest.TestCase):
         (self.repo / "scripts").mkdir()
         (self.repo / "data").mkdir()
         (self.repo / "api").mkdir()
+        shutil.copy(ROOT / ".gitattributes", self.repo)
         for script in ("diff_catalog.py", "build_changelog.py"):
             shutil.copy(ROOT / "scripts" / script, self.repo / "scripts")
         self.run_cli("git", "init", "-q")
@@ -37,8 +38,8 @@ class ChangelogBuildTest(unittest.TestCase):
         return subprocess.run(args, cwd=cwd or self.repo, check=check, capture_output=True, timeout=10)
 
     def write_catalog(self, version):
-        self.catalog.write_text(json.dumps({"dataVersion": version, "entries": [], "processors": []}) + "\n",
-                                encoding="utf-8")
+        data = {"dataVersion": version, "entries": [], "processors": []}
+        self.catalog.write_bytes((json.dumps(data) + "\n").encode("utf-8"))
 
     def commit(self):
         self.run_cli("git", "add", ".")
@@ -51,7 +52,7 @@ class ChangelogBuildTest(unittest.TestCase):
         self.assertEqual(self.report.read_bytes(), expected)
         self.commit()
         clone = self.repo.parent / "clone"
-        self.run_cli("git", "clone", "--quiet", self.repo, clone)
+        self.run_cli("git", "-c", "core.autocrlf=true", "clone", "--quiet", self.repo, clone)
         self.run_cli(*BUILD, "--check", cwd=clone)
         stale = expected.rstrip()
         self.report.write_bytes(stale)
@@ -75,6 +76,22 @@ class ChangelogBuildTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(b"--before", result.stderr)
         self.run_cli(*BUILD, "--check", "--before", self.previous, cwd=clone)
+
+    def test_source_export_preserves_existing_report(self):
+        self.run_cli(*BUILD)
+        expected = self.report.read_bytes()
+        export = self.repo.parent / "export"
+        shutil.copytree(self.repo, export, ignore=shutil.ignore_patterns(".git"))
+        report = export / self.report.relative_to(self.repo)
+        report.unlink()
+        self.run_cli(*BUILD, "--before", self.previous, cwd=export)
+        self.assertEqual(report.read_bytes(), expected)
+        self.run_cli(*BUILD, "--before", self.previous, cwd=export)
+        self.previous.write_bytes(self.previous.read_bytes() + b"\n")
+        result = self.run_cli(*BUILD, "--before", self.previous, cwd=export, check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"different bundled changelog", result.stderr)
+        self.assertEqual(report.read_bytes(), expected)
 
     def test_reusing_an_earlier_version_preserves_its_report(self):
         self.run_cli(*BUILD)
