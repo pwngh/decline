@@ -177,7 +177,7 @@ Use the provider’s catalog field spelling. A valid, unfamiliar identifier retu
 | `authorizeNet.acceptJs(body)` | Accept.js dispatch callback | `messages.resultCode` for tokenization. Select `messages.message[].code` for an individual callback message. |
 | `affiniPay.charge(body)` | Charge record or gateway message envelope, also used by LawPay | Charge `status`, the stored `failure_code` on a failed charge, or `messages[].code` in an error response |
 | `adyen.payment(body)` | Checkout v72 payment or payment-details reply | `resultCode`. Select `refusalReasonCode` for a refusal detail. |
-| `braintree.transaction(body)` | Node SDK sale result containing `transaction`, or the transaction itself | Transaction `status`. Select the processor or settlement code for that stage. |
+| `braintree.transaction(body)` | A transaction or an SDK result containing it. [Node 3.41.1 and PHP 6.40.1 examples](https://pwngh.github.io/decline/usage.html#braintree-sale) | Transaction `status`. Select the processor or settlement code for that stage. |
 | `checkout.payment(body)` | Checkout.com Payments API 201 body | `response_code`, then `status`. The published examples use both `"10000"` and the five-digit number `10000`. |
 | `clover.chargeError(body)` | Ecommerce Create Charge error | `error.code`, then `error.type` |
 | `dwolla.transfer(body)` | Transfer resource | `status`. Use `dwolla.failure(body)` for the separately retrieved failure resource and `dwolla.event(body)` for an ACH failure event. |
