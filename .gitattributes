@@ -4,3 +4,4 @@
 /scripts/docs_highlight.py export-ignore
 /data/catalog.json text eol=lf
 /api/changelogs/*.json text eol=lf
+/examples export-ignore

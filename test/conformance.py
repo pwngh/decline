@@ -2095,7 +2095,7 @@ for (const input of [null, {}, Object.create({ code: "4" }), { code: "4", extra:
             docs = root / "docs"
             docs.mkdir(parents=True)
             shutil.copyfile(ROOT / "README.md", root / "README.md")
-            for name in ("scripts", "clients", "contracts", "data"):
+            for name in ("scripts", "clients", "contracts", "data", "examples"):
                 shutil.copytree(ROOT / name, root / name)
             shutil.copytree(ROOT / "docs/examples", docs / "examples")
             shutil.copyfile(ROOT / "docs/merchant-test-vectors.json", docs / "merchant-test-vectors.json")

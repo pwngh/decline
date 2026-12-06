@@ -16,7 +16,7 @@
         }
     },
     "archive": {
-        "exclude": ["/docs", "/scripts/build_docs.py", "/scripts/docs_guide.py"]
+        "exclude": ["/docs", "/examples", "/scripts/build_docs.py", "/scripts/docs_guide.py"]
     },
     "autoload": {
         "files": ["clients/php/decline.php"]

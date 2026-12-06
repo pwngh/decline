@@ -1,0 +1,5 @@
+{
+  "adyen": "js/adyen.mjs",
+  "authorize.net": "php/Authorize_net_lib.php",
+  "stripe": "js/stripe.mjs"
+}
