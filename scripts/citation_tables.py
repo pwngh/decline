@@ -66,13 +66,13 @@ class TableParser(HTMLParser):
                 self.tree.end("omitted")
             return
         if not self.table_depth and tag in {"h1", "h2", "h3", "h4", "h5", "h6"}:
-            self.heading = (len(self.stack) - 1, tag, attrs.get("id"))
+            self.heading = (len(self.stack) - 1, attrs.get("id"))
         if tag == "table":
             self.table_depth += 1
         if self.table_depth:
             node = self.tree.start(tag, attrs)
             if tag == "table" and self.table_depth == 1 and self.heading:
-                self.headings[node] = self.heading[1:]
+                self.headings[node] = self.heading[1]
             if tag == "br":
                 self.tree.data("\n")
             if tag in VOID:
@@ -144,8 +144,8 @@ class DwollaReturns(TableParser):
     def identifiers(self):
         cells = {}
         for table in self.tables():
-            tag, section = self.headings.get(table, (None, None))
-            if tag != "h4" or section not in self.sections:
+            section = self.headings.get(table)
+            if section not in self.sections:
                 continue
             rows = list(table_rows(table, 4))
             if self.ids[section] > 1:

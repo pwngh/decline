@@ -66,12 +66,22 @@ class DwollaCitations(unittest.TestCase):
             with self.subTest(page=page):
                 report = audit_page(page + other, source(ADMIN, "R01"))
                 self.assertEqual(report["summary"]["statuses"]["matched"], 0)
-                self.assertIn(report["findings"][0]["status"], {"invalid_anchor", "missing_quote"})
+                self.assertIn(report["findings"][0]["status"], {"unsupported", "missing_quote"})
+
+    def test_one_heading_can_change_level_without_losing_its_table(self):
+        admin = section(ADMIN, "R01").replace("h4", "h5")
+        page = admin + section(UNAUTHORIZED, "R05") + section(GENERAL, "R06")
+        citations = (source(ADMIN, "R01"), source(UNAUTHORIZED, "R05"), source(GENERAL, "R06"))
+        report = audit_page(page, *citations)
+        self.assertEqual(report["summary"]["statuses"]["matched"], 3)
+        changed = audit_page(page.replace("h5", "div"), *citations)
+        self.assertEqual(changed["summary"]["statuses"]["matched"], 2)
+        self.assertEqual(changed["summary"]["dwollaUnsupportedPairs"], 1)
 
     def test_unavailable_transport_and_unsupported_layouts_are_distinct(self):
         for page, status in [(Mock(side_effect=OSError("HTTP 503")), "unavailable"),
                              (section(ADMIN, "R01").replace("<th>Code</th>", "<th>Example</th>"), "unsupported"),
-                             (section(ADMIN, "R01").replace("<h4 ", "<h5 ").replace("</h4>", "</h5>"), "unsupported"),
+                             (section(ADMIN, "R01").replace("h4", "p"), "unsupported"),
                              ("<html>R01</html>", "unsupported")]:
             with self.subTest(status=status, page=page):
                 report = audit_page(page, source(ADMIN, "R01"))

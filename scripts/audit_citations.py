@@ -134,6 +134,9 @@ def check_directory(pairs, fetch, parser_type):
         elif locations.get(quote):
             status = "outside_anchor"
             detail["matchingAnchors"] = locations[quote]
+        elif parser_type is DwollaReturns and parser.ids[anchor] and anchor in parser.sections and anchor not in cells:
+            status = "unsupported"
+            detail["detail"] = "no recognized return-code table under the cited section"
         elif anchor not in cells:
             status = "invalid_anchor"
         else:
