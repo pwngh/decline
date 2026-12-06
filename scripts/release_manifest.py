@@ -9,6 +9,51 @@ import tarfile
 import zipfile
 from email.parser import BytesHeaderParser
 from pathlib import Path
+from shutil import copyfile
+
+
+ARCHIVE_FORMATS = {
+    "npm": ("*.tgz", r"package/package\.json"),
+    "sdist": ("*.tar.gz", r"[^/]+/PKG-INFO"),
+    "wheel": ("*.whl", r"[^/]+\.dist-info/METADATA"),
+    "composer": ("decline-composer.zip", r"composer\.json"),
+}
+
+SOURCE_FILES = ("data/catalog.json", "data/merchant-test-vectors.json", "THIRD_PARTY_NOTICES.md", "LICENSE")
+SIGNATURE_FILES = {
+    "SLH-DSA-SHA2-128s": "RELEASE_ATTESTATION.slh-dsa-sha2-128s.sig",
+    "ML-DSA-65": "RELEASE_ATTESTATION.ml-dsa-65.sig",
+}
+ATTESTATION_NAME = "RELEASE_ATTESTATION.json"
+
+
+def attestation_digests(path):
+    sha384, sha3 = hashlib.sha384(), hashlib.sha3_512()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            sha384.update(chunk)
+            sha3.update(chunk)
+    return {"SHA-384": sha384.hexdigest(), "SHA3-512": sha3.hexdigest()}
+
+
+def write_attestation(bundle, source_root, manifest):
+    """Stage the exact source inputs alongside the tested archives."""
+    for name in SOURCE_FILES:
+        target = bundle / name
+        target.parent.mkdir(exist_ok=True)
+        copyfile(source_root / name, target)
+    archives = {kind: artifact["file"] for kind, artifact in manifest["artifacts"].items()}
+    attestation = {
+        "formatVersion": 1,
+        "sourceCommit": manifest["sourceCommit"],
+        "archives": archives,
+        "digests": {name: attestation_digests(bundle / name)
+                    for name in (*SOURCE_FILES, *archives.values())},
+        "signatures": SIGNATURE_FILES,
+    }
+    (bundle / ATTESTATION_NAME).write_text(
+        json.dumps(attestation, indent=2, sort_keys=True) + "\n", encoding="utf-8",
+    )
 
 
 def _one(items, label):
@@ -38,18 +83,12 @@ def _digest(data):
 
 def make_manifest(bundle: Path, catalog_path: Path, commit: str, tags: list[str], *, source_date_epoch: int) -> dict:
     """Read distribution identity from the archives and fingerprint their unmodified bytes."""
-    formats = {
-        "npm": ("*.tgz", r"package/package\.json"),
-        "sdist": ("*.tar.gz", r"[^/]+/PKG-INFO"),
-        "wheel": ("*.whl", r"[^/]+\.dist-info/METADATA"),
-        "composer": ("decline-composer.zip", r"composer\.json"),
-    }
     legal_names = ("LICENSE", "THIRD_PARTY_NOTICES.md")
     source_root = catalog_path.parent.parent
     legal = {name: _digest((source_root / name).read_bytes()) for name in legal_names}
     legal_roots = {"npm": r"package/", "sdist": r"[^/]+/", "wheel": r"[^/]+\.dist-info/licenses/", "composer": ""}
     artifacts = {}
-    for kind, (glob, member) in formats.items():
+    for kind, (glob, member) in ARCHIVE_FORMATS.items():
         path = _one(sorted(bundle.glob(glob)), f"{glob} archive in {bundle}")
         data = _metadata(path, member)
         for legal_name, digest in legal.items():
