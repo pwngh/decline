@@ -53,7 +53,6 @@ jobs:
       - name: Summarize field coverage
         id: summary
         env:
-          GH_TOKEN: ${{ github.token }}
           DEFAULT_BRANCH_REF: ${{ format('refs/heads/{0}', github.event.repository.default_branch) }}
         if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
         run: |
@@ -67,9 +66,7 @@ jobs:
           ' "$FEED-report.json" >> "$GITHUB_STEP_SUMMARY"
 
           if jq -e '.status == "incomplete"' "$FEED-report.json" > /dev/null; then
-            last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$FEED-audit.yml" --branch "$GITHUB_REF_NAME" \
-              --status success --limit 1 --json updatedAt,url --jq '.[0] | select(.) | "[Last successful run](\(.url)) · \(.updatedAt)"')
-            echo "${last:-No earlier successful run.}" >> "$GITHUB_STEP_SUMMARY"
+            echo "incomplete=true" >> "$GITHUB_OUTPUT"
           fi
           if [[ "$GITHUB_REF" == "$DEFAULT_BRANCH_REF" ]] && jq -e '.status == "changed"' "$FEED-report.json" > /dev/null; then
             fingerprint=$(jq -cS '[.reviewedRevision, (.fields | map_values({added,removed,changed}))]' "$FEED-report.json" | sha256sum | cut -d ' ' -f 1)
@@ -83,6 +80,19 @@ jobs:
           path: ${{ inputs.feed }}-report.json
           if-no-files-found: error
           retention-days: 30
+      - &last_success
+        name: Link the last successful audit
+        if: ${{ !cancelled() && steps.summary.outputs.incomplete == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if last=$(timeout -k 2s 10s gh run list --repo "$GITHUB_REPOSITORY" --workflow "$FEED-audit.yml" \
+              --branch "$GITHUB_REF_NAME" --status success --limit 1 --json updatedAt,url \
+              --jq '.[0] | select(.) | "[Last successful workflow run](\(.url)) · \(.updatedAt)"'); then
+            echo "${last:-No successful workflow runs found.}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Could not retrieve the last successful workflow run.' >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   observe:
     if: ${{ inputs.feed == 'authorizenet' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
@@ -163,6 +173,7 @@ jobs:
               (if .changes then "Added: \(.changes.added|length) · Removed: \(.changes.removed|length) · Changed: \(.changes.changed|length)" else empty end)
             end' authorizenet-report.json >> "$GITHUB_STEP_SUMMARY"
           if jq -e '.status == "incomplete"' authorizenet-report.json >/dev/null; then
+            echo "incomplete=true" >> "$GITHUB_OUTPUT"
             echo '::warning::Incomplete comparison. See the report and failed step.'
             exit 1
           fi
@@ -211,6 +222,7 @@ jobs:
           path: observation.json
           if-no-files-found: error
           retention-days: 90
+      - *last_success
 
   notify:
     needs: [compare, observe]
