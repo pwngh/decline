@@ -140,6 +140,16 @@ def _inspection_lookup():
     return partial(_lookup_in, catalog=_catalog())
 
 
+def decide(input=None) -> dict:
+    """Return a cited next step for one field and its supported context."""
+    if __package__:
+        from ._decline_responses.decision import field_decision
+    else:
+        from _decline_responses.decision import field_decision
+
+    return field_decision(input, _catalog, _lookup_in, _OPERATIONS.with_name("decision-context.json"))
+
+
 @lru_cache(maxsize=1)
 def _response_helpers():
     if __package__:
@@ -147,7 +157,9 @@ def _response_helpers():
     else:
         from _decline_responses import response_helpers
 
-    return response_helpers(lookup, _OPERATIONS, _inspection_lookup)
+    helpers = response_helpers(lookup, _OPERATIONS, _inspection_lookup)
+    helpers.decide = decide
+    return helpers
 
 
 def inspect(input=None) -> dict:

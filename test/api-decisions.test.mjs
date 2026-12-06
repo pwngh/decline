@@ -5,8 +5,8 @@ import {after, before, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 
-import {lookup} from 'decline';
-import {decide} from '../api/decision.mjs';
+import {decide, lookup} from 'decline';
+import {decideIn} from '../clients/javascript/decision.mjs';
 import catalog from '../data/catalog.json' with {type: 'json'};
 
 const status = {processor: 'authorize.net', api: 'json', field: 'transactionResponse.responseCode'};
@@ -16,6 +16,15 @@ const privateMarker = 'PRIVATE_PAYMENT_FIXTURE';
 let server;
 let address;
 let logs = '';
+
+test('offline decisions read data properties and reject unreadable records', () => {
+  const expected = {error: 'invalid_input', issue: 'invalid_parameters'};
+  const accessor = {processor: 'nacha', get code() { throw new Error('Unexpected access'); }};
+  assert.deepEqual(decide(accessor), expected);
+  const {proxy, revoke} = Proxy.revocable({processor: 'nacha', code: 'R24'}, {});
+  revoke();
+  assert.deepEqual(decide(proxy), expected);
+});
 
 before(async () => {
   server = spawn(process.execPath, [fileURLToPath(new URL('../api/server.mjs', import.meta.url))], {
@@ -189,8 +198,8 @@ test('a future context rule or retry cannot silently become a context-free decis
       row.field === 'transactionResponse.avsResultCode' && row.code === 'A');
   for (const change of [{rules: [rule]}, {baseAction: 'retry'}]) {
     const snapshot = {...catalog, entries: [{...row, ...change}]};
-    assert.deepEqual(decide(snapshot, input), {error: 'decision_unavailable'});
+    assert.deepEqual(decideIn(snapshot, input), {error: 'decision_unavailable'});
     const scoped = {...catalog, entries: [row, {...observation, ...change}]};
-    assert.deepEqual(decide(scoped, {...input, avs: 'A'}), {error: 'decision_unavailable'});
+    assert.deepEqual(decideIn(scoped, {...input, avs: 'A'}), {error: 'decision_unavailable'});
   }
 });

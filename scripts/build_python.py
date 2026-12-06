@@ -47,6 +47,7 @@ def _client_files():
     yield Path("data/catalog.json"), "decline/catalog.json"
     yield Path("clients/operations.json"), "decline/operations.json"
     yield Path("clients/customer-text.json"), "decline/customer-text.json"
+    yield Path("clients/decision-context.json"), "decline/decision-context.json"
 
 
 def _wheel_contents():

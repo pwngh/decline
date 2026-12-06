@@ -4,7 +4,7 @@ WORKDIR /app
 COPY package.json THIRD_PARTY_NOTICES.md ./
 COPY api/ api/
 COPY clients/javascript/ clients/javascript/
-COPY clients/operations.json clients/customer-text.json clients/
+COPY clients/operations.json clients/customer-text.json clients/decision-context.json clients/
 COPY contracts/entry.schema.json contracts/decision.schema.json contracts/
 COPY data/catalog.json data/
 COPY licenses/ licenses/

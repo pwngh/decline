@@ -239,6 +239,20 @@ def usage(readme, schema, catalog, responses):
         '<code>check_status_first</code>. <code>staffText</code> explains why, and <code>sources</code> '
         'provides the dated evidence. An unmapped code returns <code>404</code> with '
         '<code>reason: "unknown"</code> and the catalog version.</p>',
+        '<h3 id="offline-decide">Make the same decision offline</h3>',
+        '<div class="example-grid">',
+        code_example('import { decide } from "decline";\n\n'
+                     'const result = decide({ processor: "nacha", code: "R24" });\n'
+                     'result.action; // "check_status_first"', "javascript", "JavaScript"),
+        code_example('from decline import decide\n\n'
+                     'result = decide({"processor": "nacha", "code": "R24"})\n'
+                     'result["action"]  # "check_status_first"', "python", "Python"),
+        code_example(r"""<?php
+require_once __DIR__ . '/vendor/autoload.php' ;
+
+$result = \Decline\decide(['processor' => 'nacha', 'code' => 'R24']) ;
+echo $result['action'] ; // check_status_first""", "php", "PHP"),
+        '</div>',
         code_example(" \\\n  ".join([
             "curl --get 'http://127.0.0.1:3000/v1/decide'",
             "--data-urlencode 'processor=authorize.net' --data-urlencode 'api=json'",
