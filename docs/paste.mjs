@@ -1,3 +1,4 @@
+import { encodeReference, decodeReference } from "./share-inspection.mjs";
 import { inspectResponse } from "./inspect/inspection.mjs";
 import * as responses from "./inspect/responses.mjs";
 import { lookupIn } from "./inspect/lookup.mjs";
@@ -224,6 +225,26 @@ function renderResponse(container, status, data, name, raw) {
   ]));
   group(container, "Suggested fields", suggested);
   group(container, "Unmatched fields", unmatched.map(path => [path]));
+  const hash = encodeReference(data.catalog, matched);
+  if (!hash) return;
+  const url = new URL("index.html", import.meta.url);
+  url.hash = hash;
+  const preview = document.createElement("details");
+  preview.append(element("summary", "Preview sanitized example link"),
+    element("p", "Partial example. Shares only the matched catalog codes and their item positions."),
+    element("code", url.href));
+  const copy = element("button", "Copy sanitized example link");
+  copy.type = "button";
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(url.href);
+      status.textContent = "Sanitized example link copied.";
+    } catch {
+      status.textContent = "Select the preview URL to copy it.";
+    }
+  });
+  preview.append(copy);
+  container.append(preview);
 }
 
 export function createPasteView(dialog, back, close) {
@@ -303,10 +324,18 @@ export function createPasteView(dialog, back, close) {
     }
   });
   return {
-    open() {
+    async open(hash) {
       pane.hidden = false;
-      load();
+      const loading = load();
       (scope.disabled ? input : scope).focus();
+      await loading;
+      if (!hash || !data || pane.hidden) return;
+      const signals = decodeReference(data.catalog, hash);
+      status.textContent = signals ? "Partial shared example. Catalog references only." :
+        "This example link is invalid or belongs to a different catalog version.";
+      if (signals) group(results, "Shared catalog fields", signals.map(signal => [
+        signalLabel(signal), signal.result.processor + " / " + signal.result.api + " · " + signal.result.reason,
+      ]));
     },
     clear() {
       input.value = "";

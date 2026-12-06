@@ -202,3 +202,5 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+
+.paste-results details code { display: block; overflow-wrap: anywhere; }
