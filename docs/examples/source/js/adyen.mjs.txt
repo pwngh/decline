@@ -71,7 +71,7 @@ function paymentResult(report, status, refused) {
   const reason = row?.reason ?? null;
   const success = Number.isInteger(status) && status >= 200 && status < 300;
   let outcome = "unresolved";
-  const refusalReply = refused && (success || status === 400 || status === 402);
+  const refusalReply = refused && (success || [400, 402, 422].includes(status));
   if (refusalReply) outcome = "declined";
   else if (!success) outcome = status ? "http_error" : "transport_error";
   else if (reason === "approved") outcome = "approved";

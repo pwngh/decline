@@ -65,6 +65,14 @@ final class Nmi_lib
             {
                 return $this->result([], null) ;
             }
+            $key = $this->config['security_key'] ?? null ;
+            if ( !is_string($key) || trim($key) === '' )
+            {
+                $message = 'Configure an NMI security key before sending a request.' ;
+                return array_replace($this->result([], null), [
+                    'Outcome' => 'configuration_error', 'Result_Message' => $message, 'Error_Message' => $message,
+                ]) ;
+            }
             if ( !function_exists('Decline\\inspect') )
             {
                 require_once $this->config['autoload'] ?? getcwd() . '/vendor/autoload.php' ;
@@ -78,7 +86,7 @@ final class Nmi_lib
             $headers = $this->config['headers'] ?? [] ;
             $fields['type'] = $operation === 'ach' ? 'sale' : $operation ;
             $fields['payment'] = $operation === 'ach' ? 'check' : ($fields['payment'] ?? 'creditcard') ;
-            $fields['security_key'] = $this->config['security_key'] ;
+            $fields['security_key'] = $key ;
             $headers[] = 'Content-Type: application/x-www-form-urlencoded' ;
             $body = http_build_query($fields) ;
             [$status, $response] = $this->send($method, $endpoint, $headers, $body) ;
@@ -87,12 +95,13 @@ final class Nmi_lib
                 return $this->result([], null) ;
             }
             $report = \Decline\inspect(['processor' => 'nmi', 'operation' => 'payment', 'response' => $response]) ;
+            $references = $this->references($response) ;
         }
         catch ( Throwable )
         {
             return $this->result([], is_int($status) ? $status : null) ;
         }
-        return $this->result($report, $status) ;
+        return $this->result($report, $status, $references) ;
     }
 
     private function send(string $method, string $endpoint, #[SensitiveParameter] array $headers, #[SensitiveParameter] string $body): array
@@ -121,7 +130,25 @@ final class Nmi_lib
     }
 
 
-    private function result(array $report, ?int $status): array
+    private function references(#[SensitiveParameter] string $response): array
+    {
+        $references = [] ;
+        foreach ( explode('&', ltrim($response, '?')) as $pair )
+        {
+            [$key, $value] = array_pad(explode('=', $pair, 2), 2, '') ;
+            $key = urldecode($key) ;
+            if ( $key !== 'transactionid' && $key !== 'authcode' )
+            {
+                continue ;
+            }
+            $value = urldecode($value) ;
+            $valid = !array_key_exists($key, $references) && preg_match('/^[!-~]{1,128}$/D', $value) === 1 ;
+            $references[$key] = $valid ? $value : null ;
+        }
+        return $references ;
+    }
+
+    private function result(array $report, ?int $status, array $references = []): array
     {
         $primary = $report['primary'] ?? [] ;
         $signals = $report['signals'] ?? [] ;
@@ -141,8 +168,12 @@ final class Nmi_lib
             $version ??= $row['dataVersion'] ?? null ;
             if ( isset($row['sources']) )
             {
-                $codes[] = ['field' => $row['field'], 'code' => $row['code']] ;
-                if ( $row['errorKind'] === 'network_advice' )
+                $codes[] = ['field' => $signal['field'], 'code' => $row['code']] ;
+                if ( $outcome === 'approved' && $signal['field'] === 'response' && $row['reason'] !== 'approved' )
+                {
+                    $outcome = 'unresolved' ;
+                }
+                if ( ($row['errorKind'] ?? null) === 'network_advice' )
                 {
                     $advice[] = $row ;
                 }
@@ -150,8 +181,10 @@ final class Nmi_lib
         }
         return [
             'Result' => $outcome === 'approved', 'Result_Message' => $primary['processorText'] ?? $outcome,
-            'Transaction_Ref_Id' => null, 'Auth_Code' => null, 'Error_Code' => $primary['code'] ?? null,
-            'Error_Message' => $primary['processorText'] ?? null, 'Status_Code' => $primary['code'] ?? null,
+            'Transaction_Ref_Id' => $references['transactionid'] ?? null,
+            'Auth_Code' => $outcome === 'approved' ? ($references['authcode'] ?? null) : null,
+            'Error_Code' => $outcome === 'approved' ? null : ($primary['code'] ?? null),
+            'Error_Message' => $outcome === 'approved' ? null : ($primary['processorText'] ?? null), 'Status_Code' => $primary['code'] ?? null,
             'HTTP_Status' => $status, 'Payment_Processor_Payload_JSON' => json_encode($codes, JSON_THROW_ON_ERROR),
             'Outcome' => $outcome, 'Reason' => $reason, 'Next_Step' => $primary['baseAction'] ?? null,
             'Card_Status' => $primary['cardStatus'] ?? null, 'Retire_Card' => $ok && ($primary['cardStatus'] ?? '') === 'retire',

@@ -8,7 +8,12 @@ import { decline } from "@pwngh/decline";
 
 // Checkout.com payment details can report capture before any top-level response_code is present.
 // https://support.checkout.com/hc/en-us/articles/37223151583506-Understanding-your-payment-statuses
-function paymentOutcome(body, row) {
+function paymentOutcome(body, row, status, secondaryAction) {
+  if (body?.status === "Pending" && row?.reason === "payment_pending") return "pending";
+  if (secondaryAction && status === 202 && typeof body?.action_id === "string" && body.action_id.trim()
+      && !("approved" in body || "response_code" in body || "status" in body || "error_codes" in body)) {
+    return "accepted";
+  }
   if (body?.approved === true && (!row || ["approved", "unknown"].includes(row.reason))) {
     if (body.status === "Captured") return "captured";
     if (body.status === "Partially Captured") return "partially_captured";
@@ -24,7 +29,7 @@ function paymentOutcome(body, row) {
 }
 
 /** Interpret a decoded gateway reply independently of transport. @returns {GatewayResult} */
-export function normalize(body, status = 200) {
+export function normalize(body, status = 200, secondaryAction = false) {
   let report;
   try {
     if (body && typeof body === "object" && !Array.isArray(body)) {
@@ -34,13 +39,15 @@ export function normalize(body, status = 200) {
   const signals = report?.signals ?? [];
   const row = report?.primary;
   const success = Number.isInteger(status) && status >= 200 && status < 300;
+  const declined = row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline";
+  const usable = success || (declined && [400, 402, 422].includes(status));
   const reason = row?.reason ?? null;
-  const outcome = success ? paymentOutcome(body, row) : (status ? "http_error" : "transport_error");
+  const outcome = usable ? paymentOutcome(body, row, status, secondaryAction) : (status ? "http_error" : "transport_error");
   return {
     ok: outcome === "approved" || outcome === "captured", outcome, reason, nextStep: row?.baseAction ?? null,
-    retireCard: success && row?.cardStatus === "retire",
-    reverifyCard: success && row?.cardStatus === "reverify",
-    stopRecurring: success && signals.some(s => s.result?.baseAction === "stop_recurring"),
+    retireCard: usable && row?.cardStatus === "retire",
+    reverifyCard: usable && row?.cardStatus === "reverify",
+    stopRecurring: usable && signals.some(s => s.result?.baseAction === "stop_recurring"),
     signals, sources: row?.sources ?? [],
     catalogVersion: row?.dataVersion ?? signals.find(s => s.result?.dataVersion)?.result.dataVersion ?? null,
   };
@@ -67,17 +74,17 @@ export class CheckoutClient {
 
   capture(id, payload) {
     if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) return Promise.resolve(normalize(null, 0));
-    return this.#request("POST", `/payments/${encodeURIComponent(id)}/captures`, payload);
+    return this.#request("POST", `/payments/${encodeURIComponent(id)}/captures`, payload, true);
   }
 
   void(id, payload) {
     if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) return Promise.resolve(normalize(null, 0));
-    return this.#request("POST", `/payments/${encodeURIComponent(id)}/voids`, payload);
+    return this.#request("POST", `/payments/${encodeURIComponent(id)}/voids`, payload, true);
   }
 
   refund(id, payload) {
     if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) return Promise.resolve(normalize(null, 0));
-    return this.#request("POST", `/payments/${encodeURIComponent(id)}/refunds`, payload);
+    return this.#request("POST", `/payments/${encodeURIComponent(id)}/refunds`, payload, true);
   }
 
   details(id) {
@@ -85,7 +92,7 @@ export class CheckoutClient {
     return this.#request("GET", `/payments/${encodeURIComponent(id)}`, null);
   }
 
-  async #request(method, path, payload) {
+  async #request(method, path, payload, secondaryAction = false) {
     try {
       const url = new URL(path, this.#base);
       if (url.origin !== this.#base.origin || url.username || url.password) return normalize(null, 0);
@@ -96,7 +103,7 @@ export class CheckoutClient {
       });
       let body;
       try { body = await response.json(); } catch { body = null; }
-      return normalize(body, response.status);
+      return normalize(body, response.status, secondaryAction);
     } catch {
       return normalize(null, 0);
     }

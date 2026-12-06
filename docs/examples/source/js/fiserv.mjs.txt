@@ -32,13 +32,15 @@ export function normalize(body, status = 200, operation = "payment") {
   const signals = report?.signals ?? [];
   const row = report?.primary;
   const success = Number.isInteger(status) && status >= 200 && status < 300;
+  const declined = row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline";
+  const usable = success || (declined && [400, 402, 422].includes(status));
   const reason = row?.reason ?? null;
-  const outcome = success ? paymentOutcome(body, row, operation) : (status ? "http_error" : "transport_error");
+  const outcome = usable ? paymentOutcome(body, row, operation) : (status ? "http_error" : "transport_error");
   return {
     ok: operation === "void" ? outcome === "voided" : outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
-    retireCard: success && row?.cardStatus === "retire",
-    reverifyCard: success && row?.cardStatus === "reverify",
-    stopRecurring: success && signals.some(s => s.result?.baseAction === "stop_recurring"),
+    retireCard: usable && row?.cardStatus === "retire",
+    reverifyCard: usable && row?.cardStatus === "reverify",
+    stopRecurring: usable && signals.some(s => s.result?.baseAction === "stop_recurring"),
     signals, sources: row?.sources ?? [],
     catalogVersion: row?.dataVersion ?? signals.find(s => s.result?.dataVersion)?.result.dataVersion ?? null,
   };

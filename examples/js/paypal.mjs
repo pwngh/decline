@@ -7,9 +7,9 @@ import { decline, lookup } from "@pwngh/decline";
  * sources:Array, catalogVersion:string|null}} GatewayResult */
 
 /** Interpret a decoded gateway reply independently of transport. @returns {GatewayResult} */
-export function normalize(body, status = 200) {
+export function normalize(body, status = 200, operation = "order") {
   let report;
-  let state;
+
   try {
     if (body && typeof body === "object" && !Array.isArray(body)) {
       if (Array.isArray(body.details)) {
@@ -23,15 +23,25 @@ export function normalize(body, status = 200) {
   const row = report?.primary;
   const success = Number.isInteger(status) && status >= 200 && status < 300;
   const reason = row?.reason ?? null;
-  const outcome = !success ? (status ? "http_error" : "transport_error") :
-    state ?? (reason === "approved" ? "approved" :
-      reason === "held_for_review" ? "held_for_review" :
-      row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline" ? "declined" : "unresolved");
+  const businessError = [400, 402, 422].includes(status) && Array.isArray(body?.details);
+  const usable = success || businessError;
+  let outcome = status ? "http_error" : "transport_error";
+  if (usable) {
+    outcome = success ? "unresolved" : "http_error";
+    if (row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline") outcome = "declined";
+    else if (reason === "payer_action_required") outcome = "payer_action_required";
+    else if (success && reason === "approved") outcome = "approved";
+    else if (success && reason === "held_for_review") outcome = "held_for_review";
+    else if (success && operation === "refund" && !report && typeof body?.id === "string" && body.id.trim()) {
+      if (body.status === "COMPLETED") outcome = "refunded";
+      if (body.status === "PENDING") outcome = "pending";
+    }
+  }
   return {
-    ok: outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
-    retireCard: success && row?.cardStatus === "retire",
-    reverifyCard: success && row?.cardStatus === "reverify",
-    stopRecurring: success && signals.some(s => s.result?.baseAction === "stop_recurring"),
+    ok: outcome === "approved" || outcome === "refunded", outcome, reason, nextStep: row?.baseAction ?? null,
+    retireCard: usable && row?.cardStatus === "retire",
+    reverifyCard: usable && row?.cardStatus === "reverify",
+    stopRecurring: usable && signals.some(s => s.result?.baseAction === "stop_recurring"),
     signals, sources: row?.sources ?? [],
     catalogVersion: row?.dataVersion ?? signals.find(s => s.result?.dataVersion)?.result.dataVersion ?? null,
   };
@@ -63,10 +73,10 @@ export class PayPalClient {
 
   refund(id, payload) {
     if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) return Promise.resolve(normalize(null, 0));
-    return this.#request("POST", `/v2/payments/captures/${encodeURIComponent(id)}/refund`, payload);
+    return this.#request("POST", `/v2/payments/captures/${encodeURIComponent(id)}/refund`, payload, "refund");
   }
 
-  async #request(method, path, payload) {
+  async #request(method, path, payload, operation = "order") {
     try {
       const url = new URL(path, this.#base);
       if (url.origin !== this.#base.origin || url.username || url.password) return normalize(null, 0);
@@ -77,7 +87,7 @@ export class PayPalClient {
       });
       let body;
       try { body = await response.json(); } catch { body = null; }
-      return normalize(body, response.status);
+      return normalize(body, response.status, operation);
     } catch {
       return normalize(null, 0);
     }

@@ -9,7 +9,6 @@ import { decline } from "@pwngh/decline";
 /** Interpret a decoded gateway reply independently of transport. @returns {GatewayResult} */
 export function normalize(body, status = 200) {
   let report;
-  let state;
   try {
     if (body && typeof body === "object" && !Array.isArray(body)) {
       report = decline.inspect({ processor: "worldpay", operation: "payment", response: body });
@@ -18,16 +17,18 @@ export function normalize(body, status = 200) {
   const signals = report?.signals ?? [];
   const row = report?.primary;
   const success = Number.isInteger(status) && status >= 200 && status < 300;
+  const declined = row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline";
+  const usable = success || (declined && [400, 402, 422].includes(status));
   const reason = row?.reason ?? null;
-  const outcome = !success ? (status ? "http_error" : "transport_error") :
-    state ?? (reason === "approved" ? "approved" :
-      reason === "held_for_review" ? "held_for_review" :
-      row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline" ? "declined" : "unresolved");
+  let outcome = "unresolved";
+  if (!usable) outcome = status ? "http_error" : "transport_error";
+  else if (declined) outcome = "declined";
+  else if (reason === "approved" || reason === "held_for_review") outcome = reason;
   return {
     ok: outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
-    retireCard: success && row?.cardStatus === "retire",
-    reverifyCard: success && row?.cardStatus === "reverify",
-    stopRecurring: success && signals.some(s => s.result?.baseAction === "stop_recurring"),
+    retireCard: usable && row?.cardStatus === "retire",
+    reverifyCard: usable && row?.cardStatus === "reverify",
+    stopRecurring: usable && signals.some(s => s.result?.baseAction === "stop_recurring"),
     signals, sources: row?.sources ?? [],
     catalogVersion: row?.dataVersion ?? signals.find(s => s.result?.dataVersion)?.result.dataVersion ?? null,
   };

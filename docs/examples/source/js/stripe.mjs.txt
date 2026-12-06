@@ -35,7 +35,7 @@ export function normalize(body, status = 200) {
   const success = Number.isInteger(status) && status >= 200 && status < 300;
   const type = body?.error?.type;
   const hasDeclineCode = !type && row?.field === "error.decline_code" && Boolean(row.sources?.length);
-  const cardError = (status === 400 || status === 402) && (type === "card_error" || hasDeclineCode);
+  const cardError = [400, 402, 422].includes(status) && (type === "card_error" || hasDeclineCode);
   const currentError = !state && (success || cardError);
   const declined = row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline";
   let outcome = state ?? "unresolved";
