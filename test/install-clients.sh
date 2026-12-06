@@ -256,7 +256,9 @@ venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/docs/merchant-
 
 if [[ $types == true ]]; then
     cp "$root/test/types/javascript/consumer.mts" .
-    "${TSC:-tsc}" --strict --noEmit --module NodeNext --moduleResolution NodeNext consumer.mts
+    for exact in false true; do
+        "${TSC:-tsc}" --strict --exactOptionalPropertyTypes "$exact" --noEmit --module NodeNext --moduleResolution NodeNext consumer.mts
+    done
     cp "$root/test/types/python/"*.py .
     venv/bin/python -I positive.py
     "${MYPY:-mypy}" --strict --warn-unused-ignores --python-executable "$PWD/venv/bin/python" positive.py negative.py

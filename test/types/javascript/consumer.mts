@@ -50,7 +50,7 @@ if ("action" in decision) {
   const source: string = decision.sources[0].checkedAt;
   const changes: ["staffText", "sources"] | undefined = decision.wouldChangeWith[0]?.changes;
 } else if ("error" in decision) {
-  if (decision.error === "invalid_input") decision.issue.toUpperCase();
+  if (decision.error === "invalid_input") decision.issue?.toUpperCase();
 } else {
   const unknown: "unknown" = decision.reason;
   decision.dataVersion.toUpperCase();
@@ -136,3 +136,20 @@ const mixed = {processor: "square", response: squareReply, code: "4"} as const;
 decline.decide(mixed);
 // @ts-expect-error Raw responses carry their own verification fields.
 decide({processor: "square", response: squareReply, avs: "A"});
+
+// The runtime selects response mode by own key, even when its value is undefined.
+const mixedField = {processor: "stripe", code: "card_declined", response: undefined} as const;
+const invalidField: {error: "invalid_input"} = decide(mixedField);
+const invalidRaw: {error: "invalid_input"} = decline.decide({processor: "square", response: squareReply, code: undefined});
+// @ts-expect-error Inspection rejects a mixed call without an issue field.
+decide(mixedField).issue;
+
+// Structural typing can hide extra own keys behind an explicitly declared input.
+const wider = {processor: "stripe", code: "card_declined", response: {error: {code: "card_declined"}}};
+const narrowed: DecisionInput = wider;
+const rejected = decide(narrowed);
+if ("error" in rejected && rejected.error === "invalid_input") {
+  // @ts-expect-error A field-shaped variable can carry the bare mixed-input diagnostic.
+  rejected.issue.toUpperCase();
+  rejected.issue?.toUpperCase();
+}

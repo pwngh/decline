@@ -64,7 +64,10 @@ def render(schema, operations, decisions):
     schema_type("CatalogEntry", schema)
     for name, node in decisions.items():
         schema_type(name, node)
-    declarations.append("export type DecisionResult = " + " | ".join(RESULT) + ";")
+    # A structurally typed field input can hide an own response key. At runtime
+    # inspection rejects this mixed call with a bare invalid_input diagnostic.
+    declarations.append("export type DecisionResult = " + " | ".join(RESULT) +
+                        " | (InvalidInput & { issue?: never });")
     declarations.append("""export interface Matched extends CatalogEntry { dataVersion: string; }
 export interface UnknownCode { reason: "unknown"; code: string; dataVersion: string; }
 export interface InvalidInput { error: "invalid_input"; }
@@ -98,6 +101,8 @@ export interface ProcessorProfile {
   codePatterns?: Record<string, string>;
 }
 
+export function decide(input: DecisionInput & { response: undefined }): InvalidInput;
+export function decide(input: InspectInput & { code: undefined }): InvalidInput;
 export function decide(input: FieldDecisionInput): DecisionResult;
 export function decide(input: ResponseDecisionInput): ResponseDecisionResult;
 export function decide(input: FieldDecisionInput | ResponseDecisionInput): DecisionResult | ResponseDecisionResult;

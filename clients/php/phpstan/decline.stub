@@ -218,7 +218,7 @@ function decline(): \stdClass
 
 /** @param DeclineDecisionInput|DeclineInspectInput $input
  *  @return ($input is array{response: mixed, ...}|object{response: mixed} ? DeclineResponseDecision
- *      : ($input is array|object{code: string} ? DeclineDecisionResult : DeclineDecisionResult|DeclineResponseDecision)) */
+ *      : ($input is array{code: string, ...} ? DeclineFieldDecision : DeclineDecisionResult|DeclineResponseDecision)) */
 function decide(mixed $input = null): array
 {
 }

@@ -78,6 +78,9 @@ def render(schema, operations, decisions):
     for name, node in decisions.items():
         aliases[f"Decline{name}"] = schema_type(node, schema["$defs"], entry_fields)
     aliases["DeclineDecisionResult"] = "|".join(f"Decline{name}" for name in RESULT)
+    # PHPStan permits wider shapes. An array typed with code may also carry response,
+    # which the raw inspector rejects as a bare invalid_input.
+    aliases["DeclineFieldDecision"] = "DeclineDecisionResult|DeclineInvalid"
     aliases["DeclineInspectedDecision"] = "array{report: DeclineReport, primaryDecision: DeclineDecision|DeclineDecisionUnavailable|null}"
     aliases["DeclineResponseDecision"] = "DeclineInspectedDecision|DeclineInvalid|DeclineOperationRequired"
     inputs = []
@@ -113,7 +116,7 @@ def render(schema, operations, decisions):
         "/** @return DeclineProviders */", r"function decline(): \stdClass", "{", "}", "",
         "/** @param DeclineDecisionInput|DeclineInspectInput $input",
         " *  @return ($input is array{response: mixed, ...}|object{response: mixed} ? DeclineResponseDecision",
-        " *      : ($input is array|object{code: string} ? DeclineDecisionResult : DeclineDecisionResult|DeclineResponseDecision)) */",
+        " *      : ($input is array{code: string, ...} ? DeclineFieldDecision : DeclineDecisionResult|DeclineResponseDecision)) */",
         "function decide(mixed $input = null): array", "{", "}", "",
         "/** @param DeclineLookupInput $input", " *  @return DeclineLookup */",
         "function lookup($input = null): array", "{", "}", "",

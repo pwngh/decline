@@ -55,7 +55,7 @@ $checkoutRequest->response = ['error' => ['type' => 'card_error', 'code' => 'car
 
 $decision = \Decline\decide(['processor' => 'nacha', 'code' => 'R24']) ;
 $fieldObject = \Decline\decide((object) ['processor' => 'nacha', 'code' => 'R24']) ;
-if (($fieldObject['error'] ?? null) === 'invalid_input')
+if (isset($fieldObject['issue']))
 {
     echo $fieldObject['issue'] ;
 }
@@ -67,7 +67,7 @@ if (isset($decision['action']))
         echo $hint['field'], $hint['changes'][1] ;
     }
 }
-elseif (($decision['error'] ?? null) === 'invalid_input')
+elseif (isset($decision['issue']))
 {
     echo $decision['issue'] ;
 }

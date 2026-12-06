@@ -40,3 +40,27 @@ if (isset($raw['report']))
 {
     $unexpectedAction = $raw['baseAction'] ;
 }
+
+/** @param \stdClass&object{processor: string, code: string} $input */
+function readObjectIssue(\stdClass $input): void
+{
+    $decision = \Decline\decide($input) ;
+    if (($decision['error'] ?? null) === 'invalid_input')
+    {
+        echo $decision['issue'] ;
+    }
+}
+
+/** @param array{processor: string, code: string} $input */
+function readArrayIssue(array $input): void
+{
+    $decision = \Decline\decide($input) ;
+    if (($decision['error'] ?? null) === 'invalid_input')
+    {
+        echo $decision['issue'] ;
+    }
+}
+
+$mixed = ['processor' => 'stripe', 'code' => 'card_declined', 'response' => ['error' => ['code' => 'card_declined']]] ;
+readObjectIssue((object) $mixed) ;
+readArrayIssue($mixed) ;

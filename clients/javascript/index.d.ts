@@ -141,7 +141,7 @@ export interface DecisionUnavailable {
   error: "decision_unavailable";
 }
 
-export type DecisionResult = Decision | DecisionUnknown | DecisionInvalid | DecisionUnavailable;
+export type DecisionResult = Decision | DecisionUnknown | DecisionInvalid | DecisionUnavailable | (InvalidInput & { issue?: never });
 
 export interface Matched extends CatalogEntry { dataVersion: string; }
 export interface UnknownCode { reason: "unknown"; code: string; dataVersion: string; }
@@ -176,6 +176,8 @@ export interface ProcessorProfile {
   codePatterns?: Record<string, string>;
 }
 
+export function decide(input: DecisionInput & { response: undefined }): InvalidInput;
+export function decide(input: InspectInput & { code: undefined }): InvalidInput;
 export function decide(input: FieldDecisionInput): DecisionResult;
 export function decide(input: ResponseDecisionInput): ResponseDecisionResult;
 export function decide(input: FieldDecisionInput | ResponseDecisionInput): DecisionResult | ResponseDecisionResult;
