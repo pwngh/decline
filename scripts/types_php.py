@@ -1,4 +1,4 @@
-"""Render PHPStan's analysis-only signatures for the Composer client."""
+"""Render analysis-only signatures for the Composer client."""
 from collections import defaultdict
 import json
 
@@ -131,5 +131,8 @@ def render(schema, operations, decisions):
               "parameters:", "    stubFiles:", "        - decline.stub",
               "    scanFiles:", "        - decline.stub", "    typeAliases:"]
     config.extend(f"        {name}: {json.dumps(value)}" for name, value in aliases.items())
-    return {f"{DIRECTORY}/decline.stub": "\n".join(declarations),
+    psalm_aliases = [f"/** @psalm-type {name} = {value} */" for name, value in aliases.items()]
+    psalm = [*declarations[:2], *psalm_aliases, *declarations[2:]]
+    return {"clients/php/psalm/decline.stub": "\n".join(psalm),
+            f"{DIRECTORY}/decline.stub": "\n".join(declarations),
             f"{DIRECTORY}/extension.neon": "\n".join(config) + "\n"}

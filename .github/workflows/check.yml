@@ -28,10 +28,14 @@ jobs:
           python3 -m venv "$tools/python"
           "$tools/python/bin/pip" install mypy==2.4.1
           composer require --working-dir="$tools/php" --no-interaction --no-plugins --no-scripts phpstan/phpstan:2.4.0
+          curl -fsSL https://github.com/vimeo/psalm/releases/download/7.29.0/psalm.phar -o "$tools/php/psalm"
+          echo '536b4ef04622e7438c678f4fb7931576232c07135015c04dc2571ff86d1e6cc4  psalm' | (cd "$tools/php" && sha256sum -c -)
+          chmod +x "$tools/php/psalm"
       - name: Test the installed clients and their public types
         env:
           TSC: ${{ runner.temp }}/decline-types/js/node_modules/.bin/tsc
           MYPY: ${{ runner.temp }}/decline-types/python/bin/mypy
+          PSALM_BIN: ${{ runner.temp }}/decline-types/php/psalm
           PHPSTAN_BIN: ${{ runner.temp }}/decline-types/php/vendor/bin/phpstan
         run: python3 -B scripts/build_release.py --types "$RUNNER_TEMP/decline-packages"
       - run: sh test/braintree-php.sh
