@@ -38,7 +38,16 @@ export function inspectResponse(bindings, lookup, request) {
   if (!candidate) return {error: 'invalid_input'};
 
   const [name, binding] = candidate;
-  const response = responseFields(name, binding, input.response, true);
+  try {
+    return inspectFields(name, binding, input.response, lookup, processor, operation);
+  } catch {
+    // An unreadable native response property must not expose its exception.
+    return {error: 'invalid_input'};
+  }
+}
+
+function inspectFields(name, binding, body, lookup, processor, operation) {
+  const response = responseFields(name, binding, body, true);
   if (!response) return {error: 'invalid_input'};
   const priority = response.priority();
   const fields = new Set([...priority, ...binding.primary, ...(binding.extra ?? []),

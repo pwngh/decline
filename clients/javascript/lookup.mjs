@@ -1,4 +1,5 @@
 import {hydrateEntry} from "./catalog-format.mjs";
+import {readRequest} from "./wire.mjs";
 
 const requiredKeys = ['processor', 'field', 'code'];
 const allowedKeys = [...requiredKeys, 'api'];
@@ -8,7 +9,7 @@ function isLookupValue(value) {
 }
 
 function isLookupInput(input) {
-  if (input === null || typeof input !== 'object') {
+  if (input === null) {
     return false;
   }
 
@@ -37,14 +38,14 @@ function findEntry(scope, code) {
   return scope.ranges.find((row) => inCodeRange(code, row.codeRange));
 }
 
-export function lookupIn(catalog, input) {
+export function lookupIn(catalog, request) {
+  const input = readRequest(request);
   if (!isLookupInput(input)) {
     return {error: 'invalid_input'};
   }
 
   const {processor, field, code} = input;
-  // A getter can return a different value after the input shape was checked.
-  if (!isLookupValue(code) || /[^\x20-\x7E]/u.test(code)) {
+  if (/[^\x20-\x7E]/u.test(code)) {
     return {error: 'invalid_input'};
   }
 
