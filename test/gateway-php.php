@@ -39,7 +39,7 @@ foreach ( ['1' => 'approved', '2' => 'declined', '4' => 'held_for_review'] as $c
     $gateway = new Authorize_net_lib(['api_login_id' => 'demo', 'transaction_key' => 'demo'],
         fn () => ['status' => 200, 'body' => json_encode($reply)]) ;
     $result = $gateway->ChargeCard($cards) ;
-    if ( $result['Outcome'] !== $outcome || str_contains(json_encode($result), 'PRIVATE_MARKER') )
+    if ( $result['Advice'] !== null || $result['Stop_Recurring'] || $result['Outcome'] !== $outcome || str_contains(json_encode($result), 'PRIVATE_MARKER') )
     {
         throw new RuntimeException('Unexpected Authorize.net result: ' . $result['Outcome']) ;
     }
@@ -50,7 +50,7 @@ foreach ( ['03', '21'] as $advice )
     $gateway = new Braintree_lib(['Merchant_Id' => 'merchant123', 'Public_Key' => 'test', 'Private_Key' => 'test'],
         fn () => ['status' => 200, 'body' => $xml]) ;
     $result = $gateway->ChargeCard(['Amount' => '1.00', 'Payment_Method_Token' => 'test-token']) ;
-    if ( $result['Reason'] !== 'insufficient_funds' || $result['Stop_Recurring'] !== ($advice === '21') || str_contains(json_encode($result), 'PRIVATE_MARKER') )
+    if ( $result['Advice']['Code'] !== $advice || $result['Reason'] !== 'insufficient_funds' || $result['Stop_Recurring'] !== ($advice === '21') || str_contains(json_encode($result), 'PRIVATE_MARKER') )
     {
         throw new RuntimeException('Unexpected Braintree advice: ' . json_encode([$result['Reason'], $result['Advice']])) ;
     }
@@ -65,4 +65,56 @@ $gateway->CaptureCharge(['refnum' => 'synthetic']) ;
 if ( $commands !== ['cc:capture:error'] )
 {
     throw new RuntimeException('Capture must fail on an expired authorization.') ;
+}
+
+foreach ( [
+    new Authorize_net_lib(['api_login_id' => 'demo', 'transaction_key' => 'synthetic-secret']),
+    new Braintree_lib(['Merchant_Id' => 'merchant123', 'Public_Key' => 'demo', 'Private_Key' => 'synthetic-secret']),
+] as $client )
+{
+    try
+    {
+        serialize(['gateway' => $client]) ;
+        throw new RuntimeException('Gateway was serializable.') ;
+    }
+    catch ( LogicException $error )
+    {
+        if ( $error->getMessage() !== 'Gateway credentials cannot be serialized.' )
+        {
+            throw $error ;
+        }
+    }
+}
+
+// This catalog has no Authorize.net network-advice row. Exercise the projection in isolation.
+$client = new Authorize_net_lib() ;
+$project = new ReflectionMethod($client, 'applyPaymentAdvice') ;
+$signal = ['Field' => 'synthetic', 'Next_Step' => 'stop_recurring', 'Error_Kind' => 'network_advice',
+           'Card_Status' => 'unknown', 'Sources' => [['Quote' => 'synthetic test fixture']]] ;
+foreach ( [
+    ['declined', false, 'stop_recurring', true, true],
+    ['declined', false, 'check_status_first', true, false],
+    ['held_for_review', false, 'stop_recurring', false, false],
+    ['declined', true, 'stop_recurring', false, false],
+] as [$outcome, $bank, $action, $hasAdvice, $stop] )
+{
+    $signal['Next_Step'] = $action ;
+    $projection = ['Advice' => null, 'Stop_Recurring' => false] ;
+    $project->invokeArgs($client, [&$projection, [$signal], $outcome, null, $bank]) ;
+    if ( $projection['Advice'] !== ($hasAdvice ? $signal : null) || $projection['Stop_Recurring'] !== $stop )
+    {
+        throw new RuntimeException('Advice escaped the scope of the cited card failure.') ;
+    }
+}
+
+foreach ( ['apple_pay_card' => true, 'us_bank_account' => false] as $instrument => $retire )
+{
+    $xml = "<transaction><status>processor_declined</status><payment-instrument-type>$instrument</payment-instrument-type><processor-response-code>2004</processor-response-code></transaction>" ;
+    $client = new Braintree_lib(['Merchant_Id' => 'demo', 'Public_Key' => 'demo', 'Private_Key' => 'demo'],
+        fn () => ['status' => 200, 'body' => $xml]) ;
+    $result = $client->ChargeCard(['Amount' => '1.00', 'Payment_Method_Token' => 'fixture']) ;
+    if ( $result['Retire_Card'] !== $retire || $result['Advice'] !== null )
+    {
+        throw new RuntimeException('Unexpected instrument lifecycle or absent advice.') ;
+    }
 }

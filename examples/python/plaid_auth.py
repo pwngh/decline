@@ -48,11 +48,13 @@ def normalized(body, operation, status=200):
     row = report.get("primary") or {}
     action = row.get("baseAction")
     version = next((s["result"]["dataVersion"] for s in signals if "dataVersion" in s["result"]), None)
+    matched = bool(row.get("sources"))
+    outcome = "matched" if matched else ("unresolved" if 200 <= status < 300 else "http_error")
     return GatewayResult(reason=row.get("reason"), next_step=action, base_action=action,
                          reconnect_required=action == "reconnect_bank", audience=row.get("audience"),
                          card_status=row.get("cardStatus"), sources=tuple(row.get("sources", ())),
                          catalog_version=version, signals=signals,
-                         outcome="http_error" if not 200 <= status < 300 else "matched" if row else "unresolved")
+                         outcome=outcome)
 # [END result]
 
 
@@ -124,7 +126,8 @@ def webhook(body):
     if not isinstance(body, dict):
         return GatewayResult()
     if body.get("webhook_type") == "ITEM" and body.get("webhook_code") == "ERROR":
-        return normalized(body.get("error"), "authError")
+        error = body.get("error")
+        return normalized(error, "authError") if isinstance(error, dict) else GatewayResult()
     if body.get("webhook_type") == "AUTH" and body.get("webhook_code") in (
         "AUTOMATICALLY_VERIFIED", "VERIFICATION_EXPIRED", "DEFAULT_UPDATE", "SMS_MICRODEPOSITS_VERIFICATION"
     ):

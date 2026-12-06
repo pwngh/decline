@@ -31,6 +31,7 @@ class GatewayResult:
     catalog_version: str | None = None
     signals: tuple[dict, ...] = ()
     outcome: str = "unresolved"
+    api_error_codes: tuple[str, ...] = ()
 
 
 def normalized(body, operation, status=200):
@@ -48,11 +49,14 @@ def normalized(body, operation, status=200):
     row = report.get("primary") or {}
     action = row.get("baseAction")
     version = next((s["result"]["dataVersion"] for s in signals if "dataVersion" in s["result"]), None)
-    return GatewayResult(reason=row.get("reason"), next_step=action, base_action=action,
+    matched = bool(row.get("sources"))
+    outcome = "matched" if matched else ("unresolved" if 200 <= status < 300 else "http_error")
+    processed = 200 <= status < 300 and operation == "transfer" and row.get("code") == "processed" and matched
+    return GatewayResult(ok=processed, reason=row.get("reason"), next_step=action, base_action=action,
                          reconnect_required=action == "reconnect_bank", audience=row.get("audience"),
                          card_status=row.get("cardStatus"), sources=tuple(row.get("sources", ())),
                          catalog_version=version, signals=signals,
-                         outcome="http_error" if not 200 <= status < 300 else "matched" if row else "unresolved")
+                         outcome=outcome)
 # [END result]
 
 
@@ -127,6 +131,17 @@ def transfer(token, *, payload=None, transfer_id=None, failure=False, transport=
     def handle(body, status):
         if payload is not None and status == 201:
             return GatewayResult(ok=True, outcome="created")
+        if not 200 <= status < 300 and isinstance(body.get("code"), str):
+            # A HAL API error belongs to the request, including on GET /failure.
+            embedded = body.get("_embedded")
+            errors = embedded.get("errors") if isinstance(embedded, dict) else None
+            codes = [body["code"]]
+            if isinstance(errors, list):
+                codes.extend(error["code"] for error in errors
+                             if isinstance(error, dict) and isinstance(error.get("code"), str))
+            return GatewayResult(outcome="http_error", api_error_codes=tuple(codes))
+        if payload is not None:
+            return GatewayResult(outcome="http_error" if not 200 <= status < 300 else "unresolved")
         return normalized(body, "failure" if failure else "transfer", status)
     media = "application/vnd.dwolla.v1.hal+json"
     return exchange(url, "GET" if transfer_id else "POST",

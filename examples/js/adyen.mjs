@@ -6,28 +6,81 @@ import { decline } from "@pwngh/decline";
  * retireCard:boolean, reverifyCard:boolean, stopRecurring:boolean, signals:Array,
  * sources:Array, catalogVersion:string|null}} GatewayResult */
 
+// Exact Adyen labels from https://docs.adyen.com/development-resources/refusal-reasons/
+// Acquirer-specific text and numeric prefixes alone do not identify an Adyen refusal code.
+const refusalCodes = new Map([
+  ["Refused", "2"],
+  ["Referral", "3"],
+  ["Acquirer Error", "4"],
+  ["Blocked Card", "5"],
+  ["Expired Card", "6"],
+  ["Invalid Amount", "7"],
+  ["Invalid Card Number", "8"],
+  ["Issuer Unavailable", "9"],
+  ["Not supported", "10"],
+  ["3D Not Authenticated", "11"],
+  ["Not enough balance", "12"],
+  ["Acquirer Fraud", "14"],
+  ["Cancelled", "15"],
+  ["Shopper Cancelled", "16"],
+  ["Invalid Pin", "17"],
+  ["Pin tries exceeded", "18"],
+  ["Pin validation not possible", "19"],
+  ["FRAUD", "20"],
+  ["Not Submitted", "21"],
+  ["FRAUD-CANCELLED", "22"],
+  ["Transaction Not Permitted", "23"],
+  ["CVC Declined", "24"],
+  ["Restricted Card", "25"],
+  ["Revocation Of Auth", "26"],
+  ["Declined Non Generic", "27"],
+  ["Withdrawal amount exceeded", "28"],
+  ["Withdrawal count exceeded", "29"],
+  ["Issuer Suspected Fraud", "31"],
+  ["AVS Declined", "32"],
+  ["Card requires online pin", "33"],
+  ["No checking account available on Card", "34"],
+  ["No savings account available on Card", "35"],
+  ["Mobile pin required", "36"],
+  ["Contactless fallback", "37"],
+  ["Authentication required", "38"],
+  ["RReq not received from DS", "39"],
+  ["Current AID is in Penalty Box", "40"],
+  ["CVM Required Restart Payment", "41"],
+  ["3DS Authentication Error", "42"],
+  ["Transaction blocked by Adyen to prevent excessive retry fees", "46"],
+  ["Token Revoked", "50"],
+]);
+
 /** Interpret a decoded gateway reply independently of transport. @returns {GatewayResult} */
 export function normalize(body, status = 200) {
   let report;
-  let state;
+
   try {
     if (body && typeof body === "object" && !Array.isArray(body)) {
       report = decline.inspect({ processor: "adyen", operation: "payment", response: body });
     }
   } catch { /* Malformed or unsupported response. */ }
+  return paymentResult(report, status, body?.resultCode === "Refused");
+}
+
+function paymentResult(report, status, refused) {
   const signals = report?.signals ?? [];
-  const row = report?.primary;
-  const success = Number.isInteger(status) && status >= 200 && status < 300;
+  const refusal = signals.find(signal => signal.field === "refusalReasonCode")?.result;
+  const row = refused && refusal?.sources?.length && refusal.code !== "0" ? refusal : report?.primary;
   const reason = row?.reason ?? null;
-  const outcome = !success ? (status ? "http_error" : "transport_error") :
-    state ?? (reason === "approved" ? "approved" :
-      reason === "held_for_review" ? "held_for_review" :
-      row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline" ? "declined" : "unresolved");
+  const success = Number.isInteger(status) && status >= 200 && status < 300;
+  let outcome = "unresolved";
+  const refusalReply = refused && (success || status === 400 || status === 402);
+  if (refusalReply) outcome = "declined";
+  else if (!success) outcome = status ? "http_error" : "transport_error";
+  else if (reason === "approved") outcome = "approved";
+  else if (reason === "held_for_review") outcome = "held_for_review";
   return {
     ok: outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
-    retireCard: success && row?.cardStatus === "retire",
-    reverifyCard: success && row?.cardStatus === "reverify",
-    stopRecurring: success && signals.some(s => s.result?.baseAction === "stop_recurring"),
+    retireCard: refusalReply && row?.cardStatus === "retire",
+    reverifyCard: refusalReply && (row?.cardStatus === "reverify" || row?.baseAction === "reverify_card"),
+    stopRecurring: refusalReply && row?.baseAction === "stop_recurring",
     signals, sources: row?.sources ?? [],
     catalogVersion: row?.dataVersion ?? signals.find(s => s.result?.dataVersion)?.result.dataVersion ?? null,
   };
@@ -80,7 +133,23 @@ export function authorisations(body) {
   return body.notificationItems.flatMap(item => {
     const event = item?.NotificationRequestItem;
     if (event?.eventCode !== "AUTHORISATION") return [];
-    const outcome = event.success === "true" ? "approved" : event.success === "false" ? "declined" : "unresolved";
-    return [{ ...normalize(null), ok: outcome === "approved", outcome }];
+    if (event.success !== "false") {
+      const approved = event.success === "true";
+      return [{ ...normalize(null), ok: approved, outcome: approved ? "approved" : "unresolved" }];
+    }
+
+    // The reason on a successful authorisation can contain card details. Read it only on failure.
+    const reason = typeof event.reason === "string" ? event.reason : null;
+    const raw = event.additionalData?.refusalReasonRaw;
+    const pair = typeof reason === "string" && /^(\d+)\s*:\s*(.+)$/.exec(reason);
+    // For a numbered label require both halves to agree with Adyen’s published pair.
+    const code = pair && refusalCodes.get(pair[2]) === pair[1] ? pair[1] : refusalCodes.get(reason);
+    const report = code && decline.inspect({
+      processor: "adyen", operation: "payment", response: { refusalReasonCode: code },
+    });
+    return [{
+      ...paymentResult(report, 200, true),
+      webhookRefusal: { reason, refusalReasonRaw: typeof raw === "string" ? raw : null },
+    }];
   });
 }
