@@ -169,6 +169,15 @@ def generate_events(directory):
                         "errorKind": "gateway_state", "processorText": text, "audience": "merchant",
                         "cardStatus": "unknown", "baseAction": action, "rules": [], "sources": sources})
     check_digest("ACH event sections", " ".join(" ".join(sections).split()).encode())
+    for code, subject in (("customer_transfer_cancelled", "customer transfer"),
+                          ("customer_bank_transfer_cancelled", "customer bank transfer")):
+        passage = "will not process further"
+        if passage not in event_section(webhooks, f"#### `{code}`"):
+            raise ValueError(f"Review Dwolla event {code}")
+        entries.append({**EVENT_SCOPE, "field": "topic", "code": code, "reason": "payment_canceled",
+                        "errorKind": "gateway_state", "processorText": f"The pending {subject} was cancelled.",
+                        "audience": "merchant", "cardStatus": "unknown", "baseAction": "inspect_response",
+                        "rules": [], "sources": [dict(cite(HOOKS + "#" + code, passage), checkedAt="2026-12-05"), binding]})
     profile = {**EVENT_SCOPE, "fields": {"topic": len(entries)}, "codePatterns": {"topic": "[a-z]+(?:_[a-z]+)+"}}
     return {"processors": [profile], "entries": entries}
 

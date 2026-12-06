@@ -665,6 +665,18 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                           processor="braintree", api="node")
         self.assert_inspections()
 
+    def test_ach_event_and_error_codes(self):
+        for processor, api, operation, field, codes in [
+            ("plaid", "auth-get-2020-09-14", "authError", "error_code", ["INVALID_ACCESS_TOKEN"]),
+            ("dwolla", "ach-failure-events", "event", "topic", ["customer_transfer_cancelled", "customer_bank_transfer_cancelled"]),
+        ]:
+            unknown = "FUTURE_CODE" if processor == "plaid" else "future_event"
+            for code in [*codes, unknown]:
+                result = dict(INDEX.get((processor, api, field, code), {"reason": "unknown", "code": code}), dataVersion=VERSION)
+                self.add_case(code, operation, {field: code}, [signal(field, result)], result if code in codes else None,
+                              processor=processor, api=api)
+        self.assert_inspections()
+
     def test_authorizenet_wire_values(self):
         add = self.add_case
         reason = "transaction.responseReasonCode"
@@ -1829,7 +1841,7 @@ class Lookup(unittest.TestCase):
     def test_dwolla_failure_events(self):
         events = [r for (processor, api, field, _), r in INDEX.items()
                   if (processor, api, field) == ("dwolla", "ach-failure-events", "topic")]
-        self.assertEqual(len(events), 7)
+        self.assertEqual(len(events), 9)
         self.assertTrue(all(r["errorKind"] == "gateway_state" and r["cardStatus"] == "unknown"
                             and not r["rules"] and "tested" not in r for r in events))
         self.assertEqual({r["code"] for r in events if r["baseAction"] == "pause_customer_transfers"},

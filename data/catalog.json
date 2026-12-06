@@ -250,7 +250,7 @@
       "processor": "plaid",
       "api": "auth-get-2020-09-14",
       "fields": {
-        "error_code": 8
+        "error_code": 9
       },
       "codePatterns": {
         "error_code": "[A-Z][A-Z0-9_]{0,63}"
@@ -502,7 +502,7 @@
       "processor": "dwolla",
       "api": "ach-failure-events",
       "fields": {
-        "topic": 7
+        "topic": 9
       },
       "codePatterns": {
         "topic": "[a-z]+(?:_[a-z]+)+"
@@ -67575,6 +67575,86 @@
           "url": "https://developer.authorize.net/api/reference/dist/json/responseCodes.json",
           "checkedAt": "2026-12-05",
           "quote": "The credit card has expired."
+        }
+      ]
+    },
+    {
+      "processor": "plaid",
+      "api": "auth-get-2020-09-14",
+      "field": "error_code",
+      "code": "INVALID_ACCESS_TOKEN",
+      "processorText": "Plaid could not match the supplied access token. Check the token and its environment.",
+      "reason": "invalid_request",
+      "errorKind": "gateway_error",
+      "audience": "developer",
+      "cardStatus": "unknown",
+      "baseAction": "fix_request",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://plaid.com/docs/errors/invalid-input/#invalid_access_token",
+          "checkedAt": "2026-12-05",
+          "quote": "could not find matching access token"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11",
+          "checkedAt": "2026-12-03",
+          "quote": "error_code: string"
+        },
+        {
+          "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/resources/auth/client/Client.ts#L81",
+          "checkedAt": "2026-12-03",
+          "quote": "\"auth/get\""
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-failure-events",
+      "field": "topic",
+      "code": "customer_transfer_cancelled",
+      "reason": "payment_canceled",
+      "errorKind": "gateway_state",
+      "processorText": "The pending customer transfer was cancelled.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/webhook-events#customer_transfer_cancelled",
+          "checkedAt": "2026-12-05",
+          "quote": "will not process further"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17",
+          "checkedAt": "2026-12-03",
+          "quote": "topic"
+        }
+      ]
+    },
+    {
+      "processor": "dwolla",
+      "api": "ach-failure-events",
+      "field": "topic",
+      "code": "customer_bank_transfer_cancelled",
+      "reason": "payment_canceled",
+      "errorKind": "gateway_state",
+      "processorText": "The pending customer bank transfer was cancelled.",
+      "audience": "merchant",
+      "cardStatus": "unknown",
+      "baseAction": "inspect_response",
+      "rules": [],
+      "sources": [
+        {
+          "url": "https://developers.dwolla.com/docs/webhook-events#customer_bank_transfer_cancelled",
+          "checkedAt": "2026-12-05",
+          "quote": "will not process further"
+        },
+        {
+          "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17",
+          "checkedAt": "2026-12-03",
+          "quote": "topic"
         }
       ]
     }

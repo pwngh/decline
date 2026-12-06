@@ -1,7 +1,7 @@
 {
   "after": {
     "dataVersion": "0.65.0",
-    "sha256": "0d2f482271a640926350dd9b7db1412be67851070adda21cca36d7faff5e5f7d"
+    "sha256": "b9de09f762f2f79dcb979403674db1ac62867fbaa70bf3e6367a087b46aa30c0"
   },
   "before": {
     "dataVersion": "0.65.0-dev.1",
@@ -733,6 +733,86 @@
             "url": "https://developer.authorize.net/api/reference/dist/json/responseCodes.json"
           }
         ]
+      },
+      {
+        "api": "ach-failure-events",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "customer_bank_transfer_cancelled",
+        "errorKind": "gateway_state",
+        "field": "topic",
+        "processor": "dwolla",
+        "processorText": "The pending customer bank transfer was cancelled.",
+        "reason": "payment_canceled",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "will not process further",
+            "url": "https://developers.dwolla.com/docs/webhook-events#customer_bank_transfer_cancelled"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "topic",
+            "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17"
+          }
+        ]
+      },
+      {
+        "api": "ach-failure-events",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "customer_transfer_cancelled",
+        "errorKind": "gateway_state",
+        "field": "topic",
+        "processor": "dwolla",
+        "processorText": "The pending customer transfer was cancelled.",
+        "reason": "payment_canceled",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "will not process further",
+            "url": "https://developers.dwolla.com/docs/webhook-events#customer_transfer_cancelled"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "topic",
+            "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17"
+          }
+        ]
+      },
+      {
+        "api": "auth-get-2020-09-14",
+        "audience": "developer",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "INVALID_ACCESS_TOKEN",
+        "errorKind": "gateway_error",
+        "field": "error_code",
+        "processor": "plaid",
+        "processorText": "Plaid could not match the supplied access token. Check the token and its environment.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "could not find matching access token",
+            "url": "https://plaid.com/docs/errors/invalid-input/#invalid_access_token"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "error_code: string",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "\"auth/get\"",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/resources/auth/client/Client.ts#L81"
+          }
+        ]
       }
     ],
     "changed": [],
@@ -773,6 +853,28 @@
         },
         "field": "transactionResponse.errors[].errorCode",
         "processor": "authorize.net"
+      },
+      {
+        "api": "ach-failure-events",
+        "changes": {
+          "count": {
+            "after": 9,
+            "before": 7
+          }
+        },
+        "field": "topic",
+        "processor": "dwolla"
+      },
+      {
+        "api": "auth-get-2020-09-14",
+        "changes": {
+          "count": {
+            "after": 9,
+            "before": 8
+          }
+        },
+        "field": "error_code",
+        "processor": "plaid"
       }
     ],
     "removed": []

@@ -279,7 +279,7 @@ Account configuration controls whether [`refusalCode`](https://docs.worldpay.com
 
 ## Plaid Auth
 
-`plaid / auth-get-2020-09-14 / error_code` describes six Item errors and two institution outages on `POST /auth/get`. These [Auth errors](https://plaid.com/docs/errors/#most-common-errors) affect access to account data before a payment. For `ITEM_LOGIN_REQUIRED`, have the account holder reauthenticate the existing connection in [Link update mode](https://plaid.com/docs/link/update-mode/). For `PRODUCT_NOT_READY` during microdeposit verification, check whether verification has finished before requesting the data again.
+`plaid / auth-get-2020-09-14 / error_code` describes six Item errors, two institution outages and an invalid access token on `POST /auth/get`. These [Auth errors](https://plaid.com/docs/errors/#most-common-errors) affect access to account data before a payment. For `ITEM_LOGIN_REQUIRED`, have the account holder reauthenticate the existing connection in [Link update mode](https://plaid.com/docs/link/update-mode/). For `PRODUCT_NOT_READY` during microdeposit verification, check whether verification has finished before requesting the data again.
 
 ## QuickBooks Payments v4
 
