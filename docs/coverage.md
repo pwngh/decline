@@ -422,6 +422,10 @@ Run `python3 -B scripts/diff_catalog.py before.json after.json` to compare two l
 
 The JSON report identifies each file by its data version and SHA-256 hash. Changed entries show the old and new values, including accompanying source edits. The classification distinguishes evidence (`sources`, `tested`), description (`processorText`), and behavior. Field profiles report lookup patterns and declared counts. Each stored range appears once, with any exact-code overrides listed separately when they change.
 
+The self-hosted API’s `GET /v1/version` links to the changelog for its installed catalog. Bundled reports begin with `0.65.0-dev.1`. After updating the catalog, run `python3 -B scripts/build_changelog.py` in a checkout with full history. Use `--check` to verify the committed report byte for byte. In a shallow checkout or source archive, supply the preceding snapshot with `--before path/to/previous-catalog.json`. An archive preserves its existing report if the supplied snapshot differs.
+
+An existing checkout with Git’s automatic CRLF conversion may keep the old line endings after an upgrade, causing a SHA-256 mismatch. Move `data/catalog.json` aside as a backup, then run `git restore --worktree -- data/catalog.json` to recreate it with LF endings. Run `python3 -B scripts/build_changelog.py --check` to verify the repair.
+
 Run `bash test/install-clients.sh` to verify the catalog bytes in the npm tarball, Python source distribution and wheel, and Composer ZIP. It prints their shared catalog version and SHA-256 digest.
 
 ### Verify a cited passage

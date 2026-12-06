@@ -16,11 +16,12 @@ export DECLINE_XML='<txn><ssl_result>0</ssl_result><ssl_result_message>PARTIAL A
 export DECLINE_INSPECTION='{"processor":"braintree","response":{"processorResponseCode":"2001","merchantAdviceCode":"21"}}'
 export DECLINE_CHECKOUT='{"processor":"stripe","response":{"error":{"type":"card_error","code":"card_declined","decline_code":"incorrect_cvc"}}}'
 export DECLINE_SCOPE='{"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode"}'
+export DECLINE_DECISION='{"processor":"authorize.net","field":"transactionResponse.errors[].errorCode","code":"27","avs":"Y"}'
 
 archive=$(cd "$root" && npm pack --silent --pack-destination "$scratch")
 npm install --ignore-scripts --no-audit --no-fund "./$archive"
 node --input-type=module > js.json <<'JS'
-import {decline, lookup} from 'decline';
+import {decide, decline, lookup} from 'decline';
 const scope = JSON.parse(process.env.DECLINE_SCOPE);
 const sale = decline.elavon.sale(process.env.DECLINE_XML);
 const statuses = ['4', '04', 4].map((code) => [
@@ -29,7 +30,13 @@ const statuses = ['4', '04', 4].map((code) => [
 ]);
 const inspection = decline.inspect(JSON.parse(process.env.DECLINE_INSPECTION));
 const text = decline.customerText(JSON.parse(process.env.DECLINE_CHECKOUT));
-console.log(JSON.stringify({sale, statuses, inspection, text}));
+const input = JSON.parse(process.env.DECLINE_DECISION);
+const first = decide(input);
+const original = structuredClone(first);
+first.sources[0].quote = 'changed';
+first.usedContext.length = 0;
+const decisions = [original, decline.decide(input)];
+console.log(JSON.stringify({sale, statuses, inspection, text, decisions}));
 JS
 
 echo '{"transactionResponse":{"responseCode":"4"}}' | ./node_modules/.bin/decline inspect --processor authorize.net --operation transaction > cli-inspect.json
@@ -42,7 +49,8 @@ venv/bin/python -m pip install ./decline-*.whl
 venv/bin/python -I > python.json <<'PY'
 import json
 import os
-from decline import decline, inspect, lookup
+from copy import deepcopy
+from decline import decide, decline, inspect, lookup
 
 scope = json.loads(os.environ["DECLINE_SCOPE"])
 sale = decline.elavon.sale(os.environ["DECLINE_XML"])
@@ -52,7 +60,13 @@ for code in ("4", "04", 4):
     statuses.append([named, lookup({**scope, "code": code})])
 inspection = inspect(json.loads(os.environ["DECLINE_INSPECTION"]))
 text = decline.customer_text(json.loads(os.environ["DECLINE_CHECKOUT"]))
-print(json.dumps({"sale": sale, "statuses": statuses, "inspection": inspection, "text": text}))
+args = json.loads(os.environ["DECLINE_DECISION"])
+first = decide(args)
+original = deepcopy(first)
+first["sources"][0]["quote"] = "changed"
+first["usedContext"].clear()
+decisions = [original, decline.decide(args)]
+print(json.dumps({"sale": sale, "statuses": statuses, "inspection": inspection, "text": text, "decisions": decisions}))
 PY
 
 composer --working-dir="$root" archive --format=zip --file=decline-composer --dir="$scratch" --no-interaction
@@ -106,7 +120,13 @@ foreach (['4', '04', 4] as $code)
 }
 $inspection = \Decline\inspect(json_decode(getenv('DECLINE_INSPECTION'), false, 512, JSON_THROW_ON_ERROR)) ;
 $text = \Decline\customerText(json_decode(getenv('DECLINE_CHECKOUT'), false, 512, JSON_THROW_ON_ERROR)) ;
-echo json_encode(['sale' => $sale, 'statuses' => $statuses, 'inspection' => $inspection, 'text' => $text], JSON_THROW_ON_ERROR) ;
+$args = json_decode(getenv('DECLINE_DECISION'), false, 512, JSON_THROW_ON_ERROR) ;
+$first = \Decline\decide($args) ;
+$original = $first ;
+$first['sources'][0]['quote'] = 'changed' ;
+$first['usedContext'] = [] ;
+$decisions = [$original, \Decline\decide(get_object_vars($args))] ;
+echo json_encode(compact('sale', 'statuses', 'inspection', 'text', 'decisions'), JSON_THROW_ON_ERROR) ;
 PHP
 
 python3 -I - "$archive" "$sdist" "$root/data/catalog.json" <<'PY'
@@ -185,7 +205,11 @@ assert invalid == {"error": "invalid_input"}
 inspection = results["inspection"]
 assert inspection["primary"]["reason"] == "insufficient_funds"
 assert inspection["signals"][1]["result"]["baseAction"] == "stop_recurring"
-print("All three installed clients passed lookup, wire, inspection and customer guidance checks.")
+first, fresh = results["decisions"]
+assert first == fresh and first["usedContext"] == ["avs"] and first["sources"][0]["quote"] != "changed"
+assert first["reason"] == "avs_mismatch" and first["action"] == "reverify_card"
+assert "two fields disagree" in first["staffText"] and first["dataVersion"] == version
+print("All three installed clients passed lookup, wire, inspection, customer guidance and field decision checks.")
 PY
 
 venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/docs/merchant-test-vectors.json"

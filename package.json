@@ -16,8 +16,10 @@
     "clients/javascript",
     "clients/operations.json",
     "clients/customer-text.json",
+    "clients/decision-context.json",
     "data/catalog.json",
     "contracts/entry.schema.json",
+    "contracts/decision.schema.json",
     "licenses",
     "THIRD_PARTY_NOTICES.md"
   ],

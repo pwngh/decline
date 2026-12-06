@@ -121,6 +121,10 @@ The npm package includes TypeScript declarations. The Python wheel includes anno
 
 Composer includes PHPStan signatures for the named helpers and generic lookup. PHPStan checks an associative inspection request against the processor’s wire format. For requests assembled by assigning properties to a `stdClass`, the client validates those properties at runtime. If you configure PHPStan extensions manually, add `vendor/pwngh/decline/clients/php/phpstan/extension.neon` to your configuration’s `includes` list.
 
+## Decide what to do with one field
+
+Call `decide(input)` in JavaScript or Python, or `\Decline\decide($input)` in PHP, with the same processor, field and string code you would send to `GET /v1/decide`. The offline result includes the suggested `action`, its explanation and dated sources. For instance, Nacha `R24` returns `duplicate` and `check_status_first`. [Copy an example for your language](usage.html#offline-decide).
+
 ## Inspect all fields in a response
 
 Use `inspect` when a single response includes several signals. This Braintree transaction carries a processor outcome and separate advice for recurring payments.

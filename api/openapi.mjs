@@ -1,4 +1,5 @@
 import {inspectInputSchema} from "../clients/javascript/inspect-schema.mjs";
+import decision from "../contracts/decision.schema.json" with { type: "json" };
 import entry from "../contracts/entry.schema.json" with { type: "json" };
 import { vocabulary } from "./catalog.mjs";
 
@@ -47,14 +48,44 @@ function codeListRoute() {
   return { get };
 }
 
+function changelogRoute() {
+  const get = read("Read the catalog changes between two data versions.", ref("Changelog"), [
+    { name: "file", in: "path", required: true, description: "The data version followed by .json.",
+      schema: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9.+-]*\\.json$" } },
+  ]);
+  get.responses[400] = reply("Invalid path encoding or query parameters.", error("invalid_input", "unexpected_query"));
+  get.responses[404] = noStoreReply("Changelog absent from this installation.", error("unknown_changelog"));
+  return { get };
+}
+
+function decisionRoute(input) {
+  const parameters = Object.entries(input.properties).map(([name, schema]) => ({
+    name, in: "query", required: input.required.includes(name), schema,
+  }));
+  const get = read("Get the cited next step for one response field.", ref("Decision"), parameters);
+  get.description = input.description + " For the outcome of a complete response, send it to POST /v1/inspect.";
+  get["x-query-schema"] = ref("DecisionInput");
+  get.responses[400] = noStoreReply("Invalid, ambiguous or unsupported input.", ref("DecisionInvalid"));
+  get.responses[404] = noStoreReply("Code absent from the selected field.", ref("DecisionUnknown"));
+  get.responses[405] = noStoreReply("Use GET.", error("method_not_allowed"), { Allow: allow("GET") });
+  get.responses[422] = noStoreReply("This entry requires a decision rule the service cannot apply.", ref("DecisionUnavailable"));
+  return { get };
+}
+
 function noStoreReply(description, schema, headers = {}) {
   return { ...reply(description, schema), headers: { "Cache-Control": noStore, ...headers } };
 }
 
 function components() {
   const { $schema, $defs, ...matched } = entry;
+  const snapshot = object({ dataVersion: text, sha256: {
+    type: "string", pattern: "^[0-9a-f]{64}$", description: "SHA-256 of the exact catalog.json bytes.",
+  } });
+  const rows = array({ type: "object" });
+  const changes = object({ added: rows, removed: rows, changed: rows });
   const schemas = {
     ...$defs,
+    ...decision.$defs,
     Matched: { ...matched, title: "Matched lookup", required: [...matched.required, "dataVersion"],
       properties: { ...matched.properties, dataVersion: text } },
     Unknown: object({ reason: { const: "unknown" }, code: text, dataVersion: text }),
@@ -70,18 +101,30 @@ function components() {
     Vocabulary: object({ dataVersion: text, vocabulary: object(Object.fromEntries(
       Object.entries(vocabulary).map(([name, values]) => [name, array({ type: "string", enum: values })]),
     )) }),
+    Version: object({ dataVersion: text, changelog: {
+      type: "string", format: "uri-reference", description: "Resolve this relative link against the version response URL.",
+    } }),
+    Changelog: object({ before: snapshot, after: snapshot, entries: changes, fields: changes }),
     InspectInput: inspectInputSchema(),
     Signal: object({ field: text, index: { type: "integer", minimum: 0 },
       result: oneOf(ref("Matched"), ref("Unknown"), ref("Invalid")) }, ["field", "result"]),
     Inspection: object({ processor: text, api: text, operation: text,
       primary: oneOf(ref("Matched"), { type: "null" }), signals: array(ref("Signal")) }),
   };
-  // The entry contract's local definitions are now OpenAPI schema components.
-  return JSON.parse(JSON.stringify(schemas, (key, value) =>
-    key === "$ref" && value.startsWith("#/$defs/") ? ref(value.slice("#/$defs/".length)).$ref : value));
+  // Bundle both file-based contracts into the self-contained HTTP description.
+  const entryProperty = "entry.schema.json#/properties/";
+  return JSON.parse(JSON.stringify(schemas, (key, value) => {
+    if (value?.$ref?.startsWith(entryProperty)) {
+      const { $ref, ...annotations } = value;
+      return { ...entry.properties[$ref.slice(entryProperty.length)], ...annotations };
+    }
+    if (key === "$ref" && value.startsWith("#/$defs/")) return ref(value.slice("#/$defs/".length)).$ref;
+    return value;
+  }));
 }
 
 export function openApi(dataVersion, inspectionLimit) {
+  const schemas = components();
   return {
     openapi: "3.1.1", info: { title: "Decline self-hosted API", version: "1" }, "x-dataVersion": dataVersion,
     paths: {
@@ -89,7 +132,10 @@ export function openApi(dataVersion, inspectionLimit) {
       "/openapi.json": { get: read("Read the OpenAPI description.", { type: "object" }) },
       "/v1/processors": { get: read("List catalog profiles and field counts.", array(ref("Profile"))) },
       "/v1/{processor}/codes": codeListRoute(),
+      "/v1/decide": decisionRoute(schemas.DecisionInput),
       "/v1/vocabulary": { get: read("List the entry schema's allowed vocabulary values.", ref("Vocabulary")) },
+      "/v1/version": { get: read("Read the bundled data version and its changelog link.", ref("Version")) },
+      "/v1/changelogs/{file}": changelogRoute(),
       "/v1/{processor}/{field}/{code}": lookupRoute(["processor", "field", "code"]),
       "/v1/{processor}/{api}/{field}/{code}": lookupRoute(["processor", "api", "field", "code"]),
       "/v1/inspect": { post: {
@@ -105,6 +151,6 @@ export function openApi(dataVersion, inspectionLimit) {
         },
       } },
     },
-    components: { schemas: components() },
+    components: { schemas },
   };
 }

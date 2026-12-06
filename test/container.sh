@@ -32,6 +32,13 @@ const held = lookup(key);
 const health = await fetch(address + '/healthz');
 assert.equal(health.status, 200);
 assert.deepEqual(await health.json(), {ok: true, dataVersion: held.dataVersion});
+const version = await fetch(address + '/v1/version');
+assert.equal(version.status, 200);
+const {dataVersion, changelog} = await version.json();
+assert.equal(dataVersion, held.dataVersion);
+const changes = await fetch(new URL(changelog, version.url));
+assert.equal(changes.status, 200);
+assert.equal((await changes.json()).after.dataVersion, dataVersion);
 const codes = await (await fetch(address + '/v1/authorize.net/codes')).json();
 assert.equal(codes.dataVersion, held.dataVersion);
 assert.ok(codes.profiles.find(p => p.api === key.api).fields[key.field].includes(key.code));
@@ -70,6 +77,13 @@ const spec = await reference.json();
 assert.equal(spec.openapi, '3.1.1');
 assert.equal(spec['x-dataVersion'], held.dataVersion);
 assert.ok(spec.paths['/v1/inspect'].post.requestBody.required);
+assert.ok(spec.paths['/v1/decide'].get);
+const decision = await fetch(address + '/v1/decide?processor=nacha&code=R24');
+assert.equal(decision.status, 200);
+const next = await decision.json();
+assert.equal(next.reason, 'duplicate');
+assert.equal(next.action, 'check_status_first');
+assert.equal(next.dataVersion, held.dataVersion);
 console.log('Container health, catalog discovery, lookup, inspection, OpenAPI and HTTP 200/304/400/404/405 passed.');
 JS
 echo "Container PID 1 runs as UID $uid."

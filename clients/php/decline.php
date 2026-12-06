@@ -20,6 +20,13 @@ function inspect(mixed $input = null): array
     return Internal\inspectResponse($input) ;
 }
 
+/** Return the cited next step for one catalog field. */
+function decide(mixed $input = null): array
+{
+    require_once __DIR__ . '/decision.php' ;
+    return Internal\fieldDecision($input) ;
+}
+
 /** Return reviewed checkout text for a supported response, or null. */
 function customerText(mixed $input = null): ?string
 {

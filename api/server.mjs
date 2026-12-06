@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { inspect, lookup } from "decline";
-import { processorCodeLists, vocabulary } from "./catalog.mjs";
+import { join } from "node:path";
+import { decide, inspect, lookup } from "decline";
+import { loadChangelogs, processorCodeLists, vocabulary } from "./catalog.mjs";
 import { openApi } from "./openapi.mjs";
 import catalog from "../data/catalog.json" with { type: "json" };
 
@@ -23,17 +25,29 @@ function matchesEntityTag(header, tag) {
   return matches;
 }
 
-function representation(body) {
-  const bytes = JSON.stringify(body);
+function byteRepresentation(bytes) {
   const tag = '"' + createHash("sha256").update(bytes).digest("base64url") + '"';
   return { bytes, tag };
 }
 
+function representation(body) {
+  return byteRepresentation(JSON.stringify(body));
+}
+
+const changelogs = new Map();
+for (const [file, bytes] of loadChangelogs(
+  join(import.meta.dirname, "changelogs"), catalog.dataVersion, readFileSync(new URL("../data/catalog.json", import.meta.url)),
+)) {
+  changelogs.set(file, byteRepresentation(bytes));
+}
 const references = new Map([
   ["/healthz", representation({ ok: true, dataVersion: catalog.dataVersion })],
   ["/openapi.json", representation(openApi(catalog.dataVersion, inspectionLimit))],
   ["/v1/processors", representation(catalog.processors)],
   ["/v1/vocabulary", representation({ dataVersion: catalog.dataVersion, vocabulary })],
+  ["/v1/version", representation({
+    dataVersion: catalog.dataVersion, changelog: "changelogs/" + encodeURIComponent(catalog.dataVersion) + ".json",
+  })],
 ]);
 const codeLists = new Map(Array.from(processorCodeLists(catalog), listing =>
   [listing.processor, representation(listing)]));
@@ -59,6 +73,35 @@ function json(response, status, body) {
 function tooLarge(response) {
   response.setHeader("Connection", "close");
   return json(response, 413, { error: "payload_too_large" });
+}
+
+function decisionInput(query) {
+  // URLSearchParams tolerates malformed escapes and replaces invalid UTF-8.
+  try {
+    decodeURIComponent(query);
+  } catch {
+    return null;
+  }
+  const input = Object.create(null);
+  for (const [name, value] of new URLSearchParams(query)) {
+    if (Object.hasOwn(input, name)) return null;
+    input[name] = value;
+  }
+  return input;
+}
+
+function decision(request, response) {
+  response.setHeader("Cache-Control", "no-store");
+  if (request.method !== "GET") {
+    response.setHeader("Allow", "GET");
+    return json(response, 405, { error: "method_not_allowed" });
+  }
+  const query = request.url.slice("/v1/decide".length);
+  const result = decide(decisionInput(query));
+  if (result.error === "decision_unavailable") return json(response, 422, result);
+  if (result.error) return json(response, 400, result);
+  if (!result.sources) return json(response, 404, result);
+  return read(request, response, representation(result));
 }
 
 async function inspection(request, response) {
@@ -100,6 +143,7 @@ const server = createServer((request, response) => {
   const { method, url } = request;
   response.setHeader("Access-Control-Allow-Origin", "*");
   if (url === "/v1/inspect" || url.startsWith("/v1/inspect?")) return inspection(request, response);
+  if (url === "/v1/decide" || url.startsWith("/v1/decide?")) return decision(request, response);
   if (method !== "GET") {
     response.setHeader("Allow", "GET");
     return json(response, 405, { error: "method_not_allowed" });
@@ -117,6 +161,12 @@ const server = createServer((request, response) => {
         input = Object.fromEntries(parts.map((part, i) => [names[i], decodeURIComponent(part)]));
       } catch {
         return json(response, 400, { error: "invalid_input" });
+      }
+      if (parts.length === 2 && input.processor === "changelogs") {
+        const report = changelogs.get(input.field);
+        if (report) return read(request, response, report);
+        response.setHeader("Cache-Control", "no-store");
+        return json(response, 404, { error: "unknown_changelog" });
       }
       if (parts.length === 2 && input.field === "codes") {
         if (!input.processor || input.processor.length > 128) return json(response, 400, { error: "invalid_input" });

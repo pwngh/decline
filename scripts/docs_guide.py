@@ -215,7 +215,54 @@ def usage(readme, schema, catalog, responses):
                      "shell", "curl"),
         '<p><code>GET /v1/vocabulary</code> returns <code>dataVersion</code> and the entry schema’s '
         '<code>vocabulary</code>. For example, <code>vocabulary.baseAction</code> lists the values a lookup '
-        'can return for the next step.</p></section>',
+        'can return for the next step.</p>',
+        '<p>To see what changed in the installed catalog, request <code>GET /v1/version</code>. '
+        'Resolve its <code>changelog</code> link relative to the response URL. The report identifies '
+        'both snapshots by data version and SHA-256 and lists the added, removed and changed codes '
+        'and fields.</p></section>',
+        '<section id="http-decide"><h2>Get the next step for a code</h2>',
+        '<p>Call <code>GET /v1/decide</code> on the self-hosted API. Supply the exact field when the processor '
+        'has several. Add <code>api</code> when two profiles use the same field. A Nacha return needs only '
+        'its processor and code. Send only code fields and supported result letters. Configure reverse proxies '
+        'and access logs to omit query strings.</p>',
+        code_example("curl 'http://127.0.0.1:3000/v1/decide?processor=nacha&code=R24'", "shell", "Nacha return"),
+        '<p>For <code>R24</code>, <code>reason</code> is <code>duplicate</code> and <code>action</code> is '
+        '<code>check_status_first</code>. <code>staffText</code> explains why, and <code>sources</code> '
+        'provides the dated evidence. An unmapped code returns <code>404</code> with '
+        '<code>reason: "unknown"</code> and the catalog version.</p>',
+        '<h3 id="offline-decide">Make the same decision offline</h3>',
+        '<div class="example-grid">',
+        code_example('import { decide } from "decline";\n\n'
+                     'const result = decide({ processor: "nacha", code: "R24" });\n'
+                     'result.action; // "check_status_first"', "javascript", "JavaScript"),
+        code_example('from decline import decide\n\n'
+                     'result = decide({"processor": "nacha", "code": "R24"})\n'
+                     'result["action"]  # "check_status_first"', "python", "Python"),
+        code_example(r"""<?php
+require_once __DIR__ . '/vendor/autoload.php' ;
+
+$result = \Decline\decide(['processor' => 'nacha', 'code' => 'R24']) ;
+echo $result['action'] ; // check_status_first""", "php", "PHP"),
+        '</div>',
+        code_example(" \\\n  ".join([
+            "curl --get 'http://127.0.0.1:3000/v1/decide'",
+            "--data-urlencode 'processor=authorize.net' --data-urlencode 'api=json'",
+            "--data-urlencode 'field=transactionResponse.responseCode'",
+            "--data-urlencode 'code=4' --data-urlencode 'avs=A'",
+        ]), "shell", "Held transaction with AVS"),
+        '<p>The transaction stays <code>held_for_review</code>. AVS result <code>A</code> adds a cited observation '
+        'that the street address matched and the ZIP differed. Supply the result letter from the same transaction. '
+        'The JSON profile accepts AVS for response codes 2, 3 and 4 and for '
+        '<code>transactionResponse.errors[].errorCode</code> 27.</p>',
+        '<p><code>usedContext</code> lists the inputs that contributed to the answer. '
+        '<code>wouldChangeWith</code> names the fields that additional context could refine. '
+        'The current catalog supplies base actions. Retry schedules require an applicable rule. '
+        'Use <code>action</code> to route the result. <code>customerText: null</code> means this field alone '
+        'supplies no checkout wording.</p>',
+        '<p>A decision describes the selected field. For example, Authorize.net response code 1 reports an '
+        'approval, but an outer <code>messages.resultCode</code> of <code>Error</code> can make the operation '
+        'a request error. Use <a href="#http-inspect">POST /v1/inspect</a> with the complete response '
+        'to read its outcome and accompanying signals. The self-hosted <code>/openapi.json</code> describes both routes.</p></section>',
         '<section><h2 id="http-inspect">Inspect a response over HTTP</h2>',
         '<p>On your own server, POST the same processor, operation and response you pass to '
         '<code>inspect</code>. Send at most 64 KiB of UTF-8 JSON. This example inspects a '
@@ -232,6 +279,28 @@ def usage(readme, schema, catalog, responses):
                      "shell", "Shell"),
         '<p><code>GET /healthz</code> returns the catalog version. <code>GET /openapi.json</code> describes '
         'the routes. Send a lookup’s <code>ETag</code> in <code>If-None-Match</code> to revalidate it.</p></section>',
+        '<section id="http-pins"><h2>Keep a versioned API URL working</h2>',
+        '<p>On a self-hosted Docker deployment, <code>/v1/</code> uses the live image. '
+        '<code>/v1@{dataVersion}/</code> serves the routes, status codes and response bodies from the '
+        'image you registered for that version. From a source checkout with Python 3.9+ and Docker Compose v2 '
+        'or later, run:</p>',
+        code_example("""pin_dir="$HOME/.local/share/decline-http"
+mkdir -p "$pin_dir"
+docker build -t decline-api .
+image_id=$(docker image inspect --format '{{.Id}}' decline-api)
+python3 scripts/http_pins.py add "$pin_dir/pins" "$image_id"
+python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/compose.new" &&
+  mv "$pin_dir/compose.new" "$pin_dir/compose.json" &&
+  docker compose -p decline-http -f "$pin_dir/compose.json" up -d --remove-orphans""", "shell", "Shell"),
+        code_example(f"curl http://127.0.0.1:3000/v1@{catalog['dataVersion']}/authorize.net/json/transactionResponse.responseCode/4",
+                     "shell", "Pinned lookup"),
+        '<p>To upgrade, rebuild the image and regenerate the Compose file with the new image ID. '
+        'Run <code>add</code> for each new version you want to retain. The first registration owns that '
+        'version even if a later build contains identical catalog data. Compose runs one service and '
+        'creates one network per distinct retained or live image. Back up the pin directory and '
+        'retained images with <code>docker image save</code> and restore images with '
+        '<code>docker image load</code>. An unregistered version returns <code>404</code>. An unavailable '
+        'registered service returns a gateway error.</p></section>',
         '<section><h2>Read the same code offline</h2>',
         '<div class="example-grid">', *clients, '</div></section>',
         '<section id="mcp"><h2>Use Decline with an MCP client</h2>',
