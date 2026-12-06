@@ -24,3 +24,8 @@ class CodeCarrier:
 
 
 decline.plaid.auth_error(CodeCarrier())  # type: ignore[arg-type]
+
+decline.decide({"processor": "nacha", "code": 4})  # type: ignore[arg-type]
+decision = decline.decide({"processor": "nacha", "code": "R99"})
+if "reason" in decision and "action" not in decision:
+    print(decision["code"])  # type: ignore[typeddict-item]

@@ -216,6 +216,12 @@ function decline(): \stdClass
 {
 }
 
+/** @param DeclineDecisionInput|\stdClass $input
+ *  @return DeclineDecisionResult */
+function decide(mixed $input = null): array
+{
+}
+
 /** @param DeclineLookupInput $input
  *  @return DeclineLookup */
 function lookup($input = null): array

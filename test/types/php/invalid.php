@@ -22,3 +22,10 @@ $decoded = (object) ['ssl_result' => '0'] ;
 decline()->elavon->sale($decoded) ;
 \Decline\inspect(['processor' => 'elavon', 'response' => $decoded]) ;
 \Decline\customerText(['processor' => 'elavon', 'operation' => 'sale', 'response' => $decoded]) ;
+
+\Decline\decide(['processor' => 'nacha', 'code' => 4]) ;
+$decision = \Decline\decide(['processor' => 'nacha', 'code' => 'R99']) ;
+if (!isset($decision['action']) && isset($decision['reason']))
+{
+    $missingCode = $decision['code'] ;
+}

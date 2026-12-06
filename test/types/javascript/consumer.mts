@@ -1,4 +1,4 @@
-import {decline, inspect, lookup, type BaseAction, type CardStatus} from "decline";
+import {decline, decide, inspect, lookup, type BaseAction, type CardStatus} from "decline";
 
 const held = decline.authorizeNet.status({code: "4"});
 if ("sources" in held) {
@@ -37,3 +37,21 @@ decline.elavon.sale(decoded);
 inspect({processor: "elavon", response: decoded});
 // @ts-expect-error Customer text uses the same wire contract.
 decline.customerText({processor: "elavon", operation: "sale", response: decoded});
+
+const decision = decide({processor: "nacha", code: "R24"});
+decline.decide({processor: "authorize.net", api: "json", field: "transactionResponse.responseCode", code: "4", avs: "A"});
+if ("action" in decision) {
+  const action: BaseAction = decision.action;
+  const customer: null = decision.customerText;
+  const source: string = decision.sources[0].checkedAt;
+  const changes: ["staffText", "sources"] | undefined = decision.wouldChangeWith[0]?.changes;
+} else if ("error" in decision) {
+  if (decision.error === "invalid_input") decision.issue.toUpperCase();
+} else {
+  const unknown: "unknown" = decision.reason;
+  decision.dataVersion.toUpperCase();
+  // @ts-expect-error An unknown decision omits the submitted code.
+  decision.code;
+}
+// @ts-expect-error Leading zeros require string codes.
+decline.decide({processor: "nacha", code: 4});

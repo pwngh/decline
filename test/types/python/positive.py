@@ -1,6 +1,6 @@
-from typing import Optional, TypedDict
+from typing import Literal, Optional, TypedDict
 
-from decline import customer_text, decline, inspect, lookup, processors
+from decline import customer_text, decide, decline, inspect, lookup, processors
 from decline._types import BaseAction, InspectionResult, ProcessorName
 
 payment = decline.authorize_net.status({"code": "4"})
@@ -60,3 +60,18 @@ def inspect_text(processor: ProcessorName, text: str) -> InspectionResult:
 
 
 assert "signals" in inspect_text("elavon", xml)
+
+decision = decide({"processor": "nacha", "code": "R24"})
+decline.decide({"processor": "authorize.net", "api": "json", "field": "transactionResponse.responseCode", "code": "4", "avs": "A"})
+if "action" in decision:
+    next_step: BaseAction = decision["action"]
+    payer_text: None = decision["customerText"]
+    decision_checked: str = decision["sources"][0]["checkedAt"]
+    for hint in decision["wouldChangeWith"]:
+        avs: Literal["avs"] = hint["field"]
+elif "error" in decision:
+    if decision["error"] == "invalid_input":
+        issue: str = decision["issue"]
+else:
+    unknown: Literal["unknown"] = decision["reason"]
+    snapshot: str = decision["dataVersion"]

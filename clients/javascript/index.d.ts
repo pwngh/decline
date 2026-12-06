@@ -90,6 +90,59 @@ export interface CatalogEntry {
   effectiveTo?: string;
 }
 
+export interface DecisionInput {
+  processor: string;
+  api?: string;
+  field?: string;
+  code: string;
+  avs?: string;
+}
+
+export interface WouldChangeWithItem {
+  field: "avs";
+  changes: ["staffText", "sources"];
+}
+
+export interface Decision {
+  processor: CatalogEntry["processor"];
+  api: CatalogEntry["api"];
+  field: CatalogEntry["field"];
+  code: CatalogEntry["code"];
+  reason: CatalogEntry["reason"];
+  errorKind: CatalogEntry["errorKind"];
+  audience: CatalogEntry["audience"];
+  cardStatus: CatalogEntry["cardStatus"];
+  action: CatalogEntry["baseAction"];
+  appliedRules: [];
+  usedContext: [] | ["avs"];
+  wouldChangeWith: [] | [WouldChangeWithItem];
+  staffText: string;
+  customerText: null;
+  sources: CatalogEntry["sources"];
+  tested?: Required<CatalogEntry>["tested"];
+  dataVersion: string;
+}
+
+export interface DecisionUnknown {
+  reason: "unknown";
+  dataVersion: string;
+}
+
+export type Issue =
+  | "invalid_parameters" | "field_required" | "api_required" | "invalid_lookup"
+  | "unsupported_context" | "invalid_avs";
+
+export interface DecisionInvalid {
+  error: "invalid_input";
+  issue: Issue;
+}
+
+export interface DecisionUnavailable {
+  error: "decision_unavailable";
+}
+
+export type DecisionResult = Decision | DecisionUnknown | DecisionInvalid | DecisionUnavailable;
+
 export interface Matched extends CatalogEntry { dataVersion: string; }
 export interface UnknownCode { reason: "unknown"; code: string; dataVersion: string; }
 export interface InvalidInput { error: "invalid_input"; }
@@ -113,6 +166,7 @@ export interface ProcessorProfile {
   codePatterns?: Record<string, string>;
 }
 
+export function decide(input: DecisionInput): DecisionResult;
 export function lookup(input: LookupInput): LookupResult;
 export function inspect(input: InspectInput): InspectResult;
 export function customerText(input: InspectInput): string | null;
@@ -144,6 +198,7 @@ export type InspectInput =
   | { processor: "iso8583"; operation?: "response1987"; response: unknown };
 
 export const decline: {
+  decide: typeof decide;
   inspect: typeof inspect;
   customerText: typeof customerText;
   authorizeNet: {

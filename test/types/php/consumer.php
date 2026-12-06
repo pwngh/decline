@@ -52,3 +52,22 @@ $checkoutRequest = new stdClass() ;
 $checkoutRequest->processor = 'stripe' ;
 $checkoutRequest->response = ['error' => ['type' => 'card_error', 'code' => 'card_declined', 'decline_code' => 'incorrect_cvc']] ;
 \Decline\customerText($checkoutRequest) ;
+
+$decision = \Decline\decide(['processor' => 'nacha', 'code' => 'R24']) ;
+\Decline\decide((object) ['processor' => 'authorize.net', 'api' => 'json', 'field' => 'transactionResponse.responseCode', 'code' => '4', 'avs' => 'A']) ;
+if (isset($decision['action']))
+{
+    echo $decision['action'], $decision['staffText'], $decision['sources'][0]['checkedAt'] ;
+    foreach ($decision['wouldChangeWith'] as $hint)
+    {
+        echo $hint['field'], $hint['changes'][1] ;
+    }
+}
+elseif (($decision['error'] ?? null) === 'invalid_input')
+{
+    echo $decision['issue'] ;
+}
+elseif (isset($decision['reason']))
+{
+    echo $decision['reason'], $decision['dataVersion'] ;
+}

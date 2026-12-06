@@ -117,7 +117,7 @@ In both languages, the generic `lookup` takes a map with `processor`, `api`, `fi
 
 ## Type checking
 
-The npm package includes TypeScript declarations. The Python wheel includes annotated dictionary shapes and a `py.typed` marker. In each language, check for `sources` before reading `baseAction`: an unmapped code carries its original code and catalog version.
+The npm package includes TypeScript declarations. The Python wheel includes annotated dictionary shapes and a `py.typed` marker. In each language, check for `sources` before reading `baseAction`: an unmapped lookup carries its original code and catalog version. For `decide`, check for `action` on a match, `error` on an invalid or unavailable decision, and `reason: "unknown"` with `dataVersion` on an unmapped decision.
 
 Composer includes PHPStan signatures for the named helpers and generic lookup. PHPStan checks an associative inspection request against the processor’s wire format. For requests assembled by assigning properties to a `stdClass`, the client validates those properties at runtime. If you configure PHPStan extensions manually, add `vendor/pwngh/decline/clients/php/phpstan/extension.neon` to your configuration’s `includes` list.
 

@@ -4,7 +4,8 @@ from typing import List, Literal, Mapping, Optional, Protocol, Union
 from plaid.core.api_error import ApiError as _SdkApiError  # type: ignore[import-not-found,unused-ignore]
 from plaid.types.plaid_error import PlaidError as _SdkPlaidError  # type: ignore[import-not-found,unused-ignore]
 from ._types import (
-    CodeInput, InspectionResult, InspectInput, LookupInput, LookupResult, ProcessorProfile, ProviderResult,
+    CodeInput, DecisionInput, DecisionResult, InspectionResult, InspectInput, LookupInput, LookupResult,
+    ProcessorProfile, ProviderResult,
 )
 
 _Body = Union[str, Mapping[str, object]]
@@ -30,6 +31,7 @@ class _PlaidException(Protocol):
 
 _PlaidInput = Union[_Body, _PlaidModel, _PlaidException]
 
+def decide(input: Optional[DecisionInput] = ...) -> DecisionResult: ...
 def lookup(input: Optional[LookupInput] = ...) -> LookupResult: ...
 def inspect(input: Optional[InspectInput] = ...) -> InspectionResult: ...
 def customer_text(input: Optional[InspectInput] = ...) -> Optional[str]: ...
@@ -214,6 +216,7 @@ class _Decline:
     worldpay: _Worldpay
     nacha: _Nacha
     iso8583: _Iso8583
+    def decide(self, input: Optional[DecisionInput] = ...) -> DecisionResult: ...
     def inspect(self, request: Optional[InspectInput] = ...) -> InspectionResult: ...
     def customer_text(self, input: Optional[InspectInput] = ...) -> Optional[str]: ...
 

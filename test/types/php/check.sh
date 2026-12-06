@@ -24,11 +24,11 @@ php -r '
     $file = array_values($report["files"]) ;
     $messages = $file[0]["messages"] ?? [] ;
     $expected = ["argument.type", "argument.type", "method.notFound", "argument.type", "offsetAccess.notFound", "identical.alwaysFalse", "identical.alwaysFalse",
-                 "argument.type", "argument.type", "argument.type"] ;
+                 "argument.type", "argument.type", "argument.type", "argument.type", "offsetAccess.notFound"] ;
     if ($report["errors"] || count($file) !== 1 || array_column($messages, "identifier") !== $expected)
     {
         fwrite(STDERR, json_encode($report) . PHP_EOL) ;
         exit(1) ;
     }
-    echo "PHPStan rejected the numeric codes, invalid field, missing method, mistyped source key, invented action, impossible Stripe result and decoded Elavon XML." . PHP_EOL ;
+    echo "PHPStan rejected the numeric codes, invalid field, missing method, mistyped source key, invented action, impossible Stripe result, decoded Elavon XML and absent decision fields." . PHP_EOL ;
 ' "$scratch/errors.json"
