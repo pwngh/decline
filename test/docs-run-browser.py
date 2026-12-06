@@ -48,12 +48,21 @@ def check(browser, url):
         assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
         if key == "hold-lookup":
             code = output.locator("pre code")
+            static = page.locator("#lookup-result + .code-block pre code")
+            tokens = "nodes => nodes.map(node => [node.className, node.textContent])"
+            assert code.text_content() == static.text_content()
+            assert code.locator(".tok-name").count() > 0 and code.locator(".tok-string").count() > 0
+            assert code.locator("span").evaluate_all(tokens) == static.locator("span").evaluate_all(tokens)
             assert code.locator("a").count() == len(result["payment"]["sources"])
             output.get_by_role("button", name="Copy payment as JSON").click()
             expect(block.get_by_role("status")).to_have_text("Copied payment as JSON.")
             assert page.evaluate("navigator.clipboard.readText()") == code.text_content()
             block.locator(":scope > .code-head button").first.click()
             assert page.evaluate("navigator.clipboard.readText()") == raw_code
+        if key == "square-payment":
+            assert "null" in output.locator(".tok-value").all_text_contents()
+        if key == "merchant-vector":
+            assert "true" in output.locator(".tok-value").all_text_contents()
         block.get_by_role("button", name="Hide result").click()
         expect(output).to_be_hidden()
     assert len(results) == 15
