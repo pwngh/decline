@@ -1,7 +1,9 @@
 // Highlighted spans contain only the original code. Visual wrapping adds no characters.
 async function copyCode(code) {
+  // textContent preserves JSON punctuation across linked, hydrated source URLs.
+  const text = code.textContent;
   try {
-    await navigator.clipboard.writeText(code.textContent);
+    await navigator.clipboard.writeText(text);
     return true;
   } catch {
     // A browser can deny clipboard access even after a user clicks Copy.
