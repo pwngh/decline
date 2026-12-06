@@ -3,22 +3,38 @@ import { runExample } from "./examples/run.mjs";
 function jsonCode(value) {
   const code = document.createElement("code");
   const json = JSON.stringify(value, null, 2);
-  // Keep the serialized quotes, escapes and whitespace in the selected text.
-  const citations = /("url": ")((?:[^"\\]|\\.)*)"/gu;
+  // Tokenize the serialized text so escaping, whitespace and punctuation survive copying.
+  const tokens = /"(?:\\.|[^"\\])*"|true|false|null|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gu;
   let end = 0;
-  for (const match of json.matchAll(citations)) {
-    const url = JSON.parse('"' + match[2] + '"');
-    if (!/^https?:\/\//iu.test(url)) continue;
-    const start = match.index + match[1].length;
-    code.append(json.slice(end, start));
-    const link = document.createElement("a");
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.className = "json-source";
-    link.textContent = match[2];
-    code.append(link);
-    end = start + match[2].length;
+  let urlValue = false;
+  for (const match of json.matchAll(tokens)) {
+    const [text] = match;
+    code.append(json.slice(end, match.index));
+    end = match.index + text.length;
+    const isString = text.startsWith('"');
+    const isKey = isString && json[end] === ":";
+    const token = document.createElement("span");
+    if (isKey) {
+      token.className = "tok-name";
+    } else if (isString) {
+      token.className = "tok-string";
+    } else {
+      token.className = "tok-value";
+    }
+    if (urlValue && /^"https?:\/\//iu.test(text)) {
+      const link = document.createElement("a");
+      link.href = JSON.parse(text);
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "json-source";
+      link.setAttribute("aria-describedby", "external");
+      link.textContent = text.slice(1, -1);
+      token.append('"', link, '"');
+    } else {
+      token.textContent = text;
+    }
+    code.append(token);
+    urlValue = isKey && text === '"url"';
   }
   code.append(json.slice(end));
   return code;
