@@ -2,6 +2,18 @@
 # Install local distribution archives with empty package caches.
 set -euo pipefail
 
+artifacts=
+if (( $# )); then
+    if [[ $# != 2 || $1 != --artifacts || -z $2 ]]; then
+        echo "Usage: bash test/install-clients.sh [--artifacts NEW_DIRECTORY]" >&2
+        exit 2
+    fi
+    case $2 in
+        /*) artifacts=$2 ;;
+        *) artifacts=$PWD/$2 ;;
+    esac
+fi
+
 root=$(cd "$(dirname "$0")/.." && pwd)
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
@@ -213,3 +225,8 @@ print("All three installed clients passed lookup, wire, inspection, customer gui
 PY
 
 venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/docs/merchant-test-vectors.json"
+
+if [[ -n $artifacts ]]; then
+    mkdir -- "$artifacts"
+    cp -- "$archive" "$sdist" ./decline-*.whl decline-composer.zip "$artifacts/"
+fi
