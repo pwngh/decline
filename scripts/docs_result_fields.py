@@ -55,7 +55,7 @@ def fixture_fields(case):
     return definitions(rows)
 
 
-def preview_templates(schema, hold_case, example_entry):
+def preview_templates(schema, hold_case, example_entry, decision_schema):
     """Return inert templates for the variables annotated in usage.html."""
     matched = matched_fields(schema)
     invalid = code('{error: "invalid_input"}')
@@ -74,6 +74,12 @@ def preview_templates(schema, hold_case, example_entry):
     undefined = "<p>On an inspection error, destructuring this field gives <code>undefined</code>.</p>"
     previews = {
         "inspection": ("Inspection report", inspection + matched),
+        "primary-decision": ("Decision for the primary field",
+                             "<p>A matched decision contains "
+                             + field_list(decision_schema["required"]) + ". "
+                             + code("tested") + " is present when the entry has a sandbox observation.</p>"
+                             "<p>An unresolved inspection gives <code>null</code>. A rule the client cannot "
+                             "apply gives <code>{error: &quot;decision_unavailable&quot;}</code>.</p>" + undefined),
         "optional-inspection": ("Inspection report or null",
                                 "<p>The example sets this variable to <code>null</code> when "
                                 "it skips inspection.</p>" + inspection + matched),

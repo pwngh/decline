@@ -141,13 +141,16 @@ def _inspection_lookup():
 
 
 def decide(input=None) -> dict:
-    """Return a cited next step for one field and its supported context."""
+    """Decide an exact field or inspect a response and decide its primary field."""
     if __package__:
-        from ._decline_responses.decision import field_decision
+        from ._decline_responses.decision import field_decision, response_decision
     else:
-        from _decline_responses.decision import field_decision
+        from _decline_responses.decision import field_decision, response_decision
 
-    return field_decision(input, _catalog, _lookup_in, _OPERATIONS.with_name("decision-context.json"))
+    policy_path = _OPERATIONS.with_name("decision-context.json")
+    if issubclass(type(input), dict) and dict.__contains__(input, "response"):
+        return response_decision(inspect(input), policy_path)
+    return field_decision(input, _catalog, _lookup_in, policy_path)
 
 
 @lru_cache(maxsize=1)

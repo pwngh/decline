@@ -29,6 +29,7 @@ export DECLINE_INSPECTION='{"processor":"braintree","response":{"processorRespon
 export DECLINE_CHECKOUT='{"processor":"stripe","response":{"error":{"type":"card_error","code":"card_declined","decline_code":"incorrect_cvc"}}}'
 export DECLINE_SCOPE='{"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode"}'
 export DECLINE_DECISION='{"processor":"authorize.net","field":"transactionResponse.errors[].errorCode","code":"27","avs":"Y"}'
+export DECLINE_RAW_DECISION='{"processor":"authorize.net","operation":"transaction","response":{"transactionResponse":{"responseCode":"2","errors":[{"errorCode":"27"}],"avsResultCode":"Y"}}}'
 
 archive=$(cd "$root" && npm pack --silent --pack-destination "$scratch")
 npm install --ignore-scripts --no-audit --no-fund "./$archive"
@@ -48,7 +49,12 @@ const original = structuredClone(first);
 first.sources[0].quote = 'changed';
 first.usedContext.length = 0;
 const decisions = [original, decline.decide(input)];
-console.log(JSON.stringify({sale, statuses, inspection, text, decisions}));
+const rawInput = JSON.parse(process.env.DECLINE_RAW_DECISION);
+const raw = decline.decide(rawInput);
+const rawDecision = structuredClone(raw.primaryDecision);
+for (const source of raw.primaryDecision.sources) source.quote = 'changed';
+const rawReports = [raw.report, decline.inspect(rawInput)];
+console.log(JSON.stringify({sale, statuses, inspection, text, decisions, rawDecision, rawReports}));
 JS
 
 echo '{"transactionResponse":{"responseCode":"4"}}' | ./node_modules/.bin/decline inspect --processor authorize.net --operation transaction > cli-inspect.json
@@ -78,7 +84,13 @@ original = deepcopy(first)
 first["sources"][0]["quote"] = "changed"
 first["usedContext"].clear()
 decisions = [original, decline.decide(args)]
-print(json.dumps({"sale": sale, "statuses": statuses, "inspection": inspection, "text": text, "decisions": decisions}))
+raw_input = json.loads(os.environ["DECLINE_RAW_DECISION"])
+raw = decline.decide(raw_input)
+raw_decision = deepcopy(raw["primaryDecision"])
+for source in raw["primaryDecision"]["sources"]:
+    source["quote"] = "changed"
+print(json.dumps({"sale": sale, "statuses": statuses, "inspection": inspection, "text": text, "decisions": decisions,
+                  "rawDecision": raw_decision, "rawReports": [raw["report"], inspect(raw_input)]}))
 PY
 
 composer --working-dir="$root" archive --format=zip --file=decline-composer --dir="$scratch" --no-interaction
@@ -138,7 +150,15 @@ $original = $first ;
 $first['sources'][0]['quote'] = 'changed' ;
 $first['usedContext'] = [] ;
 $decisions = [$original, \Decline\decide(get_object_vars($args))] ;
-echo json_encode(compact('sale', 'statuses', 'inspection', 'text', 'decisions'), JSON_THROW_ON_ERROR) ;
+$rawInput = json_decode(getenv('DECLINE_RAW_DECISION'), false, 512, JSON_THROW_ON_ERROR) ;
+$raw = \Decline\decide($rawInput) ;
+$rawDecision = $raw['primaryDecision'] ;
+foreach (array_keys($raw['primaryDecision']['sources']) as $index)
+{
+    $raw['primaryDecision']['sources'][$index]['quote'] = 'changed' ;
+}
+$rawReports = [$raw['report'], \Decline\inspect($rawInput)] ;
+echo json_encode(compact('sale', 'statuses', 'inspection', 'text', 'decisions', 'rawDecision', 'rawReports'), JSON_THROW_ON_ERROR) ;
 PHP
 
 python3 -I - "$archive" "$sdist" "$root/data/catalog.json" <<'PY'
@@ -221,7 +241,10 @@ first, fresh = results["decisions"]
 assert first == fresh and first["usedContext"] == ["avs"] and first["sources"][0]["quote"] != "changed"
 assert first["reason"] == "avs_mismatch" and first["action"] == "reverify_card"
 assert "two fields disagree" in first["staffText"] and first["dataVersion"] == version
-print("All three installed clients passed lookup, wire, inspection, customer guidance and field decision checks.")
+assert results["rawDecision"] == fresh
+raw_report, direct_report = results["rawReports"]
+assert raw_report == direct_report and raw_report["primary"]["code"] == "27"
+print("All three installed clients passed lookup, wire, inspection, customer guidance, field and response decisions.")
 PY
 
 venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/docs/merchant-test-vectors.json"

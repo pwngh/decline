@@ -124,7 +124,7 @@ def signal(field, result, index=None):
     return item
 
 
-class Decisions(unittest.TestCase):
+class DecisionExpectations:
     scope = ("authorize.net", "json")
     leaf = "transactionResponse.errors[].errorCode"
     avs_field = "transactionResponse.avsResultCode"
@@ -155,6 +155,23 @@ class Decisions(unittest.TestCase):
                         result["sources"].append(source)
         return result
 
+    def raw_decision(self, report):
+        if "error" in report:
+            return report
+        primary = report["primary"]
+        decision = None
+        if primary is not None:
+            key = identity(primary)
+            avs = None
+            if key[:2] == self.scope and key[2:] in self.eligible:
+                observed = [s["result"] for s in report["signals"] if s["field"] == self.avs_field]
+                if len(observed) == 1 and "sources" in observed[0]:
+                    avs = observed[0]["code"]
+            decision = self.matched(key, avs)
+        return {"report": report, "primaryDecision": decision}
+
+
+class Decisions(DecisionExpectations, unittest.TestCase):
     def assert_clients(self, cases, root=ROOT):
         inputs = [payload for payload, _ in cases]
         for client, command in client_commands("decide").items():
@@ -209,6 +226,29 @@ class Decisions(unittest.TestCase):
                         self.assertEqual(response.status, 400 if "error" in want else 200 if "sources" in want else 404)
                         self.assertEqual(json.load(response), want)
 
+    def test_merchant_response_decisions(self):
+        vectors = json.loads((ROOT / "docs/merchant-test-vectors.json").read_bytes())
+        cases = []
+        for case in vectors["cases"]:
+            if case["method"] != "inspect":
+                continue
+            report = case["expected"]
+            scope = (report["processor"], report["api"])
+
+            def entry(field, result):
+                if "error" in result:
+                    return result
+                key = (*scope, field, result["code"])
+                if result.get("reason") == "unknown":
+                    return {"reason": "unknown", "code": result["code"], "dataVersion": VERSION}
+                return {**PUBLISHED[key], "code": result["code"], "dataVersion": VERSION}
+
+            primary = report["primary"]
+            signals = [{**s, "result": entry(s["field"], s["result"])} for s in report["signals"]]
+            full = {**report, "signals": signals, "primary": primary and entry(primary["field"], primary)}
+            cases.append((case["input"], self.raw_decision(full)))
+        self.assert_clients(cases)
+
     def test_rule_bound_or_retry_decisions(self):
         # All published rows have empty rules. Exercise the fallback with a disposable snapshot.
         args = {"processor": "authorize.net", "field": HELD["field"], "code": "4"}
@@ -216,10 +256,23 @@ class Decisions(unittest.TestCase):
         cases = []
         rows = [HELD]
         for code, avs, change in (("2", "A", {"rules": [rule]}), ("3", "Z", {"baseAction": "retry"})):
-            rows.extend([{**PUBLISHED[(*self.scope, args["field"], code)], **change},
-                         {**PUBLISHED[(*self.scope, self.avs_field, avs)], **change}])
+            changed_primary = {**PUBLISHED[(*self.scope, args["field"], code)], **change}
+            changed_avs = {**PUBLISHED[(*self.scope, self.avs_field, avs)], **change}
+            rows.extend((changed_primary, changed_avs))
             cases.extend([({**args, "code": code}, {"error": "decision_unavailable"}),
                           ({**args, "avs": avs}, {"error": "decision_unavailable"})])
+            for primary_row, avs_row in ((changed_primary, None), (HELD, changed_avs)):
+                primary = {**primary_row, "dataVersion": VERSION}
+                transaction = {"responseCode": primary["code"]}
+                signals = [signal(primary["field"], primary)]
+                if avs_row is not None:
+                    transaction["avsResultCode"] = avs_row["code"]
+                    signals.append(signal(self.avs_field, {**avs_row, "dataVersion": VERSION}))
+                request = {"processor": "authorize.net", "operation": "transaction",
+                           "response": {"transactionResponse": transaction}}
+                report = {"processor": "authorize.net", "api": "json", "operation": "transaction",
+                          "primary": primary, "signals": signals}
+                cases.append((request, {"report": report, "primaryDecision": {"error": "decision_unavailable"}}))
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             shutil.copytree(ROOT / "clients", root / "clients")
@@ -230,7 +283,7 @@ class Decisions(unittest.TestCase):
             self.assert_clients(cases, root)
 
 
-class Inspection(unittest.TestCase):
+class Inspection(DecisionExpectations, unittest.TestCase):
     def setUp(self):
         self.cases = []
 
@@ -242,13 +295,13 @@ class Inspection(unittest.TestCase):
 
     def assert_inspections(self):
         inputs = [request for _, request, _ in self.cases]
-        for client, command in client_commands("inspect").items():
-            with self.subTest(client=client):
+        for method in ("inspect", "decide"):
+            for client, command in client_commands(method).items():
                 results = client_results(command, inputs, ROOT)
-                self.assertEqual(len(results), len(self.cases))
-                for (label, _, want), result in zip(self.cases, results):
-                    with self.subTest(case=label):
-                        self.assertEqual(result, want)
+                self.assertEqual(len(results), len(self.cases), (method, client))
+                for (label, _, report), result in zip(self.cases, results):
+                    with self.subTest(method=method, client=client, case=label):
+                        self.assertEqual(result, report if method == "inspect" else self.raw_decision(report))
 
         with local_api() as port:
             for label, payload, want in self.cases:
@@ -658,6 +711,36 @@ class Inspection(unittest.TestCase):
         add("Square requires an array", "error", {"errors": {"code": "CARD_DECLINED"}},
             [signal("errors[].code", invalid, 0), signal("errors[].category", invalid, 0)],
             processor="square", api="v2")
+        self.assert_inspections()
+
+    def test_raw_verification_context(self):
+        status_field = "transactionResponse.responseCode"
+        for code, avs, leaf in (("2", "Y", "27"), ("4", "A", None), ("3", 35, None),
+                                ("4", "Q", None), ("4", "", None), ("1", "N", None)):
+            status = published(status_field, code)
+            transaction = {"responseCode": code, "avsResultCode": avs}
+            body = {"transactionResponse": transaction}
+            primary = status
+            signals = [signal(status_field, status)]
+            if code == "1":
+                body["messages"] = {"resultCode": "Ok"}
+                signals.append(signal("messages.resultCode", published("messages.resultCode", "Ok")))
+            if leaf:
+                transaction["errors"] = [{"errorCode": leaf}]
+                primary = published(self.leaf, leaf)
+                signals.append(signal(self.leaf, primary, 0))
+            if avs != "":
+                if avs == "Q":
+                    observed = {"reason": "unknown", "code": avs, "dataVersion": VERSION}
+                elif isinstance(avs, str):
+                    observed = published(self.avs_field, avs)
+                else:
+                    observed = {"error": "invalid_input"}
+                signals.append(signal(self.avs_field, observed))
+            self.add_case(f"{code} with AVS {avs!r}", "transaction", body, signals, primary)
+        request = {"processor": "nacha", "response": {"returnCode": "R01"}}
+        for key, val in (("code", "R01"), ("field", "returnCode"), ("api", "ach"), ("avs", "Y")):
+            self.cases.append((f"mixed {key}", {**request, key: val}, {"error": "invalid_input"}))
         self.assert_inspections()
 
     def test_authorizenet_transaction_detail_primary(self):
@@ -1825,9 +1908,57 @@ assert (updated['sources'][0]['quote'], updated['dataVersion']) == ('now', 'now'
                                             capture_output=True, check=True, timeout=10)
                     self.assertEqual(result.stdout.splitlines(), ["old", "new new"])
 
+    def test_python_raw_decision_uses_one_transaction(self):
+        script = """import sys
+sys.path.insert(0, 'clients/python')
+from decline import decide, inspect
+
+class Response(dict):
+    reads = 0
+
+    def __getitem__(self, key):
+        if key == "transactionResponse":
+            self.reads += 1
+            if self.reads > 1:
+                return {"responseCode": "2", "avsResultCode": "N"}
+        return super().__getitem__(key)
+
+    def get(self, key, default=None):
+        return self[key] if key in self else default
+
+def request(body):
+    return {"processor": "authorize.net", "operation": "transaction", "response": body}
+
+transaction = {"responseCode": "4", "avsResultCode": "Y"}
+reference = request({"transactionResponse": transaction})
+for wrapped in (False, True):
+    record = Response(transactionResponse=transaction, unrelated=object())
+    body = {"createTransactionResponse": record} if wrapped else record
+    assert inspect(request(body)) == inspect(reference)
+    assert decide(request(body)) == decide(reference)
+    assert record.reads == 0
+
+class Stored(dict):
+    def __getitem__(self, key):
+        raise AssertionError("Use the stored field")
+    get = __getitem__
+
+class StoredList(list):
+    def __iter__(self):
+        raise AssertionError("Use the stored elements")
+
+tx = Stored(responseCode="2", errors=StoredList([Stored(errorCode="27")]), avsResultCode="Y")
+body = Stored(createTransactionResponse=Stored(transactionResponse=tx, unrelated=object()))
+expected = {"transactionResponse": {"responseCode": "2", "errors": [{"errorCode": "27"}], "avsResultCode": "Y"}}
+assert decide(request(body)) == decide(request(expected))
+"""
+        subprocess.run([sys.executable, "-B", "-c", script], cwd=ROOT, check=True, timeout=10)
+
     def test_python_catalog_warm_reads(self):
         script = """import os, sys
 sys.path.insert(0, 'clients/python')
+from unittest.mock import patch
+import decline
 from decline import inspect, lookup, processors
 
 catalog = os.path.abspath('data/catalog.json')
@@ -1848,6 +1979,11 @@ for _ in range(2):
     assert lookup(key)['reason'] == 'insufficient_funds'
 sys.setprofile(None)
 assert len(reads) == 1, reads
+request = {"processor": "authorize.net", "operation": "transaction",
+           "response": {"transactionResponse": {"responseCode": "4", "avsResultCode": "Y"}}}
+with patch.object(decline, "_catalog", wraps=decline._catalog) as load:
+    assert decline.decide(request)["primaryDecision"]["usedContext"] == ["avs"]
+    load.assert_called_once_with()
 """
         subprocess.run([sys.executable, "-B", "-c", script], cwd=ROOT, check=True, timeout=10)
 
