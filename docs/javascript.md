@@ -115,6 +115,10 @@ For [Converge](https://developer.elavon.com/products/xml-api/v1/api-reference) a
 
 In both languages, the generic `lookup` takes a map with `processor`, `api`, `field`, and `code`. To choose one of several errors in a Square reply, pass `field="errors[].code", index=1` in Python or `['field' => 'errors[].code', 'index' => 1]` in PHP.
 
+## Decide what to do with one field
+
+Call `decide(input)` in JavaScript or Python, or `\Decline\decide($input)` in PHP, with the same processor, field and string code you would send to `GET /v1/decide`. The offline result includes the suggested `action`, its explanation and dated sources. For instance, Nacha `R24` returns `duplicate` and `check_status_first`. [Copy an example for your language](usage.html#offline-decide).
+
 ## Inspect all fields in a response
 
 Use `inspect` when a single response includes several signals. This Braintree transaction carries a processor outcome and separate advice for recurring payments.

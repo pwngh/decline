@@ -9,6 +9,7 @@
 !clients/javascript/**
 !clients/operations.json
 !clients/customer-text.json
+!clients/decision-context.json
 !contracts/
 !contracts/entry.schema.json
 !contracts/decision.schema.json

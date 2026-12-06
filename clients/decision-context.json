@@ -1,0 +1,16 @@
+{
+  "avs": {
+    "processor": "authorize.net",
+    "api": "json",
+    "field": "transactionResponse.avsResultCode",
+    "primaryFields": {
+      "transactionResponse.responseCode": ["2", "3", "4"],
+      "transactionResponse.errors[].errorCode": ["27"]
+    },
+    "errorField": "transactionResponse.errors[].errorCode",
+    "conflictingReasons": ["avs_match", "avs_not_applicable"],
+    "errorPrefix": "The gateway returned error {code}.",
+    "observation": "AVS returned {code}.",
+    "conflictText": "The two fields disagree about address verification. Review the original transaction response."
+  }
+}

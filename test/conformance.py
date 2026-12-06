@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 from threading import Timer
 import unittest
 from urllib.error import HTTPError
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import urlopen
 from xml.etree import ElementTree
 
@@ -78,7 +78,7 @@ def client_commands(method):
         "Python": [sys.executable, "-B", "-c", python],
         "PHP": ["php", "-r", php, "assoc"],
     }
-    if method == "inspect":
+    if method in ("inspect", "decide"):
         commands["PHP objects"] = ["php", "-r", php, "object"]
     return commands
 
@@ -122,6 +122,112 @@ def signal(field, result, index=None):
     if index is not None:
         item["index"] = index
     return item
+
+
+class Decisions(unittest.TestCase):
+    scope = ("authorize.net", "json")
+    leaf = "transactionResponse.errors[].errorCode"
+    avs_field = "transactionResponse.avsResultCode"
+    eligible = {("transactionResponse.responseCode", code) for code in ("2", "3", "4")} | {(leaf, "27")}
+
+    def matched(self, key, avs=None):
+        processor, api, field, code = key
+        row = PUBLISHED[key]
+        result = {name: row[name] for name in ("processor", "api", "field", "reason", "errorKind", "audience", "cardStatus")}
+        result.update(code=code, action=row["baseAction"], staffText=row["processorText"], customerText=None,
+                      usedContext=[], wouldChangeWith=[], appliedRules=[], sources=list(row["sources"]), dataVersion=VERSION)
+        if "tested" in row:
+            result["tested"] = row["tested"]
+        if (processor, api) == self.scope and (field, code) in self.eligible:
+            if avs is None:
+                result["wouldChangeWith"] = [{"field": "avs", "changes": ["staffText", "sources"]}]
+            else:
+                detail = PUBLISHED[(*self.scope, self.avs_field, avs)]
+                text = row["processorText"]
+                if field == self.leaf:
+                    text = "The gateway returned error 27. " + text
+                text += f" AVS returned {avs}. " + detail["processorText"]
+                if field == self.leaf and avs in ("X", "Y", "P"):
+                    text += " The two fields disagree about address verification. Review the original transaction response."
+                result.update(usedContext=["avs"], staffText=text)
+                for source in detail["sources"]:
+                    if source not in result["sources"]:
+                        result["sources"].append(source)
+        return result
+
+    def assert_clients(self, cases, root=ROOT):
+        inputs = [payload for payload, _ in cases]
+        for client, command in client_commands("decide").items():
+            results = client_results(command, inputs, root)
+            self.assertEqual(len(results), len(cases), client)
+            for (payload, want), result in zip(cases, results):
+                with self.subTest(client=client, payload=payload):
+                    self.assertEqual(result, want)
+
+    def test_field_decisions(self):
+        names = ("processor", "api", "field", "code")
+        fields = {}
+        for key in PUBLISHED:
+            fields.setdefault(key[:3], key)
+        keys = set(fields.values())
+        keys.update(key for key, row in INDEX.items() if "tested" in row)
+        keys.update(("braintree", "node", "processorResponseCode", code)
+                    for code in ("2108", "2109", "2500", "2999", "3000"))
+        cases = [(dict(zip(names, key)), self.matched(key)) for key in sorted(keys)]
+        for processor, code in (("nacha", "R01"), ("iso8583", "00"), ("plaid", "ITEM_LOGIN_REQUIRED"),
+                                ("quickbooks", "PMT-1000")):
+            key, = (k for k in INDEX if k[0] == processor and k[3] == code)
+            cases.append(({"processor": processor, "code": code}, self.matched(key)))
+        avs_codes = [k[3] for k in INDEX if k[:3] == (*self.scope, self.avs_field)]
+        for field, code in sorted(self.eligible):
+            key = (*self.scope, field, code)
+            args = {"processor": key[0], "field": field, "code": code}
+            cases.append((args, self.matched(key)))
+            cases.extend(({**args, "avs": avs}, self.matched(key, avs)) for avs in avs_codes)
+
+        status = {"processor": "authorize.net", "field": "transactionResponse.responseCode", "code": "4"}
+        unknown = {"reason": "unknown", "dataVersion": VERSION}
+        cases.extend([({**status, "code": "04"}, unknown), ({"processor": "plaid", "code": "PRIVATE_TOKEN"}, unknown)])
+        for issue, invalid in (
+            ("invalid_parameters", [None, [], {"code": "4"}, {**status, "code": 4}, {**status, "code": None},
+                                    {**status, "email": "PRIVATE_TOKEN"}, {**status, "code": "😀" * 65}]),
+            ("invalid_lookup", [{**status, "code": "😀" * 64}, {**status, "code": "é" * 128}]),
+            ("field_required", [{"processor": "stripe", "code": "card_declined"}]),
+            ("api_required", [{**status, "field": "payload.responseCode"}]),
+            ("invalid_avs", [{**status, "avs": value} for value in ("Q", "a", "123")]),
+            ("unsupported_context", [{**status, "code": "1", "avs": "A"}, {"processor": "nacha", "code": "R01", "avs": "A"}]),
+        ):
+            cases.extend((payload, {"error": "invalid_input", "issue": issue}) for payload in invalid)
+        self.assert_clients(cases)
+        with local_api() as port, closing(HTTPConnection("127.0.0.1", port, timeout=5)) as api:
+            for payload, want in cases:
+                if not isinstance(payload, dict) or not all(isinstance(v, str) for v in payload.values()):
+                    continue  # A URL cannot convey the native type of an input value.
+                with self.subTest(client="HTTP", payload=payload):
+                    api.request("GET", "/v1/decide?" + urlencode(payload))
+                    with api.getresponse() as response:
+                        self.assertEqual(response.status, 400 if "error" in want else 200 if "sources" in want else 404)
+                        self.assertEqual(json.load(response), want)
+
+    def test_rule_bound_or_retry_decisions(self):
+        # All published rows have empty rules. Exercise the fallback with a disposable snapshot.
+        args = {"processor": "authorize.net", "field": HELD["field"], "code": "4"}
+        rule = {"id": "fixture-only", "effectiveFrom": "2026-01-01"}
+        cases = []
+        rows = [HELD]
+        for code, avs, change in (("2", "A", {"rules": [rule]}), ("3", "Z", {"baseAction": "retry"})):
+            rows.extend([{**PUBLISHED[(*self.scope, args["field"], code)], **change},
+                         {**PUBLISHED[(*self.scope, self.avs_field, avs)], **change}])
+            cases.extend([({**args, "code": code}, {"error": "decision_unavailable"}),
+                          ({**args, "avs": avs}, {"error": "decision_unavailable"})])
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            shutil.copytree(ROOT / "clients", root / "clients")
+            shutil.copy2(ROOT / "package.json", root)
+            (root / "data").mkdir()
+            snapshot = {**CATALOG, "entries": rows}
+            (root / "data/catalog.json").write_text(json.dumps(snapshot), encoding="utf-8")
+            self.assert_clients(cases, root)
 
 
 class Inspection(unittest.TestCase):

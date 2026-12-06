@@ -1,17 +1,30 @@
-import { lookupIn } from "../clients/javascript/lookup.mjs";
+import context from "../decision-context.json" with { type: "json" };
+import { lookupIn } from "./lookup.mjs";
 
 const parameters = new Set(["processor", "api", "field", "code", "avs"]);
 
-function validParameters(input) {
-  if (input === null || typeof input !== "object") return false;
-  const prototype = Object.getPrototypeOf(input);
-  if (prototype !== null && prototype !== Object.prototype) return false;
-  if (!Object.hasOwn(input, "processor") || !Object.hasOwn(input, "code")) return false;
+function isToken(value) {
+  return typeof value === "string" && value.length > 0 && value.length <= 128;
+}
 
-  return Reflect.ownKeys(input).every(key => {
-    const { value } = Object.getOwnPropertyDescriptor(input, key);
-    return parameters.has(key) && typeof value === "string" && value.length > 0 && value.length <= 128;
-  });
+function readParameters(input) {
+  if (input === null || typeof input !== "object") return null;
+  let descriptors;
+  try {
+    if (Array.isArray(input)) return null;
+    descriptors = Object.getOwnPropertyDescriptors(input);
+  } catch {
+    return null;
+  }
+  if (!Object.hasOwn(descriptors, "processor") || !Object.hasOwn(descriptors, "code")) return null;
+
+  const values = Object.create(null);
+  for (const key of Reflect.ownKeys(descriptors)) {
+    const { value } = descriptors[key];
+    if (!parameters.has(key) || !isToken(value)) return null;
+    values[key] = value;
+  }
+  return values;
 }
 
 function invalid(issue) {
@@ -40,17 +53,18 @@ function findEntry(catalog, input) {
 }
 
 function supportsAvs({ processor, api, field, code }) {
-  if (processor !== "authorize.net" || api !== "json") return false;
-  if (field === "transactionResponse.errors[].errorCode") return code === "27";
-  return field === "transactionResponse.responseCode" && ["2", "3", "4"].includes(code);
+  const rule = context.avs;
+  return processor === rule.processor && api === rule.api &&
+      Object.hasOwn(rule.primaryFields, field) && rule.primaryFields[field].includes(code);
 }
 
 function needsRules(entry) {
   return entry.rules.length > 0 || entry.baseAction === "retry";
 }
 
-export function decide(catalog, input) {
-  if (!validParameters(input)) return invalid("invalid_parameters");
+export function decideIn(catalog, request) {
+  const input = readParameters(request);
+  if (input === null) return invalid("invalid_parameters");
   if (Object.hasOwn(input, "avs") && !/^[A-Z]$/u.test(input.avs)) return invalid("invalid_avs");
   const entry = findEntry(catalog, input);
   if (entry.error) return entry;
@@ -71,16 +85,17 @@ export function decide(catalog, input) {
     return decision;
   }
   if (!canUseAvs) return invalid("unsupported_context");
-  const avs = lookupIn(catalog, { processor, api, field: "transactionResponse.avsResultCode", code: input.avs });
+  const rule = context.avs;
+  const avs = lookupIn(catalog, { processor, api, field: rule.field, code: input.avs });
   if (!avs.sources) return invalid("invalid_avs");
   if (needsRules(avs)) return { error: "decision_unavailable" };
 
   decision.usedContext.push("avs");
-  const addressError = field === "transactionResponse.errors[].errorCode";
-  if (addressError) decision.staffText = "The gateway returned error 27. " + entry.processorText;
-  decision.staffText += " AVS returned " + avs.code + ". " + avs.processorText;
-  if (addressError && (avs.reason === "avs_match" || avs.reason === "avs_not_applicable")) {
-    decision.staffText += " The two fields disagree about address verification. Review the original transaction response.";
+  const addressError = field === rule.errorField;
+  if (addressError) decision.staffText = rule.errorPrefix.replace("{code}", code) + " " + entry.processorText;
+  decision.staffText += " " + rule.observation.replace("{code}", avs.code) + " " + avs.processorText;
+  if (addressError && rule.conflictingReasons.includes(avs.reason)) {
+    decision.staffText += " " + rule.conflictText;
   }
   for (const source of avs.sources) {
     const cited = decision.sources.some(({ url, checkedAt, quote }) =>
