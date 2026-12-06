@@ -29,15 +29,15 @@ const address = decline.authorizeNet.transaction(body, { field: "transactionResp
 
 ### Keep the field with an unknown code
 
-A valid unmapped lookup returns `reason`, `code`, and `dataVersion`. If your app needs to review that code later, keep the exact processor, API, and field alongside it.
+A valid unmapped lookup returns `reason`, `code`, and `dataVersion`. For a fully qualified incident record, supply the API and keep the original lookup fields alongside the result.
 
 ```js
 import { lookup } from "decline";
 
-function lookupWithContext({ processor, api, field, code }) {
-  const result = lookup({ processor, api, field, code });
+function lookupWithContext(input) {
+  const result = lookup(input);
   if ("reason" in result && result.reason === "unknown") {
-    return { processor, api, field, ...result };
+    return { ...input, ...result };
   }
   return result;
 }
