@@ -26,6 +26,7 @@
         Also filter by <code>field</code>, <code>reason</code>, <code>baseAction</code>, <code>audience</code> or <code>errorKind</code>.</p>
       <p class="search-warning" role="status" hidden></p>
       <div class="search-count" role="status"></div>
+      <ul class="search-guides" aria-label="Matching documentation" hidden></ul>
       <div class="search-scroll">
         <ul id="code-results" role="listbox" aria-label="Matching codes"></ul>
         <button type="button" data-more hidden>Show more results</button>
@@ -148,6 +149,7 @@
   const input = dialog.querySelector("input");
   const list = dialog.querySelector("[role=listbox]");
   const count = dialog.querySelector(".search-count");
+  const guideList = dialog.querySelector(".search-guides");
   const warning = dialog.querySelector(".search-warning");
   const feedback = dialog.querySelector(".search-feedback");
   const more = dialog.querySelector("[data-more]");
@@ -157,6 +159,7 @@
   const share = dialog.querySelector("[data-share]");
 
   let records;
+  let guides = [];
   let loading;
   let matches = [];
   let selected = -1;
@@ -334,6 +337,24 @@
     input.setAttribute("aria-expanded", String(matches.length > 0));
   }
 
+  function renderGuides(query) {
+    const needle = words(query.replace(/[^a-z0-9_ -]/gi, " "));
+    guideList.replaceChildren();
+    if (needle.length >= 3 && !query.includes(":")) {
+      for (const [title, path, terms] of guides) {
+        const haystack = words((title + " " + terms).replace(/[^a-z0-9_ -]/gi, " "));
+        if (!(" " + haystack + " ").includes(" " + needle + " ")) continue;
+        const item = document.createElement("li");
+        const link = part("a", title, "search-guide");
+        link.href = new URL(path, root);
+        link.addEventListener("click", closeDialog);
+        item.append(link);
+        guideList.append(item);
+      }
+    }
+    guideList.hidden = !guideList.children.length;
+  }
+
   function render() {
     const query = input.value.trim();
     matches = [];
@@ -345,6 +366,7 @@
     list.parentElement.scrollTop = 0;
     limit = pageSize;
     appendOptions();
+    renderGuides(query);
     setSelected(matches.length ? 0 : -1);
     share.disabled = !shareQuery;
     if (!records) {
@@ -370,6 +392,7 @@
     try {
       const index = await loading;
       records = unpack(index);
+      guides = index.guides ?? [];
       dataVersion = index.dataVersion;
     } catch {
       retry.hidden = false;

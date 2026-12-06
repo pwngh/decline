@@ -2249,7 +2249,7 @@ for (const input of [null, {}, Object.create({ code: "4" }), { code: "4", extra:
     def test_sitemap_matches_published_html_and_canonical_urls(self):
         docs = ROOT / "docs"
         site = "https://pwngh.github.io/decline/"
-        paths = ["index.html", "usage.html"]
+        paths = ["index.html", "usage.html", "reference.html"]
         paths.extend(p.relative_to(docs).as_posix() for folder in ("providers", "categories")
                      for p in (docs / folder).glob("*.html"))
         sitemap = ElementTree.parse(docs / "sitemap.xml")

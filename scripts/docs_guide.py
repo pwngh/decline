@@ -84,31 +84,6 @@ def overview(readme, _catalog):
     ])
 
 
-def decision_table():
-    fields = {
-        "reason": ("Compare the normalized outcome across processors, such as `held_for_review`.",),
-        "baseAction": ("Choose the next step with the information in this response. A retry requires "
-                       "an applicable rule and sufficient context.",),
-        "cardStatus": ("`retire` — stop using the saved card.",
-                       "`reverify` — confirm the card details before using it again.",
-                       "`unknown` — leave the stored card’s status unchanged."),
-        "errorKind": ("Identify the kind of signal, such as an issuer decline, gateway state or ACH return.",),
-        "audience": ("`customer` — guide the payer through the next step.",
-                     "`merchant` — route the action to payment operations.",
-                     "`developer` — route the diagnostic to the integration owner."),
-        "sources": ("Read each cited `url`, its `checkedAt` date and the supporting `quote`.",),
-    }
-    rows = []
-    for field, notes in fields.items():
-        description = "<br>".join(inline(note) for note in notes)
-        rows.append(f'<tr><th scope="row"><code>{field}</code></th><td>{description}</td></tr>')
-    return (
-        '<div class="table-scroll decision-fields"><table aria-label="Matched response fields"><thead><tr>'
-        '<th scope="col">Field</th><th scope="col">How to use it</th></tr></thead><tbody>'
-        + "\n".join(rows) + '</tbody></table></div>'
-    )
-
-
 def example_result(command, catalog):
     """Resolve the documented four-part curl path against the current catalog."""
     path = urlsplit(command.removeprefix("curl ")).path
@@ -143,10 +118,9 @@ $payment = \Decline\decline()->stripe->error($err->getJsonBody()) ;"""),
             for label, source in examples]
 
 
-def merchant_vectors(catalog, schema, example_entry):
+def merchant_vectors(catalog, schema, decision_schema, example_entry):
     root = Path(__file__).resolve().parents[1]
     suite = json.loads((root / "data/merchant-test-vectors.json").read_bytes())
-    decision_schema = json.loads((root / "contracts/decision.schema.json").read_bytes())
     if suite["dataVersion"] != catalog["dataVersion"]:
         raise ValueError("Review merchant test vectors against the current catalog and update dataVersion.")
 
@@ -198,7 +172,7 @@ assert.equal(payment.baseAction, hold.expected.baseAction);''', "javascript", "J
         f'<p>These {len(suite["cases"])} cases exercise {" and ".join(coverage)} in the catalog.</p>',
         '<details><summary>Catalog outcomes outside this sample</summary>', *remaining, '</details>',
         '<aside id="result-fields" aria-label="Result fields" hidden></aside>',
-        preview_templates(json.loads(schema), hold, example_entry, decision_schema["$defs"]["Decision"]),
+        preview_templates(schema, hold, example_entry, decision_schema["$defs"]["Decision"]),
     ])
 
 
@@ -265,7 +239,7 @@ echo $detected['error']; // unrecognized_operation""",
     ])
 
 
-def usage(readme, schema, catalog, responses):
+def usage(readme, schema, decision_schema, catalog, responses):
     parts = readme_sections(readme)
     service = parts["Local HTTP API"]
     _, command = fences(service)
@@ -604,11 +578,7 @@ if transfer["status"] == "failed":
         'rel="noopener noreferrer" aria-describedby="external">Standard webhook</a> using the '
         '<code>AUTHORISATION</code> event’s <code>success</code> field.</p></section>',
         '<section id="response-contract"><h2>Response contract &amp; integration patterns</h2>',
-        '<p>A match returns the catalog entry plus <code>dataVersion</code>. '
-        'A range match echoes the code you supplied. An unknown code returns '
-        '<code>reason</code> set to <code>unknown</code>, the original <code>code</code>, '
-        'and <code>dataVersion</code>. Invalid lookup parameters return '
-        '<code>error</code> set to <code>invalid_input</code>.</p>',
+        '<p>See the <a href="reference.html#outputs">API Reference for output fields, enums and errors</a>.</p>',
         '<h3 id="lookup-result">Result for the request above</h3>',
         code_example(json.dumps(entry, ensure_ascii=False, indent=2), "json", "JSON",
                      source_urls=[source["url"] for source in entry["sources"]]),
@@ -618,13 +588,12 @@ if transfer["status"] == "failed":
         '<p><strong>Decision.</strong> <code>held_for_review</code> is a gateway state. '
         'Check the transaction status before another attempt. Leave the saved card unchanged.</p>',
         published,
-        '<h3>Fields to use in your app</h3>', decision_table(),
         '<h3>Route a lookup result</h3>',
         '<p>Pass the lookup result and your app’s handlers for the current transaction. '
         'If a response helper finds several matches, select the relevant one. '
         'For a matched code, apply any saved-card instruction, then route the payment action.</p>',
         code_example(handler, "javascript", "JavaScript"),
-        merchant_vectors(catalog, schema, entry),
+        merchant_vectors(catalog, schema, decision_schema, entry),
         '<h3>Validate a catalog entry</h3>',
         '<p>Validate entries from the '
         '<a href="https://github.com/pwngh/decline/blob/main/data/catalog.json" target="_blank" '
@@ -636,12 +605,6 @@ if transfer["status"] == "failed":
         'Replace <code>sourceIds</code> with <code>sources</code> by resolving each zero-based index '
         'against the top-level <code>sources</code> array in order.</p>',
         '<p>For a matched lookup response, validate the hydrated entry after removing <code>dataVersion</code>.</p>',
-        '<p>Pin the installed catalog bytes with a hexadecimal digest in <code>DECLINE_CATALOG_SHA256</code> '
-        'or <code>DECLINE_CATALOG_SHA384</code>. The JavaScript and PHP lookup and inspection functions '
-        'also accept an options object or array with <code>expectedCatalogSha256</code>. In Python, use '
-        '<code>expected_catalog_sha256</code>. Every supplied pin must match. A mismatch or malformed pin '
-        'returns <code>{error: "catalog_integrity_failed"}</code>.</p>',
-        '<details><summary>Full JSON Schema, including allowed values</summary>',
-        code_example(schema, "json", "JSON Schema"),
-        '</details></section>',
+        '<p>See <a href="reference.html#calls">catalog pin parameters</a> in the API Reference.</p>',
+        '</section>',
     ])
