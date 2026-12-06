@@ -93,7 +93,8 @@ def preview_templates(schema, hold_case, example_entry, decision_schema):
         "decision-report": ("Inspection inside the decision", inspection + missing_decision_field + signal_fields),
         "field-decision": ("Field decision", decision_fields + "<p>An unmapped code returns "
                            + code('{reason: "unknown", dataVersion}') + ". Invalid input returns "
-                           + invalid + " and may include an " + code("issue") + " explaining the field error. "
+                           + code('{error: "invalid_input", issue}') + ", where " + code("issue")
+                           + " identifies the problem with the field request. "
                            "An unsupported rule returns "
                            + unavailable + ".</p>"),
         "primary-decision": ("Decision for the primary field", decision_fields

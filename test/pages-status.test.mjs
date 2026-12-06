@@ -150,7 +150,9 @@ test("decision field previews describe the returned object at the selected level
   for (const key of Object.keys(decision)) assert.ok(field.includes(`<code>${key}</code>`), key);
   assert.match(field, /reason: &quot;unknown&quot;, dataVersion/);
   for (const key of Object.keys(decision.sources[0])) assert.ok(field.includes(`<code>${key}</code>`), key);
-  assert.match(field, /invalid_input.*may include an <code>issue<\/code>/);
+  const invalidField = decline.decide({processor: "nacha", code: "R9999"});
+  assert.deepEqual(invalidField, {error: "invalid_input", issue: "invalid_lookup"});
+  assert.match(field, /error: &quot;invalid_input&quot;, issue/);
   const invalid = decline.decide({processor: "authorize.net", operation: "transaction", response: null});
   assert.equal(invalid.error, "invalid_input");
   for (const [key, kind] of [["report", "decision-report"], ["primaryDecision", "primary-decision"]]) {
