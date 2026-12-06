@@ -1763,6 +1763,8 @@ class Lookup(unittest.TestCase):
         self.assertEqual(generic["rules"], [])
         self.assertEqual(len(statuses), 13)
         self.assertEqual(len(rejections), 9)
+        self.assertNotIn("unrecognized", statuses)
+        self.assertNotIn("excessive_retry", rejections)
         self.assertEqual(set(field("processorResponseType")), {"approved", "soft_declined", "hard_declined"})
         for name in ("avsStreetAddressResponseCode", "avsPostalCodeResponseCode"):
             self.assertEqual(set(field(name)), set("MNUIAB"))
