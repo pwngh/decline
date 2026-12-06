@@ -88,7 +88,10 @@ _FiservPaymentField = Literal["transactionResult", "transactionState"]
 
 _HeartlandGatewayField = Literal["Header.GatewayRspCode", "CheckQuery.TransactionStatus"]
 
-_JpmorganPaymentField = Literal["responseStatus", "transactionState", "responseCode"]
+_JpmorganPaymentField = Literal[
+    "responseStatus", "transactionState", "responseCode",
+    "paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode",
+]
 
 _NmiPaymentField = Literal["response_code", "response", "avsresponse", "cvvresponse"]
 

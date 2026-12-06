@@ -251,7 +251,7 @@ export const decline: {
     gateway(response: unknown, options?: { field?: "Header.GatewayRspCode" | "CheckQuery.TransactionStatus"; index?: number }): LookupResult;
   };
   jpmorgan: {
-    payment(response: unknown, options?: { field?: "responseStatus" | "transactionState" | "responseCode"; index?: number }): LookupResult;
+    payment(response: unknown, options?: { field?: "responseStatus" | "transactionState" | "responseCode" | "paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode"; index?: number }): LookupResult;
   };
   nmi: {
     payment(response: unknown, options?: { field?: "response_code" | "response" | "avsresponse" | "cvvresponse"; index?: number }): LookupResult;

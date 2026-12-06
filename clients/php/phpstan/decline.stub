@@ -104,7 +104,7 @@ interface HeartlandOperations
 interface JpmorganOperations
 {
     /** @param DeclineBody $body
-     *  @param array{field?: 'responseStatus'|'transactionState'|'responseCode', index?: int<0, max>}|\stdClass $options
+     *  @param array{field?: 'responseStatus'|'transactionState'|'responseCode'|'paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode', index?: int<0, max>}|\stdClass $options
      *  @return DeclineLookup */
     public function payment($body, $options = []): array ;
 }

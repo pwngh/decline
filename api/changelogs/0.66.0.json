@@ -1,0 +1,200 @@
+{
+  "after": {
+    "dataVersion": "0.66.0",
+    "sha256": "a72ab9140eafc38d1a670be8e7d819fa6ea7a419a0863547d3553150bcc655ff"
+  },
+  "before": {
+    "dataVersion": "0.65.0",
+    "sha256": "b9de09f762f2f79dcb979403674db1ac62867fbaa70bf3e6367a087b46aa30c0"
+  },
+  "entries": {
+    "added": [
+      {
+        "api": "online-payments-v2",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "unknown",
+        "code": "03",
+        "errorKind": "network_advice",
+        "field": "paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode",
+        "processor": "jpmorgan",
+        "processorText": "Stop this payment attempt and ask for a different payment method.",
+        "reason": "not_permitted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "`03` | Do not try again. Obtain another type of payment from the consumer.",
+            "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/additionalData/properties/merchantAdviceCode"
+          }
+        ]
+      },
+      {
+        "api": "online-payments-v2",
+        "audience": "merchant",
+        "baseAction": "stop_recurring",
+        "cardStatus": "unknown",
+        "code": "21",
+        "errorKind": "network_advice",
+        "field": "paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode",
+        "processor": "jpmorgan",
+        "processorText": "Stop recurring payments covered by this issuer instruction.",
+        "reason": "payment_stopped",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "`21` | Do not try again. Issuer has blocked recurring payment transaction.",
+            "url": "https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/additionalData/properties/merchantAdviceCode"
+          }
+        ]
+      }
+    ],
+    "changed": [
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "E00007",
+                "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/AIMAuthorizeInvalid.txt#L13"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "E00007",
+                "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/AIMAuthorizeInvalid.txt#L10-L14"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "E00007",
+        "field": "messages.message[].code",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "E00041",
+                "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/CIMCreateCardFailure.txt#L13"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "E00041",
+                "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/CIMCreateCardFailure.txt#L10-L14"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "E00041",
+        "field": "messages.message[].code",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "E00042",
+                "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/CIMCreatePaymentProfileFailureMaxProfileLimit.txt#L13"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "E00042",
+                "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/CIMCreatePaymentProfileFailureMaxProfileLimit.txt#L10-L14"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "E00042",
+        "field": "messages.message[].code",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "E00114",
+                "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/AIMAuthorizeInvalidOTSToken.txt#L13"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "E00114",
+                "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/AIMAuthorizeInvalidOTSToken.txt#L10-L14"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "E00114",
+        "field": "messages.message[].code",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "5",
+                "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/AIMAuthorizeFailure.txt#L13"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "5",
+                "url": "https://github.com/thephpleague/omnipay-authorizenet/blob/1b9c64ed74c556ae471eec40095abd4f5bb0edf3/tests/Mock/AIMAuthorizeFailure.txt#L10-L14"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "5",
+        "field": "transactionResponse.errors[].errorCode",
+        "kind": "exact",
+        "processor": "authorize.net"
+      }
+    ],
+    "removed": []
+  },
+  "fields": {
+    "added": [
+      {
+        "api": "online-payments-v2",
+        "codePattern": "[0-9]{2}",
+        "count": 2,
+        "field": "paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode",
+        "processor": "jpmorgan"
+      }
+    ],
+    "changed": [],
+    "removed": []
+  }
+}

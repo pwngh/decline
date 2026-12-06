@@ -25,19 +25,16 @@ export function normalize(body, status = 200) {
   else if (declined) outcome = "declined";
   else if (reason === "approved" || reason === "held_for_review") outcome = reason;
   // The Online Payments v2 additionalData schema distinguishes a stop from a recurring block.
-  const advice = body?.paymentMethodType?.card?.networkResponse?.additionalData?.merchantAdviceCode;
-  let merchantAdvice = null;
-  if (outcome === "declined" && typeof advice === "string" && /^[0-9]{2}$/.test(advice)) {
-    const actions = { "03": "stop", "21": "stop_recurring" };
-    merchantAdvice = { code: advice, action: actions[advice] ?? null };
-  }
+  const advice = signals.find(signal => signal.field ===
+    "paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode")?.result;
+  const merchantAdvice = outcome === "declined" && advice?.code
+    ? { code: advice.code, action: advice.sources ? advice.baseAction : null } : null;
   return {
     merchantAdvice,
     ok: outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
     retireCard: usable && row?.cardStatus === "retire",
     reverifyCard: usable && row?.cardStatus === "reverify",
-    stopRecurring: merchantAdvice?.action === "stop_recurring" ||
-      (usable && signals.some(signal => signal.result?.baseAction === "stop_recurring")),
+    stopRecurring: merchantAdvice?.action === "stop_recurring",
     signals, sources: row?.sources ?? [],
     catalogVersion: row?.dataVersion ?? signals.find(s => s.result?.dataVersion)?.result.dataVersion ?? null,
   };

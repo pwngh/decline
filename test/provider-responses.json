@@ -336,8 +336,8 @@
   {
     "name": "J.P. Morgan denial uses its specific response code",
     "provider": "jpmorgan", "method": "payment",
-    "body": {"responseStatus":"DENIED","transactionState":"DECLINED","responseCode":"INSUFFICIENT_FUNDS"},
-    "inspectCodes": {"responseStatus":"DENIED"},
+    "body": {"responseStatus":"DENIED","transactionState":"DECLINED","responseCode":"INSUFFICIENT_FUNDS","paymentMethodType":{"card":{"networkResponse":{"additionalData":{"merchantAdviceCode":"21"}}}}},
+    "inspectCodes": {"responseStatus":"DENIED","paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode":"21"},
     "lookup": {"processor":"jpmorgan","api":"online-payments-v2","field":"responseCode","code":"INSUFFICIENT_FUNDS"}
   },
   {

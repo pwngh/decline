@@ -164,7 +164,8 @@
   "jpmorgan.payment": {
     "processor": "jpmorgan",
     "api": "online-payments-v2",
-    "primary": ["responseStatus", "transactionState", "responseCode"]
+    "primary": ["responseStatus", "transactionState", "responseCode"],
+    "extra": ["paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode"]
   },
   "nmi.payment": {
     "processor": "nmi",

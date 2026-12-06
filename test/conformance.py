@@ -293,6 +293,26 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                 "primary": primary, "signals": signals}
         self.cases.append((label, request, want))
 
+    def test_jpmorgan_secondary_advice(self):
+        processor, api = "jpmorgan", "online-payments-v2"
+        field = "paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode"
+        def match(name, code):
+            return {**INDEX[processor, api, name, code], "dataVersion": VERSION}
+
+        primary = match("responseCode", "DECLINED_CVV")
+        for code, advice in (("03", match(field, "03")), ("21", match(field, "21")),
+                             ("99", {"reason": "unknown", "code": "99", "dataVersion": VERSION}),
+                             (3, {"error": "invalid_input"})):
+            network = {"additionalData": {"merchantAdviceCode": code}}
+            body = {"responseStatus": "DENIED", "responseCode": "DECLINED_CVV",
+                    "paymentMethodType": {"card": {"networkResponse": network}}}
+            self.add_case(str(code), "payment", body, [signal("responseCode", primary),
+                          signal("responseStatus", match("responseStatus", "DENIED")), signal(field, advice)],
+                          primary, processor=processor, api=api)
+            self.add_case(f"advice only {code}", "payment", {"paymentMethodType": body["paymentMethodType"]},
+                          [signal(field, advice)], processor=processor, api=api)
+        self.assert_inspections()
+
     def assert_inspections(self):
         inputs = [request for _, request, _ in self.cases]
         for method in ("inspect", "decide"):
@@ -979,7 +999,8 @@ class Lookup(unittest.TestCase):
     def test_jpmorgan_online_payments(self):
         rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == ("jpmorgan", "online-payments-v2")}
         self.assertEqual(Counter(field for field, _ in rows), {"responseStatus": 3, "transactionState": 6,
-                                                              "responseCode": 19})
+                                                              "responseCode": 19,
+                                                              "paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode": 2})
         self.assertEqual({v for field, v in rows if field == "responseStatus"}, {"SUCCESS", "DENIED", "ERROR"})
         self.assertEqual({v for field, v in rows if field == "transactionState"},
                          {"AUTHORIZED", "VOIDED", "PENDING", "DECLINED", "CLOSED", "ERROR"})
