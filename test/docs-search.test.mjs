@@ -5,17 +5,20 @@ import { lookup, processors } from "@pwngh/decline";
 
 const docs = new URL("../docs/", import.meta.url);
 const index = JSON.parse(await readFile(new URL("search-index.json", docs), "utf8"));
+const rows = Object.entries(index.entriesByScope).flatMap(([scope, entries]) =>
+  entries.map(row => [scope, ...row]));
 
 test("every indexed code matches the client and lands on its own provider row", async () => {
   const profiles = processors();
   const expected = profiles.reduce((count, profile) =>
     count + Object.values(profile.fields).reduce((sum, size) => sum + size, 0), 0);
-  assert.equal(index.rows.length, expected);
+  assert.equal(rows.length, expected);
 
   const pages = new Map();
   const seen = new Set();
-  for (const [scope, code, reason, meaning, action, audience, kind, card, anchor] of index.rows) {
-    const [processor, api, field, , path] = index.scopes[scope];
+  for (const [scope, code, reason, meaning, action, audience, kind, card, anchor] of rows) {
+    const [processor, api, field] = scope.split("|");
+    const [, path] = index.scopes[scope];
     const result = lookup({ processor, api, field, code });
     assert.deepEqual([code, reason, meaning, action, audience, kind, card, index.dataVersion], [
       result.code, result.reason, result.processorText, result.baseAction, result.audience,
@@ -44,8 +47,9 @@ test("category jump counts and destination tables agree with field-qualified loo
     ["fraud-suspected", "reason", "suspected_fraud"],
   ];
   const counts = new Map(categories.map(([slug]) => [slug, new Map()]));
-  for (const [scope, code] of index.rows) {
-    const [processor, api, field, , path] = index.scopes[scope];
+  for (const [scope, code] of rows) {
+    const [processor, api, field] = scope.split("|");
+    const [, path] = index.scopes[scope];
     const result = lookup({ processor, api, field, code });
     const id = path.replace(/^providers\/(.+)\.html$/, "provider-$1");
     for (const [slug, key, value] of categories) {

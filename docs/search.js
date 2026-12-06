@@ -187,12 +187,13 @@
   }
 
   function unpack(index) {
-    return index.rows.map(([scope, code, reason, meaning, action, audience, kind, card, anchor]) => {
-      const [processor, api, field, display, path] = index.scopes[scope];
-      return {
+    return Object.entries(index.entriesByScope).flatMap(([scope, rows]) => {
+      const [processor, api, field] = scope.split("|");
+      const [display, path] = index.scopes[scope];
+      return rows.map(([code, reason, meaning, action, audience, kind, card, anchor]) => ({
         code, reason, meaning, action, audience, kind, card, anchor, processor, api, field, display, path,
         codeWords: words(code), reasonWords: words(reason), meaningWords: words(meaning),
-      };
+      }));
     });
   }
 

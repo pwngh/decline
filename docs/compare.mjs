@@ -1,4 +1,3 @@
-import { lookupIn } from "./inspect/lookup.mjs";
 import { loadCatalog } from "./load-catalog.mjs";
 
 const fields = [
@@ -116,14 +115,14 @@ export function createCompareView(dialog, { back, close, findReason, shareLink, 
     status.textContent = "Loading sources…";
     retry.hidden = true;
     try {
-      const { catalog } = await loadCatalog();
+      const { catalog, lookup } = await loadCatalog();
       if (selection !== current) return;
       if (catalog.dataVersion !== current.version) {
         status.textContent = "The catalog version changed. Reload this page to see matching sources.";
         return;
       }
       current.records.forEach(({ processor, api, field, code }, i) => {
-        const result = lookupIn(catalog, { processor, api, field, code });
+        const result = lookup({ processor, api, field, code });
         const cell = current.cells[i];
         if (result.sources?.length) cell.replaceChildren(citations(result.sources));
         else cell.textContent = "Sources unavailable for this code.";
