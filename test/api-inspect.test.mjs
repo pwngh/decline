@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {request} from 'node:http';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {after, before, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {inspect, lookup, processors} from 'decline';
+import {loadChangelogs} from '../api/catalog.mjs';
 import entry from '../contracts/entry.schema.json' with {type: 'json'};
 import bindings from '../clients/operations.json' with {type: 'json'};
 
@@ -209,6 +213,63 @@ test('discovery exposes schema vocabularies, serves conditional reads and reject
   }
 });
 
+test('the version link opens the bundled changelog for the exact catalog bytes', async () => {
+  const bytes = readFileSync(new URL('../data/catalog.json', import.meta.url));
+  const {dataVersion} = JSON.parse(bytes);
+  const version = await fetch(address + '/v1/version');
+  const rawVersion = await version.text();
+  assert.equal(version.status, 200);
+  const metadata = JSON.parse(rawVersion);
+  assert.deepEqual(metadata, {dataVersion, changelog: 'changelogs/' + encodeURIComponent(dataVersion) + '.json'});
+  const target = new URL(metadata.changelog, version.url);
+  assert.equal(new URL(metadata.changelog, address + '/mounted/v1/version').pathname, '/mounted' + target.pathname);
+  const report = await fetch(target);
+  assert.equal(report.status, 200);
+  const rawReport = Buffer.from(await report.arrayBuffer());
+  assert.deepEqual(rawReport, readFileSync(new URL('../api/changelogs/' + dataVersion + '.json', import.meta.url)));
+  const {after} = JSON.parse(rawReport);
+  assert.deepEqual(after, {dataVersion, sha256: createHash('sha256').update(bytes).digest('hex')});
+
+  for (const [response, body] of [[version, rawVersion], [report, rawReport]]) {
+    const tag = '"' + createHash('sha256').update(body).digest('base64url') + '"';
+    assert.equal(response.headers.get('etag'), tag);
+    assert.equal(response.headers.get('cache-control'), 'no-cache');
+    assert.equal(response.headers.get('access-control-allow-origin'), '*');
+    const cached = await fetch(response.url, {headers: {'if-none-match': 'W/' + tag}});
+    assert.equal(cached.status, 304);
+    assert.equal(cached.headers.get('etag'), tag);
+    assert.equal(await cached.text(), '');
+    const query = await fetch(response.url + '?extra=1');
+    assert.equal(query.status, 400);
+    assert.deepEqual(await query.json(), {error: 'unexpected_query'});
+    const post = await fetch(response.url, {method: 'POST'});
+    assert.equal(post.status, 405);
+    assert.equal(post.headers.get('allow'), 'GET');
+  }
+  for (const file of ['unavailable.json', 'codes', '..%2F..%2Fpackage.json']) {
+    const missing = await fetch(address + '/v1/changelogs/' + file, {headers: {'if-none-match': '*'}});
+    await assertReply(missing, 404, {error: 'unknown_changelog'});
+  }
+  const qualified = await fetch(address + '/v1/changelogs/json/field/1');
+  assert.equal(qualified.status, 400);
+  assert.deepEqual(await qualified.json(), {error: 'invalid_input'});
+});
+
+test('loading changelogs retains older reports and rejects missing, mislabeled or stale current reports', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'decline-changelog-'));
+  t.after(() => rmSync(directory, {recursive: true, force: true}));
+  const catalog = Buffer.from('{"dataVersion":"2"}\n');
+  const sha256 = createHash('sha256').update(catalog).digest('hex');
+  const save = (file, dataVersion) => writeFileSync(join(directory, file), JSON.stringify({after: {dataVersion, sha256}}));
+  save('1.json', '1');
+  assert.throws(() => loadChangelogs(directory, '2', catalog), /Missing changelog/);
+  save('2.json', '1');
+  assert.throws(() => loadChangelogs(directory, '2', catalog), /filename/);
+  save('2.json', '2');
+  assert.deepEqual([...loadChangelogs(directory, '2', catalog).keys()].sort(), ['1.json', '2.json']);
+  assert.throws(() => loadChangelogs(directory, '2', catalog.subarray(0, -1)), /SHA-256/);
+});
+
 test('the Nacha inspection schema describes decoded returns and type-99 records', async () => {
   const spec = await (await fetch(address + '/openapi.json')).json();
   const choice = spec.components.schemas.InspectInput.oneOf.find(s => s.properties.processor.const === 'nacha');
@@ -252,7 +313,7 @@ test('OpenAPI describes exact lookup fields, processor operation choices and ins
   assert.equal(spec.openapi, '3.1.1');
   const route = '/v1/{processor}/{api}/{field}/{code}';
   assert.deepEqual(Object.keys(spec.paths).sort(), [
-    '/healthz', '/openapi.json', '/v1/inspect', '/v1/processors', '/v1/vocabulary',
+    '/healthz', '/openapi.json', '/v1/inspect', '/v1/processors', '/v1/vocabulary', '/v1/version', '/v1/changelogs/{file}',
     '/v1/{processor}/codes', route, '/v1/{processor}/{field}/{code}',
   ].sort());
   assert.deepEqual(spec.paths[route].get.parameters.filter(p => p.in === 'path').map(p => p.name),
@@ -261,6 +322,9 @@ test('OpenAPI describes exact lookup fields, processor operation choices and ins
     assert.equal(spec.paths[path].get.responses[404].headers['Cache-Control'].schema.const, 'no-store');
   }
   const shapes = spec.components.schemas;
+  assert.equal(shapes.Version.properties.changelog.format, 'uri-reference');
+  assert.deepEqual(shapes.Changelog.required, ['before', 'after', 'entries', 'fields']);
+  assert.equal(spec.paths['/v1/changelogs/{file}'].get.responses[404].headers['Cache-Control'].schema.const, 'no-store');
   assert.deepEqual(shapes.Matched.required, [...entry.required, 'dataVersion']);
   for (const [key, field] of Object.entries(entry.properties)) {
     if (field.enum) assert.deepEqual(shapes.Matched.properties[key].enum, field.enum);

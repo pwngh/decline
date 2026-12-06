@@ -47,12 +47,27 @@ function codeListRoute() {
   return { get };
 }
 
+function changelogRoute() {
+  const get = read("Read the catalog changes between two data versions.", ref("Changelog"), [
+    { name: "file", in: "path", required: true, description: "The data version followed by .json.",
+      schema: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9.+-]*\\.json$" } },
+  ]);
+  get.responses[400] = reply("Invalid path encoding or query parameters.", error("invalid_input", "unexpected_query"));
+  get.responses[404] = noStoreReply("Changelog absent from this installation.", error("unknown_changelog"));
+  return { get };
+}
+
 function noStoreReply(description, schema, headers = {}) {
   return { ...reply(description, schema), headers: { "Cache-Control": noStore, ...headers } };
 }
 
 function components() {
   const { $schema, $defs, ...matched } = entry;
+  const snapshot = object({ dataVersion: text, sha256: {
+    type: "string", pattern: "^[0-9a-f]{64}$", description: "SHA-256 of the exact catalog.json bytes.",
+  } });
+  const rows = array({ type: "object" });
+  const changes = object({ added: rows, removed: rows, changed: rows });
   const schemas = {
     ...$defs,
     Matched: { ...matched, title: "Matched lookup", required: [...matched.required, "dataVersion"],
@@ -70,6 +85,10 @@ function components() {
     Vocabulary: object({ dataVersion: text, vocabulary: object(Object.fromEntries(
       Object.entries(vocabulary).map(([name, values]) => [name, array({ type: "string", enum: values })]),
     )) }),
+    Version: object({ dataVersion: text, changelog: {
+      type: "string", format: "uri-reference", description: "Resolve this relative link against the version response URL.",
+    } }),
+    Changelog: object({ before: snapshot, after: snapshot, entries: changes, fields: changes }),
     InspectInput: inspectInputSchema(),
     Signal: object({ field: text, index: { type: "integer", minimum: 0 },
       result: oneOf(ref("Matched"), ref("Unknown"), ref("Invalid")) }, ["field", "result"]),
@@ -90,6 +109,8 @@ export function openApi(dataVersion, inspectionLimit) {
       "/v1/processors": { get: read("List catalog profiles and field counts.", array(ref("Profile"))) },
       "/v1/{processor}/codes": codeListRoute(),
       "/v1/vocabulary": { get: read("List the entry schema's allowed vocabulary values.", ref("Vocabulary")) },
+      "/v1/version": { get: read("Read the bundled data version and its changelog link.", ref("Version")) },
+      "/v1/changelogs/{file}": changelogRoute(),
       "/v1/{processor}/{field}/{code}": lookupRoute(["processor", "field", "code"]),
       "/v1/{processor}/{api}/{field}/{code}": lookupRoute(["processor", "api", "field", "code"]),
       "/v1/inspect": { post: {

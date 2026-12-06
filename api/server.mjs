@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { join } from "node:path";
 import { inspect, lookup } from "decline";
-import { processorCodeLists, vocabulary } from "./catalog.mjs";
+import { loadChangelogs, processorCodeLists, vocabulary } from "./catalog.mjs";
 import { openApi } from "./openapi.mjs";
 import catalog from "../data/catalog.json" with { type: "json" };
 
@@ -23,17 +25,29 @@ function matchesEntityTag(header, tag) {
   return matches;
 }
 
-function representation(body) {
-  const bytes = JSON.stringify(body);
+function byteRepresentation(bytes) {
   const tag = '"' + createHash("sha256").update(bytes).digest("base64url") + '"';
   return { bytes, tag };
 }
 
+function representation(body) {
+  return byteRepresentation(JSON.stringify(body));
+}
+
+const changelogs = new Map();
+for (const [file, bytes] of loadChangelogs(
+  join(import.meta.dirname, "changelogs"), catalog.dataVersion, readFileSync(new URL("../data/catalog.json", import.meta.url)),
+)) {
+  changelogs.set(file, byteRepresentation(bytes));
+}
 const references = new Map([
   ["/healthz", representation({ ok: true, dataVersion: catalog.dataVersion })],
   ["/openapi.json", representation(openApi(catalog.dataVersion, inspectionLimit))],
   ["/v1/processors", representation(catalog.processors)],
   ["/v1/vocabulary", representation({ dataVersion: catalog.dataVersion, vocabulary })],
+  ["/v1/version", representation({
+    dataVersion: catalog.dataVersion, changelog: "changelogs/" + encodeURIComponent(catalog.dataVersion) + ".json",
+  })],
 ]);
 const codeLists = new Map(Array.from(processorCodeLists(catalog), listing =>
   [listing.processor, representation(listing)]));
@@ -117,6 +131,12 @@ const server = createServer((request, response) => {
         input = Object.fromEntries(parts.map((part, i) => [names[i], decodeURIComponent(part)]));
       } catch {
         return json(response, 400, { error: "invalid_input" });
+      }
+      if (parts.length === 2 && input.processor === "changelogs") {
+        const report = changelogs.get(input.field);
+        if (report) return read(request, response, report);
+        response.setHeader("Cache-Control", "no-store");
+        return json(response, 404, { error: "unknown_changelog" });
       }
       if (parts.length === 2 && input.field === "codes") {
         if (!input.processor || input.processor.length > 128) return json(response, 400, { error: "invalid_input" });
