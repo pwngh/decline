@@ -9,7 +9,6 @@ import { decline } from "@pwngh/decline";
 /** Interpret a decoded gateway reply independently of transport. @returns {GatewayResult} */
 export function normalize(body, status = 200) {
   let report;
-  let state;
   try {
     if (body && typeof body === "object" && !Array.isArray(body)) {
       report = decline.inspect({ processor: "iso8583", operation: "response1987", response: body });
@@ -19,10 +18,10 @@ export function normalize(body, status = 200) {
   const row = report?.primary;
   const success = Number.isInteger(status) && status >= 200 && status < 300;
   const reason = row?.reason ?? null;
-  const outcome = !success ? (status ? "http_error" : "transport_error") :
-    state ?? (reason === "approved" ? "approved" :
-      reason === "held_for_review" ? "held_for_review" :
-      row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline" ? "declined" : "unresolved");
+  let outcome = "unresolved";
+  if (!success) outcome = status ? "http_error" : "transport_error";
+  else if (reason === "approved" || reason === "partial_approval" || reason === "held_for_review") outcome = reason;
+  else if (reason === "do_not_honor" || row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline") outcome = "declined";
   return {
     ok: outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
     retireCard: success && row?.cardStatus === "retire",
@@ -35,6 +34,6 @@ export function normalize(body, status = 200) {
 
 export class ISO8583Client {
   response(fields) {
-    return normalize({ fields });
+    return normalize(fields);
   }
 }

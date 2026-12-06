@@ -21,6 +21,14 @@ for (const [processor, file] of Object.entries(files)) {
       ? expected.signals.find(signal => signal.field === "refusalReasonCode").result : expected.primary;
     assert.equal(result.reason, explanation?.reason ?? null);
     assert.deepEqual(result.sources, explanation?.sources ?? []);
+    if (["issuer_decline", "payment_decline"].includes(explanation?.errorKind)) {
+      for (const status of [400, 402, 422]) {
+        const decline = mod.normalize(body, status);
+        assert.equal(decline.outcome, "declined");
+        assert.deepEqual(decline.signals, expected.signals);
+      }
+      assert.equal(mod.normalize(body, 500).outcome, "http_error");
+    }
     for (const status of [200, 422]) {
       let count = 0;
       const client = new Client({ baseUrl: "https://gateway.invalid/api/", transport: async (_, options) => {
@@ -198,7 +206,7 @@ test("Adyen refusal details and webhook evidence stay scoped to the failed autho
 test("Square separates payment failures, request errors, and delayed card errors", async () => {
   const {normalize} = await import("../examples/js/square.mjs");
   const errors = [{category: "PAYMENT_METHOD_ERROR", code: "CARD_EXPIRED"}];
-  for (const status of [400, 402]) {
+  for (const status of [400, 402, 422]) {
     assert.equal(normalize({errors}, status).retireCard, true);
     assert.equal(normalize({errors}, status).outcome, "declined");
     assert.equal(normalize({errors:[{code:"CVV_FAILURE"}]}, status).reverifyCard, true);
@@ -222,4 +230,70 @@ test("Square separates payment failures, request errors, and delayed card errors
     assert.equal(normalize({payment:{...payment, status:"COMPLETED"}}).retireCard, false);
   }
   assert.equal(normalize({payment:{status:"FAILED"}}).outcome, "failed");
+});
+
+test("PayPal capture errors and completed refund resources have distinct outcomes", async () => {
+  const {PayPalClient, normalize} = await import("../examples/js/paypal.mjs");
+  let body, status;
+  const client = new PayPalClient({baseUrl:"https://gateway.invalid", transport: async () => Response.json(body, {status})});
+  for (status of [400, 402, 422, 503]) {
+    body = {details:[{issue:"INSTRUMENT_DECLINED"}]};
+    const result = await client.capture("order", {});
+    assert.equal(result.ok, false);
+    assert.equal(result.outcome, status === 503 ? "http_error" : "declined");
+    assert.equal(result.reason, "payment_declined");
+    assert.ok(result.sources.length);
+  }
+  status = 422;
+  body = {details:[{issue:"PAYER_ACTION_REQUIRED"}]};
+  assert.equal((await client.capture("order", {})).outcome, "payer_action_required");
+  body = {details:[{issue:"INVALID_PARAMETER_VALUE"}]};
+  assert.equal((await client.capture("order", {})).outcome, "http_error");
+  status = 201;
+  body = {id:"refund-id", status:"COMPLETED"};
+  assert.equal((await client.refund("capture", {})).outcome, "refunded");
+  assert.equal((await client.refund("capture", {})).ok, true);
+  assert.equal(normalize(body).ok, false);
+  assert.equal((await client.capture("order", {})).ok, false);
+  body.status = "PENDING";
+  assert.equal((await client.refund("capture", {})).ok, false);
+});
+
+test("Checkout acknowledges a secondary action without marking it completed", async () => {
+  const {CheckoutClient} = await import("../examples/js/checkout.mjs");
+  let body = {action_id:"act_example", _links:{}};
+  let status = 202;
+  const client = new CheckoutClient({baseUrl:"https://gateway.invalid/", transport: async () => Response.json(body,{status})});
+  for (const method of ["capture", "void", "refund"]) {
+    const result = await client[method]("pay_test", {});
+    assert.equal(result.outcome, "accepted");
+    assert.equal(result.ok, false);
+  }
+  assert.equal((await client.payment({})).outcome, "unresolved");
+  status = 422;
+  assert.equal((await client.capture("pay_test", {})).outcome, "http_error");
+  status = 202;
+  body = {status:"Pending", _links:{redirect:{href:"https://gateway.invalid/challenge"}}};
+  assert.equal((await client.payment({})).outcome, "pending");
+  body = {...body, approved:false, response_code:"10000"};
+  assert.equal((await client.payment({})).outcome, "unresolved");
+});
+
+test("ISO 8583 keeps a partial approval distinct for both decoded input shapes", async () => {
+  const {ISO8583Client} = await import("../examples/js/iso8583.mjs");
+  const client = new ISO8583Client();
+  for (const [code,outcome] of [["10","partial_approval"],["00","approved"],["05","declined"],["000","unresolved"],[0,"unresolved"]]) {
+    const fields = {"39":code};
+    const result = client.response(fields);
+    assert.deepEqual(client.response({fields}), result);
+    assert.equal(result.outcome, outcome);
+    assert.equal(result.ok, outcome === "approved");
+  }
+});
+
+test("Clover distinguishes a completed charge from a transport error", async () => {
+  const {normalize} = await import("../examples/js/clover.mjs");
+  const charge = {object:"charge", paid:true, captured:true};
+  assert.equal(normalize(charge).outcome, "approved");
+  assert.equal(normalize(charge,422).ok, false);
 });

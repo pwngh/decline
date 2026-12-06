@@ -118,3 +118,45 @@ foreach ( ['apple_pay_card' => true, 'us_bank_account' => false] as $instrument 
         throw new RuntimeException('Unexpected instrument lifecycle or absent advice.') ;
     }
 }
+
+// Warnings are failures, including a missing credential or an unexpected signal shape.
+set_error_handler(static function ($severity, $message) { throw new ErrorException($message, 0, $severity) ; }) ;
+try
+{
+    $calls = 0 ;
+    $reply = 'response=1&response_code=100&transactionid=001234&authcode=A%2BB&responsetext=private-marker' ;
+    $transport = function () use (&$calls, &$reply) {
+        ++$calls ;
+        return [200, $reply] ;
+    } ;
+    $invalid = (new Nmi_lib([], $transport))->ChargeCard([]) ;
+    if ( $calls !== 0 || $invalid['Outcome'] !== 'configuration_error' )
+    {
+        throw new RuntimeException('Missing NMI credentials must fail before sending.') ;
+    }
+    $nmi = new Nmi_lib(['security_key' => 'fixture'], $transport) ;
+    $approved = $nmi->ChargeCard([]) ;
+    if ( !$approved['Result'] || $approved['Error_Message'] !== null || $approved['Error_Code'] !== null
+        || $approved['Transaction_Ref_Id'] !== '001234' || $approved['Auth_Code'] !== 'A+B'
+        || str_contains(json_encode($approved), 'private-marker') )
+    {
+        throw new RuntimeException('NMI approval did not preserve its identifiers and clean error fields.') ;
+    }
+    $reply = 'response=2&response_code=200&transactionid=first&transactionid=second&authcode=unused' ;
+    $declined = $nmi->ChargeCard([]) ;
+    if ( $declined['Result'] || $declined['Transaction_Ref_Id'] !== null || $declined['Auth_Code'] !== null
+        || $declined['Error_Code'] !== '200' || !$declined['Error_Message'] )
+    {
+        throw new RuntimeException('Unexpected NMI decline or ambiguous reference.') ;
+    }
+    $reply = 'response=2&response_code=100&authcode=unused' ;
+    $conflict = $nmi->ChargeCard([]) ;
+    if ( $conflict['Result'] || $conflict['Auth_Code'] !== null )
+    {
+        throw new RuntimeException('A contradictory NMI response cannot establish approval.') ;
+    }
+}
+finally
+{
+    restore_error_handler() ;
+}

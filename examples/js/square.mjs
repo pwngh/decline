@@ -24,7 +24,7 @@ export function normalize(body, status = 200) {
   const row = requestSignals.length && cardSignals.length ? null : (cardReport?.primary ?? requestReport.primary);
   const declined = row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline";
   const success = Number.isInteger(status) && status >= 200 && status < 300;
-  const actionable = success || status === 400 || status === 402;
+  const actionable = success || [400, 402, 422].includes(status);
   const paymentError = declined && actionable;
   let outcome = "unresolved";
   if (paymentError) outcome = "declined";
