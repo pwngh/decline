@@ -125,6 +125,8 @@ Composer includes PHPStan signatures for the named helpers and generic lookup. P
 
 Call `decide(input)` in JavaScript or Python, or `\Decline\decide($input)` in PHP, with the same processor, field and string code you would send to `GET /v1/decide`. The offline result includes the suggested `action`, its explanation and dated sources. For instance, Nacha `R24` returns `duplicate` and `check_status_first`. [Copy an example for your language](usage.html#offline-decide).
 
+With a response in hand, pass the usual inspection input to the same offline call. It returns the full inspection in `report` and the decision for its primary field in `primaryDecision`. A null primary leaves the decision null. The report keeps separate advice, unknown codes and conflicting signals. [See the Authorize.net example](usage.html#response-decision).
+
 ## Inspect all fields in a response
 
 Use `inspect` when a single response includes several signals. This Braintree transaction carries a processor outcome and separate advice for recurring payments.

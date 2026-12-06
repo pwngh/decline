@@ -15,7 +15,7 @@ export function lookup(input) {
 }
 
 export function decide(input) {
-  return decideIn(catalog, input);
+  return decideIn(catalog, input, inspect);
 }
 
 export function inspect(input) {

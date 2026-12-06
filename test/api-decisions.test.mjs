@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {runInNewContext} from 'node:vm';
 
-import {decide, lookup} from 'decline';
+import {decide, inspect, lookup} from 'decline';
 import {decideIn} from '../clients/javascript/decision.mjs';
 import catalog from '../data/catalog.json' with {type: 'json'};
 
@@ -27,6 +27,33 @@ test('offline decisions read data properties and reject unreadable records', () 
   const {proxy, revoke} = Proxy.revocable({processor: 'nacha', code: 'R24'}, {});
   revoke();
   assert.deepEqual(decide(proxy), expected);
+});
+
+test('Authorize.net inspection reads only stable transaction data', () => {
+  const transaction = response => ({processor: 'authorize.net', operation: 'transaction', response});
+  const invalid = {error: 'invalid_input'};
+  const first = {responseCode: '4', avsResultCode: 'Y'};
+  const second = {responseCode: '2', avsResultCode: 'N'};
+  let reads = 0;
+  const alternating = {get transactionResponse() { return ++reads <= 2 ? first : second; }};
+  const throwing = () => { throw new Error('An accessor was invoked'); };
+  const accessor = (key, value = {}) => Object.defineProperty(value, key, {get: throwing});
+  const revoked = Proxy.revocable({}, {});
+  revoked.revoke();
+  const data = {transactionResponse: accessor('accountNumber', {...first})};
+  const expected = transaction({transactionResponse: first});
+  for (const read of [inspect, decide]) {
+    for (const body of [alternating, {createTransactionResponse: alternating},
+      accessor('createTransactionResponse'), {transactionResponse: accessor('responseCode')},
+      {transactionResponse: {errors: accessor('0', [{}])}}, revoked.proxy]) {
+      assert.deepEqual(read(transaction(body)), invalid);
+    }
+    assert.deepEqual(read(accessor('response', {processor: 'authorize.net', operation: 'transaction'})), invalid);
+    assert.deepEqual(read(transaction(accessor('payment', data))), read(expected));
+    assert.deepEqual(read(transaction({createTransactionResponse: data})), read(expected));
+  }
+  assert.equal(reads, 0);
+  assert.deepEqual(inspect(revoked.proxy), invalid);
 });
 
 before(async () => {
@@ -159,7 +186,8 @@ test('query validation preserves leading zeros and keeps unknown values out of r
   const query = 'processor=nacha&code=R01';
   for (const raw of ['', 'processor=nacha', 'code=R01', query + '&%63ode=R02', query + '&%FF=x', 'processor=nacha&code=%GG',
     query + '&email=' + privateMarker, query + '&' + privateMarker + '=x',
-    query + '&cvv=123', query + '&amount=5', query + '&rawResponse=' + privateMarker]) {
+    query + '&cvv=123', query + '&amount=5', query + '&rawResponse=' + privateMarker,
+    'processor=nacha&response=R24', 'processor=elavon&operation=sale&response=' + privateMarker]) {
     await expectError(raw, 400, {error: 'invalid_input', issue: 'invalid_parameters'});
   }
   await expectError({...status, field: 'transactionResponse.errors.errorCode', code: '27'}, 400,

@@ -78,6 +78,8 @@ lookup({
 
 The npm package also includes an [offline command for JSON and NDJSON input](docs/javascript.md#terminal).
 
+Agents can use the [Decline skill](skills/decline/SKILL.md) with the [local MCP server](https://pwngh.github.io/decline/usage.html#mcp).
+
 ## Local HTTP API
 
 From the checkout root, start the API with Node 22.12+.

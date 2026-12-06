@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { decide, inspect, lookup } from "decline";
+import { inspect, lookup } from "decline";
+import { decideIn } from "../clients/javascript/decision.mjs";
 import { loadChangelogs, processorCodeLists, vocabulary } from "./catalog.mjs";
 import { openApi } from "./openapi.mjs";
 import catalog from "../data/catalog.json" with { type: "json" };
@@ -97,7 +98,7 @@ function decision(request, response) {
     return json(response, 405, { error: "method_not_allowed" });
   }
   const query = request.url.slice("/v1/decide".length);
-  const result = decide(decisionInput(query));
+  const result = decideIn(catalog, decisionInput(query));
   if (result.error === "decision_unavailable") return json(response, 422, result);
   if (result.error) return json(response, 400, result);
   if (!result.sources) return json(response, 404, result);

@@ -2,6 +2,7 @@
 
 import json
 import re
+from copy import deepcopy
 from functools import lru_cache
 
 
@@ -67,37 +68,63 @@ def field_decision(request, load_catalog, lookup, policy_path):
         return entry
     if "sources" not in entry:
         return {"reason": "unknown", "dataVersion": entry["dataVersion"]}
-    if _needs_rules(entry):
-        return {"error": "decision_unavailable"}
-
-    decision = {
-        **{key: entry[key] for key in _ENTRY_FIELDS},
-        "action": entry["baseAction"], "appliedRules": [], "usedContext": [], "wouldChangeWith": [],
-        "staffText": entry["processorText"], "customerText": None,
-        "sources": entry["sources"], "dataVersion": entry["dataVersion"],
-    }
-    if "tested" in entry:
-        decision["tested"] = entry["tested"]
-
     policy = _avs_policy(policy_path)
-    supported = (
-        entry["processor"] == policy["processor"]
-        and entry["api"] == policy["api"]
-        and entry["code"] in policy["primaryFields"].get(entry["field"], ())
-    )
-    if "avs" not in request:
-        if supported:
-            decision["wouldChangeWith"].append({"field": "avs", "changes": ["staffText", "sources"]})
+    decision = _base_decision(entry, policy)
+    if "error" in decision or "avs" not in request:
         return decision
-    if not supported:
+    if not _supports_avs(entry, policy):
         return _invalid("unsupported_context")
-
     avs = lookup({
         "processor": entry["processor"], "api": entry["api"],
         "field": policy["field"], "code": request["avs"],
     }, catalog)
     if "sources" not in avs:
         return _invalid("invalid_avs")
+    return _apply_avs(decision, entry, avs, policy)
+
+
+def response_decision(report, policy_path):
+    """Describe the inspected primary field, retaining every signal and its scope."""
+    if "error" in report:
+        return report
+    primary = report["primary"]
+    if primary is None:
+        return {"report": report, "primaryDecision": None}
+
+    policy = _avs_policy(policy_path)
+    decision = _base_decision(primary, policy)
+    if "error" not in decision and _supports_avs(primary, policy):
+        observations = [s["result"] for s in report["signals"] if s["field"] == policy["field"]]
+        if len(observations) == 1 and "sources" in observations[0]:
+            decision = _apply_avs(decision, primary, observations[0], policy)
+    return {"report": report, "primaryDecision": decision}
+
+
+def _supports_avs(entry, policy):
+    return (
+        entry["processor"] == policy["processor"]
+        and entry["api"] == policy["api"]
+        and entry["code"] in policy["primaryFields"].get(entry["field"], ())
+    )
+
+
+def _base_decision(entry, policy):
+    if _needs_rules(entry):
+        return {"error": "decision_unavailable"}
+    decision = {
+        **{key: entry[key] for key in _ENTRY_FIELDS},
+        "action": entry["baseAction"], "appliedRules": [], "usedContext": [], "wouldChangeWith": [],
+        "staffText": entry["processorText"], "customerText": None,
+        "sources": deepcopy(entry["sources"]), "dataVersion": entry["dataVersion"],
+    }
+    if "tested" in entry:
+        decision["tested"] = deepcopy(entry["tested"])
+    if _supports_avs(entry, policy):
+        decision["wouldChangeWith"].append({"field": "avs", "changes": ["staffText", "sources"]})
+    return decision
+
+
+def _apply_avs(decision, entry, avs, policy):
     if _needs_rules(avs):
         return {"error": "decision_unavailable"}
 
@@ -111,7 +138,8 @@ def field_decision(request, load_catalog, lookup, policy_path):
         text.append(policy["conflictText"])
     decision["staffText"] = " ".join(text)
     decision["usedContext"].append("avs")
+    decision["wouldChangeWith"].clear()
     for source in avs["sources"]:
         if source not in decision["sources"]:
-            decision["sources"].append(source)
+            decision["sources"].append(deepcopy(source))
     return decision

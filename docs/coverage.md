@@ -428,6 +428,16 @@ An existing checkout with Git’s automatic CRLF conversion may keep the old lin
 
 Run `bash test/install-clients.sh` to verify the catalog bytes in the npm tarball, Python source distribution and wheel, and Composer ZIP. It prints their shared catalog version and SHA-256 digest.
 
+### Build a tested package bundle
+
+From a Git checkout, run the following with Git, Node/npm, Python/pip/venv, PHP and Composer installed.
+
+```sh
+python3 -B scripts/build_release.py ../decline-packages
+```
+
+The command builds committed `HEAD` in a clean local checkout and installs all four archives before writing the bundle to a new directory. Its `manifest.json` identifies the source commit, local tags pointing to it, the catalog version and digest, and the filename, package identity, byte size and SHA-256 of each archive. Composer’s version is `null` when its package metadata omits it. The digests identify the files in this bundle. On POSIX the build preserves Git’s executable bits, sets tracked file timestamps to the commit time and runs packaging in UTC. Rebuilding the same commit with the same package tools and compression libraries produces matching archives in the tested environments. Different toolchains can produce different bytes.
+
 ### Verify a cited passage
 
 The weekly citation report checks excerpts in commit-pinned GitHub line ranges, Stripe error-code identifiers and Dwolla ACH return-code tables. For Stripe, the fragment must identify a unique first-column cell under the Error code and Description headers. The audit reads the complete identifier from its code element in the server-rendered HTML. It decodes entities and joins text across optional word breaks. Forced line breaks split an identifier. The parser reads static HTML. It preserves visible text marked `aria-hidden` and skips identifier cells containing omitted or hidden markup. Its description and the catalog’s merchant guidance still need human review. The summary counts each source separately and includes pairs outside the pilot, such as PDF citations. Download the JSON artifact for affected fields and codes. [Weekly citation report](https://github.com/pwngh/decline/actions/workflows/citation-audit.yml) · [Stripe error codes](https://docs.stripe.com/error-codes)

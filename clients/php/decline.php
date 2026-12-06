@@ -20,10 +20,15 @@ function inspect(mixed $input = null): array
     return Internal\inspectResponse($input) ;
 }
 
-/** Return the cited next step for one catalog field. */
+/** Return a field decision or inspect a response and explain its primary signal. */
 function decide(mixed $input = null): array
 {
     require_once __DIR__ . '/decision.php' ;
+    $members = $input instanceof \stdClass ? get_object_vars($input) : $input ;
+    if (is_array($members) && array_key_exists('response', $members))
+    {
+        return Internal\responseDecision(inspect($input)) ;
+    }
     return Internal\fieldDecision($input) ;
 }
 

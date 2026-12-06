@@ -1,0 +1,81 @@
+"""Describe the exact package archives that passed installation and fixture replay."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import tarfile
+import zipfile
+from email.parser import BytesHeaderParser
+from pathlib import Path
+
+
+def _one(items, label):
+    if len(items) != 1:
+        raise ValueError(f"Expected one {label}, found {len(items)}")
+    return items[0]
+
+
+def _metadata(path, pattern):
+    def member(names):
+        return _one([name for name in names if re.fullmatch(pattern, name)],
+                    f"{pattern} member in {path.name}")
+
+    if path.suffix in (".whl", ".zip"):
+        with zipfile.ZipFile(path) as archive:
+            return archive.read(member(archive.namelist()))
+    with tarfile.open(path, "r:gz") as archive:
+        info = archive.getmember(member(archive.getnames()))
+        if not info.isfile():
+            raise ValueError(f"Expected a regular metadata file at {info.name} in {path.name}")
+        return archive.extractfile(info).read()
+
+
+def _digest(data):
+    return {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+
+
+def make_manifest(bundle: Path, catalog_path: Path, commit: str, tags: list[str]) -> dict:
+    """Read distribution identity from the archives and fingerprint their unmodified bytes."""
+    formats = {
+        "npm": ("*.tgz", r"package/package\.json"),
+        "sdist": ("*.tar.gz", r"[^/]+/PKG-INFO"),
+        "wheel": ("*.whl", r"[^/]+\.dist-info/METADATA"),
+        "composer": ("decline-composer.zip", r"composer\.json"),
+    }
+    artifacts = {}
+    for kind, (glob, member) in formats.items():
+        path = _one(sorted(bundle.glob(glob)), f"{glob} archive in {bundle}")
+        data = _metadata(path, member)
+        if kind in ("sdist", "wheel"):
+            headers = BytesHeaderParser().parsebytes(data)
+            name = _one(headers.get_all("Name", []), f"Name header in {path.name}")
+            version = _one(headers.get_all("Version", []), f"Version header in {path.name}")
+        else:
+            package = json.loads(data)
+            name = package["name"]
+            version = package.get("version") if kind == "composer" else package["version"]
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"Missing package name in {path.name}")
+        unversioned = kind == "composer" and version is None
+        if not unversioned and not (isinstance(version, str) and version.strip()):
+            raise ValueError(f"Invalid package version in {path.name}")
+        artifacts[kind] = {"file": path.name, "name": name, "version": version, **_digest(path.read_bytes())}
+
+    for key in ("name", "version"):
+        if artifacts["sdist"][key] != artifacts["wheel"][key]:
+            raise ValueError(f"Python sdist and wheel disagree on package {key}")
+    expected = {item["file"] for item in artifacts.values()}
+    extra = sorted(path.name for path in bundle.iterdir() if path.name not in expected)
+    if extra:
+        raise ValueError("Unexpected files in archive bundle: " + ", ".join(extra))
+
+    catalog = catalog_path.read_bytes()
+    return {
+        "formatVersion": 1,
+        "sourceCommit": commit,
+        "tags": sorted(tags),
+        "catalog": {"dataVersion": json.loads(catalog)["dataVersion"], **_digest(catalog)},
+        "artifacts": artifacts,
+    }

@@ -94,3 +94,38 @@
 @media print {
   .code-head button { display: none; }
 }
+
+.code-block[data-run] .code-head { flex-wrap: wrap; }
+
+.code-block[data-run] .code-head > :first-child { overflow-wrap: anywhere; }
+
+.code-block[data-run] > .code-head > button:first-of-type {
+  margin-inline-start: auto;
+}
+
+.code-block[data-run] > .code-head > button:last-of-type {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.example-output {
+  border-top: 1px solid var(--rule);
+}
+
+.example-output .run-note {
+  margin: 0;
+  padding: .55rem .8rem;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.example-output .code-head { border-radius: 0; }
+
+.example-output pre {
+  max-height: 26rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.example-grid > .code-block[data-run] { align-self: start; }

@@ -33,7 +33,7 @@ jobs:
           TSC: ${{ runner.temp }}/decline-types/js/node_modules/.bin/tsc
           MYPY: ${{ runner.temp }}/decline-types/python/bin/mypy
           PHPSTAN_BIN: ${{ runner.temp }}/decline-types/php/vendor/bin/phpstan
-        run: bash test/install-clients.sh --types
+        run: python3 -B scripts/build_release.py --types "$RUNNER_TEMP/decline-packages"
       - run: sh test/braintree-php.sh
       - run: sh test/mcp-sdk.sh
       - run: bash test/container.sh
