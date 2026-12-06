@@ -7,10 +7,10 @@ import { decline } from "@pwngh/decline";
  * sources:Array, catalogVersion:string|null}} GatewayResult */
 
 /** Interpret a decoded gateway reply independently of transport. @returns {GatewayResult} */
-export function normalize(body, status = 200) {
+export function normalize(body, status = 200, operation = "payment") {
   let report;
   try {
-    if (body && typeof body === "object" && !Array.isArray(body)) {
+    if (operation !== "orchestratedPayment" && body && typeof body === "object" && !Array.isArray(body)) {
       report = decline.inspect({ processor: "worldpay", operation: "payment", response: body });
     }
   } catch { /* Malformed or unsupported response. */ }
@@ -22,10 +22,21 @@ export function normalize(body, status = 200) {
   const reason = row?.reason ?? null;
   let outcome = "unresolved";
   if (!usable) outcome = status ? "http_error" : "transport_error";
-  else if (declined) outcome = "declined";
+  else if (operation === "orchestratedPayment") {
+    if (body?.outcome === "3dsChallenged") outcome = "authentication_required";
+    if (body?.outcome === "sentForSettlement") outcome = "pending";
+  } else if (declined) outcome = "declined";
+  else if (operation === "settle" || operation === "refund") {
+    const events = body?._links?.["cardPayments:events"] ?? body?._links?.["payments:events"];
+    if (status === 202 && typeof events?.href === "string" && events.href.trim() &&
+        !("outcome" in body) && !("errorName" in body) && !("errors" in body)) outcome = "accepted";
+  } else if (reason === "payment_pending" || (body?.outcome === undefined && body?.lastEvent === "sentForSettlement")) {
+    outcome = "pending";
+  }
   else if (reason === "approved" || reason === "held_for_review") outcome = reason;
   return {
-    ok: outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
+    ok: outcome === "approved", outcome, reason,
+    nextStep: outcome === "authentication_required" ? "complete_authentication" : row?.baseAction ?? null,
     retireCard: usable && row?.cardStatus === "retire",
     reverifyCard: usable && row?.cardStatus === "reverify",
     stopRecurring: usable && signals.some(s => s.result?.baseAction === "stop_recurring"),
@@ -54,14 +65,14 @@ export class WorldpayClient {
   }
 
   settle(url, payload) {
-    return this.#request("POST", url, payload);
+    return this.#request("POST", url, payload, "settle");
   }
 
   refund(url, payload) {
-    return this.#request("POST", url, payload);
+    return this.#request("POST", url, payload, "refund");
   }
 
-  async #request(method, path, payload) {
+  async #request(method, path, payload, operation = "payment") {
     try {
       const url = new URL(path, this.#base);
       if (url.origin !== this.#base.origin || url.username || url.password) return normalize(null, 0);
@@ -76,7 +87,7 @@ export class WorldpayClient {
       });
       let body;
       try { body = await response.json(); } catch { body = null; }
-      return normalize(body, response.status);
+      return normalize(body, response.status, operation);
     } catch {
       return normalize(null, 0);
     }

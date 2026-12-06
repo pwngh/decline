@@ -297,3 +297,82 @@ test("Clover distinguishes a completed charge from a transport error", async () 
   assert.equal(normalize(charge).outcome, "approved");
   assert.equal(normalize(charge,422).ok, false);
 });
+
+test("Worldpay distinguishes an accepted action, pending settlement and a 3DS challenge", async () => {
+  const { normalize, WorldpayClient } = await import("../examples/js/worldpay.mjs");
+  const links = { _links: { "cardPayments:events": { href: "/payments/events/ref" } } };
+  const client = new WorldpayClient({ baseUrl: "https://gateway.invalid", transport: () => Response.json(links, {status: 202}) });
+  for (const action of ["settle", "refund"]) {
+    const result = await client[action]("/action", {});
+    assert.equal(result.outcome, "accepted");
+    assert.equal(result.ok, false);
+    assert.equal(normalize({...links, errorName: "error"}, 202, action).outcome, "unresolved");
+    assert.equal(normalize({}, 202, action).outcome, "unresolved");
+  }
+  assert.equal((await client.payment({})).outcome, "unresolved");
+  assert.equal(normalize({ outcome: "Sent for Settlement" }, 201).outcome, "pending");
+  assert.equal(normalize({ lastEvent: "sentForSettlement" }).outcome, "pending");
+  for (const [code, outcome] of [["3dsChallenged", "authentication_required"], ["sentForSettlement", "pending"]]) {
+    const result = normalize({ outcome: code }, 201, "orchestratedPayment");
+    assert.deepEqual([result.outcome, result.ok, result.signals], [outcome, false, []]);
+    assert.equal(normalize({ outcome: code }, 201).outcome, "unresolved");
+  }
+});
+
+test("Fiserv scopes Commerce Hub confirmations to the requested operation and preserves IPG declines", async () => {
+  const { normalize, FiservClient } = await import("../examples/js/fiserv.mjs");
+  for (const status of [200, 400, 402, 422]) {
+    assert.equal(normalize({transactionResult: "DECLINED"}, status).outcome, "declined");
+  }
+  for (const [op, state, status, expected] of [
+    ["charge", "AUTHORIZED", 201, "approved"], ["charge", "CAPTURED", 201, "captured"],
+    ["capture", "CAPTURED", 200, "captured"], ["capture", "AUTHORIZED", 201, "unresolved"],
+    ["void", "AUTHORIZED", 201, "unresolved"], ["refund", "CAPTURED", 201, "unresolved"],
+    ["charge", undefined, 201, "unresolved"], ["charge", "CAPTURED", 400, "http_error"],
+  ]) {
+    const client = new FiservClient({baseUrl: "https://gateway.invalid", transport: () => Response.json({
+      transactionResult: "APPROVED", gatewayResponse: {transactionState: state}
+    }, {status})});
+    const result = await client.commerceHub(op, {});
+    assert.equal(result.outcome, expected);
+    assert.equal(result.ok, ["approved", "captured"].includes(expected));
+    assert.deepEqual(result.signals, []);
+  }
+});
+
+test("J.P. Morgan attaches exact merchant advice to a matched card decline", async () => {
+  const { normalize } = await import("../examples/js/jpmorgan.mjs");
+  for (const [code, action] of [["03", "stop"], ["21", "stop_recurring"], [21, null], ["99", null]]) {
+    const body = {responseStatus: "DENIED", responseCode: "DECLINED_CVV",
+      paymentMethodType: {card: {networkResponse: {additionalData: {merchantAdviceCode: code}}}}};
+    for (const status of [200, 400, 402, 422]) {
+      const result = normalize(body, status);
+      assert.deepEqual([result.outcome, result.nextStep, result.stopRecurring], ["declined", "reverify_card", action === "stop_recurring"]);
+      assert.deepEqual(result.merchantAdvice, typeof code === "string" ? { code, action } : null);
+    }
+    assert.equal(normalize(body, 503).merchantAdvice, null);
+    assert.equal(normalize({...body, responseStatus: "DECLINED", responseCode: "05"}, 402).stopRecurring, false);
+  }
+});
+
+test("Stax capture posts once and a failed or waiting charge needs gateway evidence", async () => {
+  const { normalize, StaxClient } = await import("../examples/js/stax.mjs");
+  let calls = 0;
+  const client = new StaxClient({baseUrl: "https://gateway.invalid", transport: (url, init) => {
+    calls++;
+    assert.equal(url.pathname, "/transaction/ref_1/capture");
+    assert.equal(init.method, "POST");
+    assert.deepEqual(JSON.parse(init.body), {total: "3.20"});
+    return Response.json({success: true, is_captured: 1});
+  }});
+  assert.equal((await client.capture("ref_1", {total: "3.20"})).outcome, "captured");
+  assert.equal((await client.capture("../ref", {})).ok, false);
+  assert.equal(calls, 1);
+  for (const status of [200, 400, 402, 422]) {
+    assert.equal(normalize({success: false, message: "declined"}, status).outcome, "unresolved");
+    assert.equal(normalize({success: false, status: "FAILED"}, status).outcome, "failed");
+    assert.equal(normalize({success: false, message: "terminalservice.waiting"}, status).outcome, "pending");
+  }
+  assert.equal(normalize({success: true, is_captured: 0}, 200, "capture").ok, false);
+  assert.equal(normalize({success: false}, 503).outcome, "http_error");
+});
