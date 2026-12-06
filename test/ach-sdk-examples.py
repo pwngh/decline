@@ -113,9 +113,15 @@ class AchExamples(unittest.TestCase):
             def body(self):
                 raise AssertionError("The helper accessed an unrelated exception")
 
+        class UnavailableProxy:
+            @property
+            def __class__(self):
+                raise ValueError("The proxy target is unavailable")
+
         code = {"error_code": "ITEM_LOGIN_REQUIRED"}
         error = self.plaid((502, code), capture_error=True)
-        for raw in (error, error.body, UnrelatedError(), ApiError(body={**code, "error_type": "ITEM_ERROR"})):
+        for raw in (error, error.body, UnrelatedError(), UnavailableProxy(),
+                    ApiError(body={**code, "error_type": "ITEM_ERROR"})):
             self.assertEqual(decline.plaid.auth_error(raw), {"error": "invalid_input"})
             self.assertEqual(inspect({"processor": "plaid", "response": raw}), {"error": "invalid_input"})
 

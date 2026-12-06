@@ -166,9 +166,9 @@ def _plaid_sdk_error(value):
 
 
 def _response_body(name, spec, raw, *, inspection=False):
-    if name == "plaid.authError" and not isinstance(raw, (str, dict)):
-        return _plaid_sdk_error(raw)
     body = decode(raw, spec.get("format", "json"))
+    if body is None and name == "plaid.authError":
+        return _plaid_sdk_error(raw)
     if not isinstance(body, dict):
         return None
 
