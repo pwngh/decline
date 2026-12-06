@@ -110,7 +110,11 @@ function components() {
       result: oneOf(ref("Matched"), ref("Unknown"), ref("Invalid")) }, ["field", "result"]),
     Inspection: object({ processor: text, api: text, operation: text,
       primary: oneOf(ref("Matched"), { type: "null" }), signals: array(ref("Signal")) }),
+    InspectionItem: oneOf(ref("Inspection"), ref("Invalid"), ref("OperationRequired")),
+    AmbiguousOperation: object({ error: { const: "ambiguous_operation" }, candidates: array(text) }),
+    DetectedInvalid: object({ error: { const: "invalid_input" }, detectedOperation: text }),
   };
+  schemas.DetectedInspection = object({...schemas.Inspection.properties, detectedOperation: text});
   // Bundle both file-based contracts into the self-contained HTTP description.
   const entryProperty = "entry.schema.json#/properties/";
   return JSON.parse(JSON.stringify(schemas, (key, value) => {
@@ -121,6 +125,21 @@ function components() {
     if (key === "$ref" && value.startsWith("#/$defs/")) return ref(value.slice("#/$defs/".length)).$ref;
     return value;
   }));
+}
+
+function inspectionRoute(summary, input, result, errors, limit) {
+  return { post: {
+    summary,
+    requestBody: { required: true, description: "UTF-8 JSON, maximum " + limit + " bytes.",
+      content: json(input) },
+    responses: {
+      200: noStoreReply("Inspection results.", result),
+      400: noStoreReply("Invalid, unsupported or ambiguous request.", oneOf(...errors, error("unexpected_query"))),
+      405: noStoreReply("Use POST.", error("method_not_allowed"), { Allow: allow("POST") }),
+      413: noStoreReply("Request exceeds the byte limit.", error("payload_too_large")),
+      415: noStoreReply("Send uncompressed UTF-8 application/json.", error("unsupported_media_type")),
+    },
+  } };
 }
 
 export function openApi(dataVersion, inspectionLimit) {
@@ -138,18 +157,14 @@ export function openApi(dataVersion, inspectionLimit) {
       "/v1/changelogs/{file}": changelogRoute(),
       "/v1/{processor}/{field}/{code}": lookupRoute(["processor", "field", "code"]),
       "/v1/{processor}/{api}/{field}/{code}": lookupRoute(["processor", "api", "field", "code"]),
-      "/v1/inspect": { post: {
-        summary: "Inspect the supplied operation response.",
-        requestBody: { required: true, description: "UTF-8 JSON, maximum " + inspectionLimit + " bytes.",
-          content: json(ref("InspectInput")) },
-        responses: {
-          200: noStoreReply("Complete inspection of recognized fields.", ref("Inspection")),
-          400: noStoreReply("Invalid request or missing operation.", oneOf(ref("Invalid"), ref("OperationRequired"), error("unexpected_query"))),
-          405: noStoreReply("Use POST.", error("method_not_allowed"), { Allow: allow("POST") }),
-          413: noStoreReply("Request exceeds the byte limit.", error("payload_too_large")),
-          415: noStoreReply("Send uncompressed UTF-8 application/json.", error("unsupported_media_type")),
-        },
-      } },
+      "/v1/inspect": inspectionRoute("Inspect the supplied operation response.", ref("InspectInput"),
+        ref("Inspection"), [ref("Invalid"), ref("OperationRequired")], inspectionLimit),
+      "/v1/inspect/batch": inspectionRoute("Inspect a list in input order against one catalog snapshot.",
+        array(ref("InspectInput")), array(ref("InspectionItem")), [ref("Invalid")], inspectionLimit),
+      "/v1/inspect/detect": inspectionRoute("Identify one operation from a parsed response and inspect it.",
+        { type: "object" }, ref("DetectedInspection"),
+        [ref("Invalid"), ref("DetectedInvalid"), error("unrecognized_operation"), ref("AmbiguousOperation")],
+        inspectionLimit),
     },
     components: { schemas },
   };

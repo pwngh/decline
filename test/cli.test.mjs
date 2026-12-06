@@ -4,7 +4,7 @@ import {once} from 'node:events';
 import {createInterface} from 'node:readline';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {inspect, lookup} from '@pwngh/decline';
+import {detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
 
 const cli = fileURLToPath(new URL('../bin/decline.mjs', import.meta.url));
 const scope = {processor: 'authorize.net', api: 'json', field: 'transactionResponse.responseCode'};
@@ -108,4 +108,22 @@ test('MCP help is explicit and an early client disconnect releases stdin', {time
   child.stdout.destroy();
   child.stdin.write(ping(2));
   assert.deepEqual(await closed, [0, null]);
+});
+
+test('batch and automatic inspection mirror public results and CLI exit behavior', () => {
+  const response = {transactionResponse: {responseCode: '4'}};
+  const items = [{...scope, operation: 'transaction', response}, null];
+  const batch = run(['inspect-batch'], JSON.stringify(items));
+  assert.equal(batch.status, 0);
+  assert.deepEqual(JSON.parse(batch.stdout), inspectBatch(items));
+  assert.equal(batch.stderr, '');
+
+  const badBatch = run(['inspect-batch'], '{}');
+  assert.equal(badBatch.status, 1);
+  assert.deepEqual(JSON.parse(badBatch.stdout), {error: 'invalid_input'});
+
+  const routed = run(['detect-and-inspect', '--ndjson'], JSON.stringify(response) + '\n{"status":"declined"}\n');
+  assert.equal(routed.status, 1);
+  assert.deepEqual(routed.stdout.trim().split('\n').map(line => JSON.parse(line)),
+    [detectAndInspect(response), {error: 'unrecognized_operation'}]);
 });

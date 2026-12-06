@@ -3,23 +3,32 @@ import {createInterface} from 'node:readline';
 import {text} from 'node:stream/consumers';
 import {pipeline} from 'node:stream/promises';
 import {parseArgs} from 'node:util';
-import {inspect, lookup} from '@pwngh/decline';
+import {detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
 import bindings from '../clients/operations.json' with {type: 'json'};
+
+const commands = new Map([
+  ['lookup', lookup],
+  ['inspect', (response, scope) => inspect({...scope, response})],
+  ['inspect-batch', inspectBatch],
+  ['detect-and-inspect', detectAndInspect],
+]);
 
 const usage = [
   'Usage: decline lookup [--ndjson]',
   '       decline inspect --processor ID [--operation NAME] [--ndjson]',
+  '       decline inspect-batch [--ndjson]',
+  '       decline detect-and-inspect [--ndjson]',
   '       decline --mcp',
   '',
-  'Read a JSON lookup request or gateway response from stdin.',
+  'Read a JSON lookup request, inspection batch or gateway response from stdin.',
   'With --ndjson, read one JSON value per nonblank line.',
-  'With --mcp, serve the lookup and inspect tools over stdio.',
+  'With --mcp, serve the lookup and inspection tools over stdio.',
 ].join('\n');
 
 function commandLine(args) {
   const [command, ...flags] = args;
   if (command === '--mcp' && flags.length === 0) return {command};
-  if (command !== 'lookup' && command !== 'inspect') return;
+  if (!commands.has(command)) return;
   const options = {ndjson: {type: 'boolean'}};
   if (command === 'inspect') {
     options.processor = {type: 'string'};
@@ -69,7 +78,7 @@ async function* results({command, ndjson, processor, operation}) {
       yield '{"error":"invalid_json"}\n';
       continue;
     }
-    const result = command === 'lookup' ? lookup(value) : inspect({...scope, response: value});
+    const result = commands.get(command)(value, scope);
     if (result.error) {
       process.exitCode = 1;
       process.stderr.write(label + ': ' + result.error + '\n');
@@ -80,7 +89,7 @@ async function* results({command, ndjson, processor, operation}) {
 
 const args = process.argv.slice(2);
 if (['--help', '-h'].includes(args.at(-1)) &&
-    (args.length === 1 || (args.length === 2 && ['lookup', 'inspect', '--mcp'].includes(args[0])))) {
+    (args.length === 1 || (args.length === 2 && (commands.has(args[0]) || args[0] === '--mcp')))) {
   console.log(usage);
 } else {
   const options = commandLine(args);

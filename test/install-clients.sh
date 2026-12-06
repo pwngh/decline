@@ -62,7 +62,9 @@ const raw = decline.decide(rawInput);
 const rawDecision = structuredClone(raw.primaryDecision);
 for (const source of raw.primaryDecision.sources) source.quote = 'changed';
 const rawReports = [raw.report, decline.inspect(rawInput)];
-console.log(JSON.stringify({sale, statuses, inspection, text, decisions, rawDecision, rawReports}));
+const batch = decline.inspectBatch([rawInput, null]);
+const detection = decline.detectAndInspect(rawInput.response);
+console.log(JSON.stringify({sale, statuses, inspection, text, decisions, rawDecision, rawReports, batch, detection}));
 JS
 
 echo '{"transactionResponse":{"responseCode":"4"}}' | ./node_modules/.bin/decline inspect --processor authorize.net --operation transaction > cli-inspect.json
@@ -98,7 +100,9 @@ raw_decision = deepcopy(raw["primaryDecision"])
 for source in raw["primaryDecision"]["sources"]:
     source["quote"] = "changed"
 print(json.dumps({"sale": sale, "statuses": statuses, "inspection": inspection, "text": text, "decisions": decisions,
-                  "rawDecision": raw_decision, "rawReports": [raw["report"], inspect(raw_input)]}))
+                  "rawDecision": raw_decision, "rawReports": [raw["report"], inspect(raw_input)],
+                  "batch": decline.inspect_many([raw_input, None]),
+                  "detection": decline.detect_and_inspect(raw_input["response"])}))
 PY
 
 composer --working-dir="$root" archive --format=zip --file=decline-composer --dir="$scratch" --no-interaction
@@ -166,7 +170,9 @@ foreach (array_keys($raw['primaryDecision']['sources']) as $index)
     $raw['primaryDecision']['sources'][$index]['quote'] = 'changed' ;
 }
 $rawReports = [$raw['report'], \Decline\inspect($rawInput)] ;
-echo json_encode(compact('sale', 'statuses', 'inspection', 'text', 'decisions', 'rawDecision', 'rawReports'), JSON_THROW_ON_ERROR) ;
+$batch = \Decline\inspectBatch([$rawInput, null]) ;
+$detection = \Decline\detectAndInspect($rawInput->response) ;
+echo json_encode(compact('sale', 'statuses', 'inspection', 'text', 'decisions', 'rawDecision', 'rawReports', 'batch', 'detection'), JSON_THROW_ON_ERROR) ;
 PHP
 
 python3 -I - "$archive" "$sdist" "$root/data/catalog.json" <<'PY'
@@ -264,7 +270,9 @@ assert "two fields disagree" in first["staffText"] and first["dataVersion"] == v
 assert results["rawDecision"] == fresh
 raw_report, direct_report = results["rawReports"]
 assert raw_report == direct_report and raw_report["primary"]["code"] == "27"
-print("All three installed clients passed lookup, wire, inspection, customer guidance, field and response decisions.")
+assert results["batch"] == [direct_report, {"error": "invalid_input"}]
+assert results["detection"] == {**direct_report, "detectedOperation": "authorizeNet.transaction"}
+print("All three installed clients passed lookup, wire, batch and detected inspection, customer guidance, and decisions.")
 PY
 
 venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/data/merchant-test-vectors.json"

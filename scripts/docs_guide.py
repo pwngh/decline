@@ -359,7 +359,10 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
             "command": "/path/to/project/node_modules/.bin/decline", "args": ["--mcp"],
         }}}, indent=2), "json", "Client configuration"),
         '<p><code>lookup</code> takes an exact field and string code. <code>inspect</code> takes a processor, '
-        'its response, and an operation when required. Both tools read the installed catalog and reply over stdio. '
+        'its response, and an operation when required. <code>inspect_batch</code> takes <code>{items}</code> '
+        'and returns <code>{results}</code> in the same order. <code>detect_and_inspect</code> takes <code>{response}</code> '
+        'and reports an explicit diagnostic when the parsed response does not identify a single operation. '
+        'The tools read the installed catalog and reply over stdio. '
         'Each UTF-8 request fits on one line of up to 64 KiB. Send only the fields your client needs.</p></section>',
         '<section id="official-sdks"><h2>Using with official provider SDKs</h2>',
         '<p>After your Stripe SDK verifies a '
