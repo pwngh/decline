@@ -7,6 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from catalog_fixture import fixture_catalog
 from audit_lifecycle import audit, calendar_date, format_report
 
 AS_OF = date(2024, 2, 29)
@@ -18,7 +19,7 @@ def entry(code, **fields):
 
 
 def report(*entries):
-    return audit({"dataVersion": "fixture", "entries": entries}, AS_OF)
+    return audit(fixture_catalog(entries, (), "fixture"), AS_OF)
 
 
 class LifecycleAuditTest(unittest.TestCase):

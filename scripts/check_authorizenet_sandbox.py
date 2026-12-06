@@ -1,5 +1,6 @@
 """Replay four credential-free Authorize.net sandbox error fixtures."""
 import argparse
+from catalog_format import catalog_entries
 import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -104,7 +105,7 @@ def main(argv=None):
         cases = (AUTHENTICATE,)
 
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
-    reports = [evidence(case, catalog["entries"]) for case in cases]
+    reports = [evidence(case, catalog_entries(catalog)) for case in cases]
     results = [replay(case, report) for case, report in zip(cases, reports)]
     if args.json:
         print(json.dumps({"dataVersion": catalog["dataVersion"], "cases": results}, indent=2))

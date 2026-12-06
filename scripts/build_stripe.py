@@ -1,5 +1,6 @@
 """Generate Stripe card and local payment decline codes from reviewed sources."""
 import argparse
+from catalog_format import catalog_entries
 import csv
 import hashlib
 import json
@@ -140,7 +141,7 @@ def main():
     if len(namespaces) != 1 or any(namespaces[0].get(k, {}).get(FIELD) != target[k][FIELD]
                                    for k in ("fields", "codePatterns")):
         sys.exit("Stripe namespace metadata differs from the pinned build.")
-    entries = sorted((row for row in catalog["entries"] if row["field"] == FIELD
+    entries = sorted((row for row in catalog_entries(catalog) if row["field"] == FIELD
                       and all(row.get(k) == v for k, v in NS.items())), key=lambda row: row["code"])
     if entries != generated["entries"]:
         sys.exit("Stripe decline codes differ from the pinned build.")

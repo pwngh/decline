@@ -1,5 +1,6 @@
 """Rebuild the sourced Heartland US Portico SOAP response fields."""
 import argparse
+from catalog_format import catalog_collection
 import hashlib
 import json
 from pathlib import Path
@@ -169,7 +170,7 @@ if __name__ == "__main__":
     if args.check:
         catalog = json.loads((ROOT / "data/catalog.json").read_text())
         for key, group in result.items():
-            if [r for r in catalog[key] if all(r.get(k) == v for k, v in SCOPE.items())] != group:
+            if [r for r in catalog_collection(catalog, key) if all(r.get(k) == v for k, v in SCOPE.items())] != group:
                 raise SystemExit(f"Heartland {key} differ from the reviewed build")
         print(f"Verified {len(result['entries'])} Portico assignments.")
     else:

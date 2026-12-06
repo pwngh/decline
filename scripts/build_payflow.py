@@ -1,5 +1,6 @@
 """Rebuild the Payflow gateway results, transaction states and verification fields."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 import json
@@ -223,7 +224,7 @@ if __name__ == "__main__":
             catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
             scopes = {(scope["processor"], scope["api"]) for scope in (SCOPE, RAW_SCOPE)}
             for key, group in generated.items():
-                actual = [row for row in catalog[key] if (row["processor"], row["api"]) in scopes]
+                actual = [row for row in catalog_collection(catalog, key) if (row["processor"], row["api"]) in scopes]
                 if actual != group:
                     raise ValueError(f"The Payflow {key} differ from the reviewed build")
             print(f"Verified {len(generated['entries'])} Payflow assignments.")

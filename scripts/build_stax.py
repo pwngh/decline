@@ -1,5 +1,6 @@
 """Build the documented Stax Pay transaction fields, or check them against the catalog."""
 import argparse
+from catalog_format import catalog_collection
 import hashlib
 import json
 from pathlib import Path
@@ -116,7 +117,7 @@ def main():
     generated = generate(args.upstream)
     if args.check:
         catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
-        actual = {key: [row for row in catalog[key] if all(row.get(k) == v for k, v in NS.items())]
+        actual = {key: [row for row in catalog_collection(catalog, key) if all(row.get(k) == v for k, v in NS.items())]
                   for key in ("processors", "entries")}
         if actual != generated:
             sys.exit("The Stax Pay catalog differs from the reviewed build.")

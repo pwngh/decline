@@ -1,5 +1,6 @@
 """Reproduce J.P. Morgan Online Payments v2 POST /payments outcomes."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 import json
@@ -179,7 +180,7 @@ if __name__ == "__main__":
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text())
             for key, expected in result.items():
-                actual = [row for row in catalog[key] if all(row[k] == v for k, v in SCOPE.items())]
+                actual = [row for row in catalog_collection(catalog, key) if all(row[k] == v for k, v in SCOPE.items())]
                 if actual != expected:
                     raise ValueError(f"Bundled {key} differ from the reviewed profile")
             print(f"Verified {len(result['entries'])} J.P. Morgan Online Payments v2 assignments.")

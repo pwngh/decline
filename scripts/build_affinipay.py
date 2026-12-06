@@ -1,5 +1,6 @@
 """Reproduce AffiniPay gateway fields from pinned code and reviewed API documentation."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 from html import unescape
@@ -361,7 +362,7 @@ if __name__ == "__main__":
     if args.check:
         catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
         for key, expected in generated.items():
-            actual = [row for row in catalog[key] if all(row[k] == v for k, v in scope.items())]
+            actual = [row for row in catalog_collection(catalog, key) if all(row[k] == v for k, v in scope.items())]
             if key == "entries":
                 actual.sort(key=lambda row: (row["field"], row["code"]))
                 expected.sort(key=lambda row: (row["field"], row["code"]))

@@ -73,26 +73,17 @@ def _valid_lookup_input(data):
     )
 
 
-def _find_entry(entries, scope, code):
-    """Prefer an exact code to a matching fixed-width range."""
-    range_match = None
-    for row in entries:
-        if (row["processor"], row["api"], row["field"]) != scope:
-            continue
-        if "codeRange" not in row:
-            if row["code"] == code:
+def _find_entry(scope, code):
+    if scope is None:
+        return None
+    if code in scope["exact"]:
+        return scope["exact"][code]
+    if code.isascii() and code.isdigit():
+        for row in scope["ranges"]:
+            bounds = row["codeRange"]
+            if len(code) == len(bounds["first"]) and bounds["first"] <= code <= bounds["last"]:
                 return row
-            continue
-
-        bounds = row["codeRange"]
-        if (
-            code.isascii()
-            and code.isdigit()
-            and len(code) == len(bounds["first"])
-            and bounds["first"] <= code <= bounds["last"]
-        ):
-            range_match = row
-    return range_match
+    return None
 
 
 def lookup(input=None) -> dict:
@@ -127,9 +118,13 @@ def _lookup_in(input, catalog=None):
     if not re.fullmatch(pattern, code, re.ASCII):
         return {"error": "invalid_input"}
 
-    scope = (processor, source["api"], field)
-    entry = _find_entry(catalog["entries"], scope, code)
-    result = {"reason": "unknown"} if entry is None else deepcopy(entry)
+    scope = "|".join((processor, source["api"], field))
+    entry = _find_entry(catalog["entriesByScope"].get(scope), code)
+    result = {"reason": "unknown"}
+    if entry is not None:
+        result = {key: value for key, value in entry.items() if key != "sourceIds"}
+        result["sources"] = [catalog["sources"][index] for index in entry["sourceIds"]]
+        result = deepcopy(result)
     result["code"] = code
     result["dataVersion"] = catalog["dataVersion"]
     return result

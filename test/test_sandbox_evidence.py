@@ -1,10 +1,14 @@
 import io
 import json
 import sys
+
 import unittest
 from contextlib import redirect_stdout
 from datetime import datetime, timezone
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from catalog_format import catalog_entries
 from unittest.mock import patch
 from urllib.error import URLError
 
@@ -44,7 +48,7 @@ class SandboxEvidenceTest(unittest.TestCase):
         report = json.loads(text)
         self.assertEqual(len(calls), 4)
         self.assertEqual(len(report["cases"]), 4)
-        entries = json.loads(sandbox.CATALOG.read_text())["entries"]
+        entries = list(catalog_entries(json.loads(sandbox.CATALOG.read_text())))
         for case, result, call in zip(cases, report["cases"], calls):
             with self.subTest(operation=case.operation):
                 req = call.args[0]

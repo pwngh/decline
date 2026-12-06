@@ -420,7 +420,7 @@ python3 -B scripts/audit_coverage.py decisions --processor authorize.net
 
 ### Compare catalog snapshots
 
-Run `python3 -B scripts/diff_catalog.py before.json after.json` to compare two local catalog files. For example, `git show 8f8f0c6:data/catalog.json > before.json` extracts the version at commit `8f8f0c6`.
+Run `python3 -B scripts/diff_catalog.py before.json after.json` to compare two indexed catalog snapshots from 0.67.0 onward. The files group rows by `processor|api|field`. Exact codes are object keys, ranges store inclusive bounds, and each row resolves its `sourceIds` against the shared `sources` array. For earlier snapshots, run the comparison tool from their checkout.
 
 The JSON report identifies each file by its data version and SHA-256 hash. Changed entries show the old and new values, including accompanying source edits. The classification distinguishes evidence (`sources`, `tested`), description (`processorText`), and behavior. Field profiles report lookup patterns and declared counts. Each stored range appears once, with any exact-code overrides listed separately when they change.
 

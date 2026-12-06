@@ -1,5 +1,6 @@
 """Reproduce Square v2 errors[].code and errors[].category from its pinned OpenAPI specification."""
 import argparse
+from catalog_format import catalog_entries
 import csv
 import hashlib
 import json
@@ -132,7 +133,7 @@ def main():
     if len(profiles) != 1 or any(profiles[0].get(key, {}).get(field) != target[key][field]
                                  for key in ("fields", "codePatterns") for field in SCHEMAS):
         sys.exit("Square error field metadata differs from the pinned build")
-    actual = [row for row in catalog["entries"] if belongs(row) and row["field"] in SCHEMAS]
+    actual = [row for row in catalog_entries(catalog) if belongs(row) and row["field"] in SCHEMAS]
     def identity(row):
         return row["field"], row["code"]
     if sorted(actual, key=identity) != sorted(generated["entries"], key=identity):

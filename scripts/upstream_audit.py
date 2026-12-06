@@ -1,5 +1,6 @@
 """Compare field-qualified enumerations from reviewed and current publisher specifications."""
 import argparse
+from catalog_format import catalog_entries
 from datetime import datetime, timezone
 from http.client import HTTPException
 import json
@@ -33,7 +34,7 @@ def compare_fields(scope, reviewed, upstream, catalog):
     fields = {}
     for field, before in reviewed.items():
         after = upstream[field]
-        mapped = {row["code"] for row in catalog["entries"]
+        mapped = {row["code"] for row in catalog_entries(catalog)
                   if row["processor"] == scope["processor"] and row["api"] == scope["api"] and row["field"] == field}
         changed = []
         for code in sorted(before.keys() & after.keys()):

@@ -1,5 +1,6 @@
 """Generate the US ACH return-code inventory as reviewed on 2026-12-03."""
 import argparse
+from catalog_format import build_catalog, catalog_entries
 import csv
 import hashlib
 import json
@@ -113,7 +114,7 @@ def main():
     if len(declared) > 1:
         sys.exit("The ACH processor is declared more than once.")
     index = declared[0] if declared else None
-    published = [row for row in catalog["entries"] if is_return(row)]
+    published = [row for row in catalog_entries(catalog) if is_return(row)]
     if not args.write:
         if (index is None or index["fields"].get("returnCode") != len(entries)
                 or index.get("codePatterns", {}).get("returnCode") != "R[0-9]{2}"
@@ -126,9 +127,10 @@ def main():
         catalog["processors"].append(index)
     index["fields"]["returnCode"] = len(entries)
     index.setdefault("codePatterns", {})["returnCode"] = "R[0-9]{2}"
-    prior = catalog["entries"]
+    prior = list(catalog_entries(catalog))
     start = next((i for i, row in enumerate(prior) if is_return(row)), len(prior))
-    catalog["entries"] = prior[:start] + entries + [row for row in prior[start:] if not is_return(row)]
+    rows = prior[:start] + entries + [row for row in prior[start:] if not is_return(row)]
+    catalog = build_catalog(catalog["dataVersion"], catalog["processors"], rows)
     with NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as temp:
         json.dump(catalog, temp, ensure_ascii=False, indent=2)
         temp.write("\n")

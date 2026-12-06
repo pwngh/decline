@@ -1,5 +1,6 @@
 """Rebuild the Adyen Checkout v72 payments profile from the provider's reviewed sources."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 import json
@@ -119,7 +120,7 @@ def main():
         return
     catalog = json.loads((ROOT / "data/catalog.json").read_text())
     for section in group:
-        actual = [row for row in catalog[section] if all(row[k] == v for k, v in NS.items())]
+        actual = [row for row in catalog_collection(catalog, section) if all(row[k] == v for k, v in NS.items())]
         if actual != group[section]:
             sys.exit(f"Adyen {section} differ from the reviewed source inventory")
     print(f"Verified {len(group['entries'])} Adyen Checkout v72 assignments.")

@@ -1,5 +1,6 @@
 """Reproduce Clover Ecommerce Create Charge error codes and types."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 from hashlib import sha256
 from html import unescape
@@ -150,7 +151,7 @@ def main():
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
             actual = {
-                key: [row for row in catalog[key] if all(row[field] == value for field, value in SCOPE.items())]
+                key: [row for row in catalog_collection(catalog, key) if all(row[field] == value for field, value in SCOPE.items())]
                 for key in result
             }
             if actual != result:

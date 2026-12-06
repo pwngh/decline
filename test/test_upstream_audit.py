@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from catalog_fixture import fixture_catalog
 import audit_braintree
 import audit_square
 import audit_stripe
@@ -46,9 +47,9 @@ class SquareFeed(unittest.TestCase):
         ]
         enums["ErrorCategory"]["enum"].reverse()
         enums["Other"] = {"enum": ["UNRELATED"]}
-        catalog = {"entries": [{**build_square.NS, "code": "A", "field": "errors[].code"},
+        catalog = fixture_catalog([{**build_square.NS, "code": "A", "field": "errors[].code"},
                                {**build_square.NS, "code": "C", "field": "other"},
-                               {**build_square.NS, "code": "C", "field": "errors[].code", "api": "other"}]}
+                               {**build_square.NS, "code": "C", "field": "errors[].code", "api": "other"}], (), 'fixture')
         result = audit_square.compare(build_square.error_enums(baseline), build_square.error_enums(current), catalog)
         self.assertEqual(result["errors[].code"], {
             "reviewedCount": 2, "upstreamCount": 2, "catalogCount": 1, "mappedUpstreamCount": 1,

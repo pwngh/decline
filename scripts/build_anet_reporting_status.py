@@ -1,5 +1,6 @@
 """Reproduce the current Authorize.net Get Transaction Details status assignments."""
 import argparse
+from catalog_format import catalog_entries
 import csv
 import hashlib
 from html import unescape
@@ -121,7 +122,7 @@ def main():
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
             profile, = [row for row in catalog["processors"] if all(row[k] == v for k, v in SCOPE.items())]
-            actual = [row for row in catalog["entries"] if all(row[k] == v for k, v in SCOPE.items()) and row["field"] == FIELD]
+            actual = [row for row in catalog_entries(catalog) if all(row[k] == v for k, v in SCOPE.items()) and row["field"] == FIELD]
             if (actual != entries or profile["fields"].get(FIELD) != len(entries)
                     or profile["codePatterns"].get(FIELD) != PATTERN):
                 raise ValueError("The bundled field differs from the reviewed build")

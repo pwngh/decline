@@ -1,5 +1,6 @@
 """List catalog coverage and decision differences for a field-by-field review."""
 import argparse
+from catalog_format import catalog_entries
 from collections import defaultdict
 import csv
 import json
@@ -22,7 +23,7 @@ def key(row, names):
 
 def field_rows(catalog, operations):
     entries = defaultdict(list)
-    for row in catalog["entries"]:
+    for row in catalog_entries(catalog):
         entries[key(row, IDENTITY)].append(row)
 
     inspection = defaultdict(set)
@@ -47,7 +48,7 @@ def field_rows(catalog, operations):
 
 def decision_rows(catalog):
     groups = defaultdict(list)
-    for row in catalog["entries"]:
+    for row in catalog_entries(catalog):
         groups[row["processor"], row["reason"]].append(row)
     for (processor, reason), group in sorted(groups.items()):
         if len({key(row, DECISION) for row in group}) < 2:
