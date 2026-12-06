@@ -12,11 +12,14 @@ on:
         required: true
         type: string
       spec_path:
-        required: true
+        required: false
         type: string
       fields:
-        required: true
+        required: false
         type: string
+      reset_baseline:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -78,14 +81,98 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  observe:
+    if: ${{ inputs.feed == 'authorizenet' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: ${{ inputs.spec_url }}
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      fingerprint: ${{ steps.summary.outputs.fingerprint }}
+      reviewed: ${{ steps.summary.outputs.reviewed }}
+      upstream: ${{ steps.summary.outputs.upstream }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the last completed observation
+        id: history
+        env:
+          RESET: ${{ github.event_name == 'workflow_dispatch' && inputs.reset_baseline }}
+        run: python3 -B scripts/authorizenet_history.py
+      - name: Observe the feed or restore this run's completed comparison
+        env:
+          MODE: ${{ steps.history.outputs.mode }}
+        run: |
+          case "$MODE" in
+            replay)
+              digest=$(PYTHONPATH=scripts python3 -B -c 'from pathlib import Path; from observe_authorizenet import read_observation; print(read_observation(Path("observation.json"))["digest"])')
+              jq -e --arg digest "$digest" '.currentDigest == $digest and (.status | IN("changed","unchanged","initial","reset"))' authorizenet-report.json >/dev/null
+              exit 0 ;;
+            previous) args=(--previous previous/observation.json) ;;
+            reset) args=(--reset) ;;
+            initial) args=() ;;
+            *) exit 1 ;;
+          esac
+          python3 -B scripts/observe_authorizenet.py --observation observation.json "${args[@]}" > authorizenet-report.json
+      - name: Summarize coverage and changes
+        id: summary
+        if: ${{ !cancelled() }}
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          if [[ "$RESULT" != success ]] && ! jq -e '.status == "incomplete"' authorizenet-report.json >/dev/null 2>&1; then
+            jq -n --arg source "$SOURCE" '{source:$source, observedAt:(now|todate),status:"incomplete",
+              error:"Could not retrieve or validate the observation history. See the failed step."}' > authorizenet-report.json
+          fi
+          jq -r '"## Authorize.net response-code feed", "Result: \(.status) · \(.observedAt)",
+            if .status == "incomplete" then .error else
+              "Feed: \(.coverage.feed) identifiers, \(.coverage.production) production. JSON: \(.coverage.json) mapped; all profiles: \(.coverage.allProfiles) mapped, \(.coverage.unmapped) unmapped.",
+              "Previous: \(.previousDigest // "none") · Current: \(.currentDigest)",
+              (if .changes then "Added: \(.changes.added|length) · Removed: \(.changes.removed|length) · Changed: \(.changes.changed|length)" else empty end)
+            end' authorizenet-report.json >> "$GITHUB_STEP_SUMMARY"
+          if jq -e '.status == "incomplete"' authorizenet-report.json >/dev/null; then
+            echo '::warning::Incomplete comparison. See the report and failed step.'
+            exit 1
+          fi
+          if jq -e '.status == "changed"' authorizenet-report.json >/dev/null; then
+            fingerprint=$(jq -c '[.previousDigest,.currentDigest]' authorizenet-report.json | sha256sum | cut -d ' ' -f 1)
+            echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+            jq -r '"reviewed=\(.previousDigest)", "upstream=\(.currentDigest)"' authorizenet-report.json >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.history.outputs.mode != 'replay' }}
+        with:
+          # Keep a saved comparison intact if a rerun cannot even inspect its own artifacts.
+          name: ${{ github.run_attempt > 1 && steps.history.outcome != 'success' && format('authorizenet-report-attempt-{0}', github.run_attempt) || 'authorizenet-report' }}
+          path: authorizenet-report.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90
+      - name: Save completed Authorize.net observation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ success() && steps.history.outputs.mode != 'replay' }}
+        with:
+          name: authorizenet-observation
+          path: observation.json
+          if-no-files-found: error
+          retention-days: 90
+
   notify:
-    needs: compare
-    if: ${{ needs.compare.outputs.fingerprint != '' }}
+    needs: [compare, observe]
+    if: ${{ !cancelled() && ((needs.compare.result == 'success' && needs.compare.outputs.fingerprint != '') || (needs.observe.result == 'success' && needs.observe.outputs.fingerprint != '')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
       issues: write
-    concurrency: ${{ inputs.feed }}-upstream-${{ needs.compare.outputs.fingerprint }}
+    concurrency: ${{ inputs.feed }}-upstream-${{ needs.compare.outputs.fingerprint || needs.observe.outputs.fingerprint }}
     steps:
       - name: Open one review issue per distinct change set
         env:
@@ -93,9 +180,9 @@ jobs:
           SPEC_URL: ${{ inputs.spec_url }}
           SPEC_PATH: ${{ inputs.spec_path }}
           FIELDS: ${{ inputs.fields }}
-          FINGERPRINT: ${{ needs.compare.outputs.fingerprint }}
-          REVIEWED: ${{ needs.compare.outputs.reviewed }}
-          UPSTREAM: ${{ needs.compare.outputs.upstream }}
+          FINGERPRINT: ${{ needs.compare.outputs.fingerprint || needs.observe.outputs.fingerprint }}
+          REVIEWED: ${{ needs.compare.outputs.reviewed || needs.observe.outputs.reviewed }}
+          UPSTREAM: ${{ needs.compare.outputs.upstream || needs.observe.outputs.upstream }}
         run: |
           marker="<!-- decline-${FEED}-audit:$FINGERPRINT -->"
           issues=$(gh api --method GET --paginate --slurp "repos/$GITHUB_REPOSITORY/issues" \
@@ -104,9 +191,19 @@ jobs:
             exit 0
           fi
           report="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [[ "$FEED" == authorizenet ]]; then
+            details="Previous observation: \`$REVIEWED\` · Current observation: \`$UPSTREAM\`. [Publisher feed]($SPEC_URL)."
+          else
+            details="$FIELDS: [reviewed specification]($SPEC_URL/blob/$REVIEWED/$SPEC_PATH) · [observed specification]($SPEC_URL/blob/$UPSTREAM/$SPEC_PATH)."
+          fi
           gh issue create --repo "$GITHUB_REPOSITORY" --title "Review changes to $HEADING" \
             --body "Review the field-level differences in the [upstream audit report]($report) before updating the catalog.
 
-          $FIELDS: [reviewed specification]($SPEC_URL/blob/$REVIEWED/$SPEC_PATH) · [observed specification]($SPEC_URL/blob/$UPSTREAM/$SPEC_PATH).
+          $details
 
           $marker"
+      - name: Flag a failed notification
+        if: ${{ failure() && inputs.feed == 'authorizenet' }}
+        run: |
+          echo '::warning::Review issue delivery failed. The comparison is saved in this run.'
+          echo 'The comparison report and observation are available in this run. Re-run failed jobs to retry notification.' >> "$GITHUB_STEP_SUMMARY"
