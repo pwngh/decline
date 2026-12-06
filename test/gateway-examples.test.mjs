@@ -119,4 +119,11 @@ test("capture and void outcomes describe the action that completed", async () =>
   assert.equal(voided.ok, true);
   assert.equal((await client.payment({})).ok, false);
   assert.equal((await client.refund("transaction", {})).ok, false);
+  for (const transactionState of ["AUTHORIZED", "CAPTURED", "SETTLED"]) {
+    Object.assign(reply, {transactionState});
+    const unconfirmed = await client.void("transaction", {});
+    assert.equal(unconfirmed.ok, false);
+    assert.equal(unconfirmed.outcome, "unresolved");
+    assert.equal(unconfirmed.reason, "approved");
+  }
 });

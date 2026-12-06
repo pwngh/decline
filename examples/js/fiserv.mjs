@@ -8,9 +8,10 @@ import { decline } from "@pwngh/decline";
 
 // A successful IPG void describes the reversal, independent of the original authorization.
 // https://docs.fiserv.dev/public/docs/response-handling-restapi
-function paymentOutcome(body, row) {
+function paymentOutcome(body, row, operation) {
   if (body?.transactionResult === "APPROVED" && body.transactionState === "VOIDED") return "voided";
   if (row?.reason === "approved") {
+    if (operation === "void") return "unresolved";
     if (Object.hasOwn(body, "transactionResult") && body.transactionResult !== "APPROVED") return "unresolved";
     if (Object.hasOwn(body, "transactionState") && !["AUTHORIZED", "CAPTURED", "SETTLED"].includes(body.transactionState)) return "unresolved";
     return "approved";
@@ -32,9 +33,9 @@ export function normalize(body, status = 200, operation = "payment") {
   const row = report?.primary;
   const success = Number.isInteger(status) && status >= 200 && status < 300;
   const reason = row?.reason ?? null;
-  const outcome = success ? paymentOutcome(body, row) : (status ? "http_error" : "transport_error");
+  const outcome = success ? paymentOutcome(body, row, operation) : (status ? "http_error" : "transport_error");
   return {
-    ok: outcome === "approved" || (operation === "void" && outcome === "voided"), outcome, reason, nextStep: row?.baseAction ?? null,
+    ok: operation === "void" ? outcome === "voided" : outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
     retireCard: success && row?.cardStatus === "retire",
     reverifyCard: success && row?.cardStatus === "reverify",
     stopRecurring: success && signals.some(s => s.result?.baseAction === "stop_recurring"),
