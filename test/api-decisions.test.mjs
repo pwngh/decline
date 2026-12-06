@@ -4,6 +4,7 @@ import {once} from 'node:events';
 import {after, before, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
+import {runInNewContext} from 'node:vm';
 
 import {decide, lookup} from 'decline';
 import {decideIn} from '../clients/javascript/decision.mjs';
@@ -19,6 +20,8 @@ let logs = '';
 
 test('offline decisions read data properties and reject unreadable records', () => {
   const expected = {error: 'invalid_input', issue: 'invalid_parameters'};
+  const otherRealm = runInNewContext(`JSON.parse('{"processor":"nacha","code":"R24"}')`);
+  assert.deepEqual(decide(otherRealm), decide({processor: 'nacha', code: 'R24'}));
   const accessor = {processor: 'nacha', get code() { throw new Error('Unexpected access'); }};
   assert.deepEqual(decide(accessor), expected);
   const {proxy, revoke} = Proxy.revocable({processor: 'nacha', code: 'R24'}, {});
