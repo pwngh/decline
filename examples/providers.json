@@ -12,9 +12,12 @@
   "jpmorgan": "js/jpmorgan.mjs",
   "nacha": "python/nacha_ach.py",
   "nmi": "php/Nmi_lib.php",
+  "nuvei": "js/nuvei.mjs",
   "paypal": "js/paypal.mjs",
   "plaid": "python/plaid_auth.py",
+  "quickbooks": "js/quickbooks.mjs",
   "square": "js/square.mjs",
+  "stax": "js/stax.mjs",
   "stripe": "js/stripe.mjs",
   "worldpay": "js/worldpay.mjs"
 }
