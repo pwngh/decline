@@ -47,6 +47,7 @@ class BuildReleaseTests(unittest.TestCase):
             return {"commit": commit, "tags": tags, "sourceDateEpoch": source_date_epoch}
 
         self.enter_patch(patch.object(build_release, "make_manifest", manifest))
+        self.enter_patch(patch.object(build_release, "write_attestation"))
 
     def enter_patch(self, context):
         context.start()

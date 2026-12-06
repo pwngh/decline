@@ -8,7 +8,8 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from release_manifest import make_manifest
+from release_manifest import make_manifest, write_attestation
+from verify_attestation import sign_attestation
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +27,7 @@ def release_epoch(value):
     return int(value)
 
 
-def build(destination, *, check_types=False):
+def build(destination, *, check_types=False, signing_keys=None, openssl="openssl"):
     # Keep the last component as supplied, so dangling symlinks count as existing paths.
     destination = destination.parent.resolve() / destination.name
     if os.path.lexists(destination):
@@ -65,6 +66,9 @@ def build(destination, *, check_types=False):
         )
         manifest = make_manifest(bundle, checkout / "data/catalog.json", commit, tags, source_date_epoch=stamp)
         (bundle / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        write_attestation(bundle, checkout, manifest)
+        if signing_keys is not None:
+            sign_attestation(bundle, signing_keys, openssl=openssl)
         if os.name == "nt":
             # On Windows rename already refuses every existing destination.
             bundle.rename(destination)
@@ -76,15 +80,23 @@ def build(destination, *, check_types=False):
                 with suppress(OSError):
                     destination.rmdir()
                 raise
-    print(f"Tested artifacts and manifest: {destination}")
+    print(f"Tested artifacts and release attestation: {destination}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path, help="a new output directory")
     parser.add_argument("--types", action="store_true", help="also check installed TypeScript, Python and PHP types")
+    parser.add_argument("--slh-key", type=Path, help="SLH-DSA-SHA2-128s private key")
+    parser.add_argument("--ml-key", type=Path, help="ML-DSA-65 private key")
+    parser.add_argument("--openssl", default="openssl", help="OpenSSL executable with PQC support")
     try:
         args = parser.parse_args()
-        build(args.destination, check_types=args.types)
+        if (args.slh_key is None) != (args.ml_key is None):
+            parser.error("both signing keys are required")
+        keys = None if args.slh_key is None else {
+            "SLH-DSA-SHA2-128s": args.slh_key, "ML-DSA-65": args.ml_key,
+        }
+        build(args.destination, check_types=args.types, signing_keys=keys, openssl=args.openssl)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Release bundle failed: {exc}\n")
