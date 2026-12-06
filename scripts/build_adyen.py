@@ -8,13 +8,17 @@ import re
 import sys
 from urllib.request import Request, urlopen
 
+from upstream_audit import fetch_spec
+
 ROOT = Path(__file__).resolve().parents[1]
 NS = {"processor": "adyen", "api": "checkout-v72-payments"}
+REPO = "Adyen/adyen-openapi"
 REV = "7280e1fdc07c5a2464fe0b268f893df8afaa410c"
 SPEC = "CheckoutService-v72.json"
-SPEC_URL = f"https://raw.githubusercontent.com/Adyen/adyen-openapi/{REV}/json/{SPEC}"
-BLOB = f"https://github.com/Adyen/adyen-openapi/blob/{REV}/json/{SPEC}"
+SPEC_PATH = f"json/{SPEC}"
+BLOB = f"https://github.com/{REPO}/blob/{REV}/{SPEC_PATH}"
 SPEC_SHA = "0f08c64bf3f30e47bc017d21a944ec478efc4f4c8641bc8be3f70faf631310d6"
+RESPONSES = {"/payments": "PaymentResponse", "/payments/details": "PaymentDetailsResponse"}
 REFUSALS = "https://docs.adyen.com/development-resources/refusal-reasons"
 REFUSALS_SHA = "b8e2a2b63325d5cc1ed3ea931e59f6185abe308777b17c6b697be3eb8ebd0bc0"
 PATTERNS = {"resultCode": "[A-Za-z]+", "refusalReasonCode": "[0-9]{1,2}"}
@@ -42,19 +46,36 @@ def refusal_codes(directory):
     return [row.split("|")[1].strip() for row in rows]
 
 
-def assignments(directory):
-    raw = read_source(directory, SPEC, SPEC_URL)
-    if hashlib.sha256(raw).hexdigest() != SPEC_SHA:
+def read_spec(directory=None, revision=REV):
+    raw = (directory / SPEC).read_bytes() if directory else fetch_spec(REPO, revision, SPEC_PATH)
+    if revision == REV and hashlib.sha256(raw).hexdigest() != SPEC_SHA:
         raise ValueError("Adyen v72 specification digest changed")
+    return raw
+
+
+def payment_response(spec, path, name):
+    route = spec["paths"][path]
+    post = route["post"]
+    responses = post["responses"]
+    response = responses["200"]
+    schema = response["content"]["application/json"]["schema"]
+    if ("$ref" in route or "$ref" in post or "$ref" in response
+            or any(key.startswith("2") and key != "200" for key in responses)
+            or schema != {"$ref": f"#/components/schemas/{name}"}):
+        raise ValueError(f"Unexpected successful response binding for POST {path}")
+    return spec["components"]["schemas"][name]
+
+
+def assignments(directory):
+    raw = read_spec(directory)
     spec = json.loads(raw)
     schemas = spec["components"]["schemas"]
     primary = schemas["PaymentResponse"]["properties"]
     if spec["info"]["version"] != "72":
         raise ValueError("Unexpected Checkout API version")
-    for path, name in (("/payments", "PaymentResponse"), ("/payments/details", "PaymentDetailsResponse")):
-        response = spec["paths"][path]["post"]["responses"]["200"]["content"]["application/json"]["schema"]
-        props = schemas[name]["properties"]
-        if (response["$ref"] != f"#/components/schemas/{name}" or props["resultCode"]["enum"] != primary["resultCode"]["enum"]
+    for path, name in RESPONSES.items():
+        props = payment_response(spec, path, name)["properties"]
+        if (props["resultCode"]["enum"] != primary["resultCode"]["enum"]
                 or props["refusalReasonCode"]["type"] != "string"):
             raise ValueError(f"Unexpected successful response fields for {path}")
     lines = raw.decode().splitlines()

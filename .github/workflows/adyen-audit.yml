@@ -1,0 +1,19 @@
+name: Adyen Checkout v72 upstream changes
+on:
+  schedule:
+    - cron: '7 9 * * 1'
+  workflow_dispatch:
+
+jobs:
+  audit:
+    uses: ./.github/workflows/upstream-audit.yml
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    with:
+      feed: adyen
+      heading: Adyen Checkout v72 resultCode
+      spec_url: https://github.com/Adyen/adyen-openapi
+      spec_path: json/CheckoutService-v72.json
+      fields: Checkout v72 POST /payments and POST /payments/details HTTP 200 JSON resultCode
