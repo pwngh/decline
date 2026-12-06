@@ -77,27 +77,40 @@ $text = \Decline\customerText(json_decode(getenv('DECLINE_CHECKOUT'), false, 512
 echo json_encode(['sale' => $sale, 'statuses' => $statuses, 'inspection' => $inspection, 'text' => $text], JSON_THROW_ON_ERROR) ;
 PHP
 
-python3 -I - "$archive" "$sdist" <<'PY'
+python3 -I - "$archive" "$sdist" "$root/data/catalog.json" <<'PY'
+import hashlib
 import json
 import sys
 import tarfile
 import zipfile
 from pathlib import Path
 
-def check_members(archive, names, prefix=""):
+npm_archive, source_archive, catalog_path = sys.argv[1:]
+catalog = Path(catalog_path).read_bytes()
+
+def check_members(package, names, open_member, catalog_member, prefix=""):
     for name in names:
         if name.rstrip("/") == prefix + "docs" or name.startswith(prefix + "docs/"):
-            raise AssertionError(f"{archive} contains site documentation: {name}")
+            raise AssertionError(f"{package} contains site documentation: {name}")
+    member = prefix + catalog_member
+    count = names.count(member)
+    if count != 1:
+        raise AssertionError(f"{package}: expected one {member}, found {count}")
+    with open_member(member) as file:
+        if file.read() != catalog:
+            raise AssertionError(f"{package}: {member} differs from the repository's data/catalog.json")
 
-npm_archive, source_archive = sys.argv[1:]
-with tarfile.open(npm_archive) as archive:
-    check_members(npm_archive, archive.getnames(), "package/")
-with tarfile.open(source_archive) as archive:
-    check_members(source_archive, archive.getnames(), source_archive[:-len(".tar.gz")] + "/")
-for package in (next(Path.cwd().glob("decline-*.whl")), Path("decline-composer.zip")):
+source_prefix = source_archive[:-len(".tar.gz")] + "/"
+for package, prefix in ((npm_archive, "package/"), (source_archive, source_prefix)):
+    with tarfile.open(package) as archive:
+        check_members(package, archive.getnames(), archive.extractfile, "data/catalog.json", prefix)
+wheel, = Path.cwd().glob("decline-*.whl")
+for package, member in ((wheel, "decline/catalog.json"), ("decline-composer.zip", "data/catalog.json")):
     with zipfile.ZipFile(package) as archive:
-        check_members(package, archive.namelist())
+        check_members(package, archive.namelist(), archive.open, member)
 assert not Path("vendor/pwngh/decline/docs").exists(), "Composer mirror contains site documentation"
+version = json.loads(catalog)["dataVersion"]
+print(f"All four package archives contain catalog {version} (SHA-256 {hashlib.sha256(catalog).hexdigest()}).")
 
 def result(language):
     return json.loads(Path(f"{language}.json").read_bytes())
@@ -109,7 +122,7 @@ for language in ("python", "php"):
 assert results["text"] == "Please check your card’s security code."
 payment = results["sale"]
 assert payment["reason"] == "partial_approval"
-assert payment["sources"] and payment["dataVersion"]
+assert payment["sources"] and payment["dataVersion"] == version
 
 statuses = results["statuses"]
 for named, generic in statuses:
