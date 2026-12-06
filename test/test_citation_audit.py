@@ -1,17 +1,21 @@
-"""Offline fixtures for the weekly pinned-source citation audit."""
+"""Offline fixtures for the weekly catalog citation audit."""
 from datetime import datetime
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from audit_citations import audit
+from audit_citations import DIRECTORY, MAX_BYTES, audit, fetch_stripe_directory
 
 
 PIN = "a" * 40
 BLOB = f"https://github.com/example/sdk/blob/{PIN}/codes.txt"
 RAW = f"/example/sdk/{PIN}/codes.txt"
+STRIPE_ROWS = b"""<table><thead><tr><th>Error code</th><th>Description</th></tr></thead>
+<tbody><tr><td id="expired-card"><code>expired<!-- -->&#95;<wbr/>card</code> </td>
+<td>See <code>missing_code</code></td></tr>
+<tr><td id="new-name"><code>another_code</code></td><td>Example</td></tr></tbody></table>"""
 
 
 def entry(code, *sources):
@@ -36,6 +40,7 @@ class CitationAudit(unittest.TestCase):
         self.assertEqual(report["dataVersion"], "fixture")
         self.assertEqual(report["summary"], {
             "occurrences": 6, "pairs": 4, "pinnedDocuments": 1, "pinnedLinePairs": 4,
+            "inScopePairs": 4, "stripeAnchorPairs": 0, "stripeUnsupportedPairs": 0,
             "statuses": {"matched": 2, "outside_anchor": 1, "missing_quote": 1, "invalid_anchor": 0,
                          "unavailable": 0, "unsupported": 0},
         })
@@ -76,3 +81,147 @@ class CitationAudit(unittest.TestCase):
         self.assertEqual(report["summary"]["statuses"]["unsupported"], 1)
         report = run(lambda _: b"\x00H = held", row)
         self.assertEqual(report["summary"]["statuses"]["unsupported"], 2)
+        self.assertEqual(report["summary"]["stripeUnsupportedPairs"], 0)
+
+    def test_stripe_identifiers_at_unique_anchors_and_grouped_findings(self):
+        old = (DIRECTORY + "#old-name", "another_code")
+        expired = DIRECTORY + "#expired-card"
+        decoys = (b'<nav><code>missing_code</code></nav><script>missing_code</script>'
+                  b'<table><tr><td id="not-directory"><code>missing_code</code></td></tr></table>')
+        wrong_column = b'<tr><th>Note</th><td id="note"><code>missing_code</code></td><td>Other</td></tr>'
+        get = Mock(return_value=decoys + STRIPE_ROWS.replace(b"</tbody>", wrong_column + b"</tbody>"))
+        rows = [entry("a", (expired, "expired_card"), (expired, "expired"), (expired, "missing_code"),
+                      old, (expired, "another_code"), (DIRECTORY + "#not-directory", "missing_code"),
+                      (BLOB + "#L1", "pinned")), entry("b", old)]
+        report = audit({"dataVersion": "test", "entries": rows}, lambda _: b"pinned", get)
+        get.assert_called_once_with()
+        summary = report["summary"]
+        self.assertEqual((summary["occurrences"], summary["pairs"], summary["inScopePairs"],
+                          summary["pinnedLinePairs"], summary["stripeAnchorPairs"]), (8, 7, 7, 1, 6))
+        self.assertEqual(summary["statuses"], {"matched": 2, "missing_quote": 2, "outside_anchor": 2,
+                                               "invalid_anchor": 1, "unavailable": 0, "unsupported": 0})
+        findings = {(r["url"], r["quote"]): r for r in report["findings"]}
+        self.assertEqual(findings[old]["matchingAnchors"], ["new-name"])
+        self.assertEqual([r["code"] for r in findings[old]["entries"]], ["a", "b"])
+        self.assertEqual(findings[expired, "another_code"]["matchingAnchors"], ["new-name"])
+
+    def test_stripe_missing_duplicate_and_changed_anchors(self):
+        page = b'<nav id="expired-card"></nav>' + STRIPE_ROWS
+        row = entry("a", (DIRECTORY + "#expired-card", "expired_card"), (DIRECTORY + "#lost", "lost"),
+                    (DIRECTORY + "#new-name", "another_code"), (DIRECTORY + "#new-name", "expired_card"))
+        report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+        self.assertEqual(report["summary"]["statuses"], {"matched": 1, "missing_quote": 1, "outside_anchor": 0,
+                                                         "invalid_anchor": 2, "unavailable": 0, "unsupported": 0})
+        self.assertEqual(report["findings"][0]["detail"], "duplicate HTML id")
+
+    def test_hidden_text_and_forced_breaks_cannot_confirm_or_relocate_an_identifier(self):
+        code_cell = b'<td id="candidate"><code>hidden_code</code></td><td>Example</td>'
+        quote = "hidden_code"
+        row = entry("1", (DIRECTORY + "#candidate", quote), (DIRECTORY + "#old", quote),
+                    (DIRECTORY + "#expired-card", "expired_card"))
+        for candidate in [
+                b'<tr hidden>' + code_cell + b'</tr>',
+                b'<tr>' + code_cell.replace(b'<code>', b'<div hidden><em><code>').replace(
+                    b'</code>', b'</code></em></div>') + b'</tr>',
+                b'<tr>' + code_cell.replace(b'<code>', b'<code style="display: none !important">') + b'</tr>',
+                b'<tr style="color: red; VISIBILITY : HIDDEN !important">' + code_cell + b'</tr>',
+                b'<tr>' + code_cell.replace(b'_code', b'<span hidden>_code</span>') + b'</tr>',
+                b'<tr>' + code_cell.replace(b'_code', b'<br/>_code') + b'</tr>']:
+            with self.subTest(candidate=candidate):
+                page = STRIPE_ROWS.replace(b'<tbody>', b'<tbody>' + candidate)
+                report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+                findings = {f["url"]: f["status"] for f in report["findings"]}
+                self.assertEqual(set(findings), {DIRECTORY + "#candidate", DIRECTORY + "#old"})
+                self.assertNotIn("outside_anchor", findings.values())
+                self.assertEqual(report["summary"]["statuses"]["matched"], 1)
+
+    def test_skipping_visually_present_text_cannot_manufacture_a_code(self):
+        target = DIRECTORY + "#expired-card"
+        for extra in (b'<span aria-hidden="true">extra</span>',
+                      b'<span style="display:none; display:inline">extra</span>',
+                      b'<span style="visibility:hidden"><i style="visibility:visible">extra</i></span>'):
+            with self.subTest(extra=extra):
+                page = STRIPE_ROWS.replace(b'expired<!-- -->', b'expired' + extra)
+                row = entry("1", (target, "expired_card"), (DIRECTORY + "#old", "expired_card"),
+                            (target, "expiredextra_card"))
+                report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+                findings = {(f["url"], f["quote"]): f["status"] for f in report["findings"]}
+                self.assertIn((target, "expired_card"), findings)
+                self.assertNotEqual(findings[DIRECTORY + "#old", "expired_card"], "outside_anchor")
+                if b"aria-hidden" in extra:
+                    self.assertNotIn((target, "expiredextra_card"), findings)
+
+    def test_template_contents_do_not_duplicate_live_ids_or_supply_table_evidence(self):
+        page = b'<template>' + STRIPE_ROWS.replace(b'another_code', b'template_only') + b'</template>' + STRIPE_ROWS
+        row = entry("1", (DIRECTORY + "#expired-card", "expired_card"), (DIRECTORY + "#old", "template_only"))
+        report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+        self.assertEqual(report["summary"]["statuses"]["matched"], 1)
+        finding, = report["findings"]
+        self.assertEqual((finding["url"], finding["status"]), (DIRECTORY + "#old", "invalid_anchor"))
+
+    def test_directory_requires_two_unspanned_header_cells(self):
+        row = entry("1", (DIRECTORY + "#expired-card", "expired_card"))
+        for header in [b'<th>Error code</th><td>Example</td><th>Description</th>',
+                       b'<th colspan="2">Error code</th><th>Description</th>',
+                       b'<th>Error code</th><th rowspan="2">Description</th>']:
+            with self.subTest(header=header):
+                page = STRIPE_ROWS.replace(b'<th>Error code</th><th>Description</th>', header)
+                report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+                self.assertEqual(report["summary"]["statuses"]["unsupported"], 1)
+
+    def test_spans_cannot_shift_an_identifier_into_the_expected_column(self):
+        candidate = b'<tr><td id="candidate"><code>span_code</code></td><td>Example</td></tr>'
+        row = entry("1", (DIRECTORY + "#candidate", "span_code"), (DIRECTORY + "#old", "span_code"))
+        for rows in [candidate.replace(b'id="candidate"', b'id="candidate" colspan="2"'),
+                     candidate.replace(b'<td>Example', b'<td colspan="2">Example'),
+                     candidate.replace(b'id="candidate"', b'id="candidate" rowspan="2"'),
+                     b'<tr><td rowspan="2">Note</td><td>Example</td></tr>' + candidate]:
+            with self.subTest(rows=rows):
+                page = STRIPE_ROWS.replace(b'</tbody>', rows + b'</tbody>')
+                report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+                self.assertEqual(report["summary"]["statuses"]["matched"], 0)
+                self.assertEqual(report["summary"]["statuses"]["outside_anchor"], 0)
+
+    def test_unavailable_stripe_page_and_changed_directory_format(self):
+        catalog = {"dataVersion": "test", "entries": [entry("1", (DIRECTORY + "#expired-card", "expired_card"))]}
+        for fetch, status in [(Mock(side_effect=OSError("HTTP 503")), "unavailable"),
+                              (Mock(side_effect=ValueError("expected text/html")), "unsupported"),
+                              (lambda: b"\xff", "unsupported"),
+                              (lambda: b"<html><p>expired_card</p></html>", "unsupported"),
+                              (lambda: STRIPE_ROWS.replace(b"<code>", b"<i>").replace(b"</code>", b"</i>"), "unsupported"),
+                              (lambda: STRIPE_ROWS + STRIPE_ROWS, "unsupported")]:
+            with self.subTest(status=status, fetch=fetch):
+                report = audit(catalog, None, fetch)
+                self.assertEqual(report["summary"]["inScopePairs"], 1)
+                self.assertEqual(report["summary"]["stripeUnsupportedPairs"], int(status == "unsupported"))
+                finding, = report["findings"]
+                self.assertEqual(finding["status"], status)
+                self.assertTrue(finding["detail"])
+
+    def test_only_canonical_stripe_directory_anchors_are_fetched(self):
+        urls = [DIRECTORY, DIRECTORY + ".md#foo", DIRECTORY + "?page=2#foo", DIRECTORY + "/#foo",
+                DIRECTORY.replace("docs.stripe.com", "docs.stripe.com.example") + "#foo",
+                DIRECTORY.replace("https:", "http:") + "#foo"]
+        get = Mock()
+        report = audit({"dataVersion": "test", "entries": [entry("1", *((u, "foo") for u in urls))]}, None, get)
+        get.assert_not_called()
+        self.assertEqual(report["summary"]["inScopePairs"], 0)
+        self.assertEqual(report["summary"]["statuses"]["unsupported"], len(urls))
+
+    @patch("audit_citations.HTTPSConnection")
+    def test_stripe_transport_rejects_redirects_wrong_types_and_oversize(self, connect):
+        response = MagicMock()
+        connect.return_value.getresponse.return_value.__enter__.return_value = response
+        for status, media, length, error in [(302, "text/html", 0, OSError), (200, "text/plain", 100, ValueError),
+                                             (200, "text/html", MAX_BYTES + 1, OSError)]:
+            with self.subTest(status=status, media=media, length=length):
+                response.status = status
+                response.length = length
+                response.headers.get_content_type.return_value = media
+                with self.assertRaises(error):
+                    fetch_stripe_directory()
+                connect.assert_called_with("docs.stripe.com", timeout=15)
+                connect.return_value.request.assert_called_with("GET", "/error-codes", headers={
+                    "User-Agent": "decline-citation-audit", "Accept": "text/html"})
+        self.assertEqual(connect.call_count, 3)
+        response.read.assert_not_called()
