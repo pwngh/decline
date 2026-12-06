@@ -51,7 +51,9 @@
     },
     "singletonLists": ["messages.message[]"],
     "integerFields": ["transaction.responseReasonCode"],
-    "extra": ["transaction.responseReasonCode"]
+    "ignoreEmptyString": ["transaction.AVSResponse", "transaction.cardCodeResponse", "transaction.CAVVResponse"],
+    "nullable": ["transaction.AVSResponse", "transaction.cardCodeResponse", "transaction.CAVVResponse"],
+    "extra": ["transaction.responseReasonCode", "transaction.AVSResponse", "transaction.cardCodeResponse", "transaction.CAVVResponse"]
   },
   "authorizeNet.acceptJs": {
     "processor": "authorize.net",

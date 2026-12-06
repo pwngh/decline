@@ -409,6 +409,7 @@ def build(check):
     output, index = pages(catalog, schema, readme, fields, responses)
     page_count = len(output)
     output["sitemap.xml"] = sitemap(output)
+    output["merchant-test-vectors.json"] = (ROOT / "data/merchant-test-vectors.json").read_text(encoding="utf-8")
     output["llms.txt"] = llms_index(catalog["dataVersion"])
     output["search-index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n"
     # The browser loads the same inspector and field mappings as the offline client.

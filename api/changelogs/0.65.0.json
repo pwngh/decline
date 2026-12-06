@@ -1,0 +1,882 @@
+{
+  "after": {
+    "dataVersion": "0.65.0",
+    "sha256": "b9de09f762f2f79dcb979403674db1ac62867fbaa70bf3e6367a087b46aa30c0"
+  },
+  "before": {
+    "dataVersion": "0.65.0-dev.1",
+    "sha256": "cbc935459a165567c50d534828a3fa65b1aeb61eda43ac546d64b3f69b2dbbb1"
+  },
+  "entries": {
+    "added": [
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "A",
+        "errorKind": "gateway_state",
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net",
+        "processorText": "The billing street address matched. The first five ZIP digits differed.",
+        "reason": "avs_partial_match",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "AVSResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'A'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L23"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "B",
+        "errorKind": "gateway_state",
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net",
+        "processorText": "AVS could not verify the complete address from the information available.",
+        "reason": "avs_unavailable",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "AVSResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'B'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L24"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "E",
+        "errorKind": "gateway_state",
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net",
+        "processorText": "An error interrupted the address check.",
+        "reason": "avs_unavailable",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "AVSResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'E'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L25"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "G",
+        "errorKind": "gateway_state",
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net",
+        "processorText": "AVS identified a non-U.S. issuer and supplied no address match result.",
+        "reason": "avs_unavailable",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "AVSResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'G'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L26"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "N",
+        "errorKind": "gateway_state",
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net",
+        "processorText": "Both the street address and the first five ZIP digits differed from the billing record.",
+        "reason": "avs_mismatch",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "AVSResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'N'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L27"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "P",
+        "errorKind": "gateway_state",
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net",
+        "processorText": "Address verification did not apply to this transaction.",
+        "reason": "avs_not_applicable",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "AVSResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'P'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L28"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "R",
+        "errorKind": "gateway_state",
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net",
+        "processorText": "The address verification service was temporarily unavailable.",
+        "reason": "avs_unavailable",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "AVSResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'R'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L29"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "S",
+        "errorKind": "gateway_state",
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net",
+        "processorText": "The card issuer does not support address verification.",
+        "reason": "avs_unavailable",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "AVSResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'S'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L30"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "U",
+        "errorKind": "gateway_state",
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net",
+        "processorText": "Billing address information for this card was unavailable for comparison.",
+        "reason": "avs_unavailable",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "AVSResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'U'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L31"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "W",
+        "errorKind": "gateway_state",
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net",
+        "processorText": "All nine ZIP digits matched. The billing street address differed.",
+        "reason": "avs_partial_match",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "AVSResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'W'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L32"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "X",
+        "errorKind": "gateway_state",
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net",
+        "processorText": "The street address and all nine ZIP digits matched the billing record.",
+        "reason": "avs_match",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "AVSResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'X'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L33"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "Y",
+        "errorKind": "gateway_state",
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net",
+        "processorText": "The street address and the first five ZIP digits matched the billing record.",
+        "reason": "avs_match",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "AVSResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'Y'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L34"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "Z",
+        "errorKind": "gateway_state",
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net",
+        "processorText": "The first five ZIP digits matched. The billing street address differed.",
+        "reason": "avs_partial_match",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "AVSResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'Z'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/gateways/authorize_net.rb#L35"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "0",
+        "errorKind": "gateway_state",
+        "field": "transaction.CAVVResponse",
+        "processor": "authorize.net",
+        "processorText": "Invalid input prevented verification of the cardholder authentication value.",
+        "reason": "cavv_not_validated",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "CAVVResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'0'",
+            "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L58"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "1",
+        "errorKind": "gateway_state",
+        "field": "transaction.CAVVResponse",
+        "processor": "authorize.net",
+        "processorText": "The cardholder authentication value failed its verification check.",
+        "reason": "cavv_failed",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "CAVVResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'1'",
+            "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L59"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "2",
+        "errorKind": "gateway_state",
+        "field": "transaction.CAVVResponse",
+        "processor": "authorize.net",
+        "processorText": "The cardholder authentication value passed its verification check.",
+        "reason": "cavv_verified",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "CAVVResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'2'",
+            "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L60"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "3",
+        "errorKind": "gateway_state",
+        "field": "transaction.CAVVResponse",
+        "processor": "authorize.net",
+        "processorText": "The issuer did not complete the authentication attempt, so the value could not be checked.",
+        "reason": "cavv_not_validated",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "CAVVResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'3'",
+            "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L61"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "4",
+        "errorKind": "gateway_state",
+        "field": "transaction.CAVVResponse",
+        "processor": "authorize.net",
+        "processorText": "A problem in the issuer’s system prevented verification of the authentication value.",
+        "reason": "cavv_not_validated",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "CAVVResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'4'",
+            "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L62"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "7",
+        "errorKind": "gateway_state",
+        "field": "transaction.CAVVResponse",
+        "processor": "authorize.net",
+        "processorText": "For a U.S.-issued card with a non-U.S. acquirer, verification failed while the issuer was available.",
+        "reason": "cavv_failed",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "CAVVResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'7'",
+            "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L65-L66"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "8",
+        "errorKind": "gateway_state",
+        "field": "transaction.CAVVResponse",
+        "processor": "authorize.net",
+        "processorText": "For a U.S.-issued card with a non-U.S. acquirer, verification passed while the issuer was available.",
+        "reason": "cavv_verified",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "CAVVResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'8'",
+            "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L67-L68"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "9",
+        "errorKind": "gateway_state",
+        "field": "transaction.CAVVResponse",
+        "processor": "authorize.net",
+        "processorText": "For a U.S.-issued card with a non-U.S. acquirer, verification failed while the issuer was unavailable.",
+        "reason": "cavv_failed",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "CAVVResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'9'",
+            "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L69-L70"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "A",
+        "errorKind": "gateway_state",
+        "field": "transaction.CAVVResponse",
+        "processor": "authorize.net",
+        "processorText": "For a U.S.-issued card with a non-U.S. acquirer, verification passed while the issuer was unavailable.",
+        "reason": "cavv_verified",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "CAVVResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'A'",
+            "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L71-L72"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "B",
+        "errorKind": "gateway_state",
+        "field": "transaction.CAVVResponse",
+        "processor": "authorize.net",
+        "processorText": "The authentication value passed verification. The processor reports this as informational and assigns no liability shift to this result.",
+        "reason": "cavv_informational",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "CAVVResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'B'",
+            "url": "https://github.com/andrew-kurin/django-authorizenet/blob/0342e79eabffc49a85a40b0937b5e89663c334ca/authorizenet/models.py#L73"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "M",
+        "errorKind": "gateway_state",
+        "field": "transaction.cardCodeResponse",
+        "processor": "authorize.net",
+        "processorText": "The card security code matched the value checked by the issuer.",
+        "reason": "cvv_match",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "cardCodeResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'M'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L10"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "N",
+        "errorKind": "gateway_state",
+        "field": "transaction.cardCodeResponse",
+        "processor": "authorize.net",
+        "processorText": "The card security code differed from the value checked by the issuer.",
+        "reason": "cvv_mismatch",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "cardCodeResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'N'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L11"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "P",
+        "errorKind": "gateway_state",
+        "field": "transaction.cardCodeResponse",
+        "processor": "authorize.net",
+        "processorText": "The card security code check was not performed.",
+        "reason": "cvv_not_processed",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "cardCodeResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'P'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L12"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "S",
+        "errorKind": "gateway_state",
+        "field": "transaction.cardCodeResponse",
+        "processor": "authorize.net",
+        "processorText": "A security code was expected for this card, but none was indicated.",
+        "reason": "cvv_missing",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "cardCodeResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'S'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L13"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "U",
+        "errorKind": "gateway_state",
+        "field": "transaction.cardCodeResponse",
+        "processor": "authorize.net",
+        "processorText": "The issuer could not perform the card security code check.",
+        "reason": "cvv_unavailable",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "cardCodeResponse",
+            "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "'U'",
+            "url": "https://github.com/activemerchant/active_merchant/blob/a0214be588f12b03ca2cf5b6cf989730f5baa227/lib/active_merchant/billing/cvv_result.rb#L14"
+          }
+        ]
+      },
+      {
+        "api": "json",
+        "audience": "customer",
+        "baseAction": "ask_new_card",
+        "cardStatus": "unknown",
+        "code": "8",
+        "errorKind": "gateway_error",
+        "field": "transactionResponse.errors[].errorCode",
+        "processor": "authorize.net",
+        "processorText": "The submitted card has expired. Ask for updated payment details.",
+        "reason": "expired_card",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "<errorCode>8</errorCode>",
+            "url": "https://github.com/AuthorizeNet/sdk-ruby/issues/89"
+          },
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "The credit card has expired.",
+            "url": "https://developer.authorize.net/api/reference/dist/json/responseCodes.json"
+          }
+        ]
+      },
+      {
+        "api": "ach-failure-events",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "customer_bank_transfer_cancelled",
+        "errorKind": "gateway_state",
+        "field": "topic",
+        "processor": "dwolla",
+        "processorText": "The pending customer bank transfer was cancelled.",
+        "reason": "payment_canceled",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "will not process further",
+            "url": "https://developers.dwolla.com/docs/webhook-events#customer_bank_transfer_cancelled"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "topic",
+            "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17"
+          }
+        ]
+      },
+      {
+        "api": "ach-failure-events",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "customer_transfer_cancelled",
+        "errorKind": "gateway_state",
+        "field": "topic",
+        "processor": "dwolla",
+        "processorText": "The pending customer transfer was cancelled.",
+        "reason": "payment_canceled",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "will not process further",
+            "url": "https://developers.dwolla.com/docs/webhook-events#customer_transfer_cancelled"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "topic",
+            "url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/schemas/events/Event.yml#L16-L17"
+          }
+        ]
+      },
+      {
+        "api": "auth-get-2020-09-14",
+        "audience": "developer",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "INVALID_ACCESS_TOKEN",
+        "errorKind": "gateway_error",
+        "field": "error_code",
+        "processor": "plaid",
+        "processorText": "Plaid could not match the supplied access token. Check the token and its environment.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-05",
+            "quote": "could not find matching access token",
+            "url": "https://plaid.com/docs/errors/invalid-input/#invalid_access_token"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "error_code: string",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "\"auth/get\"",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/resources/auth/client/Client.ts#L81"
+          }
+        ]
+      }
+    ],
+    "changed": [],
+    "removed": []
+  },
+  "fields": {
+    "added": [
+      {
+        "api": "json",
+        "codePattern": "[A-Z]",
+        "count": 13,
+        "field": "transaction.AVSResponse",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "codePattern": "[0-9A-Z]",
+        "count": 10,
+        "field": "transaction.CAVVResponse",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "codePattern": "[A-Z]",
+        "count": 5,
+        "field": "transaction.cardCodeResponse",
+        "processor": "authorize.net"
+      }
+    ],
+    "changed": [
+      {
+        "api": "json",
+        "changes": {
+          "count": {
+            "after": 21,
+            "before": 20
+          }
+        },
+        "field": "transactionResponse.errors[].errorCode",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "ach-failure-events",
+        "changes": {
+          "count": {
+            "after": 9,
+            "before": 7
+          }
+        },
+        "field": "topic",
+        "processor": "dwolla"
+      },
+      {
+        "api": "auth-get-2020-09-14",
+        "changes": {
+          "count": {
+            "after": 9,
+            "before": 8
+          }
+        },
+        "field": "error_code",
+        "processor": "plaid"
+      }
+    ],
+    "removed": []
+  }
+}

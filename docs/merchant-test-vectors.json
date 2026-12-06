@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "dataVersion": "0.65.0-dev.1",
+  "dataVersion": "0.65.0",
   "cases": [
     {
       "id": "authorize-net-hold",
@@ -18,7 +18,7 @@
       "provenance": {"kind": "synthetic", "note": "A zero-padded variant exercises the unknown-code fallback."},
       "method": "lookup",
       "input": {"processor": "authorize.net", "api": "json", "field": "transactionResponse.responseCode", "code": "04"},
-      "expected": {"reason": "unknown", "code": "04", "dataVersion": "0.65.0-dev.1"},
+      "expected": {"reason": "unknown", "code": "04", "dataVersion": "0.65.0"},
       "httpStatus": 404
     },
     {
@@ -221,7 +221,7 @@
       "expected": {
         "processor": "dwolla", "api": "ach-transfers", "operation": "failure", "primary": null,
         "signals": [
-          {"field": "code", "result": {"reason": "unknown", "code": "R24", "dataVersion": "0.65.0-dev.1"}}
+          {"field": "code", "result": {"reason": "unknown", "code": "R24", "dataVersion": "0.65.0"}}
         ]
       }
     },
@@ -253,13 +253,13 @@
     },
     {
       "id": "plaid-auth-unmapped-token",
-      "provenance": {"kind": "synthetic", "note": "This catalog version has no Auth Get mapping for INVALID_ACCESS_TOKEN."},
+      "provenance": {"kind": "synthetic", "note": "An unrecognized Auth Get error code remains visible in the inspection report."},
       "method": "inspect",
-      "input": {"processor": "plaid", "operation": "authError", "response": {"error_type": "INVALID_INPUT", "error_code": "INVALID_ACCESS_TOKEN"}},
+      "input": {"processor": "plaid", "operation": "authError", "response": {"error_type": "INVALID_INPUT", "error_code": "FUTURE_TOKEN_ERROR"}},
       "expected": {
         "processor": "plaid", "api": "auth-get-2020-09-14", "operation": "authError", "primary": null,
         "signals": [
-          {"field": "error_code", "result": {"reason": "unknown", "code": "INVALID_ACCESS_TOKEN", "dataVersion": "0.65.0-dev.1"}}
+          {"field": "error_code", "result": {"reason": "unknown", "code": "FUTURE_TOKEN_ERROR", "dataVersion": "0.65.0"}}
         ]
       }
     },
@@ -423,7 +423,7 @@
         "processor": "square", "api": "v2", "operation": "error", "primary": null,
         "signals": [
           {"field": "errors[].code", "index": 0, "result": {"code": "CARD_EXPIRED", "reason": "expired_card", "baseAction": "ask_new_card", "cardStatus": "retire"}},
-          {"field": "errors[].code", "index": 1, "result": {"code": "UNMAPPED_TEST_CODE", "reason": "unknown", "dataVersion": "0.65.0-dev.1"}}
+          {"field": "errors[].code", "index": 1, "result": {"code": "UNMAPPED_TEST_CODE", "reason": "unknown", "dataVersion": "0.65.0"}}
         ]
       }
     }

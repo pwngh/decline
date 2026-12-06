@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { decide, decline, inspect, lookup } from "decline";
+import { decide, decline, inspect, lookup } from "@pwngh/decline";
 import { lookupStripeFailure } from "../docs/examples/stripe-webhook.mjs";
 import { runExample } from "../docs/examples/run.mjs";
 

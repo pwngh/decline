@@ -1,6 +1,7 @@
 **
 !Dockerfile
 !package.json
+!LICENSE
 !THIRD_PARTY_NOTICES.md
 !api/
 !api/**

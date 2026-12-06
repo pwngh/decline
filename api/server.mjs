@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { inspect, lookup } from "decline";
+import { inspect, lookup } from "@pwngh/decline";
 import { decideIn } from "../clients/javascript/decision.mjs";
 import { loadChangelogs, processorCodeLists, vocabulary } from "./catalog.mjs";
 import { openApi } from "./openapi.mjs";

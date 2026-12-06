@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {PassThrough, Readable, Writable} from 'node:stream';
 import test from 'node:test';
-import {inspect, lookup} from 'decline';
+import {inspect, lookup} from '@pwngh/decline';
 import {openApi} from '../api/openapi.mjs';
 import {serveMcp} from '../clients/javascript/mcp.mjs';
 

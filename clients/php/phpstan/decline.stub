@@ -9,7 +9,7 @@ interface AuthorizeNetOperations
      *  @return DeclineResponse */
     public function transaction($body, $options = []): array ;
     /** @param DeclineBody $body
-     *  @param array{field?: 'transaction.transactionStatus'|'transaction.responseReasonCode', index?: int<0, max>}|\stdClass $options
+     *  @param array{field?: 'transaction.transactionStatus'|'transaction.responseReasonCode'|'transaction.AVSResponse'|'transaction.cardCodeResponse'|'transaction.CAVVResponse', index?: int<0, max>}|\stdClass $options
      *  @return DeclineLookup */
     public function getTransactionDetails($body, $options = []): array ;
     /** @param DeclineBody $body

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {decline, inspect, lookup} from 'decline';
+import {decline, inspect, lookup} from '@pwngh/decline';
 import bindings from '../clients/operations.json' with {type: 'json'};
 import fixtures from './provider-responses.json' with {type: 'json'};
 

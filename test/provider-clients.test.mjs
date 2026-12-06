@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { decline, lookup, processors } from "decline";
+import { decline, lookup, processors } from "@pwngh/decline";
 import operations from "../clients/operations.json" with { type: "json" };
 import cases from "./provider-responses.json" with { type: "json" };
 

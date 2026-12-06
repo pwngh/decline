@@ -122,6 +122,15 @@ def generate(directory):
                         "reason": reason, "errorKind": "communication_error" if family == "institution" else "gateway_state",
                         "audience": "merchant",
                         "cardStatus": "unknown", "baseAction": action, "rules": [], "sources": refs})
+    token_error = "could not find matching access token"
+    if token_error not in read(directory, "invalid-input.md", DOC + "/invalid-input.md"):
+        raise ValueError("Review Plaid's invalid access token response")
+    entries.append({**SCOPE, "field": "error_code", "code": "INVALID_ACCESS_TOKEN",
+                    "processorText": "Plaid could not match the supplied access token. Check the token and its environment.",
+                    "reason": "invalid_request", "errorKind": "gateway_error", "audience": "developer",
+                    "cardStatus": "unknown", "baseAction": "fix_request", "rules": [],
+                    "sources": [dict(cite(DOC + "/invalid-input/#invalid_access_token", token_error), checkedAt="2026-12-05"),
+                                binding, sdk_citation(sources, "auth-client.ts", 81, '"auth/get"')]})
     profile = {**SCOPE, "fields": {"error_code": len(entries)}, "codePatterns": {"error_code": "[A-Z][A-Z0-9_]{0,63}"}}
     return {"processors": [profile], "entries": entries}
 

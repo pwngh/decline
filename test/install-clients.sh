@@ -39,7 +39,7 @@ export DECLINE_RAW_DECISION='{"processor":"authorize.net","operation":"transacti
 archive=$(cd "$root" && npm pack --silent --pack-destination "$scratch")
 npm install --ignore-scripts --no-audit --no-fund "./$archive"
 node --input-type=module > js.json <<'JS'
-import {decide, decline, lookup} from 'decline';
+import {decide, decline, lookup} from '@pwngh/decline';
 const scope = JSON.parse(process.env.DECLINE_SCOPE);
 const sale = decline.elavon.sale(process.env.DECLINE_XML);
 const statuses = ['4', '04', 4].map((code) => [
@@ -68,7 +68,7 @@ echo '{"processor":"authorize.net","api":"json","field":"transactionResponse.res
 python3 -m venv venv
 sdist=$(PYTHONPATH="$root/scripts" venv/bin/python -B -c 'from build_python import build_sdist; print(build_sdist("."))')
 venv/bin/python -m pip wheel --wheel-dir . "./$sdist"
-venv/bin/python -m pip install ./decline-*.whl
+venv/bin/python -m pip install --no-index --find-links . "decline==$(node -p 'require(process.argv[1]).version' "$root/package.json")"
 venv/bin/python -I > python.json <<'PY'
 import json
 import os
@@ -185,6 +185,11 @@ def check_members(package, archive, catalog_member, prefix=""):
         if name.rstrip("/") == prefix + "docs" or name.startswith(prefix + "docs/"):
             raise AssertionError(f"{package} contains site documentation: {name}")
     member = prefix + catalog_member
+    vector_member = member.replace("catalog.json", "merchant-test-vectors.json")
+    assert names.count(vector_member) == 1
+    vectors = archive.extractfile(vector_member).read() if tar else archive.read(vector_member)
+    assert vectors == Path(catalog_path).with_name("merchant-test-vectors.json").read_bytes()
+    assert json.loads(vectors)["dataVersion"] == json.loads(catalog)["dataVersion"]
     count = names.count(member)
     if count != 1:
         raise AssertionError(f"{package}: expected one {member}, found {count}")
@@ -210,6 +215,13 @@ wheel, = Path.cwd().glob("decline-*.whl")
 for package, member in ((wheel, "decline/catalog.json"), ("decline-composer.zip", "data/catalog.json")):
     with zipfile.ZipFile(package) as archive:
         check_members(package, archive, member)
+release = json.loads(catalog)["dataVersion"]
+with tarfile.open(npm_archive) as tar:
+    package = json.load(tar.extractfile("package/package.json"))
+    assert (package["name"], package["version"]) == ("@pwngh/decline", release)
+with zipfile.ZipFile("decline-composer.zip") as dist:
+    package = json.loads(dist.read("composer.json"))
+    assert (package["name"], package["version"]) == ("pwngh/decline", release)
 installed = json.loads(Path("vendor/composer/installed.json").read_bytes())["packages"]
 php_package = next(item for item in installed if item["name"] == "pwngh/decline")
 assert php_package["installation-source"] == "dist", "Expected a Composer distribution install"
@@ -252,7 +264,7 @@ assert raw_report == direct_report and raw_report["primary"]["code"] == "27"
 print("All three installed clients passed lookup, wire, inspection, customer guidance, field and response decisions.")
 PY
 
-venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/docs/merchant-test-vectors.json"
+venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/data/merchant-test-vectors.json"
 
 if [[ $types == true ]]; then
     cp "$root/test/types/javascript/consumer.mts" .

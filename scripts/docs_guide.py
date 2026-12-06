@@ -136,7 +136,7 @@ $payment = \Decline\decline()->stripe->error($err->getJsonBody()) ;"""),
 
 def merchant_vectors(catalog, schema, example_entry):
     root = Path(__file__).resolve().parents[1]
-    suite = json.loads((root / "docs/merchant-test-vectors.json").read_bytes())
+    suite = json.loads((root / "data/merchant-test-vectors.json").read_bytes())
     decision_schema = json.loads((root / "contracts/decision.schema.json").read_bytes())
     if suite["dataVersion"] != catalog["dataVersion"]:
         raise ValueError("Review merchant test vectors against the current catalog and update dataVersion.")
@@ -177,7 +177,7 @@ def merchant_vectors(catalog, schema, example_entry):
         'The separate Nacha return record identifies a duplicate entry.</p>',
         code_example('''import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { lookup } from "decline";
+import { lookup } from "@pwngh/decline";
 
 const suite = JSON.parse(readFileSync("merchant-test-vectors.json", "utf8"));
 const hold = suite.cases.find(test => test.id === "authorize-net-hold");
@@ -245,7 +245,7 @@ def usage(readme, schema, catalog, responses):
         '<code>reason: "unknown"</code> and the catalog version.</p>',
         '<h3 id="offline-decide">Make the same decision offline</h3>',
         '<div class="example-grid">',
-        code_example('import { decide } from "decline";\n\n'
+        code_example('import { decide } from "@pwngh/decline";\n\n'
                      'const result = decide({ processor: "nacha", code: "R24" });\n'
                      'result.action; // "check_status_first"', "javascript", "JavaScript",
                      variables={"result": "field-decision"}, run="nacha-decision"),
@@ -278,7 +278,7 @@ echo $result['action'] ; // check_status_first""", "php", "PHP",
         '<h3 id="response-decision">Get the primary decision from a response</h3>',
         '<p>In any offline client, pass the response and the same processor and operation you use for '
         '<code>inspect</code>. A held transaction with an address mismatch still needs a status check.</p>',
-        code_example('''import { decide } from "decline";
+        code_example('''import { decide } from "@pwngh/decline";
 
 const response = { transactionResponse: { responseCode: "4", avsResultCode: "N" } };
 const { report, primaryDecision } = decide({
@@ -383,7 +383,7 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">result</a> from your existing '
         '<code>gateway.transaction.sale()</code> call. If validation fails without a transaction, '
         'read <code>result.errors</code> in your handler.</p>',
-        code_example("""import { decline } from "decline";
+        code_example("""import { decline } from "@pwngh/decline";
 
 const report = result.success === false && result.transaction
   ? decline.inspect({ processor: "braintree", operation: "transaction", response: result })
@@ -427,7 +427,7 @@ if ($result->success === false && isset($result->transaction))
         'The SDK decodes <code>card_details</code> as '
         '<a href="https://github.com/square/square-nodejs-sdk/blob/196754a1a80b441f5ab80728076dba82d0e8a79e/src/serialization/types/Payment.ts#L42-L43" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>cardDetails</code></a>.</p>',
-        code_example("""import { decline } from "decline";
+        code_example("""import { decline } from "@pwngh/decline";
 
 const reply = await client.payments.get({ paymentId });
 const payment = reply.payment;

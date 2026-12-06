@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
-import { decline, lookup, processors } from "decline";
+import { decline, lookup, processors } from "@pwngh/decline";
 import { routePayment } from "../docs/examples/route-payment.mjs";
 import { lookupStripeFailure } from "../docs/examples/stripe-webhook.mjs";
 

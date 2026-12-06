@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { decline, lookup, processors } from "decline";
+import { decline, lookup, processors } from "@pwngh/decline";
 
 const invalid = { error: "invalid_input" };
 const portico = "http://Hps.Exchange.PosGateway";

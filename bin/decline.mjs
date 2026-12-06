@@ -3,7 +3,7 @@ import {createInterface} from 'node:readline';
 import {text} from 'node:stream/consumers';
 import {pipeline} from 'node:stream/promises';
 import {parseArgs} from 'node:util';
-import {inspect, lookup} from 'decline';
+import {inspect, lookup} from '@pwngh/decline';
 import bindings from '../clients/operations.json' with {type: 'json'};
 
 const usage = [

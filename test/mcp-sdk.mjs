@@ -9,7 +9,7 @@ import {Client as LegacyClient} from '@modelcontextprotocol/sdk/client/index.js'
 import {StdioClientTransport as LegacyTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 
 const app = process.argv[2];
-const installed = createRequire(resolve(app, 'package.json')).resolve('decline');
+const installed = createRequire(resolve(app, 'package.json')).resolve('@pwngh/decline');
 const {lookup, inspect} = await import(pathToFileURL(installed));
 const command = {cwd: app, command: resolve(app, 'node_modules/.bin/decline'), args: ['--mcp'], stderr: 'pipe'};
 const identity = {name: 'decline-interop-test', version: '1'};

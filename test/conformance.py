@@ -66,7 +66,7 @@ def expected(case):
 
 
 def client_commands(method):
-    javascript = (f"import {{{method}}} from 'decline'; import {{readFileSync}} from 'node:fs';"
+    javascript = (f"import {{{method}}} from '@pwngh/decline'; import {{readFileSync}} from 'node:fs';"
                   f"console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map({method})));")
     python = ("import json,sys; sys.path.insert(0,'clients/python');"
               f"from decline import {method}; print(json.dumps(list(map({method},json.load(sys.stdin)))))")
@@ -665,6 +665,18 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                           processor="braintree", api="node")
         self.assert_inspections()
 
+    def test_ach_event_and_error_codes(self):
+        for processor, api, operation, field, codes in [
+            ("plaid", "auth-get-2020-09-14", "authError", "error_code", ["INVALID_ACCESS_TOKEN"]),
+            ("dwolla", "ach-failure-events", "event", "topic", ["customer_transfer_cancelled", "customer_bank_transfer_cancelled"]),
+        ]:
+            unknown = "FUTURE_CODE" if processor == "plaid" else "future_event"
+            for code in [*codes, unknown]:
+                result = dict(INDEX.get((processor, api, field, code), {"reason": "unknown", "code": code}), dataVersion=VERSION)
+                self.add_case(code, operation, {field: code}, [signal(field, result)], result if code in codes else None,
+                              processor=processor, api=api)
+        self.assert_inspections()
+
     def test_authorizenet_wire_values(self):
         add = self.add_case
         reason = "transaction.responseReasonCode"
@@ -682,6 +694,15 @@ class Inspection(DecisionExpectations, unittest.TestCase):
         ]:
             add(f"report reason {raw!r}", "getTransactionDetails",
                 {"transaction": {"responseReasonCode": raw}}, [signal(reason, want)])
+        for key, code in (("AVSResponse", "X"), ("cardCodeResponse", "M"), ("CAVVResponse", "2")):
+            field = "transaction." + key
+            for empty in ("", None):
+                add("empty " + field, "getTransactionDetails", {"transaction": {key: empty}}, [])
+            add(field, "getTransactionDetails", {"transaction": {key: code}}, [signal(field, published(field, code))])
+        for errors in ({"errorCode": "8"}, [{"errorCode": "8"}]):
+            leaf = published(tx_error, "8")
+            add("expired at submission", "transaction", {"transactionResponse": {"responseCode": "3", "errors": errors}},
+                [signal(status, published(status, "3")), signal(tx_error, leaf, 0)], leaf)
         add("absent report reason", "getTransactionDetails", {"transaction": {}}, [])
 
         error = published(message, "E00007")
@@ -1754,6 +1775,8 @@ class Lookup(unittest.TestCase):
         self.assertEqual(generic["rules"], [])
         self.assertEqual(len(statuses), 13)
         self.assertEqual(len(rejections), 9)
+        self.assertNotIn("unrecognized", statuses)
+        self.assertNotIn("excessive_retry", rejections)
         self.assertEqual(set(field("processorResponseType")), {"approved", "soft_declined", "hard_declined"})
         for name in ("avsStreetAddressResponseCode", "avsPostalCodeResponseCode"):
             self.assertEqual(set(field(name)), set("MNUIAB"))
@@ -1818,7 +1841,7 @@ class Lookup(unittest.TestCase):
     def test_dwolla_failure_events(self):
         events = [r for (processor, api, field, _), r in INDEX.items()
                   if (processor, api, field) == ("dwolla", "ach-failure-events", "topic")]
-        self.assertEqual(len(events), 7)
+        self.assertEqual(len(events), 9)
         self.assertTrue(all(r["errorKind"] == "gateway_state" and r["cardStatus"] == "unknown"
                             and not r["rules"] and "tested" not in r for r in events))
         self.assertEqual({r["code"] for r in events if r["baseAction"] == "pause_customer_transfers"},
@@ -2012,7 +2035,7 @@ assert processors()
     def test_javascript_authorizenet_status(self):
         script = """
 import assert from "node:assert/strict";
-import { decline, lookup } from "decline";
+import { decline, lookup } from "@pwngh/decline";
 
 const { status } = decline.authorizeNet;
 const scope = { processor: "authorize.net", api: "json", field: "transactionResponse.responseCode" };

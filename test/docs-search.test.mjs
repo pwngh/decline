@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { lookup, processors } from "decline";
+import { lookup, processors } from "@pwngh/decline";
 
 const docs = new URL("../docs/", import.meta.url);
 const index = JSON.parse(await readFile(new URL("search-index.json", docs), "utf8"));

@@ -25,7 +25,7 @@ uid=$(docker exec "$container" awk '/^Uid:/ {print $3}' /proc/1/status)
 
 DECLINE_CONTAINER_URL="$address" node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
-import {inspect, lookup} from 'decline';
+import {inspect, lookup} from '@pwngh/decline';
 const address = process.env.DECLINE_CONTAINER_URL;
 const key = {processor: 'authorize.net', api: 'json', field: 'transactionResponse.responseCode', code: '4'};
 const held = lookup(key);

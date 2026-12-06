@@ -1,4 +1,4 @@
-import { inspect } from "decline";
+import { inspect } from "@pwngh/decline";
 
 export function readMerchantAdvice(sale, recurringDebit) {
   const report = inspect({ processor: "braintree", operation: "transaction", response: sale });

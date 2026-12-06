@@ -49,7 +49,10 @@ _AuthorizeNetTransactionField = Literal[
     "transactionResponse.cavvResultCode",
 ]
 
-_AuthorizeNetGetTransactionDetailsField = Literal["transaction.transactionStatus", "transaction.responseReasonCode"]
+_AuthorizeNetGetTransactionDetailsField = Literal[
+    "transaction.transactionStatus", "transaction.responseReasonCode",
+    "transaction.AVSResponse", "transaction.cardCodeResponse", "transaction.CAVVResponse",
+]
 
 _AuthorizeNetAcceptJsField = Literal["messages.resultCode", "messages.message[].code"]
 

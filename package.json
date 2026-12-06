@@ -1,7 +1,7 @@
 {
-  "name": "decline",
-  "version": "0.1.0-dev.1",
-  "private": true,
+  "name": "@pwngh/decline",
+  "version": "0.65.0",
+  "license": "MIT",
   "types": "./clients/javascript/index.d.ts",
   "exports": {
     "types": "./clients/javascript/index.d.ts",
@@ -19,6 +19,7 @@
     "clients/customer-text.json",
     "clients/decision-context.json",
     "data/catalog.json",
+    "data/merchant-test-vectors.json",
     "contracts/entry.schema.json",
     "contracts/decision.schema.json",
     "licenses",

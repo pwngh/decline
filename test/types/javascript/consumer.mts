@@ -2,7 +2,7 @@ import {
   decline, decide, inspect, lookup,
   type BaseAction, type CardStatus, type DecisionInput, type DecisionResult,
   type InspectInput, type Inspection, type LookupResult, type ResponseDecisionResult,
-} from "decline";
+} from "@pwngh/decline";
 
 const held = decline.authorizeNet.status({code: "4"});
 if ("sources" in held) {
@@ -26,7 +26,7 @@ decline.stripe.error({}, {field: "transactionResponse.responseCode"});
 // @ts-expect-error An unmapped result may have no baseAction.
 held.baseAction;
 // @ts-expect-error The package has only named exports.
-import wrongDefault from "decline";
+import wrongDefault from "@pwngh/decline";
 // @ts-expect-error Stripe has no getTransactionDetails operation.
 inspect({processor: "stripe", operation: "getTransactionDetails", response: {}});
 

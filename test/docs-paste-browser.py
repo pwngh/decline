@@ -186,6 +186,31 @@ def check(browser, url):
         page.keyboard.press("/")
     assert all(marker not in (path + (posted or "")) for path, posted in requests)
     assert all(urlsplit(path).netloc == urlsplit(url).netloc for path, _ in requests)
+    pane_open = pane.is_visible()
+    if not pane_open:
+        page.get_by_role("button", name="Paste response").click()
+    run("braintree.transaction", json.dumps({"processorResponseCode": "2500", "merchantAdviceCode": "03",
+                                             "cvvResponseCode": marker, "id": marker}))
+    pane.get_by_text("Preview sanitized example link").click()
+    href = pane.locator("details code").inner_text()
+    assert "#inspect=" in href and marker not in href
+    pane.get_by_role("button", name="Copy sanitized example link").click()
+    assert page.evaluate("window.clipboardWrites.at(-1)") == href
+    assert marker not in page.url
+    assert marker not in page.evaluate("JSON.stringify([localStorage, sessionStorage])")
+    recipient = context.new_page()
+    recipient.route("**/inspect/data.json", lambda route: route.fulfill(status=503), times=1)
+    recipient.goto(url)
+    recipient.evaluate("url => location.assign(url)", href)
+    recipient.get_by_role("button", name="Retry loading catalog").click()
+    shared = recipient.get_by_role("dialog", name="Paste response")
+    expect(shared).to_contain_text('processorResponseCode = "2500"')
+    expect(shared).to_contain_text('merchantAdviceCode = "03"')
+    expect(shared.get_by_label("Response", exact=True)).to_have_value("")
+    expect(shared).not_to_contain_text(marker)
+    recipient.goto(url.split("#")[0] + "#inspect=" + "9" * 2050)
+    expect(recipient.get_by_role("dialog")).to_contain_text("example link is invalid")
+    assert all(marker not in (path + (posted or "")) for path, posted in requests)
     context.close()
 
     plain = browser.new_context(java_script_enabled=False)

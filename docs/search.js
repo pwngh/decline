@@ -92,7 +92,7 @@
     return url;
   }
 
-  async function openTool(name) {
+  async function openTool(name, hash) {
     if (name === "compare" && compareNeedsReload) {
       location.assign(comparisonUrl(picks, root));
       return;
@@ -110,7 +110,7 @@
         render();
         layout.hidden = true;
         dialog.setAttribute("aria-labelledby", "paste-title");
-        pasteView.open();
+        await pasteView.open(hash);
       } else {
         const { createCompareView } = await import(new URL("compare.mjs", root));
         if (!dialog.open || request !== toolRequest || picks.length < 2) return;
@@ -538,6 +538,15 @@
     }
   });
   const params = new URLSearchParams(location.search);
+  function sharedInspection() {
+    if (!location.hash.startsWith("#inspect=")) return false;
+    clearSearch();
+    openSearch();
+    openTool("paste", location.hash);
+    return true;
+  }
+  window.addEventListener("hashchange", sharedInspection);
+  if (sharedInspection()) return;
   if (params.has("compare")) {
     incomingIds = params.getAll("compare");
     openSearch();

@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 
-import {customerText, decline} from 'decline';
+import {customerText, decline} from '@pwngh/decline';
 
 const neutral = 'Your payment could not be completed.';
 const securityCode = 'Please check your card’s security code.';
