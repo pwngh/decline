@@ -41,6 +41,7 @@ class CitationAudit(unittest.TestCase):
         self.assertEqual(report["summary"], {
             "occurrences": 6, "pairs": 4, "pinnedDocuments": 1, "pinnedLinePairs": 4,
             "inScopePairs": 4, "stripeAnchorPairs": 0, "stripeUnsupportedPairs": 0,
+            "dwollaAnchorPairs": 0, "dwollaUnsupportedPairs": 0,
             "statuses": {"matched": 2, "outside_anchor": 1, "missing_quote": 1, "invalid_anchor": 0,
                          "unavailable": 0, "unsupported": 0},
         })

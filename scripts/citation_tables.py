@@ -1,4 +1,4 @@
-"""Read the anchored identifier cells in Stripe's server-rendered error-code directory."""
+"""Read the static HTML tables used by the Stripe and Dwolla citation checks."""
 from collections import Counter
 from html.parser import HTMLParser
 import re
@@ -11,8 +11,8 @@ HIDDEN_STYLE = re.compile(r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hid
                           r"\s*(?:!\s*important\s*)?(?:;|$)", re.I)
 
 
-def two_column_rows(table):
-    """Require two direct cells in columns one and two, including spans from earlier rows."""
+def table_rows(table, width):
+    """Require the expected direct cells and account for spans from earlier rows."""
     groups = [table, *(child for child in table if child.tag in {"thead", "tbody", "tfoot"})]
     for group in groups:
         rows = group.findall("tr")
@@ -25,12 +25,18 @@ def two_column_rows(table):
                     height = int(span) if re.fullmatch(r"[0-9]{1,5}", span) else 0
                     if height != 1:
                         blocked_until = max(blocked_until, index + height if height else len(rows))
-            if (index >= blocked_until and len(row) == 2
+            if (index >= blocked_until and len(row) == width
                     and all((cell.get("colspan", "1") or "").strip() == "1" for cell in row)):
                 yield group.tag, row
 
 
-class DirectoryParser(HTMLParser):
+def has_header(rows, headers):
+    return any(group in {"table", "thead"} and all(cell.tag == "th" for cell in row)
+               and row.find(".//omitted") is None
+               and ["".join(cell.itertext()).strip() for cell in row] == headers for group, row in rows)
+
+
+class TableParser(HTMLParser):
     """Keep direct table structure and static text, counting fragment targets across the document."""
 
     def __init__(self):
@@ -39,6 +45,8 @@ class DirectoryParser(HTMLParser):
         self.tree = TreeBuilder()
         self.tree.start("document", {})
         self.table_depth = 0
+        self.headings = {}
+        self.heading = None
         # A hidden element still has a document id, but template contents live in a separate fragment.
         self.stack = [("", False, False)]
 
@@ -57,10 +65,14 @@ class DirectoryParser(HTMLParser):
                 self.tree.start("omitted", attrs)
                 self.tree.end("omitted")
             return
+        if not self.table_depth and tag in {"h1", "h2", "h3", "h4", "h5", "h6"}:
+            self.heading = (len(self.stack) - 1, tag, attrs.get("id"))
         if tag == "table":
             self.table_depth += 1
         if self.table_depth:
-            self.tree.start(tag, attrs)
+            node = self.tree.start(tag, attrs)
+            if tag == "table" and self.table_depth == 1 and self.heading:
+                self.headings[node] = self.heading[1:]
             if tag == "br":
                 self.tree.data("\n")
             if tag in VOID:
@@ -71,14 +83,18 @@ class DirectoryParser(HTMLParser):
             return
         if self.stack[-1][0] != tag:
             if self.table_depth:
-                raise ValueError("unbalanced Stripe directory table")
+                raise ValueError("unbalanced citation table")
             # Optional end tags outside the tables do not contribute text to an identifier.
             for index in range(len(self.stack) - 1, 0, -1):
                 if self.stack[index][0] == tag:
                     del self.stack[index:]
+                    if self.heading and len(self.stack) < self.heading[0]:
+                        self.heading = None
                     break
             return
         _, hidden, _ = self.stack.pop()
+        if self.heading and len(self.stack) < self.heading[0]:
+            self.heading = None
         if self.table_depth and not hidden:
             self.tree.end(tag)
             if tag == "table":
@@ -88,17 +104,19 @@ class DirectoryParser(HTMLParser):
         if self.table_depth and not self.stack[-1][1]:
             self.tree.data(data)
 
-    def identifiers(self):
+    def tables(self):
         if self.table_depth:
-            raise ValueError("incomplete Stripe directory table")
+            raise ValueError("incomplete citation table")
         self.tree.end("document")
+        return self.tree.close().findall("table")
+
+
+class StripeDirectory(TableParser):
+    def identifiers(self):
         directories = []
-        for table in self.tree.close().findall("table"):
-            rows = list(two_column_rows(table))
-            if any(group in {"table", "thead"} and [cell.tag for cell in row] == ["th", "th"]
-                   and row.find(".//omitted") is None
-                   and ["".join(cell.itertext()).strip() for cell in row] == ["Error code", "Description"]
-                   for group, row in rows):
+        for table in self.tables():
+            rows = list(table_rows(table, 2))
+            if has_header(rows, ["Error code", "Description"]):
                 directories.append(rows)
         if len(directories) != 1:
             raise ValueError("expected one Stripe Error code / Description table")
@@ -113,7 +131,40 @@ class DirectoryParser(HTMLParser):
             if len(codes) == 1 and first.find(".//table") is None and (anchor := first.get("id")):
                 value = "".join(codes[0].itertext())
                 if re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*", value) and "".join(first.itertext()).strip() == value:
-                    cells[anchor] = value
+                    cells[anchor] = [value]
         if not cells:
             raise ValueError("Stripe directory has no recognizable anchored identifier cells")
+        return cells
+
+
+class DwollaReturns(TableParser):
+    sections = {"administrative-returns", "unauthorized-returns", "general-returns"}
+    headers = ["Code", "Reason & Description", "Return Time Frame", "Triggered Action(s)"]
+
+    def identifiers(self):
+        cells = {}
+        for table in self.tables():
+            tag, section = self.headings.get(table, (None, None))
+            if tag != "h4" or section not in self.sections:
+                continue
+            rows = list(table_rows(table, 4))
+            if self.ids[section] > 1:
+                cells[section] = []
+                continue
+            if not has_header(rows, self.headers):
+                raise ValueError(f"unrecognized Dwolla return-code table under {section}")
+            if section in cells:
+                raise ValueError(f"multiple Dwolla return-code tables under {section}")
+            codes = []
+            for group, row in rows:
+                if group not in {"table", "tbody"} or not all(cell.tag == "td" for cell in row):
+                    continue
+                first = row[0]
+                if first.find(".//omitted") is None and first.find(".//table") is None:
+                    value = "".join(first.itertext()).strip()
+                    if re.fullmatch(r"R[0-9]{2}", value):
+                        codes.append(value)
+            cells[section] = codes
+        if not cells:
+            raise ValueError("no Dwolla return-code tables under the published section headings")
         return cells

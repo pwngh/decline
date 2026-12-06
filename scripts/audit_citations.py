@@ -1,4 +1,4 @@
-"""Check cited GitHub lines and anchored identifiers in Stripe's error-code directory."""
+"""Check cited GitHub lines and identifiers in Stripe and Dwolla documentation tables."""
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -11,8 +11,9 @@ from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
+from build_dwolla import FAIL as DWOLLA_GUIDE, SCOPE as DWOLLA_SCOPE
 from build_stripe_errors import DIRECTORY
-from stripe_citation_table import DirectoryParser
+from citation_tables import DwollaReturns, StripeDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 PINNED = re.compile(
@@ -56,6 +57,11 @@ def fetch_stripe_directory():
     return fetch_bytes(url.hostname, url.path, "text/html")
 
 
+def fetch_dwolla_guide():
+    url = urlsplit(DWOLLA_GUIDE)
+    return fetch_bytes(url.hostname, url.path, "text/html")
+
+
 def check_document(path, citations, fetch):
     try:
         body = fetch(path)
@@ -94,9 +100,9 @@ def check_document(path, citations, fetch):
     return results
 
 
-def check_stripe_directory(pairs, fetch):
+def check_directory(pairs, fetch, parser_type):
     try:
-        parser = DirectoryParser()
+        parser = parser_type()
         parser.feed(fetch().decode("utf-8-sig"))
         parser.close()
         cells = parser.identifiers()
@@ -106,18 +112,24 @@ def check_stripe_directory(pairs, fetch):
         return [(pair, "unsupported", {"detail": str(error)}) for pair in pairs]
 
     locations = defaultdict(list)
-    for anchor, code in cells.items():
+    for anchor, values in cells.items():
         if parser.ids[anchor] == 1:
-            locations[code].append(anchor)
+            for value in values:
+                locations[value].append(anchor)
     results = []
     for pair in pairs:
         anchor = pair[0].partition("#")[2]
         quote = pair[1]
         detail = {}
-        if parser.ids[anchor] > 1:
+        if not anchor:
+            status = "invalid_anchor"
+        elif parser.ids[anchor] > 1:
             status = "invalid_anchor"
             detail["detail"] = "duplicate HTML id"
-        elif cells.get(anchor) == quote:
+        elif parser_type is DwollaReturns and len(locations[quote]) > 1:
+            status = "invalid_anchor"
+            detail["detail"] = "return code appears in multiple table rows"
+        elif quote in cells.get(anchor, ()):
             status = "matched"
         elif locations.get(quote):
             status = "outside_anchor"
@@ -130,7 +142,7 @@ def check_stripe_directory(pairs, fetch):
     return results
 
 
-def audit(catalog, fetch=fetch_document, stripe_fetch=fetch_stripe_directory):
+def audit(catalog, fetch=fetch_document, stripe_fetch=fetch_stripe_directory, dwolla_fetch=fetch_dwolla_guide):
     references = defaultdict(set)
     occurrences = 0
     for row in catalog["entries"]:
@@ -141,12 +153,16 @@ def audit(catalog, fetch=fetch_document, stripe_fetch=fetch_stripe_directory):
 
     groups = defaultdict(list)
     stripe_pairs = []
+    dwolla_pairs = []
     counts = Counter(dict.fromkeys(STATUSES, 0))
     for pair in sorted(references):
         match = PINNED.fullmatch(pair[0])
         if match is None:
             if STRIPE_ANCHOR.fullmatch(pair[0]):
                 stripe_pairs.append(pair)
+            elif pair[0].partition("#")[0] == DWOLLA_GUIDE and any(
+                    key[:3] == (DWOLLA_SCOPE["processor"], DWOLLA_SCOPE["api"], "code") for key in references[pair]):
+                dwolla_pairs.append(pair)
             else:
                 counts["unsupported"] += 1
             continue
@@ -157,7 +173,9 @@ def audit(catalog, fetch=fetch_document, stripe_fetch=fetch_stripe_directory):
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = [pool.submit(check_document, path, citations, fetch) for path, citations in groups.items()]
         if stripe_pairs:
-            futures.append(pool.submit(check_stripe_directory, stripe_pairs, stripe_fetch))
+            futures.append(pool.submit(check_directory, stripe_pairs, stripe_fetch, StripeDirectory))
+        if dwolla_pairs:
+            futures.append(pool.submit(check_directory, dwolla_pairs, dwolla_fetch, DwollaReturns))
         for future in futures:
             for pair, status, detail in future.result():
                 counts[status] += 1
@@ -165,15 +183,15 @@ def audit(catalog, fetch=fetch_document, stripe_fetch=fetch_stripe_directory):
                     findings.append({"url": pair[0], "quote": pair[1], "status": status, **detail,
                                      "entries": [dict(zip(KEY, key)) for key in sorted(references[pair])]})
     pinned_pairs = sum(map(len, groups.values()))
-    stripe_unsupported = sum(1 for finding in findings
-                             if finding["status"] == "unsupported" and STRIPE_ANCHOR.fullmatch(finding["url"]))
+    unsupported = {(item["url"], item["quote"]) for item in findings if item["status"] == "unsupported"}
     return {
         "dataVersion": catalog["dataVersion"],
         "observedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "summary": {"occurrences": occurrences, "pairs": len(references), "pinnedDocuments": len(groups),
                     "pinnedLinePairs": pinned_pairs, "stripeAnchorPairs": len(stripe_pairs),
-                    "stripeUnsupportedPairs": stripe_unsupported,
-                    "inScopePairs": pinned_pairs + len(stripe_pairs), "statuses": dict(counts)},
+                    "stripeUnsupportedPairs": len(unsupported.intersection(stripe_pairs)),
+                    "dwollaAnchorPairs": len(dwolla_pairs), "dwollaUnsupportedPairs": len(unsupported.intersection(dwolla_pairs)),
+                    "inScopePairs": pinned_pairs + len(stripe_pairs) + len(dwolla_pairs), "statuses": dict(counts)},
         "findings": findings,
     }
 
@@ -190,6 +208,6 @@ if __name__ == "__main__":
         print(f"Catalog {report['dataVersion']} at {report['observedAt']}")
         print(f"{summary['inScopePairs']}/{summary['pairs']} citation pairs in scope, {summary['occurrences']} total citations.")
         print(f"{summary['pinnedLinePairs']} GitHub line pairs in {summary['pinnedDocuments']} pinned files, "
-              f"{summary['stripeAnchorPairs']} Stripe error-code anchor pairs.")
+              f"{summary['stripeAnchorPairs']} Stripe error-code and {summary['dwollaAnchorPairs']} Dwolla return-code pairs.")
         for name, total in summary["statuses"].items():
             print(f"{name}\t{total}")
