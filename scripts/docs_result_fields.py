@@ -85,6 +85,13 @@ def preview_templates(schema, hold_case, example_entry):
         "lookup": ("Lookup result", alternatives + matched),
         "optional-provider": ("Failure lookup or None", "<p>The example keeps <code>None</code> "
                               "until it retrieves a failure resource.</p>" + alternatives + matched),
+        "merchant-advice": ("Observed merchant advice", "<p>The result for the transaction’s "
+                            "<code>merchantAdviceCode</code>, or <code>null</code> when the "
+                            "inspection has no advice signal.</p>" + alternatives + matched),
+        "advice-target": ("Scope of the advice", "<p>A payment or recurring agreement identified by "
+                         "this example, or <code>null</code> when no target was established.</p>"
+                         + definitions([(code("transactionId"), "ID of the declined Braintree sale for advice 03."),
+                                        (code("agreementId"), "App-owned agreement ID for advice 21.")])),
         "hold-payment": ("Matched payment", "<p>The lookup returns these fields for this hold.</p>"
                          + fixture_fields(example_entry)),
         "hold": ("Merchant test vector", "<p>These are the values in the pinned hold fixture. "
