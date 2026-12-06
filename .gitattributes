@@ -2,3 +2,5 @@
 /scripts/build_docs.py export-ignore
 /scripts/docs_guide.py export-ignore
 /scripts/docs_highlight.py export-ignore
+/data/catalog.json text eol=lf
+/api/changelogs/*.json text eol=lf

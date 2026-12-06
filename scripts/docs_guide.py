@@ -215,7 +215,11 @@ def usage(readme, schema, catalog, responses):
                      "shell", "curl"),
         '<p><code>GET /v1/vocabulary</code> returns <code>dataVersion</code> and the entry schema’s '
         '<code>vocabulary</code>. For example, <code>vocabulary.baseAction</code> lists the values a lookup '
-        'can return for the next step.</p></section>',
+        'can return for the next step.</p>',
+        '<p>To see what changed in the installed catalog, request <code>GET /v1/version</code>. '
+        'Resolve its <code>changelog</code> link relative to the response URL. The report identifies '
+        'both snapshots by data version and SHA-256 and lists the added, removed and changed codes '
+        'and fields.</p></section>',
         '<section><h2 id="http-inspect">Inspect a response over HTTP</h2>',
         '<p>On your own server, POST the same processor, operation and response you pass to '
         '<code>inspect</code>. Send at most 64 KiB of UTF-8 JSON. This example inspects a '

@@ -53,9 +53,8 @@ def index_fields(profiles):
     return index
 
 
-def read_snapshot(path):
+def parse_snapshot(raw, source):
     try:
-        raw = path.read_bytes()
         catalog = json.loads(raw)
         version = catalog["dataVersion"]
         if not isinstance(version, str) or not version:
@@ -65,7 +64,7 @@ def read_snapshot(path):
         metadata = {"dataVersion": version, "sha256": hashlib.sha256(raw).hexdigest()}
         return metadata, index_entries(catalog["entries"]), index_fields(catalog["processors"])
     except (AttributeError, KeyError, TypeError, ValueError) as error:
-        raise ValueError(f"{path}: {error}") from error
+        raise ValueError(f"{source}: {error}") from error
 
 
 def changed_values(before, after):
@@ -105,23 +104,29 @@ def compare(before, after, key_names):
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("before", type=Path, help="Earlier catalog.json")
-    parser.add_argument("after", type=Path, help="Later catalog.json")
-    args = parser.parse_args()
-    try:
-        before, old_entries, old_fields = read_snapshot(args.before)
-        after, new_entries, new_fields = read_snapshot(args.after)
-    except (OSError, ValueError) as error:
-        parser.exit(2, f"{parser.prog}: {error}\n")
+def render_diff(before_snapshot, after_snapshot):
+    before, old_entries, old_fields = before_snapshot
+    after, new_entries, new_fields = after_snapshot
     report = {
         "before": before,
         "after": after,
         "entries": compare(old_entries, new_entries, (*ENTRY_KEY, "kind")),
         "fields": compare(old_fields, new_fields, FIELD_KEY),
     }
-    print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+    return json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("before", type=Path, help="Earlier catalog.json")
+    parser.add_argument("after", type=Path, help="Later catalog.json")
+    args = parser.parse_args()
+    try:
+        before = parse_snapshot(args.before.read_bytes(), args.before)
+        after = parse_snapshot(args.after.read_bytes(), args.after)
+    except (OSError, ValueError) as error:
+        parser.exit(2, f"{parser.prog}: {error}\n")
+    print(render_diff(before, after), end="")
 
 
 if __name__ == "__main__":
