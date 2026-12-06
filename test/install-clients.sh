@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install from local sources with empty package caches.
+# Install local distribution archives with empty package caches.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -56,10 +56,42 @@ print(json.dumps({"sale": sale, "statuses": statuses, "inspection": inspection, 
 PY
 
 composer --working-dir="$root" archive --format=zip --file=decline-composer --dir="$scratch" --no-interaction
-composer init --name=example/consumer --no-interaction
-composer config repositories.packagist.org false
-composer config repositories.decline path "$root"
-composer require 'pwngh/decline:@dev' --no-interaction --no-plugins --no-scripts
+mkdir checkout-consumer
+(
+    cd checkout-consumer
+    composer init --name=example/consumer --no-interaction
+    composer config repositories.packagist.org false
+    composer config repositories.decline path "$root"
+    composer require 'pwngh/decline:@dev' --no-interaction --no-plugins --no-scripts
+    test ! -e vendor/pwngh/decline/docs
+    php -r '
+        require "vendor/autoload.php" ;
+        $status = \Decline\decline()->authorizeNet->status(["code" => "4"]) ;
+        exit($status["reason"] === "held_for_review" ? 0 : 1) ;
+    '
+)
+
+# Supply Composer with the archived manifest and the version it resolved from the checkout.
+python3 -I - <<'PYTHON'
+import json
+import zipfile
+from pathlib import Path
+
+archive = Path("decline-composer.zip").resolve()
+with zipfile.ZipFile(archive) as dist:
+    package = json.loads(dist.read("composer.json"))
+packages = json.loads(Path("checkout-consumer/composer.lock").read_bytes())["packages"]
+version = next(item["version"] for item in packages if item["name"] == "pwngh/decline")
+package.setdefault("version", version)
+package["dist"] = {"type": "zip", "url": str(archive)}
+consumer = {
+    "name": "example/dist-consumer",
+    "repositories": [{"type": "package", "package": package}, {"packagist.org": False}],
+    "require": {"pwngh/decline": version},
+}
+Path("composer.json").write_text(json.dumps(consumer), encoding="utf-8")
+PYTHON
+composer update --prefer-dist --no-interaction --no-plugins --no-scripts
 php > php.json <<'PHP'
 <?php
 require __DIR__ . '/vendor/autoload.php' ;
@@ -121,7 +153,10 @@ wheel, = Path.cwd().glob("decline-*.whl")
 for package, member in ((wheel, "decline/catalog.json"), ("decline-composer.zip", "data/catalog.json")):
     with zipfile.ZipFile(package) as archive:
         check_members(package, archive, member)
-assert not Path("vendor/pwngh/decline/docs").exists(), "Composer mirror contains site documentation"
+installed = json.loads(Path("vendor/composer/installed.json").read_bytes())["packages"]
+php_package = next(item for item in installed if item["name"] == "pwngh/decline")
+assert php_package["installation-source"] == "dist", "Expected a Composer distribution install"
+assert php_package["dist"]["url"] == str(Path("decline-composer.zip").resolve()), "Composer installed another archive"
 version = json.loads(catalog)["dataVersion"]
 print(f"All four package archives contain catalog {version} (SHA-256 {hashlib.sha256(catalog).hexdigest()}).")
 
