@@ -108,6 +108,8 @@ export function decide(input: ResponseDecisionInput): ResponseDecisionResult;
 export function decide(input: FieldDecisionInput | ResponseDecisionInput): DecisionResult | ResponseDecisionResult;
 export function lookup(input: LookupInput): LookupResult;
 export function inspect(input: InspectInput): InspectResult;
+export function inspectBatch(items: readonly InspectInput[]): InspectResult[];
+export function inspectBatch(items: unknown): InspectResult[] | InvalidInput;
 export function customerText(input: InspectInput): string | null;
 export function processors(): ProcessorProfile[];""")
     providers = defaultdict(list)
@@ -131,7 +133,7 @@ export function processors(): ProcessorProfile[];""")
         for (processor, body), methods in inspect_operations.items()
     ]
     declarations.append("export type InspectInput =\n" + "\n".join(variants) + ";")
-    members = ["  decide: typeof decide;", "  inspect: typeof inspect;", "  customerText: typeof customerText;"]
+    members = ["  decide: typeof decide;", "  inspect: typeof inspect;", "  inspectBatch: typeof inspectBatch;", "  customerText: typeof customerText;"]
     for family, methods in providers.items():
         members.extend([f"  {family}: {{", *("    " + method for method in methods), "  };"])
     declarations.append("export const decline: {\n" + "\n".join(members) + "\n};")

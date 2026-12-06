@@ -499,5 +499,15 @@ def response_helpers(lookup, manifest, make_lookup):
             methods = by_processor.setdefault(spec["processor"], {})
             methods[name.split(".", 1)[1]] = (name, spec)
     inspect = partial(_inspect, by_processor, make_lookup)
+
+    def inspect_many(items):
+        if not issubclass(type(items), list):
+            return {"error": "invalid_input"}
+        if list.__len__(items) == 0:
+            return []
+        lookup_snapshot = make_lookup()
+        return [_inspect(by_processor, lambda: lookup_snapshot, item)
+                for item in list.__iter__(items)]
+
     guidance = partial(customer_text, inspect, manifest.with_name("customer-text.json"))
-    return SimpleNamespace(**namespaces, inspect=inspect, customer_text=guidance)
+    return SimpleNamespace(**namespaces, inspect=inspect, inspect_many=inspect_many, customer_text=guidance)
