@@ -8,13 +8,21 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 DETAIL_FIELDS = {"messages.message[].code", "transactionResponse.errors[].errorCode",
                  "transactionResponse.messages[].code"}
+# These are the only non-JSON profile fields counted by the existing coverage audit.
+PROFILE_FIELDS = {
+    "aim-paypal-express": "responseReasonCode", "merchant-boarding-xml": "messages/message/code",
+    "card-present-nvp": "Reason Code", "sim-hosted": "x_response_reason_code",
+    "in-person-emv": "Response Reason Code", "adc-relay-v3": "x_response_reason_code",
+    "arb-xml-2007-02": "messages/message/code", "accept-js": "messages.message[].code",
+}
+IDENTIFIER = re.compile(r"(?:[EI][0-9]{5}|[0-9]+)")
 
 
 def audit(feed, catalog):
     if not isinstance(feed, list) or not feed:
         raise ValueError("expected a nonempty JSON array of response codes")
     identifiers = [row.get("code") if isinstance(row, dict) else None for row in feed]
-    if any(not isinstance(code, str) or not re.fullmatch(r"(?:[EI][0-9]{5}|[0-9]+)", code)
+    if any(not isinstance(code, str) or not IDENTIFIER.fullmatch(code)
            for code in identifiers):
         raise ValueError("an upstream row has a missing or unsupported code identifier")
     if len(set(identifiers)) != len(identifiers):
@@ -44,13 +52,7 @@ def audit(feed, catalog):
 def audit_profiles(feed, catalog, json_gaps):
     production = {row["code"] for row in feed} - {"I99999"}
     matched = {"json": production.difference(json_gaps)}
-    extra_fields = {
-        "aim-paypal-express": "responseReasonCode", "merchant-boarding-xml": "messages/message/code",
-        "card-present-nvp": "Reason Code", "sim-hosted": "x_response_reason_code",
-        "in-person-emv": "Response Reason Code", "adc-relay-v3": "x_response_reason_code",
-        "arb-xml-2007-02": "messages/message/code", "accept-js": "messages.message[].code",
-    }
-    for api, field in extra_fields.items():
+    for api, field in PROFILE_FIELDS.items():
         matched[api] = {r["code"] for r in catalog["entries"] if r["processor"] == "authorize.net"
                         and r["api"] == api and r["field"] == field and r["code"] in production}
     covered = set().union(*matched.values())

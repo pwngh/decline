@@ -159,9 +159,90 @@ test('successful GET representations have distinct validators and support weak c
   const stale = await fetch(address + status('2'), {headers: {'if-none-match': [...seen][2]}});
   assert.equal(stale.status, 200);
   assert.deepEqual(await stale.json(), result('2'));
-  const unknown = await fetch(address + status('04'), {headers: {'if-none-match': '*'}});
-  assert.equal(unknown.status, 404);
-  assert.equal(unknown.headers.get('etag'), null);
+});
+
+test('unknown lookups return a non-storable 404 with or without a conditional request', async () => {
+  const field = 'transactionResponse.responseCode';
+  const expected = lookup({processor: 'authorize.net', api: 'json', field, code: '04'});
+  for (const path of ['/v1/authorize.net/json/', '/v1/authorize.net/']) {
+    for (const headers of [{}, {'if-none-match': '*'}]) {
+      const unknown = await fetch(address + path + field + '/04', {headers});
+      assert.equal(unknown.status, 404);
+      assert.equal(unknown.headers.get('cache-control'), 'no-store');
+      assert.equal(unknown.headers.get('etag'), null);
+      assert.deepEqual(await unknown.json(), expected);
+    }
+  }
+});
+
+test('discovery exposes schema vocabularies, serves conditional reads and rejects unknown processors', async () => {
+  const schemaEnums = Object.entries(entry.properties).filter(([, property]) => property.enum);
+  const expected = Object.fromEntries(schemaEnums.map(([name, property]) => [name, property.enum]));
+  const {dataVersion} = await (await fetch(address + '/healthz')).json();
+  const response = await fetch(address + '/v1/vocabulary');
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {dataVersion, vocabulary: expected});
+  const spec = await (await fetch(address + '/openapi.json')).json();
+  const vocab = spec.components.schemas.Vocabulary.properties.vocabulary;
+  assert.deepEqual([...vocab.required].sort(), Object.keys(expected).sort());
+  for (const [name, values] of Object.entries(expected)) assert.deepEqual(vocab.properties[name].items.enum, values);
+
+  for (const path of ['/v1/authorize%2Enet/codes', '/v1/vocabulary']) {
+    const found = await fetch(address + path);
+    assert.equal(found.status, 200);
+    assert.equal(found.headers.get('cache-control'), 'no-cache');
+    const tag = found.headers.get('etag');
+    assert.ok(tag);
+    const cached = await fetch(address + path, {headers: {'if-none-match': tag}});
+    assert.equal(cached.status, 304);
+    assert.equal(await cached.text(), '');
+    const withQuery = await fetch(address + path + '?extra=1');
+    assert.equal(withQuery.status, 400);
+    assert.deepEqual(await withQuery.json(), {error: 'unexpected_query'});
+  }
+  const unknown = await fetch(address + '/v1/nosuchprocessor/codes', {headers: {'if-none-match': '*'}});
+  await assertReply(unknown, 404, {error: 'unknown_processor'});
+  for (const path of ['/v1//codes', '/v1/%GG/codes']) {
+    const invalid = await fetch(address + path);
+    assert.equal(invalid.status, 400);
+    assert.deepEqual(await invalid.json(), {error: 'invalid_input'});
+  }
+});
+
+test('the Nacha inspection schema describes decoded returns and type-99 records', async () => {
+  const spec = await (await fetch(address + '/openapi.json')).json();
+  const choice = spec.components.schemas.InspectInput.oneOf.find(s => s.properties.processor.const === 'nacha');
+  const {oneOf} = choice.properties.response;
+  const decoded = oneOf.find(s => s.type === 'object');
+  const record = oneOf.find(s => s.type === 'string');
+  assert.deepEqual(decoded.required, ['returnCode']);
+  assert.equal(decoded.properties.returnCode.type, 'string');
+  assert.equal(decoded.properties.returnCode.maxLength, 3);
+  assert.notEqual(decoded.additionalProperties, false);
+  assert.deepEqual(record.anyOf.map(s => s.maxLength), [94, 95, 96]);
+
+  const line = '799R01' + ' '.repeat(88);
+  const cases = [
+    [{returnCode: 'R01', traceNumber: '123'}, 200], [{returnCode: 'R00'}, 200],
+    [{returnCode: 'R01\n'}, 400], [{code: 'R01'}, 400], [{returnCode: 1}, 400],
+    [line, 200], [line + '\n', 200], [line + '\r\n', 200], ['R01', 400],
+    [line.slice(1), 400], [line + ' ', 400], [line + '\r', 400], [line + '\n\n', 400],
+    [line.replace('R01', 'X01'), 400], [line.replace(' ', 'é'), 400],
+  ];
+  for (const [response, status] of cases) {
+    let accepted;
+    if (typeof response === 'string') {
+      accepted = new RegExp(record.pattern, 'u').test(response) && record.anyOf.some(
+        s => response.length <= s.maxLength && (!s.pattern || new RegExp(s.pattern, 'u').test(response)));
+    } else {
+      const code = decoded.properties.returnCode;
+      accepted = typeof response.returnCode === 'string' && response.returnCode.length <= code.maxLength &&
+        new RegExp(code.pattern, 'u').test(response.returnCode);
+    }
+    assert.equal(accepted, status === 200, JSON.stringify(response));
+    const input = {processor: 'nacha', response};
+    await assertReply(await post(JSON.stringify(input)), status, inspect(input));
+  }
 });
 
 test('OpenAPI describes exact lookup fields, processor operation choices and inspection responses', async () => {
@@ -171,10 +252,14 @@ test('OpenAPI describes exact lookup fields, processor operation choices and ins
   assert.equal(spec.openapi, '3.1.1');
   const route = '/v1/{processor}/{api}/{field}/{code}';
   assert.deepEqual(Object.keys(spec.paths).sort(), [
-    '/healthz', '/openapi.json', '/v1/inspect', '/v1/processors', route, '/v1/{processor}/{field}/{code}',
+    '/healthz', '/openapi.json', '/v1/inspect', '/v1/processors', '/v1/vocabulary',
+    '/v1/{processor}/codes', route, '/v1/{processor}/{field}/{code}',
   ].sort());
   assert.deepEqual(spec.paths[route].get.parameters.filter(p => p.in === 'path').map(p => p.name),
       ['processor', 'api', 'field', 'code']);
+  for (const path of [route, '/v1/{processor}/{field}/{code}', '/v1/{processor}/codes']) {
+    assert.equal(spec.paths[path].get.responses[404].headers['Cache-Control'].schema.const, 'no-store');
+  }
   const shapes = spec.components.schemas;
   assert.deepEqual(shapes.Matched.required, [...entry.required, 'dataVersion']);
   for (const [key, field] of Object.entries(entry.properties)) {

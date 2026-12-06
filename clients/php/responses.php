@@ -167,8 +167,7 @@ function prepareResponse(string $operation, mixed $body): mixed
 {
     if ($operation === 'braintree.transaction')
     {
-        $transaction = property($body, 'transaction') ;
-        return $transaction === ResponseSlot::Missing ? $body : $transaction ;
+        return braintreeTransaction($body, responseBindings()[$operation]) ;
     }
     if ($operation === 'authorizeNet.getTransactionDetails')
     {
@@ -181,6 +180,38 @@ function prepareResponse(string $operation, mixed $body): mixed
         return $type === ResponseSlot::Missing || $type === 'Sale' ? $body : null ;
     }
     return $body ;
+}
+
+function braintreeTransaction(mixed $body, array $binding): mixed
+{
+    $class = get_debug_type($body) ;
+    if ($class === \Braintree\Result\Successful::class || $class === \Braintree\Result\Error::class)
+    {
+        $body = $body->transaction ?? null ;
+        if (get_debug_type($body) !== \Braintree\Transaction::class)
+        {
+            return null ;
+        }
+    }
+    elseif ($class !== \Braintree\Transaction::class)
+    {
+        $inner = property($body, 'transaction') ;
+        $body = $inner === ResponseSlot::Missing ? $body : $inner ;
+    }
+
+    if (get_debug_type($body) !== \Braintree\Transaction::class)
+    {
+        return $body ;
+    }
+    $fields = new \stdClass() ;
+    foreach ([...$binding['primary'], ...$binding['extra']] as $field)
+    {
+        if (isset($body->{$field}))
+        {
+            $fields->{$field} = $body->{$field} ;
+        }
+    }
+    return $fields ;
 }
 
 function defaultFields(string $operation, mixed $body, array $primary): array

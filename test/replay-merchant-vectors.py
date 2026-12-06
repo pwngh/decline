@@ -61,20 +61,37 @@ def check_http(port, method, path, status, result, *, payload=None):
             compare(result, json.load(response), "HTTP body")
 
 
-def replay(case, version, port):
+def check_catalog_decision(entries, version, scope, expected, actual):
+    compare(version, actual.get("dataVersion"), "dataVersion")
+    if expected.get("reason") == "unknown":
+        return
+
+    code = expected["code"]
+    stored_code = expected.get("codeRange", {}).get("first", code)
+    row = entries[(*scope, stored_code)]
+    compare({**row, "code": code, "dataVersion": version}, actual, f"catalog {scope} {code}")
+
+
+def replay(case, entries, version, port):
     method, payload = case["method"], case["input"]
     result = {"inspect": inspect, "lookup": lookup}[method](payload)
-    compare(case["expected"], result, "expected", subset=True)
+    expected = case["expected"]
+    compare(expected, result, "expected", subset=True)
+    if method == "lookup" and "error" not in expected:
+        scope = (payload["processor"], payload.get("api", result.get("api")), payload["field"])
+        check_catalog_decision(entries, version, scope, expected, result)
+    elif method == "inspect" and "signals" in expected:
+        profile = (expected["processor"], expected["api"])
+        if expected.get("primary") is not None:
+            primary = expected["primary"]
+            check_catalog_decision(entries, version, (*profile, primary["field"]), primary, result["primary"])
+        for signal, actual in zip(expected["signals"], result["signals"]):
+            if "error" not in signal["result"]:
+                check_catalog_decision(entries, version, (*profile, signal["field"]), signal["result"], actual["result"])
+
     for name, command in (("JavaScript", ["node", "--input-type=module", "-e", JS]),
                           ("PHP", ["php", "-r", PHP])):
         compare(result, consumer(command, case), name)
-
-    # Every matched or well-formed unknown lookup carries the public artifact's data version.
-    decisions = [result] if method == "lookup" else [
-        result.get("primary"), *(signal["result"] for signal in result.get("signals", []))]
-    for decision in decisions:
-        if decision is not None and "reason" in decision:
-            compare(version, decision.get("dataVersion"), "dataVersion")
 
     keys = ("processor", "api", "field", "code")
     if isinstance(payload, dict) and "api" not in payload:
@@ -92,21 +109,12 @@ def replay(case, version, port):
         return "POST"
 
 
-def check_range_boundaries(version, port):
-    scope = {"processor": "braintree", "api": "node", "field": "processorResponseCode"}
-    bounds = {"first": "2109", "last": "2999"}
-    for code, reason in [("2108", "account_closed"), ("2109", "payment_declined"),
-                         ("2999", "payment_declined"), ("3000", "processing_error")]:
-        want = {"code": code, "reason": reason}
-        if code in bounds.values():
-            want["codeRange"] = bounds
-        replay({"method": "lookup", "input": {**scope, "code": code},
-                "expected": want, "httpStatus": 200}, version, port)
-
-
 def main():
     vectors = json.loads(Path(sys.argv[1]).read_bytes())
     compare(1, vectors["formatVersion"], "formatVersion")
+    catalog = json.loads(Path("node_modules/decline/data/catalog.json").read_bytes())
+    compare(vectors["dataVersion"], catalog["dataVersion"], "bundled catalog version")
+    entries = {(r["processor"], r["api"], r["field"], r["code"]): r for r in catalog["entries"]}
     ids = set()
     assert vectors["cases"], "empty merchant fixture corpus"
     for case in vectors["cases"]:
@@ -136,17 +144,15 @@ def main():
             requests = []
             for case in vectors["cases"]:
                 try:
-                    requests.append(replay(case, vectors["dataVersion"], port))
+                    requests.append(replay(case, entries, vectors["dataVersion"], port))
                 except Exception as error:
                     raise AssertionError(f"{case['id']}: {error}") from error
-            check_range_boundaries(vectors["dataVersion"], port)
         finally:
             deadline.cancel()
             api.kill()
 
     print(f"Merchant vectors: {len(vectors['cases'])} each in installed JavaScript, Python and PHP; "
-          f"{requests.count('GET')} GET and {requests.count('POST')} POST over HTTP. "
-          "Four additional range boundary and adjacent codes passed in all four runtimes.")
+          f"{requests.count('GET')} GET and {requests.count('POST')} POST over HTTP.")
 
 
 if __name__ == "__main__":

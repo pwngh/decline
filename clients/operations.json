@@ -67,6 +67,7 @@
   "affiniPay.charge": {
     "processor": "affinipay",
     "api": "chargeio-v1",
+    "inspectEvent": {"type": "transaction.failed", "data": {"type": "CHARGE", "status": "FAILED"}},
     "primary": ["status", "failure_code", "messages[].code"],
     "extra": ["messages[].sub_code", "avs_result", "cvv_result"]
   },
@@ -80,6 +81,27 @@
     "processor": "braintree",
     "api": "node",
     "primary": ["status"],
+    "nullable": [
+      "avsPostalCodeResponseCode", "avsStreetAddressResponseCode", "avsErrorResponseCode",
+      "cvvResponseCode", "merchantAdviceCode"
+    ],
+    "ignoreEmptyString": [
+      "avsPostalCodeResponseCode", "avsStreetAddressResponseCode", "avsErrorResponseCode",
+      "cvvResponseCode", "merchantAdviceCode"
+    ],
+    "stageDetails": {
+      "status": {
+        "processor_declined": {
+          "field": "processorResponseCode", "codePrefix": "2",
+          "conflictingReasons": ["partial_approval", "processing_complete", "voided", "api_information"],
+          "unless": {"field": "processorResponseType", "code": "approved"}
+        },
+        "gateway_rejected": {"field": "gatewayRejectionReason"},
+        "settlement_declined": {
+          "field": "processorSettlementResponseCode", "conflictingReasons": ["processing_complete", "payment_pending"]
+        }
+      }
+    },
     "extra": [
       "processorResponseCode",
       "processorResponseType",
@@ -153,6 +175,13 @@
     "processor": "nuvei",
     "api": "rest-v2-card-sale",
     "primary": ["result.status"],
+    "detailPrimary": {
+      "whenField": "result.status",
+      "whenCodes": ["declined"],
+      "field": "result.errors.code",
+      "codePrefix": "1000.",
+      "genericReasons": []
+    },
     "extra": ["result.errors.code"]
   },
   "paypal.order": {
@@ -196,6 +225,14 @@
     "processor": "stripe",
     "api": "v1",
     "primary": ["error.decline_code", "error.code", "error.type"],
+    "inspectErrorSources": {
+      "payment_intent": {"path": "last_payment_error", "marker": "last_payment_error"},
+      "event": {
+        "marker": "data.object",
+        "when": {"type": "payment_intent.payment_failed", "data.object.object": "payment_intent"},
+        "path": "data.object.last_payment_error"
+      }
+    },
     "nullable": ["error.decline_code", "error.code"]
   },
   "usaEpay.transaction": {

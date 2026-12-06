@@ -161,7 +161,11 @@ def merchant_vectors(catalog):
         'Pin the fixture file and the client to the same Git commit in CI. Each case gives the method, '
         'input, expected fields and origin. Compare error objects and unknown-code results in full. '
         'For other objects, match the listed fields recursively. Arrays must match in order and length. '
-        'Cases with <code>httpStatus</code> also run through GET lookup. Inspection cases run through POST on the self-hosted API.</p>',
+        'For lookups, <code>codeRange</code> appears only on range matches. Cases with <code>httpStatus</code> '
+        'also run through GET lookup. Inspection cases run through POST on the self-hosted API.</p>',
+        '<p>The ACH pairs show how to keep sources attached to the right response. Dwolla and Nacha '
+        'each explain <code>R01</code>. In these fixtures, Dwolla returns unknown for <code>R24</code>. '
+        'The separate Nacha return record identifies a duplicate entry.</p>',
         code_example('''import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lookup } from "decline";
@@ -202,6 +206,16 @@ def usage(readme, schema, catalog, responses):
         'You can omit the API segment when the field identifies one profile for that processor. '
         '<code>GET /v1/processors</code> lists the profiles and their fields.</p>',
         code_example(command, "shell", "curl"), f'<p>{inline(service.splitlines()[-1])}</p>', '</section>',
+        '<section id="catalog-discovery"><h2>Discover codes and vocabulary</h2>',
+        '<p>On the self-hosted API, <code>GET /v1/{processor}/codes</code> returns <code>processor</code>, '
+        '<code>dataVersion</code> and <code>profiles</code>. Each profile names its <code>api</code> and maps '
+        'each exact field to a sorted list of code strings, including every value in a documented range. '
+        'An unknown processor returns <code>404</code>.</p>',
+        code_example("curl http://127.0.0.1:3000/v1/braintree/codes\ncurl http://127.0.0.1:3000/v1/vocabulary",
+                     "shell", "curl"),
+        '<p><code>GET /v1/vocabulary</code> returns <code>dataVersion</code> and the entry schema’s '
+        '<code>vocabulary</code>. For example, <code>vocabulary.baseAction</code> lists the values a lookup '
+        'can return for the next step.</p></section>',
         '<section><h2 id="http-inspect">Inspect a response over HTTP</h2>',
         '<p>On your own server, POST the same processor, operation and response you pass to '
         '<code>inspect</code>. Send at most 64 KiB of UTF-8 JSON. This example inspects a '
@@ -240,6 +254,11 @@ def usage(readme, schema, catalog, responses):
         code_example(webhook, "javascript", "Stripe · JavaScript"),
         '<p>A matched result includes <code>reason</code>, <code>baseAction</code> and <code>cardStatus</code>. '
         'Other events, unexpected objects and missing errors return <code>null</code>.</p>',
+        '<p>For all three fields, call <code>decline.inspect({ processor: "stripe", response: event })</code> '
+        'with the decoded, verified full snapshot or pass the decoded PaymentIntent as <code>response</code>. '
+        'Use a dictionary in Python or a decoded associative array or <code>stdClass</code> in PHP. '
+        '<code>last_payment_error</code> describes the previous confirmation. Read the PaymentIntent’s '
+        '<code>status</code> for its current state.</p>',
         '<h3 id="stripe-exceptions">Catch a Stripe API error</h3>',
         '<p>Inside your existing Stripe v1 request handler, use the Decline imports above. '
         'In JavaScript, also <code>import Stripe from "stripe"</code>. In Python, <code>import stripe</code>. '
@@ -262,22 +281,109 @@ def usage(readme, schema, catalog, responses):
 const report = result.success === false && result.transaction
   ? decline.inspect({ processor: "braintree", operation: "transaction", response: result })
   : null;""", "javascript", "Braintree Node SDK 3.41.1"),
-        '<p>When a report is available, read <code>report.signals</code>. Processor code <code>2001</code> means insufficient funds. '
-        'The separate <a href="https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes" '
+        code_example(r"""$report = null ;
+if ($result->success === false && isset($result->transaction))
+{
+    $report = \Decline\inspect(['processor' => 'braintree', 'response' => $result]) ;
+}""", "php", "Braintree PHP SDK 6.40.1"),
+        '<p>In PHP, pass the SDK transaction directly or its successful or failed result. '
+        'Decline reads its populated transaction properties using the existing <code>braintree / node</code> catalog profile. '
+        'The SDK treats null properties as absent. A result without a transaction returns <code>invalid_input</code>. '
+        'For validation failures, read <code>$result-&gt;errors</code>. '
+        '<a href="https://developer.paypal.com/braintree/docs/reference/response/transaction/php/" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">PHP transaction reference</a> · '
+        '<a href="https://github.com/braintree/braintree_php/blob/5b201c452ece50dc96c2125f76843a5a76ef6022/lib/Braintree/TransactionGateway.php#L1017-L1039" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">SDK result types</a></p>',
+        '<p>When a report is available, read <code>report.primary</code> for the detail that explains the failed authorization, gateway check or settlement. '
+        'If the detail is missing or conflicts with the status, the status stays primary. '
+        'Processor code <code>2001</code> means insufficient funds. Read <code>report.signals</code> for the separate <a href="https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">merchant advice</a> '
         '<code>03</code> says to stop attempts on this payment. Advice <code>21</code> says to stop the '
         'recurring payment it applies to.</p>',
+        '<h3 id="square-payment-errors">Inspect Square payment errors</h3>',
+        '<p>With an initialized Square Node 46.1.0 client, '
+        'read request errors from the reply and card errors from the returned payment. '
+        'The SDK decodes <code>card_details</code> as '
+        '<a href="https://github.com/square/square-nodejs-sdk/blob/196754a1a80b441f5ab80728076dba82d0e8a79e/src/serialization/types/Payment.ts#L42-L43" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>cardDetails</code></a>.</p>',
+        code_example("""import { decline } from "decline";
+
+const reply = await client.payments.get({ paymentId });
+const payment = reply.payment;
+const card = payment?.sourceType === "CARD" ? payment.cardDetails : null;
+const requestReport = decline.inspect({ processor: "square", response: reply });
+const cardReport = card ? decline.inspect({ processor: "square", response: card }) : null;""",
+                     "javascript", "Square · JavaScript"),
+        '<p>Read <code>payment?.status</code> for the payment state. Each entry in <code>signals</code> '
+        'identifies the field and zero-based error index. A valid unmapped code keeps its value and returns '
+        '<code>reason: "unknown"</code>. An empty error list yields zero signals.</p>',
+        '<p>In the request’s <code>catch (err)</code> block, use the original body from '
+        '<a href="https://github.com/square/square-nodejs-sdk/blob/196754a1a80b441f5ab80728076dba82d0e8a79e/src/errors/SquareError.ts#L38-L65" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>SquareError</code></a>. '
+        'Import it from <code>"square"</code>. The SDK can synthesize a fallback error when the response has no v2 error list.</p>',
+        code_example("""if (!(err instanceof SquareError) || !Array.isArray(err.body?.errors)) throw err;
+const requestReport = decline.inspect({ processor: "square", response: err.body });
+if (!requestReport.signals.some(({ result }) => "reason" in result)) throw err;""",
+                     "javascript", "Square · request failure"),
+        '<h3 id="affinipay-failed-charge">Read a failed AffiniPay charge event</h3>',
+        '<p>After your application verifies a '
+        '<a href="https://developers.8am.com/reference/api.html#transactionfailed" target="_blank" '
+        'rel="noopener noreferrer" aria-describedby="external"><code>transaction.failed</code> webhook</a>, '
+        'pass the event with its <code>data</code> object intact. Inspect the failed charge’s '
+        '<code>failure_code</code> for the cause.</p>',
+        code_example('const report = decline.inspect({ processor: "affinipay", response: event });',
+                     "javascript", "AffiniPay · JavaScript"),
+        '<p>For <code>settlement_failed</code>, the primary reason is <code>settlement_failure</code> '
+        'and the next step is <code>check_status_first</code>.</p>',
         '<h3 id="plaid-auth-error">Catch a Plaid Auth Get error</h3>',
         '<p>Inside <code>catch (err)</code> for <code>await client.auth.get(request)</code> on API version <code>2020-09-14</code>, check for the '
         '<a href="https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/errors/PlaidError.ts" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-node 52.0.0 error</a>. '
         'Import <code>{ PlaidError }</code> from <code>"plaid"</code> alongside your SDK client.</p>',
         code_example('if (!(err instanceof PlaidError)) throw err;\n'
-                     'const failure = decline.plaid.authError({ error_code: err.body?.error_code });\n'
+                     'const body = err.body;\n'
+                     'if (typeof body?.error_type !== "string" || !body.error_type.trim()) throw err;\n'
+                     'const failure = decline.plaid.authError({ error_code: body.error_code });\n'
                      'if (failure.error) throw err;', "javascript", "Plaid · JavaScript"),
-        '<p>For <code>ITEM_LOGIN_REQUIRED</code>, <code>failure.reason</code> is <code>authentication_required</code> '
-        'and <code>failure.baseAction</code> is <code>reconnect_bank</code>. A valid, unmapped code sets '
-        '<code>failure.reason</code> to <code>unknown</code>.</p>',
+        '<p>With <a href="https://github.com/plaid/plaid-python/blob/00e9611950656a60d72bc2b46f113ca2670321c3/MIGRATION.md#update-error-handling" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-python 48.0.0</a>, '
+        'pass the exception from <code>client.auth.get</code> or its parsed <code>PlaidError</code> body '
+        'to <code>decline.plaid.auth_error</code>. The helper reads the published error code locally.</p>',
+        code_example("""from decline import decline
+from plaid.core.api_error import ApiError
+
+try:
+    response = client.auth.get(access_token=access_token)
+except ApiError as error:
+    failure = decline.plaid.auth_error(error)
+    if "error" in failure:
+        raise""", "python", "Plaid · Python"),
+        '<p>For <code>ITEM_LOGIN_REQUIRED</code>, the result has <code>reason = authentication_required</code> '
+        'and <code>baseAction = reconnect_bank</code>. A valid, unmapped code keeps its original value '
+        'and returns <code>reason = unknown</code>.</p>',
+        '<h3 id="dwolla-transfer-failure">Read the reason for a failed Dwolla bank transfer</h3>',
+        '<p>Use your <a href="https://developers.dwolla.com/docs/sdks-tools/python#tokens" target="_blank" '
+        'rel="noopener noreferrer" aria-describedby="external">dwollav2 2.3.0 application token</a> and the '
+        'transfer URL from your payment record. For a verified <code>customer_transfer_failed</code> webhook, '
+        'use <code>event["_links"]["resource"]["href"]</code> as the transfer URL. The event topic tells you '
+        'that the transfer failed. The <a href="https://developers.dwolla.com/docs/transfer-failures" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">failure resource</a> '
+        'contains the bank’s return code.</p>',
+        code_example("""from decline import decline
+
+transfer = app_token.get(transfer_url).body
+state = decline.dwolla.transfer(transfer)
+failure = None
+if transfer["status"] == "failed":
+    failure_url = transfer.get("_links", {}).get("failure", {}).get("href")
+    if failure_url:
+        failure = decline.dwolla.failure(app_token.get(failure_url).body)""", "python", "Dwolla · Python"),
+        '<p><code>state</code> describes the transfer. Without a failure link, <code>failure</code> stays '
+        '<code>None</code>. For <code>R01</code>, <code>failure["reason"]</code> is '
+        '<code>insufficient_funds</code>. An unmapped return code keeps its value and gives '
+        '<code>reason = unknown</code>. A <a href="https://developers.dwolla.com/docs/api-reference/transfers/retrieve-a-transfer-failure-reason" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">403 or 404 response</a> '
+        'raises <code>dwollav2.Error</code> in your request handler.</p>',
         '<h3 id="adyen-checkout">Read an Adyen Checkout payment response</h3>',
         '<p>Pass the <code>paymentResponse</code> returned by <code>PaymentsApi.payments()</code> or '
         '<code>PaymentsApi.paymentsDetails()</code> in <a href="https://github.com/Adyen/adyen-node-api-library/blob/'

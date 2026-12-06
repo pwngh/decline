@@ -26,5 +26,21 @@ jobs:
           MYPY: ${{ runner.temp }}/decline-types/python/bin/mypy
           PHPSTAN_BIN: ${{ runner.temp }}/decline-types/php/vendor/bin/phpstan
         run: bash test/install-clients.sh --types
+      - run: sh test/braintree-php.sh
       - run: sh test/mcp-sdk.sh
       - run: bash test/container.sh
+  python-ach-examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install the Decline wheel and the documented SDK versions
+        run: |
+          python -m pip install --no-index --no-deps .
+          python -m pip install plaid-python==48.0.0 dwollav2==2.3.0
+      - name: Run the published ACH examples with local SDK responses
+        run: python -I test/ach-sdk-examples.py -v

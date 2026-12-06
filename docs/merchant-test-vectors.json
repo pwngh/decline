@@ -114,6 +114,163 @@
       "httpStatus": 200
     },
     {
+      "id": "braintree-authorization-2108",
+      "provenance": {"kind": "synthetic", "note": "The exact code immediately below the decline range identifies a closed account."},
+      "method": "lookup",
+      "input": {"processor": "braintree", "api": "node", "field": "processorResponseCode", "code": "2108"},
+      "expected": {
+        "field": "processorResponseCode", "code": "2108",
+        "processorDeclineType": "hard", "audience": "merchant",
+        "reason": "account_closed", "baseAction": "stop", "errorKind": "payment_decline", "cardStatus": "retire"
+      },
+      "httpStatus": 200
+    },
+    {
+      "id": "braintree-authorization-2109",
+      "provenance": {"kind": "synthetic", "note": "The first member of the generic decline range matches its lower bound."},
+      "method": "lookup",
+      "input": {"processor": "braintree", "api": "node", "field": "processorResponseCode", "code": "2109"},
+      "expected": {
+        "field": "processorResponseCode", "code": "2109", "codeRange": {"first": "2109", "last": "2999"},
+        "processorDeclineType": "soft", "audience": "merchant",
+        "reason": "payment_declined", "baseAction": "contact_customer", "errorKind": "payment_decline", "cardStatus": "unknown"
+      },
+      "httpStatus": 200
+    },
+    {
+      "id": "braintree-authorization-2500",
+      "provenance": {"kind": "synthetic", "note": "An interior member retains the code received by the merchant."},
+      "method": "lookup",
+      "input": {"processor": "braintree", "api": "node", "field": "processorResponseCode", "code": "2500"},
+      "expected": {
+        "field": "processorResponseCode", "code": "2500", "codeRange": {"first": "2109", "last": "2999"},
+        "processorDeclineType": "soft", "audience": "merchant",
+        "reason": "payment_declined", "baseAction": "contact_customer", "errorKind": "payment_decline", "cardStatus": "unknown"
+      },
+      "httpStatus": 200
+    },
+    {
+      "id": "braintree-authorization-2999",
+      "provenance": {"kind": "synthetic", "note": "The final member of the generic decline range matches its upper bound."},
+      "method": "lookup",
+      "input": {"processor": "braintree", "api": "node", "field": "processorResponseCode", "code": "2999"},
+      "expected": {
+        "field": "processorResponseCode", "code": "2999", "codeRange": {"first": "2109", "last": "2999"},
+        "processorDeclineType": "soft", "audience": "merchant",
+        "reason": "payment_declined", "baseAction": "contact_customer", "errorKind": "payment_decline", "cardStatus": "unknown"
+      },
+      "httpStatus": 200
+    },
+    {
+      "id": "braintree-authorization-3000",
+      "provenance": {"kind": "synthetic", "note": "The exact code immediately above the decline range identifies a network failure."},
+      "method": "lookup",
+      "input": {"processor": "braintree", "api": "node", "field": "processorResponseCode", "code": "3000"},
+      "expected": {
+        "field": "processorResponseCode", "code": "3000",
+        "processorDeclineType": "soft", "audience": "merchant",
+        "reason": "processing_error", "baseAction": "check_status_first", "errorKind": "communication_error", "cardStatus": "unknown"
+      },
+      "httpStatus": 200
+    },
+    {
+      "id": "dwolla-failure-r01",
+      "provenance": {"kind": "synthetic", "note": "A merchant inspects the linked Dwolla transfer failure resource."},
+      "method": "inspect",
+      "input": {"processor": "dwolla", "operation": "failure", "response": {"code": "R01"}},
+      "expected": {
+        "processor": "dwolla", "api": "ach-transfers", "operation": "failure",
+        "primary": {
+          "processor": "dwolla", "field": "code", "code": "R01", "reason": "insufficient_funds", "baseAction": "check_status_first",
+          "sources": [
+            {"url": "https://developers.dwolla.com/docs/transfer-failures#administrative-returns"},
+            {"url": "https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L71-L72"},
+            {"url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6"},
+            {"url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L344"}
+          ]
+        },
+        "signals": [
+          {"field": "code", "result": {"processor": "dwolla", "code": "R01", "reason": "insufficient_funds", "errorKind": "ach_return"}}
+        ]
+      }
+    },
+    {
+      "id": "nacha-return-r01",
+      "provenance": {"kind": "synthetic", "note": "The merchant separately receives a decoded ACH return entry with the same R01 code."},
+      "method": "inspect",
+      "input": {"processor": "nacha", "operation": "returnEntry", "response": {"returnCode": "R01"}},
+      "expected": {
+        "processor": "nacha", "api": "ach", "operation": "returnEntry",
+        "primary": {
+          "processor": "nacha", "field": "returnCode", "code": "R01", "reason": "insufficient_funds", "baseAction": "check_status_first",
+          "sources": [
+            {"url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6"},
+            {"url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L344"}
+          ]
+        },
+        "signals": [
+          {"field": "returnCode", "result": {"processor": "nacha", "code": "R01", "reason": "insufficient_funds", "errorKind": "ach_return"}}
+        ]
+      }
+    },
+    {
+      "id": "dwolla-unmapped-r24",
+      "provenance": {"kind": "synthetic", "note": "A hypothetical failure resource carries a well-formed code absent from Dwolla’s linked transfer-failure table."},
+      "method": "inspect",
+      "input": {"processor": "dwolla", "operation": "failure", "response": {"code": "R24"}},
+      "expected": {
+        "processor": "dwolla", "api": "ach-transfers", "operation": "failure", "primary": null,
+        "signals": [
+          {"field": "code", "result": {"reason": "unknown", "code": "R24", "dataVersion": "0.65.0-dev.1"}}
+        ]
+      }
+    },
+    {
+      "id": "nacha-return-r24",
+      "provenance": {"kind": "synthetic", "note": "An independently supplied type-99 addenda record carries R24 with synthetic trace and bank identifiers."},
+      "method": "inspect",
+      "input": {"processor": "nacha", "operation": "returnEntry", "response": "799R24091000010000001      09100002                                            091000020000002"},
+      "expected": {
+        "processor": "nacha", "api": "ach", "operation": "returnEntry",
+        "primary": {"processor": "nacha", "field": "returnCode", "code": "R24", "reason": "duplicate", "baseAction": "check_status_first"},
+        "signals": [
+          {"field": "returnCode", "result": {"processor": "nacha", "code": "R24", "reason": "duplicate", "errorKind": "ach_return"}}
+        ]
+      }
+    },
+    {
+      "id": "plaid-auth-login-required",
+      "provenance": {"kind": "synthetic", "note": "A top-level Auth Get error tells the merchant to reconnect the institution."},
+      "method": "inspect",
+      "input": {"processor": "plaid", "response": {"error_type": "ITEM_ERROR", "error_code": "ITEM_LOGIN_REQUIRED"}},
+      "expected": {
+        "processor": "plaid", "api": "auth-get-2020-09-14", "operation": "authError",
+        "primary": {"field": "error_code", "code": "ITEM_LOGIN_REQUIRED", "reason": "authentication_required", "baseAction": "reconnect_bank"},
+        "signals": [
+          {"field": "error_code", "result": {"code": "ITEM_LOGIN_REQUIRED", "reason": "authentication_required", "errorKind": "gateway_state"}}
+        ]
+      }
+    },
+    {
+      "id": "plaid-auth-unmapped-token",
+      "provenance": {"kind": "synthetic", "note": "This catalog version has no Auth Get mapping for INVALID_ACCESS_TOKEN."},
+      "method": "inspect",
+      "input": {"processor": "plaid", "operation": "authError", "response": {"error_type": "INVALID_INPUT", "error_code": "INVALID_ACCESS_TOKEN"}},
+      "expected": {
+        "processor": "plaid", "api": "auth-get-2020-09-14", "operation": "authError", "primary": null,
+        "signals": [
+          {"field": "error_code", "result": {"reason": "unknown", "code": "INVALID_ACCESS_TOKEN", "dataVersion": "0.65.0-dev.1"}}
+        ]
+      }
+    },
+    {
+      "id": "plaid-auth-no-error-code",
+      "provenance": {"kind": "synthetic", "note": "An Auth Get response excerpt has no top-level error code. Error inspection yields no payment outcome."},
+      "method": "inspect",
+      "input": {"processor": "plaid", "operation": "authError", "response": {"accounts": [], "item": {"error": null}}},
+      "expected": {"processor": "plaid", "api": "auth-get-2020-09-14", "operation": "authError", "primary": null, "signals": []}
+    },
+    {
       "id": "braintree-recurring-advice",
       "provenance": {"kind": "synthetic", "note": "The processor decline describes this payment and the advice applies to its recurring arrangement."},
       "method": "inspect",
@@ -127,6 +284,130 @@
         "signals": [
           {"field": "processorResponseCode", "result": {"code": "2001", "reason": "insufficient_funds", "baseAction": "contact_customer", "errorKind": "payment_decline"}},
           {"field": "merchantAdviceCode", "result": {"code": "21", "reason": "payment_stopped", "baseAction": "stop_recurring", "errorKind": "network_advice"}}
+        ]
+      }
+    },
+    {
+      "id": "braintree-processor-declined-advice-03",
+      "provenance": {"kind": "synthetic", "note": "The processor reports insufficient funds and the separate merchant advice says to stop."},
+      "method": "inspect",
+      "input": {
+        "processor": "braintree", "operation": "transaction",
+        "response": {"transaction": {"status": "processor_declined", "processorResponseCode": "2001", "merchantAdviceCode": "03"}}
+      },
+      "expected": {
+        "processor": "braintree", "api": "node", "operation": "transaction",
+        "primary": {"field": "processorResponseCode", "code": "2001", "reason": "insufficient_funds", "baseAction": "contact_customer"},
+        "signals": [
+          {"field": "status", "result": {"code": "processor_declined", "reason": "payment_declined", "baseAction": "inspect_response", "errorKind": "gateway_state"}},
+          {"field": "processorResponseCode", "result": {"code": "2001", "reason": "insufficient_funds", "baseAction": "contact_customer", "errorKind": "payment_decline"}},
+          {"field": "merchantAdviceCode", "result": {"code": "03", "reason": "not_permitted", "baseAction": "stop", "errorKind": "network_advice"}}
+        ]
+      }
+    },
+    {
+      "id": "braintree-processor-declined-advice-21",
+      "provenance": {"kind": "synthetic", "note": "The processor reports insufficient funds and the separate merchant advice stops recurring payments."},
+      "method": "inspect",
+      "input": {
+        "processor": "braintree", "operation": "transaction",
+        "response": {"transaction": {"status": "processor_declined", "processorResponseCode": "2001", "merchantAdviceCode": "21"}}
+      },
+      "expected": {
+        "processor": "braintree", "api": "node", "operation": "transaction",
+        "primary": {"field": "processorResponseCode", "code": "2001", "reason": "insufficient_funds", "baseAction": "contact_customer"},
+        "signals": [
+          {"field": "status", "result": {"code": "processor_declined", "reason": "payment_declined", "baseAction": "inspect_response", "errorKind": "gateway_state"}},
+          {"field": "processorResponseCode", "result": {"code": "2001", "reason": "insufficient_funds", "baseAction": "contact_customer", "errorKind": "payment_decline"}},
+          {"field": "merchantAdviceCode", "result": {"code": "21", "reason": "payment_stopped", "baseAction": "stop_recurring", "errorKind": "network_advice"}}
+        ]
+      }
+    },
+    {
+      "id": "braintree-gateway-rejected-cvv",
+      "provenance": {"kind": "synthetic", "note": "The gateway rejects a transaction whose card-code check reports a mismatch."},
+      "method": "inspect",
+      "input": {
+        "processor": "braintree", "operation": "transaction",
+        "response": {"transaction": {"status": "gateway_rejected", "gatewayRejectionReason": "cvv", "cvvResponseCode": "N"}}
+      },
+      "expected": {
+        "processor": "braintree", "api": "node", "operation": "transaction",
+        "primary": {"field": "gatewayRejectionReason", "code": "cvv", "reason": "gateway_rejected", "baseAction": "inspect_response"},
+        "signals": [
+          {"field": "status", "result": {"code": "gateway_rejected", "reason": "gateway_rejected", "baseAction": "inspect_response", "errorKind": "gateway_state"}},
+          {"field": "gatewayRejectionReason", "result": {"code": "cvv", "reason": "gateway_rejected", "baseAction": "inspect_response", "errorKind": "gateway_rejection"}},
+          {"field": "cvvResponseCode", "result": {"code": "N", "reason": "cvv_mismatch", "baseAction": "inspect_response", "errorKind": "gateway_state"}}
+        ]
+      }
+    },
+    {
+      "id": "braintree-gateway-rejected-fraud",
+      "provenance": {"kind": "synthetic", "note": "The processor approved authorization before the gateway rejected the transaction for fraud."},
+      "method": "inspect",
+      "input": {
+        "processor": "braintree", "operation": "transaction",
+        "response": {"transaction": {"status": "gateway_rejected", "processorResponseCode": "1000", "gatewayRejectionReason": "fraud"}}
+      },
+      "expected": {
+        "processor": "braintree", "api": "node", "operation": "transaction",
+        "primary": {"field": "gatewayRejectionReason", "code": "fraud", "reason": "suspected_fraud", "baseAction": "stop"},
+        "signals": [
+          {"field": "status", "result": {"code": "gateway_rejected", "reason": "gateway_rejected", "baseAction": "inspect_response", "errorKind": "gateway_state"}},
+          {"field": "processorResponseCode", "result": {"code": "1000", "reason": "approved", "baseAction": "check_status_first", "errorKind": "gateway_state"}},
+          {"field": "gatewayRejectionReason", "result": {"code": "fraud", "reason": "suspected_fraud", "baseAction": "stop", "errorKind": "gateway_rejection"}}
+        ]
+      }
+    },
+    {
+      "id": "braintree-gateway-rejected-duplicate",
+      "provenance": {"kind": "synthetic", "note": "The gateway identifies a duplicate transaction."},
+      "method": "inspect",
+      "input": {
+        "processor": "braintree", "operation": "transaction",
+        "response": {"transaction": {"status": "gateway_rejected", "gatewayRejectionReason": "duplicate"}}
+      },
+      "expected": {
+        "processor": "braintree", "api": "node", "operation": "transaction",
+        "primary": {"field": "gatewayRejectionReason", "code": "duplicate", "reason": "duplicate", "baseAction": "check_status_first"},
+        "signals": [
+          {"field": "status", "result": {"code": "gateway_rejected", "reason": "gateway_rejected", "baseAction": "inspect_response", "errorKind": "gateway_state"}},
+          {"field": "gatewayRejectionReason", "result": {"code": "duplicate", "reason": "duplicate", "baseAction": "check_status_first", "errorKind": "gateway_rejection"}}
+        ]
+      }
+    },
+    {
+      "id": "braintree-settlement-declined",
+      "provenance": {"kind": "synthetic", "note": "Settlement fails after a successful authorization."},
+      "method": "inspect",
+      "input": {
+        "processor": "braintree", "operation": "transaction",
+        "response": {"transaction": {"status": "settlement_declined", "processorResponseCode": "1000", "processorSettlementResponseCode": "4001"}}
+      },
+      "expected": {
+        "processor": "braintree", "api": "node", "operation": "transaction",
+        "primary": {"field": "processorSettlementResponseCode", "code": "4001", "reason": "settlement_failure", "baseAction": "check_status_first"},
+        "signals": [
+          {"field": "status", "result": {"code": "settlement_declined", "reason": "settlement_failure", "baseAction": "check_status_first", "errorKind": "gateway_state"}},
+          {"field": "processorResponseCode", "result": {"code": "1000", "reason": "approved", "baseAction": "check_status_first", "errorKind": "gateway_state"}},
+          {"field": "processorSettlementResponseCode", "result": {"code": "4001", "reason": "settlement_failure", "baseAction": "check_status_first", "errorKind": "gateway_state"}}
+        ]
+      }
+    },
+    {
+      "id": "braintree-refund-authorization-declined",
+      "provenance": {"kind": "synthetic", "note": "The credit authorization was declined and the refund was submitted for settlement."},
+      "method": "inspect",
+      "input": {
+        "processor": "braintree", "operation": "transaction",
+        "response": {"transaction": {"type": "credit", "status": "processor_declined", "processorResponseCode": "1005"}}
+      },
+      "expected": {
+        "processor": "braintree", "api": "node", "operation": "transaction",
+        "primary": {"field": "status", "code": "processor_declined", "reason": "payment_declined", "baseAction": "inspect_response"},
+        "signals": [
+          {"field": "status", "result": {"code": "processor_declined", "reason": "payment_declined", "baseAction": "inspect_response", "errorKind": "gateway_state"}},
+          {"field": "processorResponseCode", "result": {"code": "1005", "reason": "payment_pending", "baseAction": "check_status_first", "errorKind": "gateway_state"}}
         ]
       }
     },

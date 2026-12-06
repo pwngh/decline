@@ -52,6 +52,35 @@ payment = decline.authorize_net.transaction(body)
 assert payment == decline.authorize_net.status({"code": "4"})
 ```
 
+### ACH returns in Python
+
+Pass a decoded dictionary with a `returnCode` key or a single type-99 addenda record of 94 printable ASCII characters to `return_entry`. A bare `"R01"` gives `{"error": "invalid_input"}`. Use `lookup` when you already have the code.
+
+```python
+from decline import decline, lookup
+
+decoded = decline.nacha.return_entry({"returnCode": "R01"})
+record = "799R01".ljust(94)  # Synthetic record for this lookup
+exact = lookup({"processor": "nacha", "api": "ach", "field": "returnCode", "code": "R01"})
+assert decline.nacha.return_entry(record) == decoded
+assert exact == decoded
+```
+
+For a Dwolla transfer, pass the linked failure resource to `decline.dwolla.failure`. Its `code` is at the root. Keep the provider result when an independently confirmed ACH return supplies additional network guidance.
+
+```python
+from decline import decline
+
+dwolla = decline.dwolla.failure({"code": "R24"})
+assert dwolla["reason"] == "unknown"
+
+# The ACH return record separately confirms R24.
+nacha = decline.nacha.return_entry({"returnCode": "R24"})
+assert nacha["processor"] == "nacha"
+assert nacha["reason"] == "duplicate"
+assert nacha["baseAction"] == "check_status_first"
+```
+
 ## PHP
 
 Use PHP 8.1 or later. In an app with a `composer.json`, register the GitHub repository once and require the package. For a new Composer project, run `composer init` first.
@@ -71,7 +100,18 @@ $payment = decline()->authorizeNet->transaction($body) ;
 $held = decline()->authorizeNet->status(['code' => '4']) ;
 ```
 
-For an offline checkout, use `require_once '/path/to/decline/clients/php/decline.php' ;` in place of the Composer autoloader. Pass JSON text, a decoded associative array, or a `stdClass` object for a JSON response. For [Converge](https://developer.elavon.com/products/xml-api/v1/api-reference) and [Portico](https://posgateway.secureexchange.net/Hps.Exchange.PosGateway/PosGatewayService.asmx?op=DoTransaction), pass the provider’s XML 1.0 response as UTF-8 text. PHP also accepts UTF-16 byte streams with `iconv`.
+For an offline checkout, use `require_once '/path/to/decline/clients/php/decline.php' ;` in place of the Composer autoloader.
+
+Pass the original JSON response text directly to `inspect`.
+
+```php
+$json = '{"errors":[{"category":"PAYMENT_METHOD_ERROR","code":"INSUFFICIENT_FUNDS"}]}' ;
+$report = \Decline\inspect(['processor' => 'square', 'response' => $json]) ;
+```
+
+If you decode the body yourself, pass `json_decode($json, false, 512, JSON_THROW_ON_ERROR)` as `response` to preserve JSON objects and lists. Associative arrays work for ordinary records. In associative mode, `{}` and `[]` both become an empty array, and `{"0":"x"}` and `["x"]` both become the same list.
+
+For [Converge](https://developer.elavon.com/products/xml-api/v1/api-reference) and [Portico](https://posgateway.secureexchange.net/Hps.Exchange.PosGateway/PosGatewayService.asmx?op=DoTransaction), pass the provider’s XML 1.0 response as UTF-8 text. PHP also accepts UTF-16 byte streams with `iconv`.
 
 In both languages, the generic `lookup` takes a map with `processor`, `api`, `field`, and `code`. To choose one of several errors in a Square reply, pass `field="errors[].code", index=1` in Python or `['field' => 'errors[].code', 'index' => 1]` in PHP.
 
@@ -102,6 +142,14 @@ if ("signals" in report) {
 // merchantAdviceCode stop_recurring
 ```
 
+Braintree selects the detail for the failed stage. On `processor_declined`, a consistent 2xxx authorization detail can become primary. Code `3000` describes a processing network failure, and refund code `1005` reports submission for settlement. In those cases the status stays primary and the code remains in `signals`. [Authorization response codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses/)
+
+Braintree inspection skips absent, null or empty AVS, CVV and merchant advice codes. A populated code such as `"03"` remains a separate signal.
+
+For an AffiniPay `transaction.failed` webhook that your app has verified, pass the event to `inspect({ processor: "affinipay", response: event })`. Inspection reads the failed `CHARGE` in `data`. A `failure_code` of `settlement_failed` returns `settlement_failure` and `check_status_first`. The charge’s other signals keep their catalog fields and item indices. A recurring occurrence has its own `data.transactions[]` collection. [Failed charge event](https://developers.8am.com/reference/api.html#transactionfailed) · [Recurring occurrence](https://developers.8am.com/reference/api.html#recurring_chargeoccurrencefailed)
+
+For Stripe, call `inspect({ processor: "stripe", response })` with a decoded v1 API error envelope, PaymentIntent, or full `payment_intent.payment_failed` snapshot verified by your SDK. Use the parsed JSON object in JavaScript, a dictionary in Python, or a decoded associative array or `stdClass` in PHP. Inspection reads the previous confirmation’s `last_payment_error` under the catalog fields `error.decline_code`, `error.code` and `error.type`. A cleared error yields no signals. Read the PaymentIntent’s `status` for its current state. The single-result `decline.stripe.error` helper still takes an API error envelope. [Stripe PaymentIntent](https://docs.stripe.com/api/payment_intents/object#payment_intent_object-last_payment_error) · [Shared error schema](https://github.com/stripe/openapi/blob/19469236f0bc32ec1db6eb28f95728211ede00f4/openapi/spec3.json#L32985-L32993)
+
 Python exposes `from decline import inspect`. PHP exposes `\Decline\inspect($input)`. All three accept the same keys. Supply the catalog’s `processor` and the original `response`. For a processor with several operations, also supply `operation` using the method spelling in the table below, such as `"getTransactionDetails"`. Omitting it returns `operation_required` with the available operation names. The code-only `authorizeNet.status` shorthand takes an extracted code.
 
 Each signal identifies its field and contains the full lookup result, including dated citations for a match. Repeated fields retain their original zero-based item indices. Unmapped codes and invalid field values remain visible in their individual results. Unrelated fields are omitted. Invalid values return an error without echoing the submitted text. Elavon’s free-text result message appears only when it matches a catalog entry.
@@ -110,7 +158,7 @@ Authorize.net transaction inspection accepts a single message or error object at
 
 Authorize.net distinguishes the overall transaction status from the errors that explain it. For status `"2"` (declined) or `"3"` (error), `inspect` selects a specific transaction error as `primary` when every error item includes a recognized code and exactly one distinct code gives a specific cause. Repetitions of that code and generic errors can accompany it. Missing, unknown, invalid or conflicting details keep the overall status primary. Every signal retains its original field and index where applicable. [Authorize.net transaction response fields](https://developer.authorize.net/api/reference/index.html#payment-transactions-charge-a-credit-card)
 
-For a reporting call, pass the decoded body, `getTransactionDetailsResponse` or the gateway's `ErrorResponse` to `inspect`. A failed report uses the request error for its primary signal. Transaction fields included in that response stay available for diagnosis. A repeated, unknown or contradictory preferred message leaves the primary unresolved. The [Authorize.net reference](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) describes the request result separately from the stored transaction. In PHP, pass the raw JSON or use object-mode `json_decode($json)` to retain the distinction between empty objects and empty arrays on malformed input.
+For a reporting call, pass the response body, `getTransactionDetailsResponse` or the gateway's `ErrorResponse` to `inspect`. A failed report uses the request error for its primary signal. Transaction fields included in that response stay available for diagnosis. A repeated, unknown or contradictory preferred message leaves the primary unresolved. The [Authorize.net reference](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) describes the request result separately from the stored transaction.
 
 `primary` is the matched result for the first eligible outcome field. It is `null` when the outcome is absent, repeated, unmapped or invalid. An empty recognized-field set produces an empty `signals` list. Malformed PayPal payment collections return `invalid_input` because the item positions cannot be established. When Braintree omits its transaction status, inspection can use the processor code as the primary outcome only in the absence of other gateway, response-type or settlement evidence. Read all signals before acting: a transaction outcome and an instruction about future payments can both apply. Inspection runs locally and initiates no payment action.
 
@@ -139,7 +187,7 @@ Use the provider’s catalog field spelling. A valid, unfamiliar identifier retu
 | `authorizeNet.acceptJs(body)` | Accept.js dispatch callback | `messages.resultCode` for tokenization. Select `messages.message[].code` for an individual callback message. |
 | `affiniPay.charge(body)` | Charge record or gateway message envelope, also used by LawPay | Charge `status`, the stored `failure_code` on a failed charge, or `messages[].code` in an error response |
 | `adyen.payment(body)` | Checkout v72 payment or payment-details reply | `resultCode`. Select `refusalReasonCode` for a refusal detail. |
-| `braintree.transaction(body)` | Node SDK sale result containing `transaction`, or the transaction itself | Transaction `status`. Select the processor or settlement code for that stage. |
+| `braintree.transaction(body)` | A transaction or an SDK result containing it. [Node 3.41.1 and PHP 6.40.1 examples](https://pwngh.github.io/decline/usage.html#braintree-sale) | Transaction `status`. Select the processor or settlement code for that stage. |
 | `checkout.payment(body)` | Checkout.com Payments API 201 body | `response_code`, then `status`. The published examples use both `"10000"` and the five-digit number `10000`. |
 | `clover.chargeError(body)` | Ecommerce Create Charge error | `error.code`, then `error.type` |
 | `dwolla.transfer(body)` | Transfer resource | `status`. Use `dwolla.failure(body)` for the separately retrieved failure resource and `dwolla.event(body)` for an ACH failure event. |

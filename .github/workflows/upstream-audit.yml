@@ -1,0 +1,256 @@
+name: Compare upstream field definitions
+on:
+  workflow_call:
+    inputs:
+      feed:
+        required: true
+        type: string
+      heading:
+        required: true
+        type: string
+      spec_url:
+        required: true
+        type: string
+      spec_path:
+        required: false
+        type: string
+      fields:
+        required: false
+        type: string
+      recover_legacy:
+        type: string
+        default: ''
+      reset_baseline:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  FEED: ${{ inputs.feed }}
+  HEADING: ${{ inputs.heading }}
+
+jobs:
+  compare:
+    if: ${{ inputs.feed == 'square' || inputs.feed == 'stripe' || inputs.feed == 'braintree' || inputs.feed == 'adyen' }}
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      fingerprint: ${{ steps.summary.outputs.fingerprint }}
+      reviewed: ${{ steps.summary.outputs.reviewed }}
+      upstream: ${{ steps.summary.outputs.upstream }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare reviewed and current field definitions
+        id: audit
+        run: python3 -B "scripts/audit_$FEED.py" --json > "$FEED-report.json"
+      - name: Summarize field coverage
+        id: summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH_REF: ${{ format('refs/heads/{0}', github.event.repository.default_branch) }}
+        if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
+        run: |
+          jq -r --arg heading "$HEADING" '
+            "## \($heading)",
+            "Result: \(.status) · \(.observedAt)",
+            "Reviewed: \(.reviewedRevision) · Upstream: \(.upstreamRevision // "unavailable")",
+            "",
+            (.fields // {} | to_entries[] |
+              "\(.key): \(.value.mappedUpstreamCount)/\(.value.upstreamCount) mapped, \(.value.added | length) added, \(.value.removed | length) removed, \(.value.changed | length) changed")
+          ' "$FEED-report.json" >> "$GITHUB_STEP_SUMMARY"
+
+          if jq -e '.status == "incomplete"' "$FEED-report.json" > /dev/null; then
+            last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$FEED-audit.yml" --branch "$GITHUB_REF_NAME" \
+              --status success --limit 1 --json updatedAt,url --jq '.[0] | select(.) | "[Last successful run](\(.url)) · \(.updatedAt)"')
+            echo "${last:-No earlier successful run.}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [[ "$GITHUB_REF" == "$DEFAULT_BRANCH_REF" ]] && jq -e '.status == "changed"' "$FEED-report.json" > /dev/null; then
+            fingerprint=$(jq -cS '[.reviewedRevision, (.fields | map_values({added,removed,changed}))]' "$FEED-report.json" | sha256sum | cut -d ' ' -f 1)
+            echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+            jq -r '"reviewed=\(.reviewedRevision)", "upstream=\(.upstreamRevision)"' "$FEED-report.json" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
+        with:
+          name: ${{ inputs.feed }}-report
+          path: ${{ inputs.feed }}-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+  observe:
+    if: ${{ inputs.feed == 'authorizenet' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: ${{ inputs.spec_url }}
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      fingerprint: ${{ steps.summary.outputs.fingerprint }}
+      reviewed: ${{ steps.summary.outputs.reviewed }}
+      upstream: ${{ steps.summary.outputs.upstream }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the last completed observation
+        id: history
+        env:
+          RECOVERY: ${{ inputs.recover_legacy }}
+          RESET: ${{ github.event_name == 'workflow_dispatch' && inputs.reset_baseline }}
+        run: python3 -B scripts/authorizenet_history.py
+      - name: Restore this observation's exact retry copy
+        id: retry
+        if: ${{ steps.history.outputs.stamp != '' && (steps.history.outputs.missing_report == 'true' || steps.history.outputs.missing_observation == 'true') }}
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: audit-retry
+          key: anet-observation-v1-${{ github.repository_id }}-${{ steps.history.outputs.source }}-${{ steps.history.outputs.stamp }}
+      - name: Validate the original files or the exact retry copy
+        if: ${{ steps.history.outputs.mode == 'previous' || steps.history.outputs.mode == 'replay' }}
+        env:
+          MODE: ${{ steps.history.outputs.mode }}
+          STAMP: ${{ steps.history.outputs.stamp }}
+          CACHE_HIT: ${{ steps.retry.outputs.cache-hit }}
+        run: python3 -B scripts/authorizenet_retry.py stage
+      - name: Observe the feed or restore this run's completed comparison
+        env:
+          MODE: ${{ steps.history.outputs.mode }}
+          SELECTED: ${{ steps.history.outputs.source }}
+          RECOVERED_FROM: ${{ steps.history.outputs.recovered_from }}
+        run: |
+          case "$MODE" in
+            replay) exit 0 ;;
+            previous) args=(--previous previous/observation.json) ;;
+            reset) args=(--reset) ;;
+            initial) args=() ;;
+            *) exit 1 ;;
+          esac
+          python3 -B scripts/observe_authorizenet.py --observation observation.json "${args[@]}" > authorizenet-report.json
+          if [[ -n "$RECOVERED_FROM" ]]; then
+            jq --arg missing "$SELECTED" --arg substitute "$RECOVERED_FROM" \
+              '.legacyRecovery = {missingRun:$missing, substituteRun:$substitute, verifiedFeedDigest:.previousDigest}' \
+              authorizenet-report.json > recovered-report.json
+            mv recovered-report.json authorizenet-report.json
+          fi
+      - name: Summarize coverage and changes
+        id: summary
+        if: ${{ !cancelled() }}
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          if [[ "$RESULT" != success ]] && ! jq -e '.status == "incomplete"' authorizenet-report.json >/dev/null 2>&1; then
+            jq -n --arg source "$SOURCE" '{source:$source, observedAt:(now|todate),status:"incomplete",
+              error:"Could not retrieve or validate the observation history. See the failed step."}' > authorizenet-report.json
+          fi
+          jq -r '"## Authorize.net response-code feed", "Result: \(.status) · \(.observedAt)",
+            if .status == "incomplete" then .error else
+              "Feed: \(.coverage.feed) identifiers, \(.coverage.production) production. JSON: \(.coverage.json) mapped; all profiles: \(.coverage.allProfiles) mapped, \(.coverage.unmapped) unmapped.",
+              "Previous: \(.previousDigest // "none") · Current: \(.currentDigest)",
+              (if .legacyRecovery then "Explicit legacy recovery: run \(.legacyRecovery.missingRun) from run \(.legacyRecovery.substituteRun), observed \(.previousObservedAt)." else empty end),
+              (if .changes then "Added: \(.changes.added|length) · Removed: \(.changes.removed|length) · Changed: \(.changes.changed|length)" else empty end)
+            end' authorizenet-report.json >> "$GITHUB_STEP_SUMMARY"
+          if jq -e '.status == "incomplete"' authorizenet-report.json >/dev/null; then
+            echo '::warning::Incomplete comparison. See the report and failed step.'
+            exit 1
+          fi
+          if jq -e '.status == "changed"' authorizenet-report.json >/dev/null; then
+            fingerprint=$(jq -c '[.previousDigest,.currentDigest]' authorizenet-report.json | sha256sum | cut -d ' ' -f 1)
+            echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+            jq -r '"reviewed=\(.previousDigest)", "upstream=\(.currentDigest)"' authorizenet-report.json >> "$GITHUB_OUTPUT"
+          fi
+      - name: Fingerprint completed comparison files
+        id: seal
+        if: ${{ success() && steps.history.outputs.mode != 'replay' }}
+        run: python3 -B scripts/authorizenet_retry.py seal
+      - name: Save a run-scoped retry copy
+        if: ${{ success() && steps.seal.outcome == 'success' }}
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: audit-retry
+          key: anet-observation-v1-${{ github.repository_id }}-${{ github.run_id }}-${{ steps.seal.outputs.stamp }}
+      - name: Verify the retry copy exists
+        id: verify_retry
+        if: ${{ success() && steps.seal.outcome == 'success' }}
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: audit-retry
+          key: anet-observation-v1-${{ github.repository_id }}-${{ github.run_id }}-${{ steps.seal.outputs.stamp }}
+          lookup-only: true
+      # Cache writes can soft-fail. Record the two trusted hashes only on an exact hit.
+      - name: Preserve retry copy ${{ steps.seal.outputs.stamp }}
+        if: ${{ success() && steps.seal.outcome == 'success' }}
+        env:
+          EXACT_HIT: ${{ steps.verify_retry.outputs.cache-hit }}
+        run: test "$EXACT_HIT" = true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && (failure() || steps.history.outputs.mode != 'replay' || steps.history.outputs.missing_report == 'true') }}
+        with:
+          name: ${{ job.status == 'failure' && format('authorizenet-report-attempt-{0}', github.run_attempt) || 'authorizenet-report' }}
+          path: authorizenet-report.json
+          if-no-files-found: error
+          overwrite: ${{ steps.history.outputs.mode != 'replay' }}
+          retention-days: 90
+      - name: Save completed Authorize.net observation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ success() && (steps.history.outputs.mode != 'replay' || steps.history.outputs.missing_observation == 'true') }}
+        with:
+          name: authorizenet-observation
+          path: observation.json
+          if-no-files-found: error
+          retention-days: 90
+
+  notify:
+    needs: [compare, observe]
+    if: ${{ !cancelled() && ((needs.compare.result == 'success' && needs.compare.outputs.fingerprint != '') || (needs.observe.result == 'success' && needs.observe.outputs.fingerprint != '')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    concurrency: ${{ inputs.feed }}-upstream-${{ needs.compare.outputs.fingerprint || needs.observe.outputs.fingerprint }}
+    steps:
+      - name: Open one review issue per distinct change set
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SPEC_URL: ${{ inputs.spec_url }}
+          SPEC_PATH: ${{ inputs.spec_path }}
+          FIELDS: ${{ inputs.fields }}
+          FINGERPRINT: ${{ needs.compare.outputs.fingerprint || needs.observe.outputs.fingerprint }}
+          REVIEWED: ${{ needs.compare.outputs.reviewed || needs.observe.outputs.reviewed }}
+          UPSTREAM: ${{ needs.compare.outputs.upstream || needs.observe.outputs.upstream }}
+        run: |
+          marker="<!-- decline-${FEED}-audit:$FINGERPRINT -->"
+          issues=$(gh api --method GET --paginate --slurp "repos/$GITHUB_REPOSITORY/issues" \
+            -f state=all -f 'creator=github-actions[bot]' -F per_page=100)
+          if jq -e --arg marker "$marker" 'any(.[][]; (.body // "") | contains($marker))' <<< "$issues" > /dev/null; then
+            exit 0
+          fi
+          report="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [[ "$FEED" == authorizenet ]]; then
+            details="Previous observation: \`$REVIEWED\` · Current observation: \`$UPSTREAM\`. [Publisher feed]($SPEC_URL)."
+          else
+            details="$FIELDS: [reviewed specification]($SPEC_URL/blob/$REVIEWED/$SPEC_PATH) · [observed specification]($SPEC_URL/blob/$UPSTREAM/$SPEC_PATH)."
+          fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Review changes to $HEADING" \
+            --body "Review the field-level differences in the [upstream audit report]($report) before updating the catalog.
+
+          $details
+
+          $marker"
+      - name: Flag a failed notification
+        if: ${{ failure() && inputs.feed == 'authorizenet' }}
+        run: |
+          echo '::warning::Review issue delivery failed. The comparison is saved in this run.'
+          echo 'The comparison report and observation are available in this run. Re-run failed jobs to retry notification.' >> "$GITHUB_STEP_SUMMARY"

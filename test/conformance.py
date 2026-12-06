@@ -4,6 +4,7 @@ from http.client import HTTPConnection
 from hashlib import sha256
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 import subprocess
@@ -12,7 +13,7 @@ from tempfile import TemporaryDirectory
 from threading import Timer
 import unittest
 from urllib.error import HTTPError
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from urllib.request import urlopen
 from xml.etree import ElementTree
 
@@ -152,28 +153,357 @@ class Inspection(unittest.TestCase):
                         self.assertEqual(response.headers.get_content_type(), "application/json")
                         self.assertEqual(json.load(response), want)
 
-    def test_http_matches_every_public_response_operation(self):
+    def test_affinipay_failed_charge_event(self):
+        def row(field, code):
+            return {**INDEX["affinipay", "chargeio-v1", field, code], "dataVersion": VERSION}
+
+        def report(signals=(), primary=None):
+            return {"processor": "affinipay", "api": "chargeio-v1", "operation": "charge",
+                    "signals": list(signals), "primary": primary}
+
+        def add(label, body, want, *, explicit=False):
+            request = {"processor": "affinipay", "response": body}
+            if explicit:
+                request["operation"] = "charge"
+            self.cases.append((label, request, want))
+
+        charge = {
+            "type": "CHARGE", "status": "FAILED", "failure_code": "settlement_failed",
+            "messages": [{"code": "invalid_data", "sub_code": "invalid_length", "message": "private detail"},
+                         {"code": "new_gateway_message", "sub_code": "not_blank"}],
+            "avs_result": "NO_MATCH", "cvv_result": "NOT_MATCHED", "id": "private charge ID",
+        }
+        event = {"type": "transaction.failed", "data": charge, "id": "private event ID"}
+        primary = row("failure_code", "settlement_failed")
+        self.assertEqual((primary["reason"], primary["baseAction"]), ("settlement_failure", "check_status_first"))
+        unknown = {"reason": "unknown", "code": "new_gateway_message", "dataVersion": VERSION}
+        signals = [
+            signal("failure_code", primary), signal("status", row("status", "FAILED")),
+            signal("messages[].code", row("messages[].code", "invalid_data"), 0),
+            signal("messages[].code", unknown, 1),
+            signal("messages[].sub_code", row("messages[].sub_code", "invalid_length"), 0),
+            signal("messages[].sub_code", row("messages[].sub_code", "not_blank"), 1),
+            signal("avs_result", row("avs_result", "NO_MATCH")),
+            signal("cvv_result", row("cvv_result", "NOT_MATCHED")),
+        ]
+        known = report(signals, primary)
+        add("direct charge", charge, known, explicit=True)
+        add("failed charge event", event, known)
+        add("serialized failed charge event", json.dumps(event), known, explicit=True)
+        future_charge = {**charge, "failure_code": "future_failure"}
+        future_signal = signal("failure_code", {"reason": "unknown", "code": "future_failure", "dataVersion": VERSION})
+        add("unknown failure with other known fields", {**event, "data": future_charge},
+            report([future_signal, *signals[1:]]))
+
+        invalid = {"error": "invalid_input"}
+        outer_fields = {"status": "COMPLETED", "failure_code": "card_declined",
+                        "messages": [{"code": "not_authorized"}], "avs_result": "ADDRESS", "cvv_result": "MATCHED"}
+        for field, value in outer_fields.items():
+            add(f"outer charge field {field}", {**event, field: value}, invalid)
+        add("missing data", {"type": "transaction.failed"}, invalid)
+        for label, data in [
+            ("null data", None), ("wrong data shape", [charge]),
+            ("refund", {**charge, "type": "REFUND"}), ("missing charge type", {"status": "FAILED"}),
+            ("charge already completed", {**charge, "status": "COMPLETED"}),
+            ("missing charge status", {"type": "CHARGE"}),
+        ]:
+            add(label, {"type": "transaction.failed", "data": data}, invalid, explicit=True)
+        refund = {"type": "transaction.pending_parent_settlement", "data": {"type": "REFUND", "status": "PENDING"}}
+        add("related refund awaiting settlement", refund, report())
+        occurrence = {"type": "recurring_charge.occurrence.failed",
+                      "data": {"status": "FAILED", "transactions": [charge, charge]}}
+        add("recurring occurrence with multiple attempts", occurrence, report())
+        add("outer charge status on an occurrence", {**occurrence, "status": "COMPLETED"}, invalid)
+        add("outer null charge field on a refund event", {**refund, "failure_code": None}, invalid, explicit=True)
+        message = row("messages[].code", "card_declined")
+        add("message-only failure with incidental metadata",
+            {"messages": [{"code": "card_declined"}], "data": {"request_id": "private"}},
+            report([signal("messages[].code", message, 0)], message))
+        add("direct fields alongside opaque metadata", {"status": "FAILED", "failure_code": "settlement_failed",
+            "data": {"status": "unrelated"}}, report(signals[:2], primary), explicit=True)
+        add("undiscriminated competing nested charge", {"status": "COMPLETED", "data": charge}, invalid)
+        self.assert_inspections()
+
+    def test_braintree_primary_from_failed_stage(self):
+        auth = "processorResponseCode"
+        kind = "processorResponseType"
+        gateway = "gatewayRejectionReason"
+        settlement = "processorSettlementResponseCode"
+        advice = "merchantAdviceCode"
+
+        def add(status, fields, primary="status", *, credit=False, wrapped=False):
+            body = {"status": status, **fields}
+            signals = []
+            decisions = {}
+            for field, code in body.items():
+                if not isinstance(code, str):
+                    result = {"error": "invalid_input"}
+                elif ("braintree", "node", field, code) in PUBLISHED:
+                    row = PUBLISHED["braintree", "node", field, code]
+                    result = {**row, "code": code, "dataVersion": VERSION}
+                else:
+                    result = {"reason": "unknown", "code": code, "dataVersion": VERSION}
+                decisions[field] = result
+                signals.append(signal(field, result))
+            if credit:
+                body["type"] = "credit"
+            self.add_case(str(body), "transaction", {"transaction": body} if wrapped else body,
+                          signals, decisions.get(primary), processor="braintree", api="node")
+
+        for code in ("01", "02", "03", "21"):
+            add("processor_declined", {auth: "2001", kind: "soft_declined", advice: code}, auth, wrapped=True)
+        add("processor_declined", {auth: "2500"}, auth)
+        for reason in ("cvv", "fraud", "duplicate"):
+            add("gateway_rejected", {auth: "1000", gateway: reason, "cvvResponseCode": "N"}, gateway)
+        add("settlement_declined", {auth: "1000", settlement: "4001", advice: "03"}, settlement)
+
+        for status, field in [("processor_declined", auth), ("gateway_rejected", gateway),
+                              ("settlement_declined", settlement)]:
+            add(status, {})
+            add(status, {field: False})
+            add(status, {field: "new_code" if field == gateway else "9999"})
+        for code in ("1000", "1001", "1002", "1004", "2035", "2037", "2092", "2094", "3000"):
+            add("processor_declined", {auth: code})
+        add("processor_declined", {auth: "1005"}, credit=True)
+        add("processor_declined", {auth: "2001", kind: "approved"})
+        for code in ("4000", "4002"):
+            add("settlement_declined", {settlement: code})
+        for code in ("4003", "4004"):
+            add("settlement_declined", {settlement: code}, settlement)
+        add("authorized", {auth: "2001", gateway: "fraud"})
+        add("new_status", {auth: "2001"}, None)
+        self.assert_inspections()
+
+    def test_nuvei_declined_sale_detail(self):
+        status, detail = "result.status", "result.errors.code"
+
+        def row(field, code):
+            return {**INDEX["nuvei", "rest-v2-card-sale", field, code], "dataVersion": VERSION}
+
+        def add(result, signals, primary):
+            body = {"transactionType": "Sale", "result": result}
+            expected = {"processor": "nuvei", "api": "rest-v2-card-sale", "operation": "sale",
+                        "signals": signals, "primary": primary}
+            for options in ({}, {"operation": "sale"}):
+                request = {"processor": "nuvei", "response": body, **options}
+                self.cases.append((str(request), request, expected))
+
+        declined, approved = row(status, "declined"), row(status, "approved")
+        for code in ("1000.1162", "1000.1167"):
+            leaf = row(detail, code)
+            for outcome, primary in ((declined, leaf), (approved, approved)):
+                add({"status": outcome["code"], "errors": {"code": code}},
+                    [signal(status, outcome), signal(detail, leaf)], primary)
+
+        unknown = {"reason": "unknown", "code": "1000.1999", "dataVersion": VERSION}
+        invalid = {"error": "invalid_input"}
+        for outcome in (declined, approved):
+            result = {"status": outcome["code"]}
+            outcome_signals = [signal(status, outcome)]
+            add(result, outcome_signals, outcome)
+            for code, decision in (("1000.1999", unknown), ("1167", invalid), (None, invalid)):
+                add({**result, "errors": {"code": code}}, [*outcome_signals, signal(detail, decision)], outcome)
+
+        leaf = row(detail, "1000.1167")
+        errors = {"code": leaf["code"]}
+        add({"errors": errors}, [signal(detail, leaf)], None)
+        pending = {"reason": "unknown", "code": "pending", "dataVersion": VERSION}
+        add({"status": "pending", "errors": errors}, [signal(status, pending), signal(detail, leaf)], None)
+        add({"status": None, "errors": errors}, [signal(status, invalid), signal(detail, leaf)], None)
+        self.assert_inspections()
+
+    def test_http_matches_every_public_response_field(self):
         bindings = json.loads((ROOT / "clients/operations.json").read_bytes())
         fixtures = json.loads((ROOT / "test/provider-responses.json").read_bytes())
+        requests = []
         cases = []
         for fixture in fixtures:
             name = fixture["provider"] + "." + fixture["method"]
-            if name != "authorizeNet.status":
-                request = {"processor": bindings[name]["processor"],
-                           "operation": fixture["method"], "response": fixture["body"]}
-                cases.append((name, fixture["name"], request))
-        requests = [request for _, _, request in cases]
+            if name == "authorizeNet.status":
+                continue
+            requests.append({"processor": bindings[name]["processor"],
+                             "operation": fixture["method"], "response": fixture["body"]})
+            cases.append((name, fixture))
+
         results = client_results(client_commands("inspect")["JavaScript"], requests, ROOT)
-        sourced = {name for (name, _, _), result in zip(cases, results)
-                   if any("sources" in signal["result"] for signal in result.get("signals", []))}
-        self.assertEqual(sourced, set(bindings) - {"authorizeNet.status"})
-        self.cases = [(label, request, result) for (_, label, request), result in zip(cases, results)]
+        covered = set()
+        for (name, fixture), request, result in zip(cases, requests, results, strict=True):
+            self.cases.append((fixture["name"], request, result))
+            if "lookup" not in fixture:
+                continue
+            exact = fixture["lookup"]
+            codes = {exact["field"]: exact["code"], **fixture.get("inspectCodes", {})}
+            for field, code in codes.items():
+                key = (exact["processor"], exact["api"], field, code)
+                if key not in PUBLISHED and field == exact["field"]:
+                    # Some helper fixtures deliberately supply unknown codes.
+                    continue
+                expected = {**PUBLISHED[key], "code": code, "dataVersion": VERSION}
+                with self.subTest(case=fixture["name"], field=field):
+                    self.assertIn(expected, [s["result"] for s in result.get("signals", [])
+                                             if s["field"] == field])
+                covered.add((name, field))
+
+        declared = {(name, field) for name, binding in bindings.items() if name != "authorizeNet.status"
+                    for field in (*binding["primary"], *binding.get("extra", []),
+                                  *binding.get("requestEnvelope", {}).get("fields", []))}
+        self.assertEqual(covered, declared)
+        self.assert_inspections()
+
+    def test_stripe_payment_intent_errors(self):
+        def matched(field, code):
+            return {**PUBLISHED["stripe", "v1", field, code], "dataVersion": VERSION}
+
+        def intent(error):
+            return {"object": "payment_intent", "last_payment_error": error}
+
+        def event(payment):
+            previous = {"last_payment_error": {"decline_code": "stolen_card"}}
+            return {"object": "event", "type": "payment_intent.payment_failed",
+                    "data": {"object": payment, "previous_attributes": previous}}
+
+        def report(signals=(), primary=None):
+            return {"processor": "stripe", "api": "v1", "operation": "error",
+                    "primary": primary, "signals": list(signals)}
+
+        def add(label, body, want, *, explicit=False):
+            request = {"processor": "stripe", "response": body}
+            if explicit:
+                request["operation"] = "error"
+            self.cases.append((label, request, want))
+
+        leaf = "error.decline_code"
+        error = {
+            "decline_code": "insufficient_funds", "code": "card_declined", "type": "card_error",
+            "message": "private diagnostic", "payment_intent": intent({"decline_code": "lost_card"}),
+        }
+        decline = matched(leaf, "insufficient_funds")
+        wrapper = signal("error.code", matched("error.code", "card_declined"))
+        kind = signal("error.type", matched("error.type", "card_error"))
+        known = report([signal(leaf, decline), wrapper, kind], decline)
+        metadata = {"id": "synthetic-id", "request_id": "synthetic-request",
+                    "type": "unrelatedLogMetadata", "metadata": {"code": "unrelated"}}
+        add("direct API envelope", {"error": error}, known)
+        add("API envelope with metadata", {"error": error, **metadata}, known)
+        add("last confirmation on a retrieved intent", intent(error), known, explicit=True)
+        add("retrieved intent with metadata", {**intent(error), **metadata}, known)
+        add("failed snapshot event", event(intent(error)), known)
+        add("read only the selected error", {**intent(error), "decline_code": "lost_card"}, known)
+        add("nullable leaf", intent({**error, "decline_code": None}), report([wrapper, kind], wrapper["result"]))
+
+        unknown = {"code": "future_code", "reason": "unknown", "dataVersion": VERSION}
+        invalid = {"error": "invalid_input"}
+        for value, result in [("future_code", unknown), (4, invalid)]:
+            add(f"unresolved leaf {value!r}", event(intent({**error, "decline_code": value})),
+                report([signal(leaf, result), wrapper, kind]))
+
+        for label, body in [
+            ("bare error", error),
+            ("absent last error", {"object": "payment_intent"}),
+            ("cleared last error", event(intent(None))),
+            # Associative PHP decoding represents both empty JSON containers as [].
+            ("empty decoded error object", intent({})),
+            ("empty decoded error list", intent([])),
+            ("error with diagnostics only", intent({"message": "private diagnostic", "param": "unrelated"})),
+            ("wrong intent kind", {**intent(error), "object": "setup_intent"}),
+            ("wrong event type", {**event(intent(error)), "type": "payment_intent.succeeded"}),
+            ("missing event kind", {"type": "payment_intent.payment_failed", "data": {"object": intent(error)}}),
+            ("wrong event object", event({**intent(error), "object": "charge"})),
+            ("thin event", {"object": "v2.core.event", "type": "payment_intent.payment_failed",
+                            "related_object": intent(error)}),
+        ]:
+            add(label, body, report())
+
+        for label, body in [
+            ("malformed last error", intent("private diagnostic")),
+            ("malformed event error", event(intent(["private diagnostic"]))),
+            ("API envelope mixed with intent", {**intent(error), "error": {"type": "api_error"}}),
+            ("API envelope mixed with event", {**event(intent(error)), "error": {"type": "api_error"}}),
+            ("API error on another resource", {"error": error, "object": "charge"}),
+            ("API error alongside untagged event type", {"error": error, "type": "payment_intent.payment_failed"}),
+            ("API error alongside untagged event data", {"error": error, "data": {"object": intent(error)}}),
+            ("API error alongside untagged last error", {"error": error, "last_payment_error": None}),
+            ("intent alongside event type", {**intent(error), "type": "payment_intent.payment_failed"}),
+            ("intent alongside another event", {**intent(error), "type": "charge.failed", "data": {"object": {}}}),
+            ("intent alongside event data", {**intent(error), "data": {"object": intent(error)}}),
+            ("event alongside intent error", {**event(intent(error)), "last_payment_error": error}),
+        ]:
+            add(label, body, invalid)
         self.assert_inspections()
 
     def test_required_operation(self):
         self.cases.append(("ambiguous operation", {"processor": "authorize.net", "response": {}}, {
             "error": "operation_required", "operations": ["transaction", "getTransactionDetails", "acceptJs"],
         }))
+        self.assert_inspections()
+
+    def test_dwolla_and_nacha_return_attribution(self):
+        def cites_dwolla_failure_resource(source):
+            url = urlsplit(source["url"])
+            if url.hostname == "developers.dwolla.com":
+                return url.path.rstrip("/") == "/docs/transfer-failures"
+            return (url.hostname in {"github.com", "raw.githubusercontent.com"}
+                    and url.path.lower().startswith("/dwolla/dwolla-openapi/")
+                    and url.path.endswith("/specs/resources/transfers/retrieveTransferFailureReason.yml"))
+
+        def assert_citation(row, prefixes):
+            self.assertTrue(any(
+                source["url"].startswith(prefixes) and re.search(rf"\b{row['code']}\b", source["quote"])
+                for source in row["sources"]
+            ), f"Missing {row['processor']} evidence for {row['code']}")
+
+        for code, reason, action in [
+            ("R01", "insufficient_funds", "check_status_first"),
+            ("R18", "invalid_request", "fix_request"),
+            ("R24", "duplicate", "check_status_first"),
+            ("R80", "invalid_request", "fix_request"),
+            ("R85", "invalid_request", "fix_request"),
+        ]:
+            nacha = {**INDEX["nacha", "ach", "returnCode", code], "dataVersion": VERSION}
+            self.assertEqual((nacha["reason"], nacha["baseAction"]), (reason, action), code)
+            assert_citation(nacha, ("https://www.nacha.org/", "https://github.com/moov-io/ach/blob/"))
+            self.add_case(f"Nacha return {code}", "returnEntry", {"returnCode": code},
+                          [signal("returnCode", nacha)], nacha, processor="nacha", api="ach")
+
+            if code == "R01":
+                dwolla = {**INDEX["dwolla", "ach-transfers", "code", code], "dataVersion": VERSION}
+                self.assertEqual((dwolla["reason"], dwolla["baseAction"]), (reason, action), code)
+                assert_citation(dwolla, "https://developers.dwolla.com/docs/transfer-failures#")
+                primary = dwolla
+            else:
+                self.assertFalse(any(cites_dwolla_failure_resource(source) for source in nacha["sources"]),
+                                 f"Dwolla's failure resource does not document {code}")
+                dwolla = {"reason": "unknown", "code": code, "dataVersion": VERSION}
+                primary = None
+            self.add_case(f"Dwolla failure {code}", "failure", {"code": code},
+                          [signal("code", dwolla)], primary, processor="dwolla", api="ach-transfers")
+        self.assert_inspections()
+
+    def test_braintree_optional_checks_and_advice(self):
+        codes = {
+            "avsPostalCodeResponseCode": "M", "avsStreetAddressResponseCode": "N",
+            "avsErrorResponseCode": "E", "cvvResponseCode": "I", "merchantAdviceCode": "03",
+        }
+
+        def matched(field, code):
+            return {**PUBLISHED["braintree", "node", field, code], "dataVersion": VERSION}
+
+        status = matched("status", "processor_declined")
+        invalid = {"error": "invalid_input"}
+        for label, fields, other_signals in [
+            ("missing", {}, []),
+            ("empty", dict.fromkeys(codes, ""), []),
+            ("null", dict.fromkeys(codes), []),
+            ("malformed", dict.fromkeys(codes, False), [signal(field, invalid) for field in codes]),
+            ("populated", codes, [signal(field, matched(field, code)) for field, code in codes.items()]),
+            ("mixed", {"merchantAdviceCode": "03", "cvvResponseCode": " ", "avsErrorResponseCode": None,
+                       "avsStreetAddressResponseCode": "", "avsPostalCodeResponseCode": "Z"},
+             [signal("avsPostalCodeResponseCode", {"reason": "unknown", "code": "Z", "dataVersion": VERSION}),
+              signal("cvvResponseCode", invalid), signal("merchantAdviceCode", matched("merchantAdviceCode", "03"))]),
+        ]:
+            body = {"transaction": {"status": status["code"], **fields}}
+            self.add_case(label, "transaction", body, [signal("status", status), *other_signals], status,
+                          processor="braintree", api="node")
         self.assert_inspections()
 
     def test_authorizenet_wire_values(self):
@@ -1350,6 +1680,7 @@ class Lookup(unittest.TestCase):
         row = {**key, "api": "v1", "sources": [{"quote": "old"}]}
         fixture = json.dumps({"dataVersion": "old", "processors": [profile], "entries": [row]})
         python = """import json, os, sys
+from pathlib import Path
 sys.path.insert(0, 'clients/python')
 from decline import lookup, processors
 key = json.load(sys.stdin)
@@ -1358,6 +1689,10 @@ del processors()[0]['fields']['0']
 print(lookup(key)['sources'][0]['quote'])
 os.replace('data/next.json', 'data/catalog.json')
 print(lookup(key)['sources'][0]['quote'], lookup(key)['dataVersion'])
+path = Path('data/catalog.json')
+path.write_bytes(path.read_bytes().replace(b'"new"', b'"now"'))
+updated = lookup(key)
+assert (updated['sources'][0]['quote'], updated['dataVersion']) == ('now', 'now')
 """
         php = r"""require 'clients/php/decline.php';
         $key = json_decode(stream_get_contents(STDIN), true);
@@ -1383,6 +1718,54 @@ print(lookup(key)['sources'][0]['quote'], lookup(key)['dataVersion'])
                     result = subprocess.run(command, cwd=root, input=json.dumps(key), text=True,
                                             capture_output=True, check=True, timeout=10)
                     self.assertEqual(result.stdout.splitlines(), ["old", "new new"])
+
+    def test_python_catalog_warm_reads(self):
+        script = """import os, sys
+sys.path.insert(0, 'clients/python')
+from decline import inspect, lookup, processors
+
+catalog = os.path.abspath('data/catalog.json')
+reads = []
+def observe(frame, event, call):
+    if event == 'c_call' and call.__name__ in ('read', 'readinto', 'readall'):
+        if getattr(call.__self__, 'name', None) == catalog:
+            reads.append(call.__name__)
+
+key = {'processor': 'nacha', 'api': 'ach', 'field': 'returnCode', 'code': 'R01'}
+request = {'processor': 'nacha', 'operation': 'returnEntry', 'response': {'returnCode': 'R01'}}
+sys.setprofile(observe)
+assert lookup(key)['reason'] == 'insufficient_funds'
+assert len(reads) == 1, reads
+for _ in range(2):
+    assert processors()
+    assert inspect(request)['primary']['reason'] == 'insufficient_funds'
+    assert lookup(key)['reason'] == 'insufficient_funds'
+sys.setprofile(None)
+assert len(reads) == 1, reads
+"""
+        subprocess.run([sys.executable, "-B", "-c", script], cwd=ROOT, check=True, timeout=10)
+
+    @unittest.skipUnless(hasattr(os, "fork"), "requires POSIX fork")
+    def test_python_catalog_in_forked_worker(self):
+        script = """import json, os, signal, sys
+sys.path.insert(0, 'clients/python')
+from decline import processors
+
+load = json.load
+def fork_during_load(source):
+    json.load = load
+    child = os.fork()
+    if child == 0:
+        signal.alarm(3)
+        os._exit(0 if processors() else 1)
+    _, status = os.waitpid(child, 0)
+    assert status == 0, status
+    return load(source)
+
+json.load = fork_during_load
+assert processors()
+"""
+        subprocess.run([sys.executable, "-B", "-c", script], cwd=ROOT, check=True, timeout=10)
 
     def test_javascript_authorizenet_status(self):
         script = """
@@ -1501,6 +1884,22 @@ for (const input of [null, {}, Object.create({ code: "4" }), { code: "4", extra:
             self.assertTrue(empty_dir.is_dir())
             checked = run(root, "42", "--check")
             self.assertEqual(checked.returncode, 0, checked.stderr)
+
+    def test_http_lists_every_lookup_key_under_its_processor_api_and_field(self):
+        expected = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+        for processor, api, field, code in sorted(PUBLISHED):
+            expected[processor][api][field].append(code)
+        with local_api() as port:
+            for processor, profiles in expected.items():
+                path = "/v1/" + quote(processor, safe="") + "/codes"
+                with self.subTest(processor=processor), urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as response:
+                    self.assertEqual(response.status, 200)
+                    listing = json.load(response)
+                    self.assertEqual(listing["processor"], processor)
+                    self.assertEqual(listing["dataVersion"], VERSION)
+                    self.assertCountEqual(listing["profiles"], [
+                        {"api": api, "fields": fields} for api, fields in profiles.items()
+                    ])
 
     def test_http(self):
         with local_api() as port:

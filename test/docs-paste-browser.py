@@ -49,6 +49,40 @@ def check(browser, url):
     expect(section("Unresolved codes")).to_contain_text("transactionResponse.cvvResultCode")
     expect(section("Unmatched fields").locator("li")).to_have_text(["messages.message.text", "transactionResponse.private"])
     expect(pane.locator(".paste-results")).not_to_contain_text(marker)
+    charge = {"type": "CHARGE", "status": "FAILED", "failure_code": "settlement_failed",
+              "messages": [{"code": "invalid_data", "message": marker}, {"code": "new_gateway_message"}],
+              "id": marker}
+    run("affiniPay.charge", json.dumps({"type": "transaction.failed", "id": marker, "data": charge}))
+    matches = section("Matched fields").locator("li")
+    expect(matches.filter(has_text='failure_code = "settlement_failed"')).to_contain_text("Primary · settlement_failure")
+    expect(matches).to_have_count(3)
+    expect(section("Unresolved codes")).to_contain_text('messages[].code [item 1] = "new_gateway_message"')
+    unmatched = section("Unmatched fields")
+    for path in ("id", "data.id", "data.messages[].message"):
+        expect(unmatched.get_by_text(path, exact=True)).to_have_count(1)
+    for path in ("data.status", "data.failure_code", "data.messages[].code"):
+        expect(unmatched.get_by_text(path, exact=True)).to_have_count(0)
+    expect(pane.locator(".paste-results")).not_to_contain_text(marker)
+    run("affiniPay.charge", json.dumps({"type": "transaction.failed", "status": "COMPLETED", "data": charge}))
+    expect(status).to_have_text("This response does not match the selected operation.")
+    expect(pane.get_by_role("heading", name="Matched fields", exact=True)).to_have_count(0)
+    expect(pane.locator(".paste-results")).not_to_contain_text(marker)
+    transaction = {
+        "status": "processor_declined", "avsPostalCodeResponseCode": None, "avsStreetAddressResponseCode": "",
+        "cvvResponseCode": False, "merchantAdviceCode": "03", "private": None,
+    }
+    wrapped = {"transaction": transaction, "avsPostalCodeResponseCode": None,
+               "avsStreetAddressResponseCode": "", "merchantAdviceCode": "21"}
+    for payload, unmatched in [
+        (transaction, ["private"]),
+        (wrapped, ["transaction.private", "avsPostalCodeResponseCode", "avsStreetAddressResponseCode", "merchantAdviceCode"]),
+    ]:
+        run("braintree.transaction", json.dumps(payload))
+        expect(section("Matched fields")).to_contain_text('merchantAdviceCode = "03"')
+        expect(section("Matched fields")).not_to_contain_text('merchantAdviceCode = "21"')
+        expect(section("Unresolved codes").locator("li")).to_have_count(1)
+        expect(section("Unresolved codes")).to_contain_text("cvvResponseCode")
+        expect(section("Unmatched fields").locator("li")).to_have_text(unmatched)
     run("stripe.error", json.dumps({"error": {
         "decline_code": "do_not_honor", "code": "card_declined", "network_decline_code": marker
     }}))
@@ -57,6 +91,22 @@ def check(browser, url):
     expect(section("Matched fields")).to_contain_text("error.code")
     expect(section("Unmatched fields")).to_have_text("error.network_decline_code")
     expect(pane.locator(".paste-results")).not_to_contain_text(marker)
+    intent = {"object": "payment_intent", "last_payment_error": {
+        "decline_code": "insufficient_funds", "code": "card_declined", "type": "card_error",
+        "network_decline_code": marker,
+    }}
+    snapshot = {"object": "event", "type": "payment_intent.payment_failed", "data": {
+        "object": intent, "previous_attributes": {"last_payment_error": {"decline_code": marker}},
+    }}
+    for payload, prefix in [(intent, "last_payment_error"), (snapshot, "data.object.last_payment_error")]:
+        run("stripe.error", json.dumps(payload))
+        expect(pane.get_by_text("Catalog error fields read from " + prefix + ".", exact=True)).to_be_visible()
+        expect(section("Matched fields").locator("li")).to_have_count(3)
+        expect(section("Matched fields")).to_contain_text('error.decline_code = "insufficient_funds"')
+        expect(section("Unmatched fields")).to_contain_text(prefix + ".network_decline_code")
+        expect(section("Unmatched fields")).not_to_contain_text(prefix + ".decline_code")
+        expect(pane.locator(".paste-results")).not_to_contain_text(marker)
+    expect(section("Unmatched fields")).to_contain_text("data.previous_attributes.last_payment_error.decline_code")
     for pair in ['decline_code: "do_not_honor"', '{"decline_code":"do_not_honor"}', '{"error.decline_code":"do_not_honor"}']:
         run("stripe.error", pair)
         expect(section("Suggested fields")).to_contain_text("error.decline_code")
@@ -97,9 +147,11 @@ def check(browser, url):
     expect(status).to_have_text("This response does not match the selected operation.")
     run("stripe.error", '{"error":{"decline_code":"do_not_honor","extra":{},"other":[]}}')
     expect(section("Unmatched fields").locator("li")).to_have_text(["error.extra", "error.other"])
-    run("braintree.transaction", '{"processorResponseCode":"2001","merchantAdviceCode":"03"}')
-    expect(section("Matched fields")).to_contain_text("insufficient_funds")
-    expect(section("Matched fields")).to_contain_text("stop")
+    run("braintree.transaction", '{"status":"processor_declined","processorResponseCode":"2001","merchantAdviceCode":"03"}')
+    items = section("Matched fields").locator("li")
+    expect(items.filter(has_text='processorResponseCode = "2001"')).to_contain_text("Primary · insufficient_funds")
+    expect(items.filter(has_text='merchantAdviceCode = "03"')).to_contain_text("stop")
+    expect(items.filter(has_text="Primary ·")).to_have_count(1)
     run("stripe.error", '{"error":{"unknown_field":"' + marker + '"}}')
     expect(section("Unmatched fields")).to_have_text("error.unknown_field")
     expect(pane.get_by_role("button", name="Copy summary")).to_have_count(0)

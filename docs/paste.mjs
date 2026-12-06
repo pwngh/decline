@@ -1,4 +1,5 @@
 import { inspectResponse } from "./inspect/inspection.mjs";
+import * as responses from "./inspect/responses.mjs";
 import { lookupIn } from "./inspect/lookup.mjs";
 import { loadCatalog } from "./load-catalog.mjs";
 
@@ -26,7 +27,7 @@ function signalLabel({field, index, result}) {
 }
 
 // Label submitted paths independently of interpretation. Values come only from inspectResponse.
-function inputPaths(value, binding, name) {
+function inputPaths(response, binding, resolveField) {
   const paths = new Set();
   let nodes = 0;
   function visit(value, path, depth) {
@@ -41,11 +42,14 @@ function inputPaths(value, binding, name) {
         const component = /^[\w-]+$/.test(key) ? (path ? "." : "") + key : "[" + JSON.stringify(key) + "]";
         visit(child, path + component, depth + 1);
       }
-    } else if (value !== "" || !binding.ignoreEmptyString?.includes(fieldPath(path, name, binding))) {
+    } else {
+      const field = resolveField(path);
+      if (value === "" && binding.ignoreEmptyString?.includes(field)) return;
+      if (value === null && binding.nullable?.includes(field)) return;
       paths.add(path);
     }
   }
-  visit(value, "", 0);
+  visit(response, "", 0);
   return [...paths];
 }
 
@@ -96,7 +100,6 @@ function unwrappedPath(path, name, binding) {
     return path.slice(root.length + 1);
   }
   switch (name) {
-    case "braintree.transaction": return path.replace(/^transaction\./, "");
     case "paypal.order": return path.replace(/^purchase_units\[\]\.payments\.(authorizations|captures)\[\]\./, "");
     case "iso8583.response1987": return path.replace(/^fields\./, "");
     case "heartland.gateway":
@@ -106,7 +109,10 @@ function unwrappedPath(path, name, binding) {
   }
 }
 
-function fieldPath(path, name, binding) {
+function fieldPath(path, name, binding, response) {
+  if (name === "braintree.transaction" && Object.hasOwn(response, "transaction")) {
+    return path.startsWith("transaction.") ? path.slice("transaction.".length) : undefined;
+  }
   const field = unwrappedPath(path, name, binding);
   if (!binding.singletonLists?.length) return field;
   return field.split(".").reduce((parent, part) => {
@@ -140,13 +146,22 @@ function renderResponse(container, status, data, name, raw) {
   const fields = [...new Set([...binding.primary, ...(binding.extra ?? []), ...(binding.requestEnvelope?.fields ?? [])])];
   const lookup = input => lookupIn(data.catalog, input);
   let response = raw;
+  let errorPath;
+  let eventPath;
+  const resolveField = path => {
+    if (errorPath) return path.startsWith(errorPath + ".") ? "error" + path.slice(errorPath.length) : undefined;
+    if (eventPath) return path.startsWith(eventPath + ".") ? path.slice(eventPath.length + 1) : undefined;
+    return fieldPath(path, name, binding, response);
+  };
   let xml = [];
   let paths = [];
   let pair;
   if (text.startsWith("{")) {
     try {
       response = JSON.parse(text);
-      paths = inputPaths(response, binding, name);
+      errorPath = responses.inspectionErrorPath?.(response, binding.inspectErrorSources);
+      eventPath = responses.inspectionEventPath?.(response, binding);
+      paths = inputPaths(response, binding, resolveField);
     } catch {
       status.textContent = "Use a valid JSON object with up to 2,048 items and 32 nested levels.";
       return;
@@ -176,7 +191,7 @@ function renderResponse(container, status, data, name, raw) {
   const matched = signals.filter(s => s.result.sources);
   const unresolved = signals.filter(s => !s.result.sources);
   const matchedFields = new Set(signals.map(s => s.field));
-  let unmatched = paths.filter(path => !matchedFields.has(fieldPath(path, name, binding)));
+  let unmatched = paths.filter(path => !matchedFields.has(resolveField(path)));
 
   for (const [path, field] of xml) {
     if (!matchedFields.has(field) && !unmatched.includes(path)) unmatched.push(path);
@@ -194,6 +209,12 @@ function renderResponse(container, status, data, name, raw) {
     suggested.length ? "Possible fields. Confirm the full response path." :
     inspected?.error ? "This response does not match the selected operation." : "No catalog match.";
   if (matched.length && !inspected.primary) status.textContent += " No primary outcome was selected.";
+  if (errorPath && signals.length) {
+    container.append(element("p", "Catalog error fields read from " + errorPath + "."));
+  }
+  if (eventPath && signals.length) {
+    container.append(element("p", "Catalog charge fields read from " + eventPath + "."));
+  }
   group(container, "Matched fields", matched.map(signal => [
     signalLabel(signal),
     (signal.result === inspected.primary ? "Primary · " : "") + signal.result.reason + " · " + signal.result.baseAction,

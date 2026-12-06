@@ -1,4 +1,4 @@
-"""Check verbatim catalog excerpts against line ranges in commit-pinned GitHub files."""
+"""Check cited GitHub lines and identifiers in Stripe and Dwolla documentation tables."""
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -9,23 +9,34 @@ from io import StringIO
 import json
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
+
+from build_dwolla import FAIL as DWOLLA_GUIDE, SCOPE as DWOLLA_SCOPE
+from build_stripe_errors import DIRECTORY
+from citation_tables import DwollaReturns, StripeDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 PINNED = re.compile(
     r"https://github\.com/([\w.-]+/[\w.-]+)/blob/([0-9a-fA-F]{40})/([^?#\s]+)"
     r"#L([0-9]{1,10})(?:-L([0-9]{1,10}))?", re.ASCII)
+STRIPE_ANCHOR = re.compile(re.escape(DIRECTORY) + r"#[a-z0-9]+(?:-[a-z0-9]+)*", re.ASCII)
 KEY = ("processor", "api", "field", "code")
 STATUSES = ("matched", "outside_anchor", "missing_quote", "invalid_anchor", "unavailable", "unsupported")
 MAX_BYTES = 16 * 1024 * 1024
 
 
-def fetch_document(path):
-    """Read the complete raw file from the fixed host, without following redirects."""
-    with closing(HTTPSConnection("raw.githubusercontent.com", timeout=15)) as connection:
-        connection.request("GET", path, headers={"User-Agent": "decline-citation-audit"})
+def fetch_bytes(host, path, media_type=None):
+    """Read a complete response from a known host without following redirects."""
+    headers = {"User-Agent": "decline-citation-audit"}
+    if media_type:
+        headers["Accept"] = media_type
+    with closing(HTTPSConnection(host, timeout=15)) as connection:
+        connection.request("GET", path, headers=headers)
         with connection.getresponse() as response:
             if response.status != 200:
                 raise OSError(f"HTTP {response.status}")
+            if media_type and response.headers.get_content_type() != media_type:
+                raise ValueError(f"expected {media_type}, received {response.headers.get_content_type()}")
             size = response.length
             if size is not None and size > MAX_BYTES:
                 raise OSError("file exceeds 16 MiB limit")
@@ -35,6 +46,20 @@ def fetch_document(path):
             if size is not None and len(body) != size:
                 raise OSError("incomplete response")
             return body
+
+
+def fetch_document(path):
+    return fetch_bytes("raw.githubusercontent.com", path)
+
+
+def fetch_stripe_directory():
+    url = urlsplit(DIRECTORY)
+    return fetch_bytes(url.hostname, url.path, "text/html")
+
+
+def fetch_dwolla_guide():
+    url = urlsplit(DWOLLA_GUIDE)
+    return fetch_bytes(url.hostname, url.path, "text/html")
 
 
 def check_document(path, citations, fetch):
@@ -75,7 +100,52 @@ def check_document(path, citations, fetch):
     return results
 
 
-def audit(catalog, fetch=fetch_document):
+def check_directory(pairs, fetch, parser_type):
+    try:
+        parser = parser_type()
+        parser.feed(fetch().decode("utf-8-sig"))
+        parser.close()
+        cells = parser.identifiers()
+    except (OSError, HTTPException) as error:
+        return [(pair, "unavailable", {"detail": str(error)}) for pair in pairs]
+    except ValueError as error:
+        return [(pair, "unsupported", {"detail": str(error)}) for pair in pairs]
+
+    locations = defaultdict(list)
+    for anchor, values in cells.items():
+        if parser.ids[anchor] == 1:
+            for value in values:
+                locations[value].append(anchor)
+    results = []
+    for pair in pairs:
+        anchor = pair[0].partition("#")[2]
+        quote = pair[1]
+        detail = {}
+        if not anchor:
+            status = "invalid_anchor"
+        elif parser.ids[anchor] > 1:
+            status = "invalid_anchor"
+            detail["detail"] = "duplicate HTML id"
+        elif parser_type is DwollaReturns and len(locations[quote]) > 1:
+            status = "invalid_anchor"
+            detail["detail"] = "return code appears in multiple table rows"
+        elif quote in cells.get(anchor, ()):
+            status = "matched"
+        elif locations.get(quote):
+            status = "outside_anchor"
+            detail["matchingAnchors"] = locations[quote]
+        elif parser_type is DwollaReturns and parser.ids[anchor] and anchor in parser.sections and anchor not in cells:
+            status = "unsupported"
+            detail["detail"] = "no recognized return-code table under the cited section"
+        elif anchor not in cells:
+            status = "invalid_anchor"
+        else:
+            status = "missing_quote"
+        results.append((pair, status, detail))
+    return results
+
+
+def audit(catalog, fetch=fetch_document, stripe_fetch=fetch_stripe_directory, dwolla_fetch=fetch_dwolla_guide):
     references = defaultdict(set)
     occurrences = 0
     for row in catalog["entries"]:
@@ -85,11 +155,19 @@ def audit(catalog, fetch=fetch_document):
             occurrences += 1
 
     groups = defaultdict(list)
+    stripe_pairs = []
+    dwolla_pairs = []
     counts = Counter(dict.fromkeys(STATUSES, 0))
     for pair in sorted(references):
         match = PINNED.fullmatch(pair[0])
         if match is None:
-            counts["unsupported"] += 1
+            if STRIPE_ANCHOR.fullmatch(pair[0]):
+                stripe_pairs.append(pair)
+            elif pair[0].partition("#")[0] == DWOLLA_GUIDE and any(
+                    key[:3] == (DWOLLA_SCOPE["processor"], DWOLLA_SCOPE["api"], "code") for key in references[pair]):
+                dwolla_pairs.append(pair)
+            else:
+                counts["unsupported"] += 1
             continue
         repo, commit, path, first, last = match.groups()
         groups[f"/{repo.lower()}/{commit.lower()}/{path}"].append((pair, int(first), int(last or first)))
@@ -97,17 +175,26 @@ def audit(catalog, fetch=fetch_document):
     findings = []
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = [pool.submit(check_document, path, citations, fetch) for path, citations in groups.items()]
+        if stripe_pairs:
+            futures.append(pool.submit(check_directory, stripe_pairs, stripe_fetch, StripeDirectory))
+        if dwolla_pairs:
+            futures.append(pool.submit(check_directory, dwolla_pairs, dwolla_fetch, DwollaReturns))
         for future in futures:
             for pair, status, detail in future.result():
                 counts[status] += 1
                 if status != "matched":
                     findings.append({"url": pair[0], "quote": pair[1], "status": status, **detail,
                                      "entries": [dict(zip(KEY, key)) for key in sorted(references[pair])]})
+    pinned_pairs = sum(map(len, groups.values()))
+    unsupported = {(item["url"], item["quote"]) for item in findings if item["status"] == "unsupported"}
     return {
         "dataVersion": catalog["dataVersion"],
         "observedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "summary": {"occurrences": occurrences, "pairs": len(references), "pinnedDocuments": len(groups),
-                    "pinnedLinePairs": sum(map(len, groups.values())), "statuses": dict(counts)},
+                    "pinnedLinePairs": pinned_pairs, "stripeAnchorPairs": len(stripe_pairs),
+                    "stripeUnsupportedPairs": len(unsupported.intersection(stripe_pairs)),
+                    "dwollaAnchorPairs": len(dwolla_pairs), "dwollaUnsupportedPairs": len(unsupported.intersection(dwolla_pairs)),
+                    "inScopePairs": pinned_pairs + len(stripe_pairs) + len(dwolla_pairs), "statuses": dict(counts)},
         "findings": findings,
     }
 
@@ -122,7 +209,8 @@ if __name__ == "__main__":
     else:
         summary = report["summary"]
         print(f"Catalog {report['dataVersion']} at {report['observedAt']}")
-        print(f"{summary['pinnedLinePairs']}/{summary['pairs']} citation pairs in scope, "
-              f"{summary['pinnedDocuments']} pinned files, {summary['occurrences']} total citations.")
+        print(f"{summary['inScopePairs']}/{summary['pairs']} citation pairs in scope, {summary['occurrences']} total citations.")
+        print(f"{summary['pinnedLinePairs']} GitHub line pairs in {summary['pinnedDocuments']} pinned files, "
+              f"{summary['stripeAnchorPairs']} Stripe error-code and {summary['dwollaAnchorPairs']} Dwolla return-code pairs.")
         for name, total in summary["statuses"].items():
             print(f"{name}\t{total}")

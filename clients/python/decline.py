@@ -1,10 +1,12 @@
 """Look up processor codes in the bundled Decline catalog."""
 
 import json
+import os
 import re
 from copy import deepcopy
 from functools import lru_cache, partial
 from pathlib import Path
+from threading import Lock
 from typing import Optional
 
 _HERE = Path(__file__).resolve().parent
@@ -16,15 +18,39 @@ else:  # A checkout shares these resources with the other clients.
     _OPERATIONS = _HERE.parent / "operations.json"
 _REQUIRED_FIELDS = frozenset({"processor", "field", "code"})
 _ALLOWED_FIELDS = _REQUIRED_FIELDS | {"api"}
+_catalog_lock = Lock()
+_cached_catalog = None
 
 
-@lru_cache(maxsize=1)
-def _decode_catalog(source: bytes) -> dict:
-    return json.loads(source.decode("utf-8"))
+def _reset_catalog_lock():
+    # A worker can fork while a thread in its parent is reading the catalog.
+    global _catalog_lock
+    _catalog_lock = Lock()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_reset_catalog_lock)
+
+
+def _file_version(stat):
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
 def _catalog() -> dict:
-    return _decode_catalog(_CATALOG.read_bytes())
+    global _cached_catalog
+    path = _CATALOG
+    with _catalog_lock:
+        if _cached_catalog is not None:
+            cached_path, version, catalog = _cached_catalog
+            if path == cached_path and _file_version(path.stat()) == version:
+                return catalog
+
+        with path.open(encoding="utf-8") as source:
+            # A concurrent replacement can change which file the path names.
+            version = _file_version(os.fstat(source.fileno()))
+            catalog = json.load(source)
+        _cached_catalog = path, version, catalog
+        return catalog
 
 
 def processors() -> list:

@@ -31,13 +31,26 @@ TYPES = {
 }
 
 
-def verified_contract(cache):
-    spec = json.loads("\n".join(source_lines(SPEC, cache)))
+def direct_schema(schema, kind, keys):
+    annotations = {"title", "description", "default", "example", "deprecated", "externalDocs", "readOnly"}
+    supported = annotations | {"type", "nullable", "writeOnly"} | keys
+    return (isinstance(schema, dict) and schema.get("type") == kind
+            and schema.get("nullable", False) is False and schema.get("writeOnly", False) is False
+            and all(key in supported or key.startswith("x-") for key in schema))
+
+
+def error_properties(spec):
+    if not re.fullmatch(r"3\.0\.[0-9]+", spec["openapi"]):
+        raise ValueError("Expected a Stripe OpenAPI 3.0.x specification")
     schemas = spec["components"]["schemas"]
-    response = spec["paths"]["/v1/payment_intents"]["post"]["responses"]["default"]
+    path = spec["paths"]["/v1/payment_intents"]
+    response = path["post"]["responses"]["default"]
     envelope = schemas["error"]
     fields = schemas["api_errors"]
-    if (response["content"]["application/json"]["schema"] != {"$ref": "#/components/schemas/error"}
+    object_keys = {"properties", "required", "additionalProperties"}
+    if ("$ref" in path or "$ref" in response
+            or response["content"]["application/json"]["schema"] != {"$ref": "#/components/schemas/error"}
+            or not direct_schema(envelope, "object", object_keys) or not direct_schema(fields, "object", object_keys)
             or envelope["required"] != ["error"]
             or envelope["properties"]["error"] != {"$ref": "#/components/schemas/api_errors"}
             or fields["required"] != ["type"]):
@@ -87,7 +100,7 @@ def general_codes(cache, fields, go):
 
 
 def generate(cache):
-    fields = verified_contract(cache)
+    fields = error_properties(json.loads("\n".join(source_lines(SPEC, cache))))
     go = source_lines(GO, cache)
     types = fields["type"]["enum"]
     typed = typed_constants(go, r'ErrorType\w+\s+ErrorType\s*=\s*"([a-z0-9_]+)"')

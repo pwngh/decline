@@ -217,12 +217,70 @@ function unwrapInspection(body, wrappers) {
   return nested;
 }
 
+// Inspect only decoded data properties along the paths named in the manifest.
+function dataAt(body, path) {
+  return path.split('.').reduce((node, key) =>
+    isRecord(node) ? Object.getOwnPropertyDescriptor(node, key)?.value : undefined, body);
+}
+
+// An event and a direct charge must never supply competing outcomes.
+export function inspectionEventPath(body, binding) {
+  const rule = binding.inspectEvent;
+  if (!rule || !isRecord(body)) return;
+  const kind = dataAt(body, 'type');
+  const data = dataAt(body, 'data');
+  const matched = Object.entries(rule.data).every(([key, value]) => dataAt(data, key) === value);
+  if (typeof kind !== 'string' || !kind.includes('.')) {
+    // A charge may carry unrelated metadata in data. A nested failed charge needs its event type.
+    return matched ? null : undefined;
+  }
+
+  const fields = [...binding.primary, ...(binding.extra ?? [])];
+  if (fields.some(field => Object.hasOwn(body, field.split(/[.\[]/, 1)[0]))) return null;
+  if (kind !== rule.type) return;
+  return matched ? 'data' : null;
+}
+
+export function inspectionErrorPath(body, sources) {
+  if (!sources || !isRecord(body)) return;
+  const kind = dataAt(body, 'object');
+  const source = typeof kind === 'string' && Object.hasOwn(sources, kind) ? sources[kind] : undefined;
+  const apiError = Object.hasOwn(body, 'error');
+  if (apiError && Object.hasOwn(body, 'object')) return null;
+  if (!apiError && !source) return;
+  for (const other of Object.values(sources)) {
+    if (other === source) continue;
+    if (dataAt(body, other.marker) !== undefined ||
+        Object.entries(other.when ?? {}).some(([path, value]) => dataAt(body, path) === value)) return null;
+  }
+  if (source && Object.entries(source.when ?? {}).every(([path, expected]) => dataAt(body, path) === expected)) {
+    return source.path;
+  }
+}
+
+function projectedError(body, sources) {
+  const path = inspectionErrorPath(body, sources);
+  if (path === null) return;
+  if (path === undefined) return body;
+  const error = dataAt(body, path);
+  if (error == null || (Array.isArray(error) && !error.length)) return {};
+  if (isRecord(error)) return {error};
+}
+
 function responseBody(input, binding, prepare, inspecting) {
   let body = decodeBody(input, binding.format ?? 'json');
   if (!isRecord(body)) {
     return undefined;
   }
 
+  if (inspecting && binding.inspectErrorSources) {
+    return projectedError(body, binding.inspectErrorSources);
+  }
+  if (inspecting && binding.inspectEvent) {
+    const path = inspectionEventPath(body, binding);
+    if (path === null) return;
+    if (path) body = dataAt(body, path);
+  }
   const {wrapper} = binding;
   if (inspecting && binding.inspectWrappers) {
     body = unwrapInspection(body, binding.inspectWrappers);

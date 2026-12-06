@@ -79,7 +79,7 @@ function inspectResponse(mixed $input): array
     $signals = [] ;
     $primary = null ;
     $primaryChosen = false ;
-    $detailRule = $binding['detailPrimary'] ?? null ;
+    $detailRule = null ;
     foreach ($fields as $field)
     {
         $start = count($signals) ;
@@ -126,6 +126,7 @@ function inspectResponse(mixed $input): array
                 if (!$errorDetail || str_starts_with($candidate['code'], $envelope['errorPrefix']))
                 {
                     $primary = $candidate ;
+                    $detailRule = primaryRule($binding, $primary) ;
                 }
             }
         }
@@ -134,26 +135,44 @@ function inspectResponse(mixed $input): array
     return $scope + ['operation' => $method, 'primary' => $primary, 'signals' => $signals] ;
 }
 
+function primaryRule(array $binding, array $primary): ?array
+{
+    $rule = $binding['detailPrimary'] ?? null ;
+    if ($rule !== null && $primary['field'] === $rule['whenField'] && in_array($primary['code'], $rule['whenCodes'], true))
+    {
+        return $rule ;
+    }
+    return $binding['stageDetails'][$primary['field']][$primary['code']] ?? null ;
+}
+
 function detailPrimary(?array $rule, ?array $primary, array $signals): ?array
 {
-    if ($rule === null || $primary === null || $primary['field'] !== $rule['whenField']
-        || !in_array($primary['code'], $rule['whenCodes'], true))
+    if ($rule === null)
     {
         return $primary ;
     }
     $detail = null ;
     foreach ($signals as $signal)
     {
+        $result = $signal['result'] ;
+        if ($signal['field'] === ($rule['unless']['field'] ?? null)
+            && ($result['code'] ?? null) === $rule['unless']['code'])
+        {
+            return $primary ;
+        }
         if ($signal['field'] !== $rule['field'])
         {
             continue ;
         }
-        $result = $signal['result'] ;
-        if (!isset($result['sources']))
+        if (!isset($result['sources']) || !str_starts_with($result['code'], $rule['codePrefix'] ?? ''))
         {
             return $primary ;
         }
-        if (in_array($result['reason'], $rule['genericReasons'], true))
+        if (in_array($result['reason'], $rule['conflictingReasons'] ?? [], true))
+        {
+            return $primary ;
+        }
+        if (in_array($result['reason'], $rule['genericReasons'] ?? [], true))
         {
             continue ;
         }
@@ -175,8 +194,100 @@ function inspectionProperty(mixed $body, string $path): mixed
     return $body ;
 }
 
+function inspectionEventBody(mixed $body, array $binding): mixed
+{
+    $rule = $binding['inspectEvent'] ;
+    $kind = property($body, 'type') ;
+    $data = property($body, 'data') ;
+    $matched = true ;
+    foreach ($rule['data'] as $key => $value)
+    {
+        if (property($data, $key) !== $value)
+        {
+            $matched = false ;
+            break ;
+        }
+    }
+    if (!is_string($kind) || !str_contains($kind, '.'))
+    {
+        return $matched ? null : $body ;
+    }
+    foreach ([...$binding['primary'], ...($binding['extra'] ?? [])] as $field)
+    {
+        $root = rtrim(explode('.', $field, 2)[0], '[]') ;
+        if (property($body, $root) !== ResponseSlot::Missing)
+        {
+            return null ;
+        }
+    }
+    if ($kind !== $rule['type'])
+    {
+        return $body ;
+    }
+    return $matched ? $data : null ;
+}
+
+function projectedError(mixed $body, array $sources): mixed
+{
+    $kind = property($body, 'object') ;
+    $source = is_string($kind) ? ($sources[$kind] ?? null) : null ;
+    $apiError = property($body, 'error') !== ResponseSlot::Missing ;
+    if ($apiError && $kind !== ResponseSlot::Missing)
+    {
+        return null ;
+    }
+    if (!$apiError && $source === null)
+    {
+        return $body ;
+    }
+
+    foreach ($sources as $name => $other)
+    {
+        if ($name === $kind)
+        {
+            continue ;
+        }
+        if (inspectionProperty($body, $other['marker']) !== ResponseSlot::Missing)
+        {
+            return null ;
+        }
+        foreach (($other['when'] ?? []) as $path => $value)
+        {
+            if (inspectionProperty($body, $path) === $value)
+            {
+                return null ;
+            }
+        }
+    }
+    if ($source === null)
+    {
+        return $body ;
+    }
+    foreach (($source['when'] ?? []) as $path => $required)
+    {
+        if (inspectionProperty($body, $path) !== $required)
+        {
+            return $body ;
+        }
+    }
+    $error = inspectionProperty($body, $source['path']) ;
+    if ($error === null || $error === ResponseSlot::Missing || $error === [])
+    {
+        return new \stdClass() ;
+    }
+    return isRecord($error) ? ['error' => $error] : null ;
+}
+
 function inspectionBody(string $name, array $binding, mixed $input): mixed
 {
+    if (isset($binding['inspectEvent']))
+    {
+        return inspectionEventBody(responseBody($name, $binding, $input), $binding) ;
+    }
+    if (isset($binding['inspectErrorSources']))
+    {
+        return projectedError(responseBody($name, $binding, $input), $binding['inspectErrorSources']) ;
+    }
     $wrappers = $binding['inspectWrappers'] ?? null ;
     if ($wrappers === null)
     {

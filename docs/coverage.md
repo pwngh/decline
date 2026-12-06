@@ -255,7 +255,7 @@ For a client or entity [risk decision](https://www.checkout.com/docs/developer-r
 
 `dwolla / ach-transfers` covers four transfer `status` values and 25 `code` values on the linked failure resource. The [transfer lifecycle](https://developers.dwolla.com/docs/transfer-lifecycle#transfer-statuses) allows a return after `processed`, including when wallet funds were available.
 
-Follow the [failure link](https://developers.dwolla.com/docs/transfer-failures#list-of-possible-return-codes-descriptions-and-actions) for the actual return code. Check related events for changes to the customer or funding source. Other independently identified ACH reasons can be looked up under Nacha.
+Follow the [failure link](https://developers.dwolla.com/docs/transfer-failures#list-of-possible-return-codes-descriptions-and-actions) for the actual return code. Check related events for changes to the customer or funding source. For a code outside Dwolla’s transfer-failure table, the [Python example](javascript.md#ach-returns-in-python) keeps the Dwolla result and looks up an independently confirmed ACH return under Nacha.
 
 ### ACH failure event topics
 
@@ -397,17 +397,40 @@ Use `nuvei / rest-v2-card-sale` for synchronous, non-3DS `Sale` responses from `
 
 Use settlement records to confirm receipt of funds. Nuvei’s [`Auth` flow](https://docs.nuvei.com/documentation/additional-links/rest-2-0/features/financial-operations/auth-and-settle/) has separate authorization and settlement operations.
 
-`declined` identifies a declined sale even when `result.errors` is absent or its detail code is unfamiliar. The string `result.errors.code` supports `1000.1162` for an invalid transaction and `1000.1167` for a formatting problem.
+When `result.status` is `declined`, inspection reports the recognized `result.errors.code` as primary. Code `1000.1162` means an invalid transaction and `1000.1167` means a formatting problem. Both the status and the detail appear in `signals`. The status stays primary if the detail is missing, unknown or malformed, or if the sale was approved.
 
-Nuvei groups both under [HTTP 200 issuer declines](https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#1000-decline-statuses-with-http-status-code-200), while the operation’s [OpenAPI definition](https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json) lists 201 as its only successful HTTP status. The test guide names the scenarios. Their actual HTTP status and dotted codes have yet to be observed together in a test response.
+Nuvei groups both under [HTTP 200 issuer declines](https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/#1000-decline-statuses-with-http-status-code-200), while the operation’s [OpenAPI definition](https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json) lists 201 as its only successful HTTP status. The Decline fixtures reconstruct those two cases from the [Nuvei test-card scenarios](https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/testing-cards/#cards-that-return-declined) and the issuer-code table. Nuvei’s HTTP status and dotted codes have yet to be observed together in a test response.
 
 ## Reproducing & Auditing the Dataset
 
+### Audit lookup and inspection coverage
+
+Run either report from the repository root. Omit `--processor` to audit every provider.
+
+```sh
+python3 -B scripts/audit_coverage.py fields --processor authorize.net
+python3 -B scripts/audit_coverage.py decisions --processor authorize.net
+```
+
+`fields` lists each catalog field, its stored entries, its reachable code count, and the named operations that inspect it. A blank inspection column means the field is available through exact lookup. The code-only status shortcut has its own column.
+
+`decisions` compares stored entries where one processor uses the same normalized reason with different actions, card statuses, error kinds or audiences. Read the specific API, field, code and its citations before changing guidance. The optional `rangeLast` column gives the inclusive upper bound of a stored range. For example, a Braintree merchant advice code can stop recurring payments while a separate authorization code explains the decline.
+
+### Compare catalog snapshots
+
+Run `python3 -B scripts/diff_catalog.py before.json after.json` to compare two local catalog files. For example, `git show 8f8f0c6:data/catalog.json > before.json` extracts the version at commit `8f8f0c6`.
+
+The JSON report identifies each file by its data version and SHA-256 hash. Changed entries show the old and new values, including accompanying source edits. The classification distinguishes evidence (`sources`, `tested`), description (`processorText`), and behavior. Field profiles report lookup patterns and declared counts. Each stored range appears once, with any exact-code overrides listed separately when they change.
+
+Run `bash test/install-clients.sh` to verify the catalog bytes in the npm tarball, Python source distribution and wheel, and Composer ZIP. It prints their shared catalog version and SHA-256 digest.
+
 ### Verify a cited passage
 
-The [weekly citation report](https://github.com/pwngh/decline/actions/workflows/citation-audit.yml) checks verbatim excerpts in GitHub files pinned to a commit and line range. Download the JSON artifact for the affected catalog fields and codes. The summary also counts citations outside the pilot, including publisher web pages and PDFs.
+The weekly citation report checks excerpts in commit-pinned GitHub line ranges, Stripe error-code identifiers and Dwolla ACH return-code tables. For Stripe, the fragment must identify a unique first-column cell under the Error code and Description headers. The audit reads the complete identifier from its code element in the server-rendered HTML. It decodes entities and joins text across optional word breaks. Forced line breaks split an identifier. The parser reads static HTML. It preserves visible text marked `aria-hidden` and skips identifier cells containing omitted or hidden markup. Its description and the catalog’s merchant guidance still need human review. The summary counts each source separately and includes pairs outside the pilot, such as PDF citations. Download the JSON artifact for affected fields and codes. [Weekly citation report](https://github.com/pwngh/decline/actions/workflows/citation-audit.yml) · [Stripe error codes](https://docs.stripe.com/error-codes)
 
-Run `python3 -B scripts/audit_citations.py` locally, or add `--json` for the full report. A quote found elsewhere in the file points to a line range worth reviewing. An out-of-bounds range needs a corrected link. Unavailable sources mark the run incomplete after the report is saved. A reviewer updates `checkedAt` after confirming the passage supports the mapping.
+Dwolla return codes must appear in the Code column under the cited Administrative, Unauthorized or General Returns heading. The weekly check follows the visible HTML table on the [transfer-failure guide](https://developers.dwolla.com/docs/transfer-failures).
+
+Run `python3 -B scripts/audit_citations.py` locally, or add `--json` for the full report. A quote found outside its cited lines or in another supported provider table or Stripe identifier cell is reported as `outside_anchor`. Missing or ambiguous targets are reported as `invalid_anchor`, and a changed excerpt at a valid target as `missing_quote`. The workflow saves the report, then flags failed source retrieval or an unsupported Stripe or Dwolla table format. Unsupported pinned GitHub file formats appear in the report for review. A reviewer updates `checkedAt` after confirming the passage supports the mapping.
 
 ### Rebuild a processor dataset
 
@@ -485,8 +508,29 @@ python3 -B scripts/check_authorizenet_sandbox.py --merchant-auth
 python3 -B scripts/check_authorizenet_sandbox.py --all --json
 ```
 
-### Compare current Square definitions
+### Compare current publisher definitions
 
 The [weekly Square audit](https://github.com/pwngh/decline/actions/workflows/square-audit.yml) compares the reviewed and current revisions of Square’s OpenAPI specification for `errors[].code` and `errors[].category`. Its JSON report identifies additions, removals, and changes to published definitions. A distinct change set opens one review issue. Feed errors appear in the workflow history.
 
 Run `python3 -B scripts/audit_square.py` for the summary or add `--json` to inspect the changes. The report records both source revisions and the observation time.
+
+The [weekly Stripe audit](https://github.com/pwngh/decline/actions/workflows/stripe-audit.yml) compares the four reviewed `stripe / v1 / error.type` values with the enum in Stripe’s current OpenAPI specification. Run `python3 -B scripts/audit_stripe.py --json` for membership changes and catalog coverage, or pass `--revision <commit>` to replay a publisher revision. An unavailable specification or unrecognized binding produces an incomplete report.
+
+The [weekly Adyen audit](https://github.com/pwngh/decline/actions/workflows/adyen-audit.yml) compares the optional `resultCode` in the HTTP 200 JSON responses from Checkout v72 `POST /payments` and `POST /payments/details`. It tracks enum membership and the descriptions Adyen supplies for individual codes. The reviewed spec lists 14 codes and supplies 13 descriptions, leaving `Success` without one. If the routes diverge, the report identifies the difference and marks the check incomplete. Run `python3 -B scripts/audit_adyen.py --json` to see the report. Refusal reasons are reviewed separately from Adyen’s refusal table.
+
+The [weekly Braintree audit](https://github.com/pwngh/decline/actions/workflows/braintree-audit.yml) compares the Node SDK’s static transaction constants for `status` and `gatewayRejectionReason`. The [reviewed Node source](https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L88-L145) lists 13 statuses and nine gateway rejection reasons. Each coverage count refers to the corresponding SDK list. The gateway can return values outside these lists, and other SDKs maintain their own constants. Run `python3 -B scripts/audit_braintree.py --json` or pass `--revision <commit>` to replay a Node SDK revision. An unfamiliar declaration or an unavailable source produces an incomplete report.
+
+The weekly Authorize.net audit observes the publisher’s unversioned response-code download. It compares identifiers and the exact decoded strings in `text`, `description`, `integration_suggestions` and `other_suggestions`. A missing description differs from an empty one. Row order and JSON property order have no effect. Each added, removed or changed identifier lists the catalog’s existing API profile and field assignments. A feed entry alone supplies no evidence that a code appears in a particular response field. [Weekly Authorize.net audit](https://github.com/pwngh/decline/actions/workflows/authorizenet-audit.yml) · [Publisher directory](https://developer.authorize.net/api/reference/responseCodes.html)
+
+The first successful observation starts a baseline. Later runs compare against the most recent saved observation on the default branch, including an earlier attempt of a rerun. A failed issue notification leaves that observation available for the next comparison. The `authorizenet-observation` artifact contains identifiers and hashes. The `authorizenet-report` artifact records coverage counts, changed property names and both observation digests when a comparison was possible. The workflow opens one review issue per pair of observation digests and checks both open and closed issues for duplicates. Use **Re-run failed jobs** to retry issue delivery.
+
+Artifacts are retained for 90 days. A full workflow rerun can remove an earlier attempt’s artifacts. The audit keeps a second copy in the Actions cache under the exact run ID and file hashes. A rerun verifies the files against the original job’s recorded SHA-256 hashes and restores any missing artifacts. GitHub can evict the cache.
+
+If a pre-cache baseline is lost, maintainers can dispatch `recover_legacy` as `missingRunId/substituteRunId/observationDigest`. Use independently verified evidence of the missing report’s `currentDigest`, the SHA-256 of its canonical field fingerprints. The substitute must be an earlier completed observation of this feed with identical content. The report and summary identify both runs and record the substitute’s observation date. If recovery is impossible, a fresh dispatch with `reset_baseline` records the gap and starts a new baseline.
+
+To replay a comparison, download and unpack the previous run’s `authorizenet-observation` artifact and supply your saved copy of the publisher feed. Omit `--feed` to fetch the current download. Running without `--previous` creates an initial observation.
+
+```sh
+python3 -B scripts/observe_authorizenet.py --feed /path/to/responseCodes.json \
+  --previous previous/observation.json --observation observation.json > authorizenet-report.json
+```

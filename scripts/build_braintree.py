@@ -3,19 +3,21 @@ import argparse
 import csv
 import hashlib
 import html
-from html.parser import HTMLParser
 import json
-from pathlib import Path
 import re
+from html.parser import HTMLParser
+from pathlib import Path
 from urllib.request import Request, urlopen
 
 from catalog_ranges import field_count
 
 ROOT = Path(__file__).resolve().parents[1]
 NS = {"processor": "braintree", "api": "node"}
+REPO = "braintree/braintree_node"
 REV = "5a28ddb21445e36e4b5dc5bae8d6115a23553d37"
-SDK = f"https://raw.githubusercontent.com/braintree/braintree_node/{REV}/lib/braintree/transaction.js"
-BLOB = f"https://github.com/braintree/braintree_node/blob/{REV}/lib/braintree/transaction.js"
+SDK_PATH = "lib/braintree/transaction.js"
+SDK = f"https://raw.githubusercontent.com/{REPO}/{REV}/{SDK_PATH}"
+BLOB = f"https://github.com/{REPO}/blob/{REV}/{SDK_PATH}"
 FIXTURE = "test/integration/braintree/transaction_gateway_spec.js"
 ADVICE = "merchantAdviceCode"
 DOCS = "https://developer.paypal.com/braintree/docs/reference"
@@ -106,22 +108,96 @@ def transaction_list(page, field):
     return [html.unescape(value).strip('"') for value in re.findall(r'<li><code>([^<]+)</code>', section)]
 
 
-def sdk_enum(lines, name):
-    start = lines.index(f"    this.{name} = {{")
+# Transaction.Status.All() collects the literal properties of Status. A different helper needs review.
+ALL_HELPER_DIGESTS = {
+    "917413add0de2ebd1639a41804144ae960e0153bb3283ce4d61eb65f9c1d7015",  # reviewed SDK revision
+    "13e8ad64d4945214b6571be0e71c5df3efc17f02fac7e47f0a664fcd956fe321",  # ca97e6b, before Prettier
+}
+
+
+# Mask JS strings and comments when locating declarations. Keep all character and line offsets for the citations.
+_JS_NONCODE = re.compile(r"""//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)|"(?:\\[\s\S]|[^"\\])*(?:"|\Z)|'(?:\\[\s\S]|[^'\\])*(?:'|\Z)|`(?:\\[\s\S]|[^`\\])*(?:`|\Z)""")
+
+
+def sdk_enums(lines):
+    """Read static objects assigned by Transaction.initClass and retain the two catalog fields' source lines."""
+    source = "\n".join(lines)
+    def spaces(match):
+        return re.sub(r"[^\n]", " ", match[0])
+
+    masked = _JS_NONCODE.sub(spaces, source)
+    code = [line.rstrip() for line in masked.split("\n")]
+    without_comments = _JS_NONCODE.sub(lambda m: spaces(m) if m[0].startswith("/") else m[0], source)
+    members = [line.rstrip() for line in without_comments.split("\n")]
+    class_line = "class Transaction extends AttributeSetter {"
+    init = "  static initClass() {"
+    if code.count(class_line) != 1 or code.count(init) != 1 or code.count("Transaction.initClass();") != 1:
+        raise ValueError("Expected one Braintree Transaction.initClass definition and call")
+    start = code.index(init)
+    if start != code.index(class_line) + 1:
+        raise ValueError("Braintree's enum initializer changed class")
+    end = code.index("  }", start)
+    if code.index("Transaction.initClass();") <= end:
+        raise ValueError("Expected the Braintree enum initializer to run after its definition")
+    fields = {}
+    for field, name in SDK_ENUMS.items():
+        binding = f"    this.{name} = {{"
+        target = rf"""(?:this|Transaction)\s*(?:\.\s*{name}\b|\[\s*["']{name}["']\s*\])"""
+        # Count the declaration and recognizable writes. Other code may read the SDK constants.
+        property_access = r"(?:\s*(?:\.\s*[\w$]+|\[[^\]\n]+\]))"
+        write = re.compile(rf"\b{target}{property_access}*\s*=(?!=|>)"
+                           rf"|\bdelete\s+{target}{property_access}"
+                           rf"|\bObject\.(?:assign|defineProperty|defineProperties)\s*\(\s*{target}\s*,")
+        count = sum(1 for match in write.finditer(without_comments) if masked[match.start()] != " ")
+        if count != 1 or binding not in code[start + 1:end]:
+            raise ValueError(f"Expected a single static assignment for Braintree Transaction.{name}")
+        opening = code.index(binding, start + 1, end)
+        preceding = "\n".join(code[start + 1:opening]).strip()
+        if preceding and (not preceding.endswith(";") or preceding.count("{") != preceding.count("}")):
+            raise ValueError(f"Expected a direct Braintree Transaction.{name} declaration")
+        close = code.index("    };", opening + 1, end)
+        fields[field] = sdk_members(members, name, opening, close)
+    return fields
+
+
+def sdk_members(lines, name, opening, close):
     values = {}
-    for i, text in enumerate(lines[start + 1:], start=start + 2):
-        if text.startswith("    };"):
-            break
-        match = re.fullmatch(r'      \w+: "([a-z_]+)",', text)
-        if match:
-            values[match[1]] = cite(f"{BLOB}#L{i}", match[1])
+    members = set()
+    end = close
+    while end > opening + 1 and not lines[end - 1]:
+        end -= 1
+    i = opening + 1
+    while i < end:
+        if not lines[i]:
+            i += 1
+            continue
+        if lines[i] == "      All() {":
+            helper_end = end if lines[end - 1] == "      }" else lines.index("      },", i + 1, end) + 1
+            helper = "\n".join(lines[i:helper_end]) + "\n"
+            if name != "Status" or "All" in members or hashlib.sha256(helper.encode()).hexdigest() not in ALL_HELPER_DIGESTS:
+                raise ValueError(f"Unrecognized Braintree Transaction.{name}.All helper")
+            members.add("All")
+            i = helper_end
+            continue
+        member = re.fullmatch(r"""      ([A-Za-z][A-Za-z0-9]*): (?:"([^"\\]+)"|'([^'\\]+)')(,?)""", lines[i])
+        if not member or (not member[4] and i != end - 1):
+            raise ValueError(f"Unexpected Braintree Transaction.{name} member at line {i + 1}")
+        key, double_quoted, single_quoted, _ = member.groups()
+        value = double_quoted or single_quoted
+        if key == "All" or key in members or value in values:
+            raise ValueError(f"Unexpected or duplicate Braintree Transaction.{name} member at line {i + 1}")
+        members.add(key)
+        values[value] = i + 1
+        i += 1
+    if not values or (name == "Status" and "All" not in members):
+        raise ValueError(f"Incomplete Braintree Transaction.{name} declaration")
     return values
 
 
 def build(cache):
     sdk = read("transaction.js", cache)
     check_digest(sdk, "transaction.js")
-    lines = sdk.decode().splitlines()
+    enums = sdk_enums(sdk.decode().splitlines())
     page = read("tx.html", cache).decode()
     statuses = read("statuses.html", cache).decode()
     headings = dict(re.findall(r'<h3\b[^>]*\bid="([^"]+)"[^>]*>\s*<span>([^<]+)</span>', statuses))
@@ -146,10 +222,11 @@ def build(cache):
                     ranges[field, code] = {"first": code, "last": last}
                 refs[field, code] = [cite(URLS[name], label), cite(field_url, field)]
         elif field in SDK_ENUMS:
-            values = sdk_enum(lines, SDK_ENUMS[field])
+            values = enums[field]
             if field == "gatewayRejectionReason" and values.keys() != set(transaction_list(page, field)):
                 raise ValueError("Braintree's gateway-rejection constants and public Node reference disagree")
-            for code, source in values.items():
+            for code, line in values.items():
+                source = cite(f"{BLOB}#L{line}", code)
                 if field == "status":
                     refs[field, code] = [source]
                     if code != "authorizing":

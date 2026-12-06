@@ -2,6 +2,7 @@
 
 import json
 import re
+import sys
 from functools import partial
 from types import SimpleNamespace
 
@@ -101,11 +102,80 @@ def _inspect_wrapper(body, wrappers):
     return inner
 
 
+def _data_at(body, path):
+    for key in path.split("."):
+        if not isinstance(body, dict):
+            return _MISSING
+        body = body.get(key, _MISSING)
+    return body
+
+
+def _event_body(body, spec):
+    rule = spec["inspectEvent"]
+    kind = body.get("type")
+    data = body.get("data")
+    matched = isinstance(data, dict) and all(data.get(key) == value for key, value in rule["data"].items())
+    if not isinstance(kind, str) or "." not in kind:
+        return None if matched else body
+
+    fields = (*spec["primary"], *spec.get("extra", ()))
+    if any(field.partition(".")[0].removesuffix("[]") in body for field in fields):
+        return None
+    if kind != rule["type"]:
+        return body
+    return data if matched else None
+
+
+def _projected_error(body, sources):
+    kind = body.get("object")
+    source = sources.get(kind) if isinstance(kind, str) else None
+    api_error = "error" in body
+    if api_error and "object" in body:
+        return None
+    if not api_error and source is None:
+        return body
+
+    for other in sources.values():
+        if other is source:
+            continue
+        if _data_at(body, other["marker"]) is not _MISSING:
+            return None
+        if any(_data_at(body, path) == value for path, value in other.get("when", {}).items()):
+            return None
+    if source is None or any(_data_at(body, field) != value for field, value in source.get("when", {}).items()):
+        return body
+    error = _data_at(body, source["path"])
+    if error is _MISSING or error is None or (isinstance(error, list) and not error):
+        return {}
+    return {"error": error} if isinstance(error, dict) else None
+
+
+def _plaid_sdk_error(value):
+    # The host's SDK has already loaded these classes when it returns an error.
+    api_error = getattr(sys.modules.get("plaid.core.api_error"), "ApiError", None)
+    if api_error is not None and issubclass(type(value), api_error):
+        value = value.body
+
+    model = getattr(sys.modules.get("plaid.types.plaid_error"), "PlaidError", None)
+    if model is None or type(value) is not model:
+        return None
+    kind = value.error_type
+    if not isinstance(kind, str) or not kind.strip():
+        return None
+    return {"error_code": value.error_code}
+
+
 def _response_body(name, spec, raw, *, inspection=False):
     body = decode(raw, spec.get("format", "json"))
+    if body is None and name == "plaid.authError":
+        return _plaid_sdk_error(raw)
     if not isinstance(body, dict):
         return None
 
+    if inspection and "inspectErrorSources" in spec:
+        return _projected_error(body, spec["inspectErrorSources"])
+    if inspection and "inspectEvent" in spec:
+        return _event_body(body, spec)
     wrapper = spec.get("wrapper")
     if inspection and "inspectWrappers" in spec:
         body = _inspect_wrapper(body, spec["inspectWrappers"])
@@ -252,19 +322,29 @@ def _operation(name, spec, lookup):
     return interpret
 
 
+def _primary_rule(spec, primary):
+    rule = spec.get("detailPrimary")
+    if rule and rule["whenField"] == primary["field"] and primary["code"] in rule["whenCodes"]:
+        return rule
+    return spec.get("stageDetails", {}).get(primary["field"], {}).get(primary["code"])
+
+
 def _detail_primary(rule, primary, signals):
-    if not rule or not primary:
+    if not rule:
         return primary
-    if primary["field"] != rule["whenField"] or primary["code"] not in rule["whenCodes"]:
-        return primary
+    veto = rule.get("unless", {})
     detail = None
     for signal in signals:
+        result = signal["result"]
+        if signal["field"] == veto.get("field") and result.get("code") == veto["code"]:
+            return primary
         if signal["field"] != rule["field"]:
             continue
-        result = signal["result"]
-        if "sources" not in result:
+        if "sources" not in result or not result["code"].startswith(rule.get("codePrefix", "")):
             return primary
-        if result["reason"] in rule["genericReasons"]:
+        if result["reason"] in rule.get("conflictingReasons", ()):
+            return primary
+        if result["reason"] in rule.get("genericReasons", ()):
             continue
         if detail and detail["code"] != result["code"]:
             return primary
@@ -296,7 +376,7 @@ def _inspect_response(name, spec, body, lookup):
         read = partial(_order_values, strict=True)
     ignore_empty = spec.get("ignoreEmptyString", ())
     integer_fields = spec.get("integerFields", ())
-    detail_rule = spec.get("detailPrimary")
+    detail_rule = None
     primary = None
     signals = []
 
@@ -328,6 +408,7 @@ def _inspect_response(name, spec, body, lookup):
             result = field_signals[0]["result"]
             if "sources" in result and result["code"].startswith(prefix_by_field.get(field, "")):
                 primary = result
+                detail_rule = _primary_rule(spec, primary)
         signals.extend(field_signals)
 
     return {
