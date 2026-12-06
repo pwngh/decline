@@ -1,6 +1,6 @@
 {
   "name": "@pwngh/decline",
-  "version": "0.66.0",
+  "version": "0.67.0",
   "license": "MIT",
   "types": "./clients/javascript/index.d.ts",
   "exports": {

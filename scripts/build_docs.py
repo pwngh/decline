@@ -1,6 +1,7 @@
 """Build the static Pages site from the shipped catalog and entry contract."""
 
 import argparse
+from catalog_format import catalog_entries
 import json
 import posixpath
 import re
@@ -179,7 +180,7 @@ def document(page, title, section, description, body, menu, version):
 def field_rows(catalog):
     """Expand catalog ranges with the same exact-code precedence as lookup."""
     fields = defaultdict(dict)
-    for row in catalog["entries"]:
+    for row in catalog_entries(catalog):
         key = (row["processor"], row["api"], row["field"])
         values = fields[key]
         if "codeRange" in row:
@@ -435,7 +436,7 @@ def build(check):
     output["llms.txt"] = llms_index(catalog["dataVersion"])
     output["search-index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n"
     # The browser loads the same inspector and field mappings as the offline client.
-    for module in ("inspection.mjs", "responses.mjs", "wire.mjs", "lookup.mjs", "decision.mjs"):
+    for module in ("inspection.mjs", "responses.mjs", "wire.mjs", "lookup.mjs", "catalog-format.mjs", "decision.mjs"):
         output[f"inspect/{module}"] = (ROOT / "clients/javascript" / module).read_text(encoding="utf-8")
     output["decision-context.json"] = (ROOT / "clients/decision-context.json").read_text(encoding="utf-8")
     bindings = json.loads((ROOT / "clients/operations.json").read_bytes())

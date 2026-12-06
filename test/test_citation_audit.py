@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import MagicMock, Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from catalog_fixture import fixture_catalog
 from audit_citations import DIRECTORY, MAX_BYTES, audit, fetch_stripe_directory
 
 
@@ -24,7 +25,7 @@ def entry(code, *sources):
 
 
 def run(fetch, *entries):
-    return audit({"dataVersion": "fixture", "entries": list(entries)}, fetch)
+    return audit(fixture_catalog(list(entries), (), "fixture"), fetch)
 
 
 class CitationAudit(unittest.TestCase):
@@ -94,7 +95,7 @@ class CitationAudit(unittest.TestCase):
         rows = [entry("a", (expired, "expired_card"), (expired, "expired"), (expired, "missing_code"),
                       old, (expired, "another_code"), (DIRECTORY + "#not-directory", "missing_code"),
                       (BLOB + "#L1", "pinned")), entry("b", old)]
-        report = audit({"dataVersion": "test", "entries": rows}, lambda _: b"pinned", get)
+        report = audit(fixture_catalog(rows, (), "test"), lambda _: b"pinned", get)
         get.assert_called_once_with()
         summary = report["summary"]
         self.assertEqual((summary["occurrences"], summary["pairs"], summary["inScopePairs"],
@@ -110,7 +111,7 @@ class CitationAudit(unittest.TestCase):
         page = b'<nav id="expired-card"></nav>' + STRIPE_ROWS
         row = entry("a", (DIRECTORY + "#expired-card", "expired_card"), (DIRECTORY + "#lost", "lost"),
                     (DIRECTORY + "#new-name", "another_code"), (DIRECTORY + "#new-name", "expired_card"))
-        report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+        report = audit(fixture_catalog([row], (), "test"), None, lambda: page)
         self.assertEqual(report["summary"]["statuses"], {"matched": 1, "missing_quote": 1, "outside_anchor": 0,
                                                          "invalid_anchor": 2, "unavailable": 0, "unsupported": 0})
         self.assertEqual(report["findings"][0]["detail"], "duplicate HTML id")
@@ -130,7 +131,7 @@ class CitationAudit(unittest.TestCase):
                 b'<tr>' + code_cell.replace(b'_code', b'<br/>_code') + b'</tr>']:
             with self.subTest(candidate=candidate):
                 page = STRIPE_ROWS.replace(b'<tbody>', b'<tbody>' + candidate)
-                report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+                report = audit(fixture_catalog([row], (), "test"), None, lambda: page)
                 findings = {f["url"]: f["status"] for f in report["findings"]}
                 self.assertEqual(set(findings), {DIRECTORY + "#candidate", DIRECTORY + "#old"})
                 self.assertNotIn("outside_anchor", findings.values())
@@ -145,7 +146,7 @@ class CitationAudit(unittest.TestCase):
                 page = STRIPE_ROWS.replace(b'expired<!-- -->', b'expired' + extra)
                 row = entry("1", (target, "expired_card"), (DIRECTORY + "#old", "expired_card"),
                             (target, "expiredextra_card"))
-                report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+                report = audit(fixture_catalog([row], (), "test"), None, lambda: page)
                 findings = {(f["url"], f["quote"]): f["status"] for f in report["findings"]}
                 self.assertIn((target, "expired_card"), findings)
                 self.assertNotEqual(findings[DIRECTORY + "#old", "expired_card"], "outside_anchor")
@@ -155,7 +156,7 @@ class CitationAudit(unittest.TestCase):
     def test_template_contents_do_not_duplicate_live_ids_or_supply_table_evidence(self):
         page = b'<template>' + STRIPE_ROWS.replace(b'another_code', b'template_only') + b'</template>' + STRIPE_ROWS
         row = entry("1", (DIRECTORY + "#expired-card", "expired_card"), (DIRECTORY + "#old", "template_only"))
-        report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+        report = audit(fixture_catalog([row], (), "test"), None, lambda: page)
         self.assertEqual(report["summary"]["statuses"]["matched"], 1)
         finding, = report["findings"]
         self.assertEqual((finding["url"], finding["status"]), (DIRECTORY + "#old", "invalid_anchor"))
@@ -167,7 +168,7 @@ class CitationAudit(unittest.TestCase):
                        b'<th>Error code</th><th rowspan="2">Description</th>']:
             with self.subTest(header=header):
                 page = STRIPE_ROWS.replace(b'<th>Error code</th><th>Description</th>', header)
-                report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+                report = audit(fixture_catalog([row], (), "test"), None, lambda: page)
                 self.assertEqual(report["summary"]["statuses"]["unsupported"], 1)
 
     def test_spans_cannot_shift_an_identifier_into_the_expected_column(self):
@@ -179,12 +180,12 @@ class CitationAudit(unittest.TestCase):
                      b'<tr><td rowspan="2">Note</td><td>Example</td></tr>' + candidate]:
             with self.subTest(rows=rows):
                 page = STRIPE_ROWS.replace(b'</tbody>', rows + b'</tbody>')
-                report = audit({"dataVersion": "test", "entries": [row]}, None, lambda: page)
+                report = audit(fixture_catalog([row], (), "test"), None, lambda: page)
                 self.assertEqual(report["summary"]["statuses"]["matched"], 0)
                 self.assertEqual(report["summary"]["statuses"]["outside_anchor"], 0)
 
     def test_unavailable_stripe_page_and_changed_directory_format(self):
-        catalog = {"dataVersion": "test", "entries": [entry("1", (DIRECTORY + "#expired-card", "expired_card"))]}
+        catalog = fixture_catalog([entry("1", (DIRECTORY + "#expired-card", "expired_card"))], (), "test")
         for fetch, status in [(Mock(side_effect=OSError("HTTP 503")), "unavailable"),
                               (Mock(side_effect=ValueError("expected text/html")), "unsupported"),
                               (lambda: b"\xff", "unsupported"),
@@ -204,7 +205,7 @@ class CitationAudit(unittest.TestCase):
                 DIRECTORY.replace("docs.stripe.com", "docs.stripe.com.example") + "#foo",
                 DIRECTORY.replace("https:", "http:") + "#foo"]
         get = Mock()
-        report = audit({"dataVersion": "test", "entries": [entry("1", *((u, "foo") for u in urls))]}, None, get)
+        report = audit(fixture_catalog([entry("1", *((u, "foo") for u in urls))], (), "test"), None, get)
         get.assert_not_called()
         self.assertEqual(report["summary"]["inScopePairs"], 0)
         self.assertEqual(report["summary"]["statuses"]["unsupported"], len(urls))

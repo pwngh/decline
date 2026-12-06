@@ -1,5 +1,6 @@
 """Observe the mutable Authorize.net response-code directory without retaining its prose."""
 import argparse
+from catalog_format import catalog_entries
 from datetime import datetime, timezone
 from hashlib import sha256
 from http.client import HTTPException
@@ -77,7 +78,7 @@ def read_observation(path):
 
 def compare(before, after, catalog):
     fields = {}
-    for row in catalog["entries"]:
+    for row in catalog_entries(catalog):
         if row["processor"] != "authorize.net":
             continue
         api, field = row["api"], row["field"]

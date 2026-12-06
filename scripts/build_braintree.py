@@ -1,5 +1,6 @@
 """Rebuild the Braintree Node transaction profile from its SDK and public reference."""
 import argparse
+from catalog_format import catalog_entries
 import csv
 import hashlib
 import html
@@ -278,7 +279,7 @@ def main():
     if len(profiles) != 1 or any(profiles[0].get(k, {}).get(f) != scope[k][f]
                                  for k in ("fields", "codePatterns") for f in PATTERNS):
         raise SystemExit("Braintree field metadata differs from the reviewed build")
-    published = [r for r in catalog["entries"] if all(r[k] == v for k,v in NS.items()) and r["field"] in PATTERNS]
+    published = [r for r in catalog_entries(catalog) if all(r[k] == v for k,v in NS.items()) and r["field"] in PATTERNS]
     if sorted(published, key=identity) != sorted(generated["entries"], key=identity):
         raise SystemExit("Braintree transaction entries differ from the reviewed build")
     print(f"Verified {sum(scope['fields'].values())} Braintree transaction codes in {len(published)} records.")

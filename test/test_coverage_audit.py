@@ -3,6 +3,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from catalog_fixture import fixture_catalog
 from audit_coverage import decision_rows, field_rows
 
 
@@ -21,7 +22,7 @@ class CoverageAuditTest(unittest.TestCase):
         binding = {"processor": "authorize.net", "api": "json", "primary": ["status"]}
         ops = {"authorizeNet.status": binding, "authorizeNet.transaction": {
             **binding, "extra": ["status"], "requestEnvelope": {"fields": ["message"]}}}
-        result = list(field_rows({"entries": rows, "processors": profiles}, ops))
+        result = list(field_rows(fixture_catalog(rows, profiles, 'fixture'), ops))
         self.assertEqual(result, [
             ("authorize.net", "json", "message", 1, 1, "authorizeNet.transaction", ""),
             ("authorize.net", "json", "status", 2, 3, "authorizeNet.transaction", "authorizeNet.status"),
@@ -29,17 +30,17 @@ class CoverageAuditTest(unittest.TestCase):
         ])
         ops["authorizeNet.transaction"]["extra"].append("unpublished")
         with self.assertRaisesRegex(ValueError, "unpublished"):
-            list(field_rows({"entries": rows, "processors": profiles}, ops))
+            list(field_rows(fixture_catalog(rows, profiles, 'fixture'), ops))
 
     def test_decision_differences_keep_scope_leading_zeros_and_range_bounds(self):
         first = entry("code", "04", codeRange={"first": "04", "last": "06"})
         exact = entry("code", "04", baseAction="check_status_first")
         other = entry("code", "4", api="report")
         rows = [other, first, exact, {**exact, "processor": "other"}, entry("code", "8", reason="unique")]
-        result = list(decision_rows({"entries": rows}))
+        result = list(decision_rows(fixture_catalog(rows, (), 'fixture')))
         self.assertEqual([(r[0], r[2], r[4], r[5], r[6]) for r in result], [
             ("authorize.net", "json", "04", "", "check_status_first"),
             ("authorize.net", "json", "04", "06", "stop"),
             ("authorize.net", "report", "4", "", "stop"),
         ])
-        self.assertEqual(result, list(decision_rows({"entries": list(reversed(rows))})))
+        self.assertEqual(result, list(decision_rows(fixture_catalog(list(reversed(rows)), (), 'fixture'))))

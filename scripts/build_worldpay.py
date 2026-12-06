@@ -1,5 +1,6 @@
 """Reproduce the Worldpay Access Card Payments v7 authorization profile."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 from html import unescape
@@ -222,7 +223,7 @@ def main():
         return
     catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
     for key, rows in expected.items():
-        actual = [row for row in catalog[key] if all(row[field] == value for field, value in NS.items())]
+        actual = [row for row in catalog_collection(catalog, key) if all(row[field] == value for field, value in NS.items())]
         if actual != rows:
             sys.exit(f"Worldpay {key} differ from the reviewed build")
     print(f"Verified {len(expected['entries'])} Worldpay v7 assignments.")

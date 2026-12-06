@@ -19,19 +19,22 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from catalog_fixture import fixture_catalog
 from catalog_ranges import field_count
+from catalog_format import catalog_entries
 
 VECTORS = json.loads((ROOT / "test/lookup.json").read_text(encoding="utf-8"))
 CATALOG = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
 VERSION = CATALOG["dataVersion"]
+ROWS = list(catalog_entries(CATALOG))
 
 
 def identity(row):
     return tuple(row[k] for k in ("processor", "api", "field", "code"))
 
 
-INDEX = {identity(row): row for row in CATALOG["entries"] if "codeRange" not in row}
-RANGES = [row for row in CATALOG["entries"] if "codeRange" in row]
+INDEX = {identity(row): row for row in ROWS if "codeRange" not in row}
+RANGES = [row for row in ROWS if "codeRange" in row]
 PUBLISHED = INDEX.copy()
 for row in RANGES:
     scope = identity(row)[:3]
@@ -45,7 +48,7 @@ CASES = VECTORS + [
     for key in PUBLISHED
 ]
 
-HELD = next(entry for entry in CATALOG["entries"] if
+HELD = next(entry for entry in ROWS if
             (entry["processor"], entry["api"], entry["field"], entry["code"]) ==
             ("authorize.net", "json", "transactionResponse.responseCode", "4"))
 
@@ -278,7 +281,7 @@ class Decisions(DecisionExpectations, unittest.TestCase):
             shutil.copytree(ROOT / "clients", root / "clients")
             shutil.copy2(ROOT / "package.json", root)
             (root / "data").mkdir()
-            snapshot = {**CATALOG, "entries": rows}
+            snapshot = fixture_catalog(rows, CATALOG["processors"], VERSION)
             (root / "data/catalog.json").write_text(json.dumps(snapshot), encoding="utf-8")
             self.assert_clients(cases, root)
 
@@ -960,7 +963,7 @@ class Lookup(unittest.TestCase):
             self.assertTrue(all(source[key] for key in ("url", "checkedAt", "quote")))
 
     def test_inventory(self):
-        entries = CATALOG["entries"]
+        entries = ROWS
         schema = json.loads((ROOT / "contracts/entry.schema.json").read_text())
         props = schema["properties"]
         grouped = defaultdict(list)
@@ -1188,21 +1191,21 @@ class Lookup(unittest.TestCase):
         # Fields on the same API and same-named fields at another processor cannot establish coverage.
         unrelated = [{"processor": "authorize.net", "api": "card-present-nvp", "field": "responseReasonCode", "code": "E00999"},
                      {"processor": "other", "api": "in-person-emv", "field": "Response Reason Code", "code": "E00999"}]
-        profiles, covered, gaps = audit_profiles(feed, {"entries": [*CATALOG["entries"], *unrelated]}, json_gaps)
+        profiles, covered, gaps = audit_profiles(feed, fixture_catalog([*ROWS, *unrelated], (), 'fixture'), json_gaps)
         self.assertEqual(profiles, {"json": {"E00003", "2000", "35"}, "aim-paypal-express": {"2000", "2003"},
                                     "merchant-boarding-xml": {"E00003", "E00045"}, "card-present-nvp": {"84"},
                                     "sim-hosted": {"312"}, "in-person-emv": {"355"}, "adc-relay-v3": {"32", "35"},
                                     "arb-xml-2007-02": {"E00003", "E00023"}, "accept-js": set()})
         self.assertEqual(covered, {"E00003", "E00045", "2000", "2003", "84", "312", "355", "32", "35", "E00023"})
         self.assertEqual(gaps, ["E00999"])
-        boarding = [r for r in CATALOG["entries"] if r["api"] == "merchant-boarding-xml"]
+        boarding = [r for r in ROWS if r["api"] == "merchant-boarding-xml"]
         self.assertEqual(len(boarding), 25)
         self.assertTrue(all(r["cardStatus"] == "unknown" and not r["rules"] and "tested" not in r for r in boarding))
 
     def test_authorizenet_webhook_statuses_are_event_specific(self):
         from audit_authorizenet import audit, audit_profiles
         field = "payload.responseCode"
-        rows = [r for r in CATALOG["entries"] if r["processor"] == "authorize.net" and r["field"] == field]
+        rows = [r for r in ROWS if r["processor"] == "authorize.net" and r["field"] == field]
         self.assertEqual({(r["api"], r["code"]): r["reason"] for r in rows}, {
             ("webhook-authcapture-created", "0"): "outcome_unconfirmed",
             ("webhook-authcapture-created", "1"): "approved",
@@ -1229,7 +1232,7 @@ class Lookup(unittest.TestCase):
             ("in-person-emv", "Response Reason Code"): {str(n) for n in range(355, 363)},
         }
         apis = {api for api, field in scopes}
-        rows = [r for r in CATALOG["entries"] if r["processor"] == "authorize.net" and r["api"] in apis]
+        rows = [r for r in ROWS if r["processor"] == "authorize.net" and r["api"] in apis]
         self.assertEqual({(r["api"], r["field"], r["code"]) for r in rows},
                          {(api, field, c) for (api, field), codes in scopes.items() for c in codes})
         for row in rows:
@@ -1472,7 +1475,7 @@ class Lookup(unittest.TestCase):
 
     def test_status_group(self):
         coverage = next(p for p in CATALOG["processors"] if p["processor"] == "authorize.net" and p["api"] == "json")
-        rows = {e["code"]: e for e in CATALOG["entries"] if e["processor"] == "authorize.net"
+        rows = {e["code"]: e for e in ROWS if e["processor"] == "authorize.net"
                 and e["api"] == "json" and e["field"] == "transactionResponse.responseCode"}
         self.assertEqual(set(rows), {"1", "2", "3", "4", "5"})
         self.assertEqual(len(rows), coverage["fields"]["transactionResponse.responseCode"])
@@ -1727,14 +1730,14 @@ class Lookup(unittest.TestCase):
         key = {"processor": "sample", "code": "01", "field": "status"}
         inputs = [key, {**key, "api": "two"}, {**key, "field": "one"}, {**key, "api": "two", "field": "one"}]
         invalid = {"error": "invalid_input"}
-        answers = [invalid, {**key, "api": "two", "dataVersion": "v"},
-                   {**key, "field": "one", "api": "one", "dataVersion": "v"}, invalid]
+        answers = [invalid, {**key, "api": "two", "dataVersion": "v", "sources": []},
+                   {**key, "field": "one", "api": "one", "dataVersion": "v", "sources": []}, invalid]
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             shutil.copytree(ROOT / "clients", root / "clients")
             shutil.copy2(ROOT / "package.json", root)
             (root / "data").mkdir()
-            catalog = {"dataVersion": "v", "processors": profiles, "entries": rows}
+            catalog = fixture_catalog(rows, profiles, "v")
             (root / "data/catalog.json").write_text(json.dumps(catalog))
             for client, command in CLIENTS.items():
                 with self.subTest(client=client):
@@ -1754,8 +1757,7 @@ class Lookup(unittest.TestCase):
             shutil.copy2(ROOT / "package.json", root)
             (root / "data").mkdir()
             for records in (rows, list(reversed(rows))):
-                (root / "data/catalog.json").write_text(json.dumps({"dataVersion": "test", "entries": records,
-                                                                    "processors": [profile]}))
+                (root / "data/catalog.json").write_text(json.dumps(fixture_catalog(records, [profile], "test")))
                 for command in CLIENTS.values():
                     with self.subTest(client=command[0], range_first=records[0] is range_row):
                         parsed = client_results(command, inputs, root)
@@ -1911,7 +1913,7 @@ class Lookup(unittest.TestCase):
         key = {"processor": "test", "field": "0", "code": "1"}
         profile = {"processor": "test", "api": "v1", "fields": {"0": 1}}
         row = {**key, "api": "v1", "sources": [{"quote": "old"}]}
-        fixture = json.dumps({"dataVersion": "old", "processors": [profile], "entries": [row]})
+        fixture = json.dumps(fixture_catalog([row], [profile], "old"))
         python = """import json, os, sys
 from pathlib import Path
 sys.path.insert(0, 'clients/python')
@@ -1927,17 +1929,27 @@ path.write_bytes(path.read_bytes().replace(b'"new"', b'"now"'))
 updated = lookup(key)
 assert (updated['sources'][0]['quote'], updated['dataVersion']) == ('now', 'now')
 """
-        php = r"""require 'clients/php/decline.php';
+        php = r"""namespace Decline {
+            function stream_get_contents($file) {
+                $GLOBALS['catalogReads'] = ($GLOBALS['catalogReads'] ?? 0) + 1;
+                return \stream_get_contents($file);
+            }
+        }
+        namespace {
+        require 'clients/php/decline.php';
         $key = json_decode(stream_get_contents(STDIN), true);
         $row = Decline\lookup($key);
         $row['sources'][0]['quote'] = 'changed';
         $profiles = Decline\processors();
         unset($profiles[0]['fields']->{'0'});
-        Decline\catalog()->entries[0]->sources[0]->quote = 'changed';
+        Decline\catalog()->sources[0]->quote = 'changed';
         echo Decline\lookup($key)['sources'][0]['quote'], PHP_EOL;
+        if ($GLOBALS['catalogReads'] !== 1) throw new RuntimeException('Warm lookup read the catalog again');
         rename('data/next.json', 'data/catalog.json');
         $updated = Decline\lookup($key);
-        echo $updated['sources'][0]['quote'], ' ', $updated['dataVersion'], PHP_EOL;"""
+        echo $updated['sources'][0]['quote'], ' ', $updated['dataVersion'], PHP_EOL;
+        if ($GLOBALS['catalogReads'] !== 2) throw new RuntimeException('Replacement did not read once');
+        }"""
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             shutil.copytree(ROOT / "clients", root / "clients")

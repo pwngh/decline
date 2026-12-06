@@ -1,5 +1,6 @@
 """Regenerate the two-character iso8583tool spec87ascii field 39 reference."""
 import argparse
+from catalog_format import catalog_entries
 import csv
 import hashlib
 import json
@@ -63,7 +64,7 @@ def profile_from(catalog):
     return {
         "processors": [{**NAMESPACE, "fields": {FIELD: row["fields"][FIELD]},
                         "codePatterns": {FIELD: row.get("codePatterns", {}).get(FIELD)}} for row in indices],
-        "entries": [row for row in catalog["entries"] if in_namespace(row) and row["field"] == FIELD],
+        "entries": [row for row in catalog_entries(catalog) if in_namespace(row) and row["field"] == FIELD],
     }
 
 

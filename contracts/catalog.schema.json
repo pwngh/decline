@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Decline indexed catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dataVersion",
+    "processors",
+    "sources",
+    "entriesByScope"
+  ],
+  "properties": {
+    "dataVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "processors": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "sources": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "entry.schema.json#/$defs/source"
+      }
+    },
+    "entriesByScope": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[^|]+[|][^|]+[|][^|]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/storedScope"
+      }
+    }
+  },
+  "$defs": {
+    "storedEntry": {
+      "description": "Indexed catalog row. Resolve sourceIds against the catalog sources before returning it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "processor",
+        "api",
+        "field",
+        "code",
+        "processorText",
+        "reason",
+        "errorKind",
+        "audience",
+        "cardStatus",
+        "baseAction",
+        "rules",
+        "sourceIds"
+      ],
+      "properties": {
+        "processor": {
+          "$ref": "entry.schema.json#/properties/processor"
+        },
+        "api": {
+          "$ref": "entry.schema.json#/properties/api"
+        },
+        "field": {
+          "$ref": "entry.schema.json#/properties/field"
+        },
+        "code": {
+          "$ref": "entry.schema.json#/properties/code"
+        },
+        "codeRange": {
+          "$ref": "entry.schema.json#/properties/codeRange"
+        },
+        "processorText": {
+          "$ref": "entry.schema.json#/properties/processorText"
+        },
+        "processorDeclineType": {
+          "$ref": "entry.schema.json#/properties/processorDeclineType"
+        },
+        "reason": {
+          "$ref": "entry.schema.json#/properties/reason"
+        },
+        "errorKind": {
+          "$ref": "entry.schema.json#/properties/errorKind"
+        },
+        "audience": {
+          "$ref": "entry.schema.json#/properties/audience"
+        },
+        "cardStatus": {
+          "$ref": "entry.schema.json#/properties/cardStatus"
+        },
+        "issuerCode": {
+          "$ref": "entry.schema.json#/properties/issuerCode"
+        },
+        "baseAction": {
+          "$ref": "entry.schema.json#/properties/baseAction"
+        },
+        "rules": {
+          "$ref": "entry.schema.json#/properties/rules"
+        },
+        "tested": {
+          "$ref": "entry.schema.json#/properties/tested"
+        },
+        "effectiveFrom": {
+          "$ref": "entry.schema.json#/properties/effectiveFrom"
+        },
+        "effectiveTo": {
+          "$ref": "entry.schema.json#/properties/effectiveTo"
+        },
+        "sourceIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "storedScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exact",
+        "ranges"
+      ],
+      "properties": {
+        "exact": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/storedEntry"
+          }
+        },
+        "ranges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/storedEntry"
+          }
+        }
+      }
+    },
+    "decimalCode": {
+      "type": "string",
+      "not": {
+        "pattern": "[^0-9]"
+      },
+      "minLength": 1,
+      "maxLength": 128
+    }
+  }
+}

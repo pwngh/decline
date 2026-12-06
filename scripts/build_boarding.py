@@ -1,5 +1,6 @@
 """Verify the Authorize.net Merchant Boarding XML response envelope from public sources."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 from io import BytesIO
@@ -85,7 +86,7 @@ if __name__ == "__main__":
     if args.check:
         catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
         for key, expected in generated.items():
-            actual = [row for row in catalog[key] if all(row[k] == v for k, v in SCOPE.items())]
+            actual = [row for row in catalog_collection(catalog, key) if all(row[k] == v for k, v in SCOPE.items())]
             if actual != expected:
                 raise SystemExit(f"Merchant Boarding {key} differ from the verified sources")
         print(f"Verified {len(generated['entries'])} Merchant Boarding XML assignments.")

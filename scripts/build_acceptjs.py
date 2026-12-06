@@ -1,5 +1,6 @@
 """Verify the Accept.js tokenization callback message codes against the provider guide."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 from html import unescape
@@ -81,7 +82,7 @@ if __name__ == "__main__":
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
             for key, expected in rows.items():
-                actual = [r for r in catalog[key] if all(r[k] == v for k, v in SCOPE.items())]
+                actual = [r for r in catalog_collection(catalog, key) if all(r[k] == v for k, v in SCOPE.items())]
                 if actual != expected:
                     raise ValueError(f"Published Accept.js {key} differ")
             print(f"Verified {len(rows['entries'])} Accept.js callback assignments.")

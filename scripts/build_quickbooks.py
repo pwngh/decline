@@ -1,5 +1,6 @@
 """Reproduce the reviewed QuickBooks Payments v4 general error-object codes."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 import json
@@ -110,7 +111,7 @@ def main():
         result = generate(args.upstream_dir)
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
-            actual = {key: [row for row in catalog[key] if all(row[k] == v for k, v in SCOPE.items())] for key in result}
+            actual = {key: [row for row in catalog_collection(catalog, key) if all(row[k] == v for k, v in SCOPE.items())] for key in result}
             if actual != result:
                 raise ValueError("The published QuickBooks profile differs from the reviewed build")
             print(f"Verified {len(result['entries'])} QuickBooks Payments v4 error codes.")

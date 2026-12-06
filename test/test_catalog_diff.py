@@ -5,6 +5,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from catalog_fixture import fixture_catalog
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "diff_catalog.py"
@@ -25,7 +26,7 @@ def snapshot(entries, fields, patterns=None):
     profile = {"processor": "fixture", "api": "v1", "fields": fields}
     if patterns is not None:
         profile["codePatterns"] = patterns
-    return {"dataVersion": "1.0.0", "processors": [profile], "entries": entries}
+    return fixture_catalog(entries, [profile], "1.0.0")
 
 
 class CatalogDiffTest(unittest.TestCase):
@@ -41,19 +42,21 @@ class CatalogDiffTest(unittest.TestCase):
         return subprocess.run([sys.executable, "-B", str(SCRIPT), str(self.before), str(self.after)],
                               capture_output=True, check=check, timeout=5)
 
-    def test_duplicate_exact_identity_is_rejected(self):
+    def test_inconsistent_exact_identity_is_rejected(self):
         row = entry("04")
-        invalid = snapshot([row, row], {"status": 1})
+        invalid = snapshot([row], {"status": 1})
+        scope = invalid["entriesByScope"]["fixture|v1|status"]
+        scope["exact"]["other"] = scope["exact"]["04"]
         result = self.run_diff(snapshot([row], {"status": 1}), invalid, check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(result.stdout)
-        self.assertIn(b"duplicate", result.stderr.lower())
+        self.assertIn(b"invalid stored entry", result.stderr.lower())
 
     def test_same_version_and_semantics_can_have_different_bytes(self):
         rows = [entry("04"), entry("4")]
         before = snapshot(rows, {"status": 2})
         after = {key: value for key, value in reversed(before.items())}
-        after["entries"] = list(reversed(rows))
+        after["entriesByScope"] = snapshot(list(reversed(rows)), {"status": 2})["entriesByScope"]
         output = self.run_diff(before, after).stdout
         self.assertEqual(output, self.run_diff(before, after).stdout)
         report = json.loads(output)
@@ -113,7 +116,8 @@ class CatalogDiffTest(unittest.TestCase):
         self.assertEqual(changes[0]["changes"], {"baseAction": {"before": "check_status_first", "after": "stop"}})
         self.assertEqual(changes[1]["changes"], {"codeRange": {"before": span["codeRange"], "after": new_bounds}})
         for catalog in [before, after]:
-            catalog["entries"].reverse()
+            scope = catalog["entriesByScope"]["fixture|v1|status"]
+            catalog["entriesByScope"] = {**catalog["entriesByScope"], "fixture|v1|status": dict(reversed(scope.items()))}
         self.assertEqual(json.loads(self.run_diff(before, after).stdout)["entries"], report["entries"])
 
     def test_profile_pattern_changes_do_not_require_an_entry_change(self):

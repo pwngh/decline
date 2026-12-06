@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from catalog_fixture import fixture_catalog
 from authorizenet_retry import pair_stamp, stage
 from observe_authorizenet import observe
 
@@ -24,7 +25,7 @@ class AuthorizeNetRetry(unittest.TestCase):
         for directory in (self.saved, self.cache, self.destination):
             directory.mkdir()
         feed = [{"code": "8", "text": "Example", "integration_suggestions": "", "other_suggestions": ""}]
-        report, snapshot = observe(json.dumps(feed).encode(), {"dataVersion": "test", "entries": []},
+        report, snapshot = observe(json.dumps(feed).encode(), fixture_catalog([], (), "test"),
                                    None, False, "2026-12-05T00:01:02+00:00")
         self.original = {REPORT: json.dumps(report, indent=2).encode(), OBSERVATION: json.dumps(snapshot).encode()}
         for name, contents in self.original.items():

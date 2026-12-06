@@ -1,5 +1,6 @@
 """Generate Stripe v1 API error fields from the pinned contract and public reference."""
 import argparse
+from catalog_format import catalog_entries
 import csv
 import hashlib
 import json
@@ -128,7 +129,7 @@ def check(catalog, generated):
     if len(profiles) != 1 or any(profiles[0][key].get(field) != value for key in ("fields", "codePatterns")
                                  for field, value in expected[key].items()):
         raise ValueError("Stripe error field counts or formats differ from the verified build")
-    actual = [r for r in catalog["entries"] if r["field"] in expected["fields"] and all(r.get(k) == v for k, v in NS.items())]
+    actual = [r for r in catalog_entries(catalog) if r["field"] in expected["fields"] and all(r.get(k) == v for k, v in NS.items())]
     def key(row):
         return row["field"], row["code"]
     if sorted(actual, key=key) != sorted(generated["entries"], key=key):

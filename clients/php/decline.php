@@ -42,24 +42,53 @@ function customerText(mixed $input = null): ?string
 /** @internal Only internal readers share parsed objects. */
 function catalog(bool $shared = false): \stdClass
 {
-    $source = file_get_contents(dirname(__DIR__, 2) . '/data/catalog.json') ;
-    if ($source === false)
+    $path = dirname(__DIR__, 2) . '/data/catalog.json' ;
+    if (!$shared)
     {
-        throw new \RuntimeException('Cannot read the decline catalog.') ;
+        $source = file_get_contents($path) ;
+        if ($source === false)
+        {
+            throw new \RuntimeException('Cannot read the decline catalog.') ;
+        }
+        return json_decode($source, false, 512, JSON_THROW_ON_ERROR) ;
     }
 
     static $previous, $parsed ;
-    if ($shared && $source === $previous)
+    clearstatcache(true, $path) ;
+    $metadata = stat($path) ;
+    if ($metadata !== false && catalogFileVersion($metadata) === $previous)
     {
         return $parsed ;
     }
-    $catalog = json_decode($source, false, 512, JSON_THROW_ON_ERROR) ;
-    if ($shared)
+
+    $file = fopen($path, 'rb') ;
+    if ($file === false)
     {
-        $previous = $source ;
-        $parsed = $catalog ;
+        throw new \RuntimeException('Cannot read the decline catalog.') ;
     }
-    return $catalog ;
+    try
+    {
+        $metadata = fstat($file) ;
+        $source = stream_get_contents($file) ;
+        if ($metadata === false || $source === false)
+        {
+            throw new \RuntimeException('Cannot read the decline catalog.') ;
+        }
+        $catalog = json_decode($source, false, 512, JSON_THROW_ON_ERROR) ;
+        $previous = catalogFileVersion($metadata) ;
+        $parsed = $catalog ;
+        return $catalog ;
+    }
+    finally
+    {
+        fclose($file) ;
+    }
+}
+
+/** @internal */
+function catalogFileVersion(array $metadata): array
+{
+    return [$metadata['dev'], $metadata['ino'], $metadata['size'], $metadata['mtime']] ;
 }
 
 function processors(): array
@@ -134,38 +163,28 @@ function lookupIn(mixed $input, ?\stdClass $catalog = null): array
         return ['error' => 'invalid_input'] ;
     }
 
-    $entry = null ;
-    foreach ($catalog->entries as $row)
+    $scope = $catalog->entriesByScope->{"{$processor}|{$source->api}|{$field}"} ?? null ;
+    $entry = $scope->exact->{$code} ?? null ;
+    if ($entry === null && preg_match('/^[0-9]+$/D', $code) === 1)
     {
-        if ($row->processor !== $processor || $row->api !== $source->api || $row->field !== $field)
-        {
-            continue ;
-        }
-        if (isset($row->codeRange))
+        foreach ($scope->ranges ?? [] as $row)
         {
             $bounds = $row->codeRange ;
-            $sameWidth = strlen($code) === strlen($bounds->first) ;
-            if (!$sameWidth || preg_match('/^[0-9]+$/D', $code) !== 1)
-            {
-                continue ;
-            }
-
-            $atOrAboveFirst = strcmp($code, $bounds->first) >= 0 ;
-            $atOrBelowLast = strcmp($code, $bounds->last) <= 0 ;
-            if ($atOrAboveFirst && $atOrBelowLast)
+            if (strlen($code) === strlen($bounds->first) &&
+                strcmp($code, $bounds->first) >= 0 && strcmp($code, $bounds->last) <= 0)
             {
                 $entry = $row ;
+                break ;
             }
-        }
-        elseif ($row->code === $code)
-        {
-            $entry = $row ;
-            break ;
         }
     }
     if ($entry !== null)
     {
         $result = catalogValue($entry) ;
+        unset($result['sourceIds']) ;
+        $result['sources'] = array_map(
+            static fn (int $id) => catalogValue($catalog->sources[$id]), $entry->sourceIds
+        ) ;
         $result['code'] = $code ;
         $result['dataVersion'] = $catalog->dataVersion ;
         return $result ;

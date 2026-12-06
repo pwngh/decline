@@ -1,5 +1,6 @@
 """Rebuild PayPal Orders v2 Capture Order error detail codes."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 import json
@@ -123,7 +124,7 @@ def main():
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
             for key, rows in group.items():
-                published = [row for row in catalog[key] if all(row[k] == v for k, v in SCOPE.items())]
+                published = [row for row in catalog_collection(catalog, key) if all(row[k] == v for k, v in SCOPE.items())]
                 if rows != published:
                     raise ValueError(f"Published PayPal Capture Order {key} differ from the build")
             print(f"Verified {len(group['entries'])} PayPal Capture Order issues.")

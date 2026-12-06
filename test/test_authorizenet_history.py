@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from catalog_fixture import fixture_catalog
 from authorizenet_history import prepare, select_mode
 from authorizenet_retry import SNAPSHOT, job_stamp, stage
 from observe_authorizenet import observe
@@ -36,7 +37,7 @@ class AuthorizeNetHistory(unittest.TestCase):
     def test_feed_reversion_after_notification_failure(self):
         def sample(text, previous=None):
             feed = [{"code": "8", "text": text, "integration_suggestions": "", "other_suggestions": ""}]
-            return observe(json.dumps(feed).encode(), {"dataVersion": "test", "entries": []},
+            return observe(json.dumps(feed).encode(), fixture_catalog([], (), "test"),
                            previous, False, "2026-12-05T00:00:00+00:00")
 
         _, first = sample("A")
@@ -129,7 +130,7 @@ class AuthorizeNetHistory(unittest.TestCase):
 
     def test_legacy_recovery_requires_missing_target_trusted_source_and_verified_feed_digest(self):
         feed = [{"code": "8", "text": "example", "integration_suggestions": "", "other_suggestions": ""}]
-        _, previous = observe(json.dumps(feed).encode(), {"dataVersion": "test", "entries": []},
+        _, previous = observe(json.dumps(feed).encode(), fixture_catalog([], (), "test"),
                               None, False, "2026-12-05T00:00:00+00:00")
         runs = [workflow_run(11), workflow_run(10), workflow_run(9, branch="untrusted")]
         jobs = lambda _: [observe_job()]

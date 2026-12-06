@@ -1,5 +1,6 @@
 """Verify Nuvei REST 2.0 non-3DS card-sale response assignments."""
 import argparse
+from catalog_format import catalog_collection
 from decimal import Decimal
 import json
 from pathlib import Path
@@ -156,7 +157,7 @@ def main():
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
             for key, rows in group.items():
-                actual = [row for row in catalog[key] if all(row[k] == v for k, v in SCOPE.items())]
+                actual = [row for row in catalog_collection(catalog, key) if all(row[k] == v for k, v in SCOPE.items())]
                 if actual != rows:
                     raise ValueError(f"Published Nuvei {key} differ from the reviewed build")
             print(f"Verified {len(group['entries'])} Nuvei card-sale assignments.")

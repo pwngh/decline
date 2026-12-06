@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Decline dataset entry",
+  "description": "A hydrated catalog entry. Indexed storage is defined in catalog.schema.json.",
   "type": "object",
   "additionalProperties": false,
   "required": [

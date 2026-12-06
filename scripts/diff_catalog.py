@@ -4,6 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 
+from catalog_format import catalog_entries
+
 
 FIELD_KEY = ("processor", "api", "field")
 ENTRY_KEY = (*FIELD_KEY, "code")
@@ -59,10 +61,10 @@ def parse_snapshot(raw, source):
         version = catalog["dataVersion"]
         if not isinstance(version, str) or not version:
             raise ValueError("Expected a dataVersion string")
-        if not all(isinstance(catalog[name], list) for name in ("entries", "processors")):
-            raise ValueError("Expected entries and processors arrays")
+        if not isinstance(catalog["processors"], list) or not isinstance(catalog["sources"], list):
+            raise ValueError("Expected sources and processors arrays")
         metadata = {"dataVersion": version, "sha256": hashlib.sha256(raw).hexdigest()}
-        return metadata, index_entries(catalog["entries"]), index_fields(catalog["processors"])
+        return metadata, index_entries(catalog_entries(catalog)), index_fields(catalog["processors"])
     except (AttributeError, KeyError, TypeError, ValueError) as error:
         raise ValueError(f"{source}: {error}") from error
 

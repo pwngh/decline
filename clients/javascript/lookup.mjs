@@ -1,3 +1,5 @@
+import {hydrateEntry} from "./catalog-format.mjs";
+
 const requiredKeys = ['processor', 'field', 'code'];
 const allowedKeys = [...requiredKeys, 'api'];
 
@@ -25,23 +27,14 @@ function inCodeRange(code, {first, last}) {
   return first <= code && code <= last;
 }
 
-function findEntry(entries, source, field, code) {
-  let rangeMatch;
-  for (const row of entries) {
-    if (row.processor !== source.processor || row.api !== source.api ||
-        row.field !== field) {
-      continue;
-    }
-
-    if (row.codeRange) {
-      if (inCodeRange(code, row.codeRange)) {
-        rangeMatch = row;
-      }
-    } else if (row.code === code) {
-      return row;
-    }
+function findEntry(scope, code) {
+  if (!scope) {
+    return undefined;
   }
-  return rangeMatch;
+  if (Object.hasOwn(scope.exact, code)) {
+    return scope.exact[code];
+  }
+  return scope.ranges.find((row) => inCodeRange(code, row.codeRange));
 }
 
 export function lookupIn(catalog, input) {
@@ -73,9 +66,9 @@ export function lookupIn(catalog, input) {
   }
 
   const {dataVersion} = catalog;
-  const entry = findEntry(catalog.entries, source, field, code);
+  const entry = findEntry(catalog.entriesByScope[[processor, source.api, field].join("|")], code);
   if (!entry) {
     return {reason: 'unknown', code, dataVersion};
   }
-  return {...structuredClone(entry), code, dataVersion};
+  return {...hydrateEntry(catalog, entry), code, dataVersion};
 }

@@ -1,5 +1,6 @@
 """Rebuild PayPal Orders v2 assignments from the reviewed REST OpenAPI specification."""
 import argparse
+from catalog_format import catalog_entries
 import csv
 import hashlib
 import json
@@ -132,7 +133,7 @@ def main():
     if len(profile) != 1 or any(profile[0].get(k, {}).get(field) != target[k][field]
                                 for k in ("fields", "codePatterns") for field in PATTERNS):
         sys.exit("PayPal Orders v2 coverage differs from the reviewed fields")
-    published = [r for r in catalog["entries"] if all(r[k] == v for k, v in NS.items()) and r["field"] in PATTERNS]
+    published = [r for r in catalog_entries(catalog) if all(r[k] == v for k, v in NS.items()) and r["field"] in PATTERNS]
     if sorted(published, key=identity) != sorted(generated["entries"], key=identity):
         sys.exit("PayPal Orders v2 entries differ from the reviewed build")
     print(f"Verified {len(published)} PayPal Orders v2 assignments.")

@@ -21,7 +21,7 @@ class ChangelogBuildTest(unittest.TestCase):
         (self.repo / "data").mkdir()
         (self.repo / "api").mkdir()
         shutil.copy(ROOT / ".gitattributes", self.repo)
-        for script in ("diff_catalog.py", "build_changelog.py"):
+        for script in ("diff_catalog.py", "build_changelog.py", "catalog_format.py"):
             shutil.copy(ROOT / "scripts" / script, self.repo / "scripts")
         self.run_cli("git", "init", "-q")
         self.run_cli("git", "config", "user.name", "Changelog Test")
@@ -38,7 +38,7 @@ class ChangelogBuildTest(unittest.TestCase):
         return subprocess.run(args, cwd=cwd or self.repo, check=check, capture_output=True, timeout=10)
 
     def write_catalog(self, version):
-        data = {"dataVersion": version, "entries": [], "processors": []}
+        data = {"dataVersion": version, "entriesByScope": {}, "sources": [], "processors": []}
         self.catalog.write_bytes((json.dumps(data) + "\n").encode("utf-8"))
 
     def commit(self):

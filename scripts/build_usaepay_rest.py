@@ -1,5 +1,6 @@
 """Reproduce USAePay REST v2 transaction fields and request errors."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 from html import unescape
@@ -206,7 +207,7 @@ if __name__ == "__main__":
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text())
             for key, expected in result.items():
-                actual = [row for row in catalog[key] if all(row[k] == v for k, v in SCOPE.items())]
+                actual = [row for row in catalog_collection(catalog, key) if all(row[k] == v for k, v in SCOPE.items())]
                 if key == "entries":
                     actual.sort(key=lambda row: (row["field"], row["code"]))
                 if expected != actual:

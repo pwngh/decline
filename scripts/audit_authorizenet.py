@@ -1,5 +1,6 @@
 """Compare a local Authorize.net responseCodes.json with published detail identifiers."""
 import argparse
+from catalog_format import catalog_entries
 from collections import Counter
 import json
 from pathlib import Path
@@ -27,7 +28,7 @@ def audit(feed, catalog):
         raise ValueError("an upstream row has a missing or unsupported code identifier")
     if len(set(identifiers)) != len(identifiers):
         raise ValueError("upstream contains duplicate code identifiers")
-    rows = [row for row in catalog["entries"] if row["processor"] == "authorize.net" and row["api"] == "json"]
+    rows = [row for row in catalog_entries(catalog) if row["processor"] == "authorize.net" and row["api"] == "json"]
     details = {row["code"] for row in rows if row["field"] in DETAIL_FIELDS}
     reports = {row["code"] for row in rows if row["field"] == "transaction.responseReasonCode"}
     groups = Counter()
@@ -53,7 +54,7 @@ def audit_profiles(feed, catalog, json_gaps):
     production = {row["code"] for row in feed} - {"I99999"}
     matched = {"json": production.difference(json_gaps)}
     for api, field in PROFILE_FIELDS.items():
-        matched[api] = {r["code"] for r in catalog["entries"] if r["processor"] == "authorize.net"
+        matched[api] = {r["code"] for r in catalog_entries(catalog) if r["processor"] == "authorize.net"
                         and r["api"] == api and r["field"] == field and r["code"] in production}
     covered = set().union(*matched.values())
     return matched, covered, [c for c in json_gaps if c not in covered]

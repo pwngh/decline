@@ -1,5 +1,6 @@
 """Reproduce reviewed Authorize.net rows from public, pinned implementations."""
 import argparse
+from catalog_format import catalog_entries
 import csv
 import hashlib
 from html import unescape
@@ -440,14 +441,14 @@ def main():
         entries = generate(args.upstream_dir)
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text())
-            actual = {(row["field"], row["code"]): row for row in catalog["entries"]
+            actual = {(row["field"], row["code"]): row for row in catalog_entries(catalog)
                       if row["processor"] == "authorize.net" and row["api"] == "json"
                       and (row["field"] == REPORTING or (row["field"], row["code"]) in entries)}
             profiles = [p for p in catalog["processors"] if p["processor"] == "authorize.net" and p["api"] == "json"]
             if (len(profiles) != 1 or profiles[0]["codePatterns"].get(REPORTING) != "[0-9]{1,4}"
                     or profiles[0]["fields"].get(REPORTING) != sum(field == REPORTING for field, code in entries)):
                 raise ValueError("The reporting field coverage or input grammar differs")
-            envelope = [r["code"] for r in catalog["entries"] if r["processor"] == "authorize.net"
+            envelope = [r["code"] for r in catalog_entries(catalog) if r["processor"] == "authorize.net"
                         and r["api"] == "json" and r["field"] == ENVELOPE]
             if (len(set(envelope)) != len(envelope) or profiles[0]["fields"].get(ENVELOPE) != len(envelope)
                     or profiles[0]["codePatterns"].get(ENVELOPE) != "[EI][0-9]{5}"):

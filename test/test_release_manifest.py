@@ -33,7 +33,7 @@ class ReleaseManifestTests(unittest.TestCase):
         self.bundle = Path(temp.name) / "artifacts"
         self.bundle.mkdir()
         self.catalog = Path(temp.name) / "catalog.json"
-        self.catalog.write_bytes(b'{"dataVersion":"5.1.0","entries":[]}\n')
+        self.catalog.write_bytes(b'{"dataVersion":"5.1.0","entriesByScope":{},"sources":[],"processors":[]}\n')
         self.commit = "4" * 40
         metadata = b"Metadata-Version: 2.4\nName: decline\nVersion: 2.0.0.dev1\n"
         tar(self.bundle / "node.tgz", "package/package.json",

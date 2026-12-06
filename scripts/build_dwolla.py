@@ -1,5 +1,6 @@
 """Reproduce ACH transfer, return-code and event assignments from Dwolla's public sources."""
 import argparse
+from catalog_format import catalog_collection
 import hashlib
 import json
 from pathlib import Path
@@ -193,7 +194,7 @@ if __name__ == "__main__":
     if args.check:
         catalog = json.loads((ROOT / "data/catalog.json").read_text())
         for key, group in result.items():
-            if [r for r in catalog[key] if all(r.get(k) == v for k, v in scope.items())] != group:
+            if [r for r in catalog_collection(catalog, key) if all(r.get(k) == v for k, v in scope.items())] != group:
                 raise SystemExit(f"Dwolla {key} differ from the reviewed sources")
         print(f"Verified {len(result['entries'])} Dwolla assignments.")
     else:

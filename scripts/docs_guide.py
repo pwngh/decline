@@ -1,6 +1,7 @@
 """Render the two introductory pages using the README and the catalog entry schema."""
 
 import json
+from catalog_format import catalog_entries
 import re
 from html import escape
 from pathlib import Path
@@ -112,7 +113,7 @@ def example_result(command, catalog):
     """Resolve the documented four-part curl path against the current catalog."""
     path = urlsplit(command.removeprefix("curl ")).path
     parts = tuple(unquote(part) for part in path.split("/")[2:])
-    for entry in catalog["entries"]:
+    for entry in catalog_entries(catalog):
         if tuple(entry[key] for key in ("processor", "api", "field", "code")) == parts:
             return {**entry, "dataVersion": catalog["dataVersion"]}
     raise ValueError(f"README example {path!r} has no exact catalog entry")
@@ -164,7 +165,7 @@ def merchant_vectors(catalog, schema, example_entry):
     coverage = []
     remaining = []
     for field, label in (("reason", "reasons"), ("baseAction", "actions")):
-        values = {row[field] for row in catalog["entries"]}
+        values = {row[field] for row in catalog_entries(catalog)}
         covered = values.intersection(result.get(field) for result in decisions)
         coverage.append(f"{len(covered)} of {len(values)} {label}")
         names = ", ".join(f"<code>{escape(value)}</code>" for value in sorted(values - covered))

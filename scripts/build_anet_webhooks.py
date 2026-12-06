@@ -1,5 +1,6 @@
 """Verify the documented Authorize.net transaction webhook response codes by event."""
 import argparse
+from catalog_format import catalog_collection
 from html import unescape
 import json
 from pathlib import Path
@@ -105,7 +106,7 @@ if __name__ == "__main__":
         catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
         apis = {row["api"] for row in result["processors"]}
         for key, expected in result.items():
-            rows = [row for row in catalog[key] if row["processor"] == "authorize.net" and row["api"] in apis]
+            rows = [row for row in catalog_collection(catalog, key) if row["processor"] == "authorize.net" and row["api"] in apis]
             if rows != expected:
                 raise SystemExit(f"Webhook {key} differ from the verified examples")
         print(f"Verified {len(result['entries'])} webhook assignments across {len(apis)} events.")

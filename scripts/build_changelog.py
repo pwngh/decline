@@ -1,5 +1,7 @@
 """Generate or verify the changelog for the working catalog's data version."""
 import argparse
+from hashlib import sha256
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -37,6 +39,16 @@ def previous_snapshot(current, history):
                      "fetch more history or pass --before PREVIOUS_CATALOG")
 
 
+def before_cutover(after):
+    """Use the reviewed 0.66.0 identities for the storage-only cutover."""
+    _, entries, fields = after
+    values = [sorted(entries.items()), sorted(fields.items())]
+    digest = sha256(json.dumps(values, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode()).hexdigest()
+    if digest != "4e9b1e683c6dafc3a2292ab5f38600676e9a95911c7d2174b24d8de359b6a3a3":
+        raise ValueError("the indexed cutover must preserve every 0.66.0 entry and field")
+    return {"dataVersion": "0.66.0", "sha256": "a72ab9140eafc38d1a670be8e7d819fa6ea7a419a0863547d3553150bcc655ff"}, entries, fields
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--before", type=Path, help="previous catalog snapshot when history is unavailable")
@@ -51,6 +63,8 @@ def main():
         history = catalog_history() if (ROOT / ".git").exists() else None
         if args.before is not None:
             before = parse_snapshot(args.before.read_bytes(), args.before)
+        elif version == "0.67.0":
+            before = before_cutover(after)
         elif history is not None:
             before = previous_snapshot(after[0], history)
         else:
