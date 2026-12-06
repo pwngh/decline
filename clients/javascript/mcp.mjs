@@ -1,6 +1,6 @@
 import {pipeline} from 'node:stream/promises';
 import manifest from '../../package.json' with {type: 'json'};
-import {inspect, lookup} from './index.mjs';
+import {detectAndInspect, inspect, inspectBatch, lookup} from './index.mjs';
 import {inspectToolSchema} from './inspect-schema.mjs';
 
 const current = '2026-07-28';
@@ -11,6 +11,12 @@ const serverInfo = {name: 'decline', version: manifest.version};
 const capabilities = {tools: {}};
 const publicListing = {ttlMs: 0, cacheScope: 'public'};
 const string = {type: 'string', minLength: 1, maxLength: 128};
+const actions = {
+  lookup,
+  inspect,
+  inspect_batch: (args) => inspectBatch(args?.items),
+  detect_and_inspect: (args) => detectAndInspect(args?.response),
+};
 const tools = [
   {
     name: 'lookup',
@@ -24,6 +30,18 @@ const tools = [
     name: 'inspect',
     description: 'Inspect a processor response locally and return its matched and unmapped signals. Specify operation for processors with multiple bindings. Supply only relevant response fields.',
     inputSchema: inspectToolSchema(),
+  },
+  {
+    name: 'inspect_batch',
+    description: 'Inspect several requests against one catalog snapshot. Results, including item errors, keep input order.',
+    inputSchema: {type: 'object', required: ['items'], additionalProperties: false,
+      properties: {items: {type: 'array', items: inspectToolSchema()}}},
+  },
+  {
+    name: 'detect_and_inspect',
+    description: 'Inspect a parsed response only when one operation matches its structure. Otherwise return an explicit diagnostic.',
+    inputSchema: {type: 'object', required: ['response'], additionalProperties: false,
+      properties: {response: {type: 'object'}}},
   },
 ].map(tool => ({...tool, annotations: {readOnlyHint: true, openWorldHint: false}}));
 
@@ -40,7 +58,8 @@ function failure(id, code, message, data) {
 }
 
 function toolResult(name, args) {
-  const value = name === 'lookup' ? lookup(args) : inspect(args);
+  const result = actions[name](args);
+  const value = Array.isArray(result) ? {results: result} : result;
   return {
     content: [{type: 'text', text: JSON.stringify(value)}],
     structuredContent: value,

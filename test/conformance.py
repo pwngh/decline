@@ -956,6 +956,31 @@ class Inspection(DecisionExpectations, unittest.TestCase):
 
 
 class InspectionBatch(unittest.TestCase):
+    def test_python_reads_each_metadata_file_once(self):
+        script = """import sys
+from collections import Counter
+from pathlib import Path
+sys.path.insert(0, 'clients/python')
+from decline import decide, inspect, inspect_many, detect_and_inspect
+
+read = Path.read_text
+reads = Counter()
+def record(path, *args, **kwargs):
+    reads[path.name] += 1
+    return read(path, *args, **kwargs)
+Path.read_text = record
+
+body = {"transactionResponse": {"responseCode": "4", "avsResultCode": "Y"}}
+request = {"processor": "authorize.net", "operation": "transaction", "response": body}
+for _ in range(5):
+    assert inspect(request)["primary"]["reason"] == "held_for_review"
+    assert inspect_many([request])[0]["operation"] == "transaction"
+    assert detect_and_inspect(body)["detectedOperation"] == "authorizeNet.transaction"
+    assert decide(request)["primaryDecision"]["usedContext"] == ["avs"]
+assert reads == {"operations.json": 1, "decision-context.json": 1}, reads
+"""
+        subprocess.run([sys.executable, "-B", "-c", script], cwd=ROOT, check=True, timeout=10)
+
     def test_python_pins_exactly_one_snapshot(self):
         script = """import sys
 sys.path.insert(0, 'clients/python')

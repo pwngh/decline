@@ -135,6 +135,15 @@ def _inspection_lookup():
     return partial(_lookup_in, catalog=_catalog())
 
 
+@lru_cache(maxsize=2)
+def _metadata(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _decision_policy():
+    return _metadata(_OPERATIONS.with_name("decision-context.json"))["avs"]
+
+
 def decide(input=None) -> dict:
     """Decide an exact field or inspect a response and decide its primary field."""
     if __package__:
@@ -142,10 +151,9 @@ def decide(input=None) -> dict:
     else:
         from _decline_responses.decision import field_decision, response_decision
 
-    policy_path = _OPERATIONS.with_name("decision-context.json")
     if issubclass(type(input), dict) and dict.__contains__(input, "response"):
-        return response_decision(inspect(input), policy_path)
-    return field_decision(input, _catalog, _lookup_in, policy_path)
+        return response_decision(inspect(input), _decision_policy)
+    return field_decision(input, _catalog, _lookup_in, _decision_policy)
 
 
 @lru_cache(maxsize=1)
@@ -155,7 +163,7 @@ def _response_helpers():
     else:
         from _decline_responses import response_helpers
 
-    helpers = response_helpers(lookup, _OPERATIONS, _inspection_lookup)
+    helpers = response_helpers(lookup, _metadata(_OPERATIONS), _OPERATIONS, _inspection_lookup)
     helpers.decide = decide
     return helpers
 

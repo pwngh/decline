@@ -2,6 +2,7 @@ import context from "../decision-context.json" with { type: "json" };
 import { lookupIn } from "./lookup.mjs";
 import { readRequest } from "./wire.mjs";
 
+const {avs: avsPolicy} = context;
 const parameters = new Set(["processor", "api", "field", "code", "avs"]);
 
 function isToken(value) {
@@ -34,7 +35,7 @@ function findEntry(catalog, input) {
 }
 
 function supportsAvs({ processor, api, field, code }) {
-  const rule = context.avs;
+  const rule = avsPolicy;
   return processor === rule.processor && api === rule.api &&
       Object.hasOwn(rule.primaryFields, field) && rule.primaryFields[field].includes(code);
 }
@@ -60,7 +61,7 @@ export function decideIn(catalog, request, inspect) {
   if (!Object.hasOwn(input, "avs")) return decisionFor(entry);
   if (!supportsAvs(entry)) return invalid("unsupported_context");
   const avs = lookupIn(catalog, {
-    processor: entry.processor, api: entry.api, field: context.avs.field, code: input.avs,
+    processor: entry.processor, api: entry.api, field: avsPolicy.field, code: input.avs,
   });
   return avs.sources ? decisionFor(entry, avs) : invalid("invalid_avs");
 }
@@ -78,7 +79,7 @@ function responseDecision(inspect, input) {
   if (!entry) return { report, primaryDecision: null };
 
   const observations = supportsAvs(entry) ?
-      report.signals.filter(signal => signal.field === context.avs.field) : [];
+      report.signals.filter(signal => signal.field === avsPolicy.field) : [];
   const avs = observations.length === 1 ? observations[0].result : null;
   const decision = decisionFor(entry, avs?.sources ? avs : undefined);
   return { report, primaryDecision: structuredClone(decision) };
@@ -98,7 +99,7 @@ function decisionFor(entry, avs) {
     if (supportsAvs(entry)) decision.wouldChangeWith.push({ field: "avs", changes: ["staffText", "sources"] });
     return decision;
   }
-  const rule = context.avs;
+  const rule = avsPolicy;
 
   decision.usedContext.push("avs");
   const addressError = field === rule.errorField;

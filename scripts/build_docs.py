@@ -390,7 +390,7 @@ def llms_index(version):
 
 - [Install and run]({raw}README.md): Offline clients and the self-hosted HTTP API.
 - [Decline agent skill]({raw}skills/decline/SKILL.md): Look up a code or inspect a response.
-- [Local MCP setup]({SITE_URL}usage.html#mcp): Connect the two tools over stdio.
+- [Local MCP setup]({SITE_URL}usage.html#mcp): Connect the lookup and inspection tools over stdio.
 - [API and SDK examples]({SITE_URL}usage.html): Requests, response fields and examples with official SDKs.
 - [Provider operations]({raw}docs/javascript.md): Response helpers and inspection in JavaScript, Python and PHP.
 - [Coverage]({raw}docs/coverage.md): Supported processors and fields.

@@ -8,7 +8,7 @@ import {join} from 'node:path';
 import {after, before, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {inspect, lookup, processors} from '@pwngh/decline';
+import {detectAndInspect, inspect, inspectBatch, lookup, processors} from '@pwngh/decline';
 import {loadChangelogs} from '../api/catalog.mjs';
 import entry from '../contracts/entry.schema.json' with {type: 'json'};
 import bindings from '../clients/operations.json' with {type: 'json'};
@@ -313,7 +313,7 @@ test('OpenAPI describes exact lookup fields, processor operation choices and ins
   assert.equal(spec.openapi, '3.1.1');
   const route = '/v1/{processor}/{api}/{field}/{code}';
   assert.deepEqual(Object.keys(spec.paths).sort(), [
-    '/healthz', '/openapi.json', '/v1/decide', '/v1/inspect', '/v1/processors', '/v1/vocabulary', '/v1/version', '/v1/changelogs/{file}',
+    '/healthz', '/openapi.json', '/v1/decide', '/v1/inspect', '/v1/inspect/batch', '/v1/inspect/detect', '/v1/processors', '/v1/vocabulary', '/v1/version', '/v1/changelogs/{file}',
     '/v1/{processor}/codes', route, '/v1/{processor}/{field}/{code}',
   ].sort());
   assert.deepEqual(spec.paths[route].get.parameters.filter(p => p.in === 'path').map(p => p.name),
@@ -396,3 +396,28 @@ for (const host of ['', '::1']) {
     }
   });
 }
+
+test('batch and detection use the public clients with bounded, non-cacheable JSON bodies', async () => {
+  const response = {transactionResponse: {responseCode: '4'}};
+  const items = [{processor: 'authorize.net', operation: 'transaction', response}, null];
+  const cases = [
+    ['batch', items, 200, inspectBatch(items)],
+    ['batch', {items}, 400, {error: 'invalid_input'}],
+    ['detect', response, 200, detectAndInspect(response)],
+    ['detect', {...response, error: {decline_code: 'insufficient_funds'}}, 400,
+      {error: 'ambiguous_operation', candidates: ['authorizeNet.transaction', 'stripe.error']}],
+    ['detect', {status: 'declined'}, 400, {error: 'unrecognized_operation'}],
+  ];
+  for (const [path, input, status, result] of cases) {
+    const reply = await fetch(address + '/v1/inspect/' + path, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(input),
+    });
+    await assertReply(reply, status, result);
+  }
+  const spec = await (await fetch(address + '/openapi.json')).json();
+  for (const path of ['batch', 'detect']) {
+    const {responses} = spec.paths['/v1/inspect/' + path].post;
+    assert.equal(responses[200].headers['Cache-Control'].schema.const, 'no-store');
+    assert.deepEqual(Object.keys(responses), ['200', '400', '405', '413', '415']);
+  }
+});

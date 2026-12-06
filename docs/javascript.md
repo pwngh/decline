@@ -63,6 +63,14 @@ echo '{"transactionResponse":{"responseCode":"4"}}' | ./node_modules/.bin/declin
 
 Add `--ndjson` to process one JSON value per nonblank line. Results go to stdout in input order. Unknown codes are valid results. A malformed JSON record produces `{"error":"invalid_json"}`. Record errors go to stderr and produce exit status 1 after processing. Invalid command options exit with status 2.
 
+### Batch and detected inspection
+
+Use `inspectBatch(items)` in JavaScript or PHP and `inspect_many(items)` in Python. Each item takes the same request as `inspect`. One catalog snapshot serves the whole list. Results and item errors appear in the corresponding slots.
+
+When a parsed response has a distinctive shape, call `detectAndInspect(response)` in JavaScript or PHP, or `detect_and_inspect(response)` in Python. A single match adds the qualified `detectedOperation` to the inspection result. An ambiguous match returns the sorted `candidates`. A shared shape such as a bare `status` returns `unrecognized_operation`. Use explicit inspection for wire text and for responses with a known processor but an indistinct shape.
+
+The CLI reads a JSON list with `decline inspect-batch` and a parsed response with `decline detect-and-inspect`. The self-hosted API accepts the same bodies at `POST /v1/inspect/batch` and `POST /v1/inspect/detect`. MCP tools take `{items}` and `{response}` respectively.
+
 For an MCP client, launch the same installed executable with `--mcp`. See the [stdio configuration and tool inputs](usage.html#mcp).
 
 ## Python
