@@ -41,10 +41,10 @@ class BuildReleaseTests(unittest.TestCase):
         self.git("-c", "user.name=Release Test", "-c", "user.email=test@example.org",
                  "commit", "-qm", "fixture")
 
-        def manifest(bundle, catalog, commit, tags):
+        def manifest(bundle, catalog, commit, tags, *, source_date_epoch):
             self.assertEqual((bundle / "observed").read_text(), "committed\n")
             self.assertNotEqual(Path((bundle / "worktree").read_text().strip()), self.repo)
-            return {"commit": commit, "tags": tags}
+            return {"commit": commit, "tags": tags, "sourceDateEpoch": source_date_epoch}
 
         self.enter_patch(patch.object(build_release, "make_manifest", manifest))
 
@@ -105,20 +105,22 @@ class BuildReleaseTests(unittest.TestCase):
             self.git("-c", "user.name=Release Test", "-c", "user.email=test@example.org", "commit", "-qm", "CLI")
 
         archives = []
+        stamp = "1700000100"
         for zone, mask in (("Pacific/Auckland", 0o077), ("America/Los_Angeles", 0o022)):
             self.destination = self.root / f"release {mask}"
             previous = os.umask(mask)
             try:
-                with patch.dict(os.environ, {"TZ": zone, "COMPOSER_HOME": str(self.root / "composer"),
+                with patch.dict(os.environ, {"TZ": zone, "SOURCE_DATE_EPOCH": stamp,
+                                             "COMPOSER_HOME": str(self.root / "composer"),
                                              "COMPOSER_DISABLE_NETWORK": "1"}):
-                    self.build()
+                    self.assertEqual(self.build()["sourceDateEpoch"], int(stamp))
             finally:
                 os.umask(previous)
             archive = self.destination / "decline-composer.zip"
             with zipfile.ZipFile(archive) as dist:
                 entry = dist.getinfo("bin/command with spaces")
                 self.assertEqual(stat.S_IMODE(entry.external_attr >> 16), 0o755)
-                self.assertEqual(entry.date_time, (2002, 7, 11, 15, 42, 30))
+                self.assertEqual(entry.date_time, (2023, 11, 14, 22, 15, 0))
             archives.append(archive.read_bytes())
 
         self.assertEqual(archives[0], archives[1])

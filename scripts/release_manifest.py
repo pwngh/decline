@@ -36,7 +36,7 @@ def _digest(data):
     return {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
 
 
-def make_manifest(bundle: Path, catalog_path: Path, commit: str, tags: list[str]) -> dict:
+def make_manifest(bundle: Path, catalog_path: Path, commit: str, tags: list[str], *, source_date_epoch: int) -> dict:
     """Read distribution identity from the archives and fingerprint their unmodified bytes."""
     formats = {
         "npm": ("*.tgz", r"package/package\.json"),
@@ -44,10 +44,17 @@ def make_manifest(bundle: Path, catalog_path: Path, commit: str, tags: list[str]
         "wheel": ("*.whl", r"[^/]+\.dist-info/METADATA"),
         "composer": ("decline-composer.zip", r"composer\.json"),
     }
+    legal_names = ("LICENSE", "THIRD_PARTY_NOTICES.md")
+    source_root = catalog_path.parent.parent
+    legal = {name: _digest((source_root / name).read_bytes()) for name in legal_names}
+    legal_roots = {"npm": r"package/", "sdist": r"[^/]+/", "wheel": r"[^/]+\.dist-info/licenses/", "composer": ""}
     artifacts = {}
     for kind, (glob, member) in formats.items():
         path = _one(sorted(bundle.glob(glob)), f"{glob} archive in {bundle}")
         data = _metadata(path, member)
+        for legal_name, digest in legal.items():
+            if _digest(_metadata(path, legal_roots[kind] + re.escape(legal_name))) != digest:
+                raise ValueError(f"{legal_name} in {path.name} differs from the source checkout")
         if kind in ("sdist", "wheel"):
             headers = BytesHeaderParser().parsebytes(data)
             name = _one(headers.get_all("Name", []), f"Name header in {path.name}")
@@ -74,8 +81,10 @@ def make_manifest(bundle: Path, catalog_path: Path, commit: str, tags: list[str]
     catalog = catalog_path.read_bytes()
     return {
         "formatVersion": 1,
+        "sourceDateEpoch": source_date_epoch,
         "sourceCommit": commit,
         "tags": sorted(tags),
         "catalog": {"dataVersion": json.loads(catalog)["dataVersion"], **_digest(catalog)},
+        "legalFiles": legal,
         "artifacts": artifacts,
     }
