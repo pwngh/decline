@@ -32,6 +32,36 @@ export function normalize(body, status = 200) {
   };
 }
 
+/**
+ * Apply Visa Table 7-2 to a proposed resubmission after a Visa decline.
+ * Supply the category reported by the acquirer and the applicable rules edition.
+ * Count prior reattempts in the applicable 30-day window before the proposed one.
+ * A null result means this example cannot establish a prohibition.
+ */
+export function visaReattemptLimit(context) {
+  if (context?.network !== "visa" || context.rulesEdition !== "2026-10-24" ||
+      context.sameCredential !== true || context.mobilityOrTransport !== false ||
+      !["authorization", "account_verification"].includes(context.requestType)) {
+    return null;
+  }
+
+  let restriction;
+  if (context.category === 1) {
+    restriction = "same_credential_prohibited";
+  } else if ([2, 3, 4].includes(context.category) &&
+      Number.isSafeInteger(context.priorReattemptsIn30Days) && context.priorReattemptsIn30Days >= 20) {
+    restriction = "reattempt_limit_reached";
+  } else {
+    return null;
+  }
+  return {
+    restriction,
+    rule: "0030640",
+    edition: context.rulesEdition,
+    source: "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=547",
+  };
+}
+
 export class ISO8583Client {
   response(fields) {
     return normalize(fields);
