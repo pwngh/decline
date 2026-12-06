@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {runInNewContext} from 'node:vm';
 
-import {decide, inspect, lookup} from 'decline';
+import {decide, inspect, lookup} from '@pwngh/decline';
 import {decideIn} from '../clients/javascript/decision.mjs';
 import catalog from '../data/catalog.json' with {type: 'json'};
 

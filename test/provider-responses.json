@@ -3,8 +3,8 @@
     "name": "Authorize.net published wrapper",
     "provider": "authorizeNet",
     "method": "getTransactionDetails",
-    "body": {"getTransactionDetailsResponse":{"messages":{"resultCode":"Ok","message":[{"code":"I00001"}]},"transaction":{"transactionStatus":"settledSuccessfully"}}},
-    "inspectCodes": {"messages.message[].code":"I00001","messages.resultCode":"Ok"},
+    "body": {"getTransactionDetailsResponse":{"messages":{"resultCode":"Ok","message":[{"code":"I00001"}]},"transaction":{"transactionStatus":"settledSuccessfully","AVSResponse":"X","cardCodeResponse":"M","CAVVResponse":"2"}}},
+    "inspectCodes": {"transaction.AVSResponse":"X","transaction.cardCodeResponse":"M","transaction.CAVVResponse":"2","messages.message[].code":"I00001","messages.resultCode":"Ok"},
     "lookup": {"processor":"authorize.net","api":"json","field":"transaction.transactionStatus","code":"settledSuccessfully"}
   },
   {

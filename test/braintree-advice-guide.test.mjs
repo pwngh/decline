@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { inspect, lookup } from "decline";
+import { inspect, lookup } from "@pwngh/decline";
 import { readMerchantAdvice } from "../docs/examples/braintree-advice.mjs";
 
 const suite = JSON.parse(readFileSync(new URL("../docs/merchant-test-vectors.json", import.meta.url)));

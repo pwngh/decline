@@ -56,7 +56,7 @@
 <p>For <code>R24</code>, <code>reason</code> is <code>duplicate</code> and <code>action</code> is <code>check_status_first</code>. <code>staffText</code> explains why, and <code>sources</code> provides the dated evidence. An unmapped code returns <code>404</code> with <code>reason: "unknown"</code> and the catalog version.</p>
 <h3 id="offline-decide">Make the same decision offline</h3>
 <div class="example-grid">
-<div class="code-block" data-run="nacha-decision"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decide } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;
+<div class="code-block" data-run="nacha-decision"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decide } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
 <span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">result</button> = <span class="tok-name">decide</span>({ <span class="tok-name">processor</span>: <span class="tok-string">"nacha"</span>, <span class="tok-name">code</span>: <span class="tok-string">"R24"</span> });
 <button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">result</button>.action; <span class="tok-comment">// "check_status_first"</span></code></pre></div>
@@ -78,7 +78,7 @@ echo <button type="button" class="result-var" data-fields="field-decision" aria-
 <p><code>usedContext</code> lists the inputs that contributed to the answer. <code>wouldChangeWith</code> names the fields that additional context could refine. The current catalog supplies base actions. Retry schedules require an applicable rule. Use <code>action</code> to route the result. <code>customerText: null</code> means this field alone supplies no checkout wording.</p>
 <h3 id="response-decision">Get the primary decision from a response</h3>
 <p>In any offline client, pass the response and the same processor and operation you use for <code>inspect</code>. A held transaction with an address mismatch still needs a status check.</p>
-<div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decide } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;
+<div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decide } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
 <span class="tok-keyword">const</span> response = { <span class="tok-name">transactionResponse</span>: { <span class="tok-name">responseCode</span>: <span class="tok-string">"4"</span>, <span class="tok-name">avsResultCode</span>: <span class="tok-string">"N"</span> } };
 <span class="tok-keyword">const</span> { <button type="button" class="result-var" data-fields="decision-report" aria-expanded="false" aria-controls="result-fields">report</button>, <button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button> } = <span class="tok-name">decide</span>({
@@ -113,7 +113,7 @@ python3 <span class="tok-string">scripts/http_pins.py</span> compose <span class
 <p>To upgrade, rebuild the image and regenerate the Compose file with the new image ID. Run <code>add</code> for each new version you want to retain. The first registration owns that version even if a later build contains identical catalog data. Compose runs one service and creates one network per distinct retained or live image. Back up the pin directory and retained images with <code>docker image save</code> and restore images with <code>docker image load</code>. An unregistered version returns <code>404</code>. An unavailable registered service returns a gateway error.</p></section>
 <section><h2>Read the same code offline</h2>
 <div class="example-grid">
-<div class="code-block" data-run="hold-status"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;
+<div class="code-block" data-run="hold-status"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
 <span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button> = decline.authorizeNet.<span class="tok-name">status</span>({ <span class="tok-name">code</span>: <span class="tok-string">"4"</span> });
 <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.reason;     <span class="tok-comment">// "held_for_review"</span>
@@ -146,7 +146,7 @@ python3 <span class="tok-string">scripts/http_pins.py</span> compose <span class
 <p><code>lookup</code> takes an exact field and string code. <code>inspect</code> takes a processor, its response, and an operation when required. Both tools read the installed catalog and reply over stdio. Each UTF-8 request fits on one line of up to 64 KiB. Send only the fields your client needs.</p></section>
 <section id="official-sdks"><h2>Using with official provider SDKs</h2>
 <p>After your Stripe SDK verifies a <a href="https://docs.stripe.com/api/events/types#event_types-payment_intent.payment_failed" target="_blank" rel="noopener noreferrer" aria-describedby="external">snapshot event</a>, pass it to this function. It reads the PaymentIntent’s <a href="https://docs.stripe.com/api/payment_intents/object#payment_intent_object-last_payment_error" target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>last_payment_error</code></a> and looks up the decline code, falling back to the error code or type.</p>
-<div class="code-block" data-run="stripe-webhook"><div class="code-head"><span>Stripe · JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;
+<div class="code-block" data-run="stripe-webhook"><div class="code-head"><span>Stripe · JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
 export function <span class="tok-name">lookupStripeFailure</span>(event) {
   <span class="tok-name">if</span> (event.type !== <span class="tok-string">"payment_intent.payment_failed"</span>) <span class="tok-keyword">return</span> null;
@@ -180,7 +180,7 @@ if <span class="tok-name">isinstance</span>(err, stripe.APIConnectionError) or e
 <p>Tested with <a href="https://github.com/stripe/stripe-node/blob/v23.2.0/src/Error.ts" target="_blank" rel="noopener noreferrer" aria-describedby="external">stripe-node 23.2.0</a>, <a href="https://github.com/stripe/stripe-python/blob/v17.1.0/stripe/_error.py" target="_blank" rel="noopener noreferrer" aria-describedby="external">stripe-python 17.1.0</a> and <a href="https://github.com/stripe/stripe-php/blob/v23.1.0/lib/Exception/ApiErrorException.php" target="_blank" rel="noopener noreferrer" aria-describedby="external">stripe-php 23.1.0</a>.</p>
 <h3 id="braintree-sale">Inspect a failed Braintree sale</h3>
 <p>Pass the <a href="https://developer.paypal.com/braintree/docs/reference/general/result-objects/node" target="_blank" rel="noopener noreferrer" aria-describedby="external">result</a> from your existing <code>gateway.transaction.sale()</code> call. If validation fails without a transaction, read <code>result.errors</code> in your handler.</p>
-<div class="code-block" data-run="braintree-sale"><div class="code-head"><span>Braintree Node SDK 3.41.1</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;
+<div class="code-block" data-run="braintree-sale"><div class="code-head"><span>Braintree Node SDK 3.41.1</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
 <span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="optional-inspection" aria-expanded="false" aria-controls="result-fields">report</button> = result.success === false &amp;&amp; result.transaction
   ? decline.<span class="tok-name">inspect</span>({ <span class="tok-name">processor</span>: <span class="tok-string">"braintree"</span>, <span class="tok-name">operation</span>: <span class="tok-string">"transaction"</span>, <span class="tok-name">response</span>: result })
@@ -200,7 +200,7 @@ if <span class="tok-name">isinstance</span>(err, stripe.APIConnectionError) or e
 <p><code>report.primary</code> describes the transaction. <code>advice</code> carries the separate lookup, including citations for a match. <code>appliesTo</code> identifies the declined transaction for <code>03</code> or the matched agreement for <code>21</code>. A null target means the example identified no payment or agreement to act on.</p>
 <h3 id="square-payment-errors">Inspect Square payment errors</h3>
 <p>With an initialized Square Node 46.1.0 client, read request errors from the reply and card errors from the returned payment. The SDK decodes <code>card_details</code> as <a href="https://github.com/square/square-nodejs-sdk/blob/196754a1a80b441f5ab80728076dba82d0e8a79e/src/serialization/types/Payment.ts#L42-L43" target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>cardDetails</code></a>.</p>
-<div class="code-block" data-run="square-payment"><div class="code-head"><span>Square · JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;
+<div class="code-block" data-run="square-payment"><div class="code-head"><span>Square · JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
 <span class="tok-keyword">const</span> reply = await client.payments.<span class="tok-name">get</span>({ paymentId });
 <span class="tok-keyword">const</span> payment = reply.payment;
@@ -313,7 +313,7 @@ if transfer[<span class="tok-string">"status"</span>] == <span class="tok-string
 <p>The ACH pairs show how to keep sources attached to the right response. Dwolla and Nacha each explain <code>R01</code>. In these fixtures, Dwolla returns unknown for <code>R24</code>. The separate Nacha return record identifies a duplicate entry.</p>
 <div class="code-block" data-run="merchant-vector"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> assert <span class="tok-keyword">from</span> <span class="tok-string">"node:assert/strict"</span>;
 <span class="tok-keyword">import</span> { readFileSync } <span class="tok-keyword">from</span> <span class="tok-string">"node:fs"</span>;
-<span class="tok-keyword">import</span> { lookup } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;
+<span class="tok-keyword">import</span> { lookup } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
 <span class="tok-keyword">const</span> suite = JSON.<span class="tok-name">parse</span>(<span class="tok-name">readFileSync</span>(<span class="tok-string">"merchant-test-vectors.json"</span>, <span class="tok-string">"utf8"</span>));
 <span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="hold" aria-expanded="false" aria-controls="result-fields">hold</button> = suite.cases.<span class="tok-name">find</span>(test =&gt; test.id === <span class="tok-string">"authorize-net-hold"</span>);

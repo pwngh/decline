@@ -9,7 +9,7 @@ With Node.js 22.12 or later, run `npm install github:pwngh/decline`. For an offl
 With Fetch, pass `await response.json()` for JSON or `await response.text()` for XML or form data.
 
 ```js
-import { decline, lookup } from "decline";
+import { decline, lookup } from "@pwngh/decline";
 
 const held = decline.authorizeNet.status({ code: "4" });
 const same = lookup({
@@ -32,7 +32,7 @@ const address = decline.authorizeNet.transaction(body, { field: "transactionResp
 A valid unmapped lookup returns `reason`, `code`, and `dataVersion`. For a fully qualified incident record, supply the API and keep the original lookup fields alongside the result.
 
 ```js
-import { lookup } from "decline";
+import { lookup } from "@pwngh/decline";
 
 function lookupWithContext(input) {
   const result = lookup(input);
@@ -157,7 +157,7 @@ With a response in hand, pass the usual inspection input to the same offline cal
 Use `inspect` when a single response includes several signals. This Braintree transaction carries a processor outcome and separate advice for recurring payments.
 
 ```js
-import { inspect } from "decline";
+import { inspect } from "@pwngh/decline";
 
 const report = inspect({
   processor: "braintree",

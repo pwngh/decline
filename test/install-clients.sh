@@ -39,7 +39,7 @@ export DECLINE_RAW_DECISION='{"processor":"authorize.net","operation":"transacti
 archive=$(cd "$root" && npm pack --silent --pack-destination "$scratch")
 npm install --ignore-scripts --no-audit --no-fund "./$archive"
 node --input-type=module > js.json <<'JS'
-import {decide, decline, lookup} from 'decline';
+import {decide, decline, lookup} from '@pwngh/decline';
 const scope = JSON.parse(process.env.DECLINE_SCOPE);
 const sale = decline.elavon.sale(process.env.DECLINE_XML);
 const statuses = ['4', '04', 4].map((code) => [
@@ -68,7 +68,7 @@ echo '{"processor":"authorize.net","api":"json","field":"transactionResponse.res
 python3 -m venv venv
 sdist=$(PYTHONPATH="$root/scripts" venv/bin/python -B -c 'from build_python import build_sdist; print(build_sdist("."))')
 venv/bin/python -m pip wheel --wheel-dir . "./$sdist"
-venv/bin/python -m pip install ./decline-*.whl
+venv/bin/python -m pip install --no-index --find-links . "decline==$(node -p 'require(process.argv[1]).version' "$root/package.json")"
 venv/bin/python -I > python.json <<'PY'
 import json
 import os
@@ -215,6 +215,13 @@ wheel, = Path.cwd().glob("decline-*.whl")
 for package, member in ((wheel, "decline/catalog.json"), ("decline-composer.zip", "data/catalog.json")):
     with zipfile.ZipFile(package) as archive:
         check_members(package, archive, member)
+release = json.loads(catalog)["dataVersion"]
+with tarfile.open(npm_archive) as tar:
+    package = json.load(tar.extractfile("package/package.json"))
+    assert (package["name"], package["version"]) == ("@pwngh/decline", release)
+with zipfile.ZipFile("decline-composer.zip") as dist:
+    package = json.loads(dist.read("composer.json"))
+    assert (package["name"], package["version"]) == ("pwngh/decline", release)
 installed = json.loads(Path("vendor/composer/installed.json").read_bytes())["packages"]
 php_package = next(item for item in installed if item["name"] == "pwngh/decline")
 assert php_package["installation-source"] == "dist", "Expected a Composer distribution install"

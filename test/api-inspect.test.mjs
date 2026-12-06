@@ -8,7 +8,7 @@ import {join} from 'node:path';
 import {after, before, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {inspect, lookup, processors} from 'decline';
+import {inspect, lookup, processors} from '@pwngh/decline';
 import {loadChangelogs} from '../api/catalog.mjs';
 import entry from '../contracts/entry.schema.json' with {type: 'json'};
 import bindings from '../clients/operations.json' with {type: 'json'};

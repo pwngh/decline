@@ -18,6 +18,7 @@ DIST_INFO = f"{DISTRIBUTION}.dist-info"
 
 
 def _licenses():
+    yield Path("LICENSE")
     yield Path("THIRD_PARTY_NOTICES.md")
     for path in sorted((ROOT / "licenses").rglob("*")):
         if path.is_file() and not path.name.startswith("."):
@@ -27,6 +28,7 @@ def _licenses():
 def _metadata():
     headers = [
         "Metadata-Version: 2.4",
+        "License-Expression: MIT",
         "Name: decline",
         f"Version: {VERSION}",
         "Summary: Look up payment processor responses locally",

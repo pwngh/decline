@@ -4,7 +4,7 @@ import {once} from 'node:events';
 import {createInterface} from 'node:readline';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {inspect, lookup} from 'decline';
+import {inspect, lookup} from '@pwngh/decline';
 
 const cli = fileURLToPath(new URL('../bin/decline.mjs', import.meta.url));
 const scope = {processor: 'authorize.net', api: 'json', field: 'transactionResponse.responseCode'};

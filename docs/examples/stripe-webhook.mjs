@@ -1,4 +1,4 @@
-import { decline } from "decline";
+import { decline } from "@pwngh/decline";
 
 export function lookupStripeFailure(event) {
   if (event.type !== "payment_intent.payment_failed") return null;

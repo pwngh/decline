@@ -14,7 +14,7 @@ from urllib.parse import quote
 from decline import inspect, lookup
 
 
-JS = """import {inspect, lookup} from 'decline';
+JS = """import {inspect, lookup} from '@pwngh/decline';
 import {readFileSync} from 'node:fs';
 const {method, input} = JSON.parse(readFileSync(0, 'utf8'));
 console.log(JSON.stringify(({inspect, lookup})[method](input)));"""
@@ -112,7 +112,7 @@ def replay(case, entries, version, port):
 def main():
     vectors = json.loads(Path(sys.argv[1]).read_bytes())
     compare(1, vectors["formatVersion"], "formatVersion")
-    catalog = json.loads(Path("node_modules/decline/data/catalog.json").read_bytes())
+    catalog = json.loads(Path("node_modules/@pwngh/decline/data/catalog.json").read_bytes())
     compare(vectors["dataVersion"], catalog["dataVersion"], "bundled catalog version")
     entries = {(r["processor"], r["api"], r["field"], r["code"]): r for r in catalog["entries"]}
     ids = set()
@@ -131,7 +131,7 @@ def main():
             assert origin["endpoint"].startswith("https://"), f"{case_id}: missing sandbox endpoint"
             assert date.fromisoformat(origin["observedAt"]).isoformat() == origin["observedAt"], case_id
 
-    server = ["node", "node_modules/decline/api/server.mjs"]
+    server = ["node", "node_modules/@pwngh/decline/api/server.mjs"]
     with subprocess.Popen(server, env={**os.environ, "PORT": "0"}, stdout=subprocess.PIPE, text=True) as api:
         deadline = Timer(10, api.kill)
         deadline.start()

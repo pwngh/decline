@@ -66,7 +66,7 @@ def expected(case):
 
 
 def client_commands(method):
-    javascript = (f"import {{{method}}} from 'decline'; import {{readFileSync}} from 'node:fs';"
+    javascript = (f"import {{{method}}} from '@pwngh/decline'; import {{readFileSync}} from 'node:fs';"
                   f"console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map({method})));")
     python = ("import json,sys; sys.path.insert(0,'clients/python');"
               f"from decline import {method}; print(json.dumps(list(map({method},json.load(sys.stdin)))))")
@@ -2035,7 +2035,7 @@ assert processors()
     def test_javascript_authorizenet_status(self):
         script = """
 import assert from "node:assert/strict";
-import { decline, lookup } from "decline";
+import { decline, lookup } from "@pwngh/decline";
 
 const { status } = decline.authorizeNet;
 const scope = { processor: "authorize.net", api: "json", field: "transactionResponse.responseCode" };
