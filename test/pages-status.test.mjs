@@ -112,7 +112,14 @@ test("usage examples expose field previews for the local variables in each snipp
   const blocks = [...page.matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)].map(match => match[1]);
   const targets = [
     ["response: reply", {requestReport: "inspection", cardReport: "optional-inspection"}],
-    ["response: err.body", {requestReport: "inspection"}],
+    ["response: err.body", {requestReport: "inspection", result: "lookup"}],
+    ["const result = decide(", {result: "field-decision"}],
+    ['result = decide({"processor":', {result: "field-decision"}],
+    ["$result = \\Decline\\decide(", {$result: "field-decision"}],
+    ["error: err.raw", {payment: "lookup"}],
+    ["err.json_body", {payment: "lookup"}],
+    ["getJsonBody())", {$payment: "lookup"}],
+    ["const { report, primaryDecision }", {report: "decision-report", primaryDecision: "primary-decision"}],
     ['"affinipay"', {report: "inspection"}],
     ["PlaidError", {failure: "lookup"}],
     ["plaid.core.api_error", {failure: "lookup"}],
@@ -130,4 +137,26 @@ test("usage examples expose field previews for the local variables in each snipp
   const [, preview] = page.match(/<template id="fields-hold-payment">([\s\S]*?)<\/template>/);
   const example = decline.authorizeNet.status({code: "4"});
   for (const field of Object.keys(example)) assert.ok(preview.includes(`<dt><code>${field}</code></dt>`));
+});
+
+test("decision field previews describe the returned object at the selected level", async () => {
+  const page = await readFile(new URL("../docs/usage.html", import.meta.url), "utf8");
+  function preview(kind) {
+    return page.split(`<template id="fields-${kind}">`)[1].split("</template>")[0];
+  }
+  const field = preview("field-decision");
+  const decision = decline.decide({processor: "nacha", code: "R24"});
+  assert.equal(decision.action, "check_status_first");
+  for (const key of Object.keys(decision)) assert.ok(field.includes(`<code>${key}</code>`), key);
+  assert.match(field, /reason: &quot;unknown&quot;, dataVersion/);
+  for (const key of Object.keys(decision.sources[0])) assert.ok(field.includes(`<code>${key}</code>`), key);
+  const invalidField = decline.decide({processor: "nacha", code: "R9999"});
+  assert.deepEqual(invalidField, {error: "invalid_input", issue: "invalid_lookup"});
+  assert.match(field, /error: &quot;invalid_input&quot;, issue/);
+  const invalid = decline.decide({processor: "authorize.net", operation: "transaction", response: null});
+  assert.equal(invalid.error, "invalid_input");
+  for (const [key, kind] of [["report", "decision-report"], ["primaryDecision", "primary-decision"]]) {
+    assert.equal(invalid[key], undefined);
+    assert.match(preview(kind), /outer decision returns an error.*<code>undefined<\/code>/);
+  }
 });
