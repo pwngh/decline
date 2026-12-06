@@ -10,8 +10,8 @@ from unittest.mock import patch
 import dwollav2
 import httpx
 import requests
-from decline import lookup
-from plaid import AuthGetResponse, Plaid
+from decline import decline, inspect, lookup
+from plaid import AuthGetResponse, Plaid, PlaidError
 from plaid.core.api_error import ApiError
 
 
@@ -60,7 +60,7 @@ class AchExamples(unittest.TestCase):
             raise ValueError(f"Missing published examples: {guide.labels - guide.examples.keys()}")
         cls.examples = guide.examples
 
-    def plaid(self, reply):
+    def plaid(self, reply, *, capture_error=False):
         calls = []
 
         def route(request):
@@ -77,10 +77,47 @@ class AchExamples(unittest.TestCase):
                            httpx_client=http, max_retries=0)
             scope = {"client": client, "access_token": "fixture"}
             try:
+                if capture_error:
+                    with self.assertRaises(ApiError) as caught:
+                        client.auth.get(access_token="fixture")
+                    return caught.exception
                 exec(self.examples["Plaid · Python"], scope)
             finally:
                 self.assertEqual(calls, [("POST", "https://plaid.invalid/auth/get")])
             return scope
+
+    def test_plaid_sdk_inputs_match_the_decoded_code(self):
+        for status, kind, code in ((400, "ITEM_ERROR", "ITEM_LOGIN_REQUIRED"),
+                                   (503, "INSTITUTION_ERROR", "INSTITUTION_DOWN"),
+                                   (418, "FUTURE_TYPE", "FUTURE_CODE"),
+                                   (401, "ITEM_ERROR", 4), (400, "ITEM_ERROR", "")):
+            with self.subTest(status=status, code=code):
+                error = self.plaid((status, {"error_type": kind, "error_code": code,
+                                             "request_id": "private-id", "error_message": "private text"}),
+                                   capture_error=True)
+                self.assertIsInstance(error.body, PlaidError)
+                decoded = {"error_code": code}
+                expected = lookup({"processor": "plaid", "field": "error_code", "code": code})
+                self.assertEqual(decline.plaid.auth_error(decoded), expected)
+                for source in (error, error.body):
+                    self.assertEqual(decline.plaid.auth_error(source), expected)
+                    self.assertEqual(decline.plaid.auth_error(source, field="error_code"), expected)
+                    for operation in ({}, {"operation": "authError"}):
+                        scope = {"processor": "plaid", **operation}
+                        self.assertEqual(inspect({**scope, "response": source}),
+                                         inspect({**scope, "response": decoded}))
+
+    def test_plaid_native_input_requires_a_typed_error_body_and_type(self):
+        class UnrelatedError(Exception):
+            @property
+            def body(self):
+                raise AssertionError("The helper accessed an unrelated exception")
+
+        code = {"error_code": "ITEM_LOGIN_REQUIRED"}
+        error = self.plaid((502, code), capture_error=True)
+        for raw in (error, error.body, UnrelatedError(), ApiError(body={**code, "error_type": "ITEM_ERROR"})):
+            self.assertEqual(decline.plaid.auth_error(raw), {"error": "invalid_input"})
+            self.assertEqual(inspect({"processor": "plaid", "response": raw}), {"error": "invalid_input"})
 
     def test_plaid_success_leaves_the_sdk_response_available(self):
         item = {"item_id": "fixture", "available_products": [], "billed_products": [], "products": [],

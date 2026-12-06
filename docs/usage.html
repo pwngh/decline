@@ -157,20 +157,14 @@ payment = decline.stripe.<span class="tok-name">error</span>(err.json_body)</cod
 <span class="tok-name">if</span> (typeof body?.error_type !== <span class="tok-string">"string"</span> || !body.error_type.<span class="tok-name">trim</span>()) throw err;
 <span class="tok-keyword">const</span> failure = decline.plaid.<span class="tok-name">authError</span>({ <span class="tok-name">error_code</span>: body.error_code });
 <span class="tok-name">if</span> (failure.error) throw err;</code></pre></div>
-<p>With <a href="https://github.com/plaid/plaid-python/blob/00e9611950656a60d72bc2b46f113ca2670321c3/MIGRATION.md#update-error-handling" target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-python 48.0.0</a>, read the error code from the SDK’s parsed response body.</p>
+<p>With <a href="https://github.com/plaid/plaid-python/blob/00e9611950656a60d72bc2b46f113ca2670321c3/MIGRATION.md#update-error-handling" target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-python 48.0.0</a>, pass the exception from <code>client.auth.get</code> or its parsed <code>PlaidError</code> body to <code>decline.plaid.auth_error</code>. The helper reads the published error code locally.</p>
 <div class="code-block"><div class="code-head"><span>Plaid · Python</span></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> decline
-<span class="tok-keyword">from</span> plaid <span class="tok-keyword">import</span> PlaidError
 <span class="tok-keyword">from</span> plaid.core.api_error <span class="tok-keyword">import</span> ApiError
 
 try:
     response = client.auth.<span class="tok-name">get</span>(access_token=access_token)
 except ApiError as error:
-    body = error.body
-    if not <span class="tok-name">isinstance</span>(body, PlaidError):
-        raise
-    if not <span class="tok-name">isinstance</span>(body.error_type, str) or not body.error_type.<span class="tok-name">strip</span>():
-        raise
-    failure = decline.plaid.<span class="tok-name">auth_error</span>({<span class="tok-string">"error_code"</span>: body.error_code})
+    failure = decline.plaid.<span class="tok-name">auth_error</span>(error)
     if <span class="tok-string">"error"</span> in failure:
         raise</code></pre></div>
 <p>For <code>ITEM_LOGIN_REQUIRED</code>, the result has <code>reason = authentication_required</code> and <code>baseAction = reconnect_bank</code>. A valid, unmapped code keeps its original value and returns <code>reason = unknown</code>.</p>

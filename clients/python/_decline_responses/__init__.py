@@ -2,6 +2,7 @@
 
 import json
 import re
+import sys
 from functools import partial
 from types import SimpleNamespace
 
@@ -149,7 +150,24 @@ def _projected_error(body, sources):
     return {"error": error} if isinstance(error, dict) else None
 
 
+def _plaid_sdk_error(value):
+    # The host's SDK has already loaded these classes when it returns an error.
+    api_error = getattr(sys.modules.get("plaid.core.api_error"), "ApiError", None)
+    if api_error is not None and issubclass(type(value), api_error):
+        value = value.body
+
+    model = getattr(sys.modules.get("plaid.types.plaid_error"), "PlaidError", None)
+    if model is None or type(value) is not model:
+        return None
+    kind = value.error_type
+    if not isinstance(kind, str) or not kind.strip():
+        return None
+    return {"error_code": value.error_code}
+
+
 def _response_body(name, spec, raw, *, inspection=False):
+    if name == "plaid.authError" and not isinstance(raw, (str, dict)):
+        return _plaid_sdk_error(raw)
     body = decode(raw, spec.get("format", "json"))
     if not isinstance(body, dict):
         return None
