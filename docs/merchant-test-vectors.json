@@ -215,7 +215,7 @@
     },
     {
       "id": "dwolla-unmapped-r24",
-      "provenance": {"kind": "synthetic", "note": "A hypothetical failure resource carries a well-formed code outside Dwolla’s documented set."},
+      "provenance": {"kind": "synthetic", "note": "A hypothetical failure resource carries a well-formed code absent from Dwolla’s linked transfer-failure table."},
       "method": "inspect",
       "input": {"processor": "dwolla", "operation": "failure", "response": {"code": "R24"}},
       "expected": {
@@ -227,9 +227,9 @@
     },
     {
       "id": "nacha-return-r24",
-      "provenance": {"kind": "synthetic", "note": "An independent type-99 addenda record supplies R24. Spaces fill the unused positions in this parser fixture."},
+      "provenance": {"kind": "synthetic", "note": "An independently supplied type-99 addenda record carries R24 with synthetic trace and bank identifiers."},
       "method": "inspect",
-      "input": {"processor": "nacha", "operation": "returnEntry", "response": "799R24                                                                                        "},
+      "input": {"processor": "nacha", "operation": "returnEntry", "response": "799R24091000010000001      09100002                                            091000020000002"},
       "expected": {
         "processor": "nacha", "api": "ach", "operation": "returnEntry",
         "primary": {"processor": "nacha", "field": "returnCode", "code": "R24", "reason": "duplicate", "baseAction": "check_status_first"},

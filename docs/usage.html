@@ -250,7 +250,7 @@ if transfer[<span class="tok-string">"status"</span>] == <span class="tok-string
 }</code></pre></div>
 <h3 id="merchant-test-vectors">Test payment handling in your app</h3>
 <p>Download the <a href="merchant-test-vectors.json" download>merchant test vectors (JSON)</a>. Pin the fixture file and the client to the same Git commit in CI. Each case gives the method, input, expected fields and origin. Compare error objects and unknown-code results in full. For other objects, match the listed fields recursively. Arrays must match in order and length. For lookups, <code>codeRange</code> appears only on range matches. Cases with <code>httpStatus</code> also run through GET lookup. Inspection cases run through POST on the self-hosted API.</p>
-<p>The ACH pairs show how to keep sources attached to the right response. Dwolla and Nacha each explain <code>R01</code>. For <code>R24</code>, only the independently supplied Nacha return record gives a duplicate-entry decision.</p>
+<p>The ACH pairs show how to keep sources attached to the right response. Dwolla and Nacha each explain <code>R01</code>. In these fixtures, Dwolla returns unknown for <code>R24</code>. The separate Nacha return record identifies a duplicate entry.</p>
 <div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> assert <span class="tok-keyword">from</span> <span class="tok-string">"node:assert/strict"</span>;
 <span class="tok-keyword">import</span> { readFileSync } <span class="tok-keyword">from</span> <span class="tok-string">"node:fs"</span>;
 <span class="tok-keyword">import</span> { lookup } <span class="tok-keyword">from</span> <span class="tok-string">"decline"</span>;
