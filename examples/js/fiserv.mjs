@@ -46,6 +46,18 @@ export function normalize(body, status = 200, operation = "payment") {
   };
 }
 
+// https://commercehub.fiserv.com/docs/commercehub/Active/home
+function commerceHubResult(body, status, operation) {
+  const result = normalize(null, status);
+  if (!Number.isInteger(status) || status < 200 || status >= 300) return result;
+  const state = body?.gatewayResponse?.transactionState;
+  if (operation === "charge" && state === "AUTHORIZED") return { ...result, ok: true, outcome: "approved" };
+  if ((operation === "capture" || operation === "charge") && state === "CAPTURED") {
+    return { ...result, ok: true, outcome: "captured" };
+  }
+  return result;
+}
+
 export class FiservClient {
   #base;
   #headers;
@@ -87,10 +99,10 @@ export class FiservClient {
     if (operation === "capture") {
       payload = { ...payload, transactionDetails: { ...payload?.transactionDetails, captureFlag: true } };
     }
-    return this.#request("POST", "payments/v1/" + route[operation], payload, "commerceHub");
+    return this.#request("POST", "payments/v1/" + route[operation], payload, "commerceHub", operation);
   }
 
-  async #request(method, path, payload, operation = "payment") {
+  async #request(method, path, payload, operation = "payment", hubOperation) {
     try {
       const url = new URL(path, this.#base);
       if (url.origin !== this.#base.origin || url.username || url.password) return normalize(null, 0);
@@ -101,7 +113,8 @@ export class FiservClient {
       });
       let body;
       try { body = await response.json(); } catch { body = null; }
-      return normalize(operation === "commerceHub" ? null : body, response.status, operation);
+      if (hubOperation) return commerceHubResult(body, response.status, hubOperation);
+      return normalize(body, response.status, operation);
     } catch {
       return normalize(null, 0);
     }

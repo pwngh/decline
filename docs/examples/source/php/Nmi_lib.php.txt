@@ -154,10 +154,14 @@ final class Nmi_lib
         $signals = $report['signals'] ?? [] ;
         $ok = $status >= 200 && $status < 300 ;
         $reason = $primary['reason'] ?? null ;
-        $outcome = !$ok ? ($status ? 'http_error' : 'transport_error') : match ($reason)
+        $declined = in_array($primary['errorKind'] ?? null, ['issuer_decline', 'payment_decline'], true) ;
+        $usable = $ok || ($declined && in_array($status, [400, 402, 422], true)) ;
+        $outcome = match (true)
         {
-            'approved' => 'approved', 'held_for_review' => 'held_for_review',
-            'payment_declined', 'card_declined' => 'declined', default => 'unresolved'
+            !$usable => $status ? 'http_error' : 'transport_error',
+            $declined => 'declined',
+            $reason === 'approved', $reason === 'held_for_review' => $reason,
+            default => 'unresolved',
         } ;
         $codes = [] ;
         $advice = [] ;
@@ -187,9 +191,9 @@ final class Nmi_lib
             'Error_Message' => $outcome === 'approved' ? null : ($primary['processorText'] ?? null), 'Status_Code' => $primary['code'] ?? null,
             'HTTP_Status' => $status, 'Payment_Processor_Payload_JSON' => json_encode($codes, JSON_THROW_ON_ERROR),
             'Outcome' => $outcome, 'Reason' => $reason, 'Next_Step' => $primary['baseAction'] ?? null,
-            'Card_Status' => $primary['cardStatus'] ?? null, 'Retire_Card' => $ok && ($primary['cardStatus'] ?? '') === 'retire',
-            'Reverify_Card' => $ok && ($primary['cardStatus'] ?? '') === 'reverify',
-            'Stop_Recurring' => $ok && in_array('stop_recurring', array_column($advice, 'baseAction'), true),
+            'Card_Status' => $primary['cardStatus'] ?? null, 'Retire_Card' => $usable && ($primary['cardStatus'] ?? '') === 'retire',
+            'Reverify_Card' => $usable && ($primary['cardStatus'] ?? '') === 'reverify',
+            'Stop_Recurring' => $usable && in_array('stop_recurring', array_column($advice, 'baseAction'), true),
             'Advice' => $advice, 'Signals' => $signals, 'Sources' => $primary['sources'] ?? [], 'Catalog_Version' => $version,
         ] ;
     }

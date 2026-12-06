@@ -35,6 +35,7 @@ final class Usaepay_lib
 
     public function CaptureCharge(#[SensitiveParameter] mixed $fields): array
     {
+        // Fail on an expired authorization instead of initiating a new authorization.
         return $this->request('cc:capture:error', $fields) ;
     }
 
@@ -79,13 +80,14 @@ final class Usaepay_lib
             {
                 return $this->result([], null) ;
             }
-            $report = \Decline\inspect(['processor' => 'usaepay', 'operation' => 'transaction', 'response' => $response]) ;
+            $reply = json_decode($response, false, flags: JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING) ;
+            $report = \Decline\inspect(['processor' => 'usaepay', 'operation' => 'transaction', 'response' => $reply]) ;
         }
         catch ( Throwable )
         {
             return $this->result([], is_int($status) ? $status : null) ;
         }
-        return $this->result($report, $status) ;
+        return $this->result($report, $status, $reply instanceof stdClass ? $reply : null) ;
     }
 
     private function send(string $method, string $endpoint, #[SensitiveParameter] array $headers, #[SensitiveParameter] string $body): array
@@ -114,16 +116,30 @@ final class Usaepay_lib
     }
 
 
-    private function result(array $report, ?int $status): array
+    private function reference(mixed $value): ?string
+    {
+        if ( !is_string($value) && !is_int($value) )
+        {
+            return null ;
+        }
+        $value = (string) $value ;
+        return preg_match('/^[A-Za-z0-9_-]{1,128}$/D', $value) === 1 ? $value : null ;
+    }
+
+    private function result(array $report, ?int $status, ?stdClass $reply = null): array
     {
         $primary = $report['primary'] ?? [] ;
         $signals = $report['signals'] ?? [] ;
         $ok = $status >= 200 && $status < 300 ;
         $reason = $primary['reason'] ?? null ;
-        $outcome = !$ok ? ($status ? 'http_error' : 'transport_error') : match ($reason)
+        $declined = in_array($primary['errorKind'] ?? null, ['issuer_decline', 'payment_decline'], true) ;
+        $usable = $ok || ($declined && in_array($status, [400, 402, 422], true)) ;
+        $outcome = match (true)
         {
-            'approved' => 'approved', 'held_for_review' => 'held_for_review',
-            'payment_declined', 'card_declined' => 'declined', default => 'unresolved'
+            !$usable => $status ? 'http_error' : 'transport_error',
+            $declined => 'declined',
+            $reason === 'approved', $reason === 'held_for_review' => $reason,
+            default => 'unresolved',
         } ;
         $codes = [] ;
         $advice = [] ;
@@ -134,8 +150,8 @@ final class Usaepay_lib
             $version ??= $row['dataVersion'] ?? null ;
             if ( isset($row['sources']) )
             {
-                $codes[] = ['field' => $row['field'], 'code' => $row['code']] ;
-                if ( $row['errorKind'] === 'network_advice' )
+                $codes[] = ['field' => $signal['field'], 'code' => $row['code']] ;
+                if ( ($row['errorKind'] ?? null) === 'network_advice' )
                 {
                     $advice[] = $row ;
                 }
@@ -143,13 +159,15 @@ final class Usaepay_lib
         }
         return [
             'Result' => $outcome === 'approved', 'Result_Message' => $primary['processorText'] ?? $outcome,
-            'Transaction_Ref_Id' => null, 'Auth_Code' => null, 'Error_Code' => $primary['code'] ?? null,
-            'Error_Message' => $primary['processorText'] ?? null, 'Status_Code' => $primary['code'] ?? null,
+            'Transaction_Ref_Id' => $this->reference($reply->refnum ?? null),
+            'Auth_Code' => $outcome === 'approved' ? $this->reference($reply->authcode ?? null) : null,
+            'Error_Code' => $outcome === 'approved' ? null : ($primary['code'] ?? null),
+            'Error_Message' => $outcome === 'approved' ? null : ($primary['processorText'] ?? null), 'Status_Code' => $primary['code'] ?? null,
             'HTTP_Status' => $status, 'Payment_Processor_Payload_JSON' => json_encode($codes, JSON_THROW_ON_ERROR),
             'Outcome' => $outcome, 'Reason' => $reason, 'Next_Step' => $primary['baseAction'] ?? null,
-            'Card_Status' => $primary['cardStatus'] ?? null, 'Retire_Card' => $ok && ($primary['cardStatus'] ?? '') === 'retire',
-            'Reverify_Card' => $ok && ($primary['cardStatus'] ?? '') === 'reverify',
-            'Stop_Recurring' => $ok && in_array('stop_recurring', array_column($advice, 'baseAction'), true),
+            'Card_Status' => $primary['cardStatus'] ?? null, 'Retire_Card' => $usable && ($primary['cardStatus'] ?? '') === 'retire',
+            'Reverify_Card' => $usable && ($primary['cardStatus'] ?? '') === 'reverify',
+            'Stop_Recurring' => $usable && in_array('stop_recurring', array_column($advice, 'baseAction'), true),
             'Advice' => $advice, 'Signals' => $signals, 'Sources' => $primary['sources'] ?? [], 'Catalog_Version' => $version,
         ] ;
     }

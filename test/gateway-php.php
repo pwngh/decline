@@ -160,3 +160,27 @@ finally
 {
     restore_error_handler() ;
 }
+
+foreach ( [
+    [Usaepay_lib::class, ['refnum' => '00042', 'authcode' => 'A07', 'result_code' => 'A'], ['result_code' => 'D']],
+    [Affinipay_lib::class, ['id' => '00042', 'authorization_code' => 'A07', 'status' => 'AUTHORIZED'],
+        ['status' => 'FAILED', 'failure_code' => 'card_declined']],
+] as [$class, $approved, $declined] )
+{
+    foreach ( [200, 400, 402, 422, 503] as $status )
+    {
+        $client = new $class([], fn () => [$status, json_encode($declined, JSON_THROW_ON_ERROR)]) ;
+        $result = $client->ChargeCard([]) ;
+        if ( $result['Outcome'] !== ($status === 503 ? 'http_error' : 'declined') || $result['Result'] )
+        {
+            throw new RuntimeException("$class failed to distinguish HTTP failure from decline at $status") ;
+        }
+    }
+    $transport = fn () => [200, json_encode($approved + ['extra' => 'PRIVATE_MARKER'], JSON_THROW_ON_ERROR)] ;
+    $result = (new $class([], $transport))->ChargeCard([]) ;
+    if ( [$result['Outcome'], $result['Transaction_Ref_Id'], $result['Auth_Code'], $result['Error_Code'], $result['Error_Message']]
+        !== ['approved', '00042', 'A07', null, null] || str_contains(json_encode($result), 'PRIVATE_MARKER') )
+    {
+        throw new RuntimeException("$class returned incorrect approval references or copied unrelated data") ;
+    }
+}

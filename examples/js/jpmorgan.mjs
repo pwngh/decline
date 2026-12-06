@@ -4,7 +4,7 @@ import { decline } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,
  * retireCard:boolean, reverifyCard:boolean, stopRecurring:boolean, signals:Array,
- * sources:Array, catalogVersion:string|null}} GatewayResult */
+ * merchantAdvice:{code:string,action:string|null}|null, sources:Array, catalogVersion:string|null}} GatewayResult */
 
 /** Interpret a decoded gateway reply independently of transport. @returns {GatewayResult} */
 export function normalize(body, status = 200) {
@@ -24,11 +24,20 @@ export function normalize(body, status = 200) {
   if (!usable) outcome = status ? "http_error" : "transport_error";
   else if (declined) outcome = "declined";
   else if (reason === "approved" || reason === "held_for_review") outcome = reason;
+  // The Online Payments v2 additionalData schema distinguishes a stop from a recurring block.
+  const advice = body?.paymentMethodType?.card?.networkResponse?.additionalData?.merchantAdviceCode;
+  let merchantAdvice = null;
+  if (outcome === "declined" && typeof advice === "string" && /^[0-9]{2}$/.test(advice)) {
+    const actions = { "03": "stop", "21": "stop_recurring" };
+    merchantAdvice = { code: advice, action: actions[advice] ?? null };
+  }
   return {
+    merchantAdvice,
     ok: outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
     retireCard: usable && row?.cardStatus === "retire",
     reverifyCard: usable && row?.cardStatus === "reverify",
-    stopRecurring: usable && signals.some(s => s.result?.baseAction === "stop_recurring"),
+    stopRecurring: merchantAdvice?.action === "stop_recurring" ||
+      (usable && signals.some(signal => signal.result?.baseAction === "stop_recurring")),
     signals, sources: row?.sources ?? [],
     catalogVersion: row?.dataVersion ?? signals.find(s => s.result?.dataVersion)?.result.dataVersion ?? null,
   };
