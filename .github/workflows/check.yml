@@ -13,6 +13,7 @@ jobs:
       - run: npm test
       - run: npm run docs:check
       - run: bash test/install-clients.sh
+      - run: sh test/braintree-php.sh
       - run: sh test/mcp-sdk.sh
       - run: bash test/container.sh
   python-ach-examples:

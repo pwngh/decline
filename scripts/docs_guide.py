@@ -268,6 +268,19 @@ def usage(readme, schema, catalog, responses):
 const report = result.success === false && result.transaction
   ? decline.inspect({ processor: "braintree", operation: "transaction", response: result })
   : null;""", "javascript", "Braintree Node SDK 3.41.1"),
+        code_example(r"""$report = null ;
+if ($result->success === false && isset($result->transaction))
+{
+    $report = \Decline\inspect(['processor' => 'braintree', 'response' => $result]) ;
+}""", "php", "Braintree PHP SDK 6.40.1"),
+        '<p>In PHP, pass the SDK transaction directly or its successful or failed result. '
+        'Decline reads its populated transaction properties using the existing <code>braintree / node</code> catalog profile. '
+        'The SDK treats null properties as absent. A result without a transaction returns <code>invalid_input</code>. '
+        'For validation failures, read <code>$result-&gt;errors</code>. '
+        '<a href="https://developer.paypal.com/braintree/docs/reference/response/transaction/php/" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">PHP transaction reference</a> · '
+        '<a href="https://github.com/braintree/braintree_php/blob/5b201c452ece50dc96c2125f76843a5a76ef6022/lib/Braintree/TransactionGateway.php#L1017-L1039" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">SDK result types</a></p>',
         '<p>When a report is available, read <code>report.primary</code> for the detail that explains the failed authorization, gateway check or settlement. '
         'If the detail is missing or conflicts with the status, the status stays primary. '
         'Processor code <code>2001</code> means insufficient funds. Read <code>report.signals</code> for the separate <a href="https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes" '
