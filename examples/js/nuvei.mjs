@@ -1,5 +1,28 @@
-// https://docs.nuvei.com/api/v2/main/downloads/json/Payments-API.json
-// Supply provider-ready request fields and credentials from the calling application.
+/*
+ * @filename:    examples/js/nuvei.mjs
+ * @description: Nuvei Payments REST 2.0 example.
+ *
+ * Sends payments and follow-up operations and interprets documented
+ * payment responses with the local Decline catalog.
+ * Supply gateway credentials and request fields from the calling app.
+ */
+
+// ------------------------------------------------------------------------
+// Nuvei Payments REST 2.0
+//
+// Integration   Use the REST 2.0 environment and API key supplied for your account.
+// Production    https://api.nuvei.com/payment-api/
+// Reference     https://docs.nuvei.com/api/v2/main/docs/introduction/
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Sandbox testing
+//
+// Visa approval   4761344136141390  Non-3DS
+// Visa decline    4008370896662369  UK non-3DS
+// Test cards      https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/testing-cards/
+// ------------------------------------------------------------------------
+
 import { decline } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,

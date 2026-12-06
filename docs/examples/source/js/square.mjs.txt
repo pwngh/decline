@@ -1,5 +1,29 @@
-// https://developer.squareup.com/reference/square/payments-api
-// Supply provider-ready request fields and credentials from the calling application.
+/*
+ * @filename:    examples/js/square.mjs
+ * @description: Square Payments and Refunds API example.
+ *
+ * Sends payment and refund requests and interprets parsed API or SDK
+ * responses with the local Decline catalog.
+ * Supply gateway credentials and request fields from the calling app.
+ */
+
+// ------------------------------------------------------------------------
+// Square API endpoints
+//
+// Sandbox      https://connect.squareupsandbox.com
+// Production   https://connect.squareup.com
+// Reference    https://developer.squareup.com/reference/square/payments-api
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Sandbox payment tokens
+//
+// Card payment   cnon:card-nonce-ok
+// Card decline   cnon:card-nonce-declined
+// Bad CVV        cnon:card-nonce-rejected-cvv
+// Test values    https://developer.squareup.com/docs/devtools/sandbox/payments
+// ------------------------------------------------------------------------
+
 import { decline } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,

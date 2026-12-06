@@ -1,5 +1,28 @@
-// https://docs.stripe.com/api/payment_intents
-// Supply provider-ready request fields and credentials from the calling application.
+/*
+ * @filename:    examples/js/stripe.mjs
+ * @description: Stripe PaymentIntents, refunds and payment failure events.
+ *
+ * Sends PaymentIntent or refund requests and interprets parsed
+ * Stripe replies and events with the local Decline catalog.
+ * Supply gateway credentials and request fields from the calling app.
+ */
+
+// ------------------------------------------------------------------------
+// Stripe API endpoint
+//
+// Sandbox and live   https://api.stripe.com
+// Environment        Use a sandbox API key for test requests.
+// Reference          https://docs.stripe.com/api/payment_intents
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Sandbox test values
+//
+// PaymentMethod    pm_card_visa for API test code
+// Visa test card   4242424242424242 for an interactive payment form
+// Test scenarios   https://docs.stripe.com/testing
+// ------------------------------------------------------------------------
+
 import { decline } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,

@@ -1,5 +1,28 @@
-// https://docs.worldpay.com/access/products/card-payments
-// Supply provider-ready request fields and credentials from the calling application.
+/*
+ * @filename:    examples/js/worldpay.mjs
+ * @description: Access Worldpay Card Payments v7 example.
+ *
+ * Sends payment requests and follows settlement and refund actions
+ * on the configured Worldpay host.
+ * Supply gateway credentials and request fields from the calling app.
+ */
+
+// ------------------------------------------------------------------------
+// Access Worldpay Card Payments endpoints
+//
+// Try          https://try.access.worldpay.com
+// Production   https://access.worldpay.com
+// Media type   application/vnd.worldpay.payments-v7+json
+// Reference    https://docs.worldpay.com/access/products/card-payments
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Try environment testing
+//
+// Test scenarios   Use Card Payments test values for the requested outcome.
+// Reference        https://docs.worldpay.com/access/products/card-payments/testing
+// ------------------------------------------------------------------------
+
 import { decline } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,

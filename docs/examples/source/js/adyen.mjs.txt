@@ -1,5 +1,29 @@
-// https://docs.adyen.com/api-explorer/Checkout/72/overview
-// Supply provider-ready request fields and credentials from the calling application.
+/*
+ * @filename:    examples/js/adyen.mjs
+ * @description: Adyen Checkout v72 payments and authorization notifications.
+ *
+ * Submits payments and payment details, then interprets replies and
+ * parsed AUTHORISATION notifications with the local Decline catalog.
+ * Supply gateway credentials and request fields from the calling app.
+ */
+
+// ------------------------------------------------------------------------
+// Adyen Checkout v72 endpoints
+//
+// Sandbox      https://checkout-test.adyen.com/v72/
+// Production   https://{prefix}-checkout-live.adyenpayments.com/checkout/v72/
+// Reference    https://docs.adyen.com/api-explorer/Checkout/72/overview
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Sandbox cards and verification
+//
+// Visa test card   4111111111111111  Expiry 03/2030  CVC 737
+// CVC result 4     Use CVC 004 to simulate a missing required verification code.
+// CVC tests        https://docs.adyen.com/development-resources/testing/result-codes/cvc-cvv-cid-result-codes
+// Test cards       https://docs.adyen.com/development-resources/test-cards-and-credentials/test-card-numbers/
+// ------------------------------------------------------------------------
+
 import { decline } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,

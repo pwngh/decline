@@ -1,5 +1,29 @@
 <?php
-// https://developers.8am.com/reference/api.html
+
+/*
+ * @filename:    application/libraries/Affinipay_lib.php
+ * @description: CodeIgniter library for AffiniPay / 8am payment transactions.
+ *
+ * Sends card and bank requests and interprets replies and failed-charge
+ * events with the local pwngh/decline catalog. Requires PHP 8.2+.
+ */
+
+// ------------------------------------------------------------------------
+// AffiniPay / 8am Payments API
+//
+// Base URL    https://api.8am.com/v1
+// Reference   https://developers.8am.com/reference/api
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Test-mode values
+//
+// Credentials        Use a test-mode secret key and a test bank account.
+// Visa test card     4242424242424242  Use a future expiration date.
+// ACH test decline   Routing 000000013  Account 1000000005  ach_insufficient_funds
+// Test matrices      https://developers.8am.com/reference/api#testing
+// ------------------------------------------------------------------------
+
 declare(strict_types=1) ;
 
 if ( PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__ )

@@ -1,5 +1,27 @@
-// https://api-reference.checkout.com/
-// Supply provider-ready request fields and credentials from the calling application.
+/*
+ * @filename:    examples/js/checkout.mjs
+ * @description: Checkout.com Payments API example.
+ *
+ * Submits payments and follow-up actions, reads payment details and
+ * interprets responses with the local Decline catalog.
+ * Supply gateway credentials and request fields from the calling app.
+ */
+
+// ------------------------------------------------------------------------
+// Checkout.com Payments API endpoints
+//
+// Sandbox      https://{prefix}.api.sandbox.checkout.com
+// Production   https://{prefix}.api.checkout.com
+// Base URLs    https://api-reference.checkout.com/description/base-urls
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Sandbox testing
+//
+// Decline          20014  Invalid card number
+// Test scenarios   https://support.checkout.com/hc/en-us/articles/24416729620626-Common-response-codes-to-test
+// ------------------------------------------------------------------------
+
 import { decline } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,

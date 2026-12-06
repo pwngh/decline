@@ -1,5 +1,26 @@
-// https://developer.intuit.com/app/developer/qbpayments/docs/api/resources/all-entities/charges
-// Supply provider-ready request fields and credentials from the calling application.
+/*
+ * @filename:    examples/js/quickbooks.mjs
+ * @description: QuickBooks Payments v4 charges, eChecks and refunds.
+ *
+ * Sends QuickBooks Payments requests and interprets published
+ * error codes with the local Decline catalog.
+ * Supply gateway credentials and request fields from the calling app.
+ */
+
+// ------------------------------------------------------------------------
+// QuickBooks Payments API
+//
+// Charge path   /quickbooks/v4/payments/charges
+// Reference     https://developer.intuit.com/app/developer/qbpayments/docs/api/resources/all-entities/charges
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Sandbox setup
+//
+// Credentials   Use the development credentials for your Payments app.
+// Reference     https://developer.intuit.com/app/developer/qbpayments/docs/get-started/get-client-id-and-client-secret
+// ------------------------------------------------------------------------
+
 import { decline } from "@pwngh/decline";
 
 /** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,

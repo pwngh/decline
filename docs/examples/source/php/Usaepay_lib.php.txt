@@ -1,5 +1,28 @@
 <?php
-// https://help.usaepay.info/api/rest/
+
+/*
+ * @filename:    application/libraries/Usaepay_lib.php
+ * @description: CodeIgniter library for the USAePay REST v2 API.
+ *
+ * Sends card transactions and interprets REST responses with the
+ * local pwngh/decline catalog. Requires PHP 8.2+.
+ */
+
+// ------------------------------------------------------------------------
+// USAePay REST v2 endpoints
+//
+// Sandbox      https://sandbox.usaepay.com/api/v2/transactions
+// Production   https://usaepay.com/api/v2/transactions
+// Reference    https://help.usaepay.info/api/rest/
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Sandbox testing
+//
+// Credentials   Supply authorization headers for your sandbox account.
+// Test cards    https://usaepay.zendesk.com/hc/en-gb/articles/49320815675793-Test-Cards
+// ------------------------------------------------------------------------
+
 declare(strict_types=1) ;
 
 if ( PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__ )

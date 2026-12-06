@@ -1,4 +1,24 @@
-"""Offline normalization and an injectable HTTPS transport. Use synthetic credentials in examples."""
+"""@filename:    examples/python/plaid_auth.py
+@description: Plaid Sandbox Auth Get and Item/Auth webhook example.
+
+Interprets Auth Get failures and parsed Item or Auth webhook
+payloads with the local Decline catalog. Requires Python 3.11+.
+"""
+
+# ------------------------------------------------------------------------
+# Plaid Sandbox API
+#
+# Auth Get    https://sandbox.plaid.com/auth/get
+# Reference   https://plaid.com/docs/sandbox/
+# ------------------------------------------------------------------------
+
+# ------------------------------------------------------------------------
+# Sandbox test scenarios
+#
+# Bank login       user_good / pass_good
+# Login required   Use /sandbox/item/reset_login on a Sandbox Item.
+# Test endpoints   https://plaid.com/docs/api/sandbox/
+# ------------------------------------------------------------------------
 
 from __future__ import annotations
 

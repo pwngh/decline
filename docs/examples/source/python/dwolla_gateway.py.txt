@@ -1,4 +1,24 @@
-"""Offline normalization and an injectable HTTPS transport. Use synthetic credentials in examples."""
+"""@filename:    examples/python/dwolla_gateway.py
+@description: Dwolla sandbox ACH transfers, failure resources and events.
+
+Interprets transfer responses, separate ACH failure resources and
+parsed events with the local Decline catalog. Requires Python 3.11+.
+"""
+
+# ------------------------------------------------------------------------
+# Dwolla Sandbox API
+#
+# Transfers   https://api-sandbox.dwolla.com/transfers
+# Reference   https://www.dwolla.com/features/sandbox
+# ------------------------------------------------------------------------
+
+# ------------------------------------------------------------------------
+# ACH failure example
+#
+# Failure resource    GET /transfers/{id}/failure can return code "R01".
+# Transfer status     Read the transfer resource for status and the failure resource for the reason.
+# Failure reference   https://developers.dwolla.com/docs/transfer-failures
+# ------------------------------------------------------------------------
 
 from __future__ import annotations
 

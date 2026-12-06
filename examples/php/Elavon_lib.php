@@ -1,5 +1,28 @@
 <?php
-// https://developer.elavon.com/products/converge
+
+/*
+ * @filename:    application/libraries/Elavon_lib.php
+ * @description: CodeIgniter library for the Elavon Converge XML API.
+ *
+ * Sends XML-form card transactions and interprets Converge replies
+ * with the local pwngh/decline catalog. Requires PHP 8.2+.
+ */
+
+// ------------------------------------------------------------------------
+// Elavon Converge XML endpoints
+//
+// Demo         https://api.demo.convergepay.com/VirtualMerchantDemo/processxml.do
+// Production   https://api.convergepay.com/VirtualMerchant/processxml.do
+// Reference    https://developer.elavon.com/products/xml-api/v1/api-reference
+// ------------------------------------------------------------------------
+
+// ------------------------------------------------------------------------
+// Demo testing
+//
+// Request fixture   Use the Credit Card Sale request sample with demo credentials.
+// Payment fields    The Converge XML reference lists the fields for each transaction type.
+// ------------------------------------------------------------------------
+
 declare(strict_types=1) ;
 
 if ( PHP_SAPI !== 'cli' && PHP_SAPI !== 'phpdbg' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__ )
