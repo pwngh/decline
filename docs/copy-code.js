@@ -46,4 +46,52 @@ for (const block of document.querySelectorAll(".code-block")) {
       status.textContent = "";
     }, 2500);
   });
+  if (block.dataset.run) addRunButton(block, head, status);
+}
+
+function addRunButton(block, head, status) {
+  const button = document.createElement("button");
+  const output = document.createElement("div");
+  button.type = "button";
+  button.textContent = "Run";
+  button.title = "Run this Decline call locally with example data";
+  output.className = "example-output";
+  output.hidden = true;
+  output.id = `run-output-${document.querySelectorAll(".example-output").length + 1}`;
+  button.setAttribute("aria-controls", output.id);
+  button.setAttribute("aria-expanded", "false");
+  head.append(button);
+  block.append(output);
+
+  let running = false;
+  button.addEventListener("click", async () => {
+    if (running) return;
+    if (!output.hidden && button.textContent !== "Retry") {
+      output.hidden = true;
+      button.textContent = "Run";
+      button.setAttribute("aria-expanded", "false");
+      return;
+    }
+    running = true;
+    button.textContent = "Running…";
+    output.setAttribute("aria-busy", "true");
+    status.textContent = "Running the example locally.";
+    try {
+      const { showExample } = await import("./example-output.mjs");
+      await showExample(block.dataset.run, output, copyCode, status);
+      output.hidden = false;
+      button.textContent = "Hide result";
+      button.setAttribute("aria-expanded", "true");
+      status.textContent = "Example result available below the code.";
+    } catch {
+      button.textContent = "Retry";
+      output.textContent = "The example could not load or run. Choose Retry to try again.";
+      output.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      status.textContent = output.textContent;
+    } finally {
+      running = false;
+      output.removeAttribute("aria-busy");
+    }
+  });
 }

@@ -412,8 +412,9 @@ def build(check):
     output["llms.txt"] = llms_index(catalog["dataVersion"])
     output["search-index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n"
     # The browser loads the same inspector and field mappings as the offline client.
-    for module in ("inspection.mjs", "responses.mjs", "wire.mjs", "lookup.mjs"):
+    for module in ("inspection.mjs", "responses.mjs", "wire.mjs", "lookup.mjs", "decision.mjs"):
         output[f"inspect/{module}"] = (ROOT / "clients/javascript" / module).read_text(encoding="utf-8")
+    output["decision-context.json"] = (ROOT / "clients/decision-context.json").read_text(encoding="utf-8")
     bindings = json.loads((ROOT / "clients/operations.json").read_bytes())
     output["inspect/data.json"] = json.dumps(
         {"bindings": bindings, "catalog": catalog}, ensure_ascii=False, separators=(",", ":")
