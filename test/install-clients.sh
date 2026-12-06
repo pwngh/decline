@@ -80,6 +80,7 @@ PHP
 python3 -I - "$archive" "$sdist" "$root/data/catalog.json" <<'PY'
 import hashlib
 import json
+import stat
 import sys
 import tarfile
 import zipfile
@@ -88,7 +89,9 @@ from pathlib import Path
 npm_archive, source_archive, catalog_path = sys.argv[1:]
 catalog = Path(catalog_path).read_bytes()
 
-def check_members(package, names, open_member, catalog_member, prefix=""):
+def check_members(package, archive, catalog_member, prefix=""):
+    tar = isinstance(archive, tarfile.TarFile)
+    names = archive.getnames() if tar else archive.namelist()
     for name in names:
         if name.rstrip("/") == prefix + "docs" or name.startswith(prefix + "docs/"):
             raise AssertionError(f"{package} contains site documentation: {name}")
@@ -96,18 +99,28 @@ def check_members(package, names, open_member, catalog_member, prefix=""):
     count = names.count(member)
     if count != 1:
         raise AssertionError(f"{package}: expected one {member}, found {count}")
-    with open_member(member) as file:
+    if tar:
+        info = archive.getmember(member)
+        is_file = info.isfile()
+    else:
+        info = archive.getinfo(member)
+        # Some ZIP writers record only permissions and omit the Unix file type.
+        mode = stat.S_IFMT(info.external_attr >> 16) if info.create_system == 3 else 0
+        is_file = not info.is_dir() and mode in (0, stat.S_IFREG)
+    if not is_file:
+        raise AssertionError(f"{package}: {member} must be a regular file")
+    with (archive.extractfile(info) if tar else archive.open(info)) as file:
         if file.read() != catalog:
             raise AssertionError(f"{package}: {member} differs from the repository's data/catalog.json")
 
 source_prefix = source_archive[:-len(".tar.gz")] + "/"
 for package, prefix in ((npm_archive, "package/"), (source_archive, source_prefix)):
     with tarfile.open(package) as archive:
-        check_members(package, archive.getnames(), archive.extractfile, "data/catalog.json", prefix)
+        check_members(package, archive, "data/catalog.json", prefix)
 wheel, = Path.cwd().glob("decline-*.whl")
 for package, member in ((wheel, "decline/catalog.json"), ("decline-composer.zip", "data/catalog.json")):
     with zipfile.ZipFile(package) as archive:
-        check_members(package, archive.namelist(), archive.open, member)
+        check_members(package, archive, member)
 assert not Path("vendor/pwngh/decline/docs").exists(), "Composer mirror contains site documentation"
 version = json.loads(catalog)["dataVersion"]
 print(f"All four package archives contain catalog {version} (SHA-256 {hashlib.sha256(catalog).hexdigest()}).")
