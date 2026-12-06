@@ -12,3 +12,15 @@ decoded = {"txn": {"ssl_result": "0"}}
 decline.elavon.sale(decoded)  # type: ignore[arg-type]
 inspect({"processor": "elavon", "response": decoded})  # type: ignore[arg-type]
 decline.customer_text({"processor": "elavon", "operation": "sale", "response": decoded})  # type: ignore[arg-type]
+
+decline.plaid.auth_error(4)  # type: ignore[arg-type]
+decline.plaid.auth_error(ConnectionError("offline"))  # type: ignore[arg-type]
+decline.plaid.auth_error(object())  # type: ignore[arg-type]
+
+
+class CodeCarrier:
+    error_code = "ITEM_LOGIN_REQUIRED"
+    error_type = "ITEM_ERROR"
+
+
+decline.plaid.auth_error(CodeCarrier())  # type: ignore[arg-type]
