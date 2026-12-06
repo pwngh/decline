@@ -68,6 +68,8 @@ class AchExamples(unittest.TestCase):
             if isinstance(reply, Exception):
                 raise reply
             status, body = reply
+            if isinstance(body, str):
+                return httpx.Response(status, text=body)
             return httpx.Response(status, json=body)
 
         with httpx.Client(transport=httpx.MockTransport(route)) as http:
