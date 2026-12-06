@@ -44,3 +44,13 @@ jobs:
           and .summary.dwollaAnchorPairs > 0 and .summary.statuses.unavailable == 0
           and .summary.stripeUnsupportedPairs == 0 and .summary.dwollaUnsupportedPairs == 0'
           citation-report.json > /dev/null
+
+  jpmorgan:
+    name: Reproduce J.P. Morgan Online Payments assignments
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -B scripts/build_jpmorgan.py --check

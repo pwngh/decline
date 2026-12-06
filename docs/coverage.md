@@ -526,6 +526,8 @@ python3 -B scripts/check_authorizenet_sandbox.py --all --json
 
 ### Compare current publisher definitions
 
+The weekly citation workflow also runs `python3 -B scripts/build_jpmorgan.py --check`. It verifies the hashes of the J.P. Morgan OpenAPI document, three published guides and the pinned decoder, then reproduces the four catalog fields. A changed source needs review even when the change is outside those fields. [Citation workflow](https://github.com/pwngh/decline/actions/workflows/citation-audit.yml)
+
 The [weekly Square audit](https://github.com/pwngh/decline/actions/workflows/square-audit.yml) compares the reviewed and current revisions of Square’s OpenAPI specification for `errors[].code` and `errors[].category`. Its JSON report identifies additions, removals, and changes to published definitions. A distinct change set opens one review issue. Feed errors appear in the workflow history.
 
 Run `python3 -B scripts/audit_square.py` for the summary or add `--json` to inspect the changes. The report records both source revisions and the observation time.
