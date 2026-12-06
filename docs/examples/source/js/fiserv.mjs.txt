@@ -43,6 +43,7 @@ export class FiservClient {
     if (this.#base.protocol !== "https:" || this.#base.username || this.#base.password) {
       throw new TypeError("Supply an HTTPS gateway base URL.");
     }
+    this.#base.pathname = this.#base.pathname.replace(/\/?$/, "/");
     this.#headers = headers;
     this.#transport = transport;
   }
@@ -52,21 +53,27 @@ export class FiservClient {
   }
 
   capture(id, payload) {
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) return Promise.resolve(normalize(null, 0));
     return this.#request("POST", `payments/${encodeURIComponent(id)}`, { ...payload, requestType: "PostAuthTransaction" });
   }
 
   void(id, payload) {
-    return this.#request("POST", `payments/${encodeURIComponent(id)}`, { ...payload, requestType: "VoidPreAuthTransactions" });
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) return Promise.resolve(normalize(null, 0));
+    return this.#request("POST", `payments/${encodeURIComponent(id)}`, { ...payload, requestType: "VoidTransaction" });
   }
 
   refund(id, payload) {
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) return Promise.resolve(normalize(null, 0));
     return this.#request("POST", `payments/${encodeURIComponent(id)}`, { ...payload, requestType: "ReturnTransaction" });
   }
 
   // Commerce Hub uses a separate wire profile. Supply its own signed transport or headers.
   commerceHub(operation, payload) {
-    const route = { charge: "charges", capture: "captures", void: "cancels", refund: "refunds" };
+    const route = { charge: "charges", capture: "charges", void: "cancels", refund: "refunds" };
     if (!Object.hasOwn(route, operation)) return Promise.resolve(normalize(null, 0));
+    if (operation === "capture") {
+      payload = { ...payload, transactionDetails: { ...payload?.transactionDetails, captureFlag: true } };
+    }
     return this.#request("POST", "payments/v1/" + route[operation], payload, false);
   }
 

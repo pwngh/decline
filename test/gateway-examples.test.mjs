@@ -36,3 +36,44 @@ for (const [processor, file] of Object.entries(files)) {
     assert.equal(mod.normalize({future_field:"future"}).ok, false);
   });
 }
+
+test("all published providers have an exact single-file download", () => {
+  const root = new URL("../", import.meta.url);
+  const catalog = JSON.parse(readFileSync(new URL("data/catalog.json", root)));
+  assert.deepEqual(Object.keys(files).sort(), [...new Set(catalog.processors.map(p => p.processor))].sort());
+  for (const file of Object.values(files)) {
+    assert.deepEqual(readFileSync(new URL("examples/" + file, root)),
+      readFileSync(new URL("docs/examples/source/" + file + ".txt", root)));
+  }
+});
+
+test("Stripe and Square keep specific causes, unresolved conflicts and unrelated webhook types distinct", async () => {
+  const stripe = await import("../examples/js/stripe.mjs");
+  const square = await import("../examples/js/square.mjs");
+  const error = {decline_code: "expired_card", code: "card_declined", type: "card_error"};
+  const event = {type: "payment_intent.payment_failed", data: {object: {object: "payment_intent", last_payment_error: error}}};
+  assert.equal(stripe.normalize(event).reason, "expired_card");
+  assert.deepEqual(stripe.normalize(event).signals, stripe.normalize({error}).signals);
+  assert.equal(stripe.normalize({...event, type:"other"}).reason, null);
+  const body = {errors: [{code:"CARD_EXPIRED"}, {code:"UNMAPPED_TEST_CODE"}]};
+  const result = square.normalize({body}, 400);
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, null);
+  assert.deepEqual(result.signals.map(s => s.result.reason), ["expired_card", "unknown"]);
+});
+
+test("secondary actions stay on the configured origin and run at most once", async () => {
+  const { WorldpayClient } = await import("../examples/js/worldpay.mjs");
+  const { JPMorganClient } = await import("../examples/js/jpmorgan.mjs");
+  const calls = [];
+  const config = {baseUrl:"https://example.invalid/api", transport: async (url, init) => {
+    calls.push([url.pathname, init.method]);
+    throw new Error("ambiguous network outcome");
+  }};
+  const worldpay = new WorldpayClient(config);
+  assert.equal((await worldpay.refund("https://untrusted.invalid/", {})).ok, false);
+  assert.equal(calls.length, 0);
+  assert.equal((await worldpay.settle("/payments/settlements/full/reference", {})).outcome, "transport_error");
+  assert.equal((await new JPMorganClient(config).capture("txn", {})).outcome, "transport_error");
+  assert.deepEqual(calls, [["/payments/settlements/full/reference", "POST"], ["/api/payments/txn/captures","POST"]]);
+});

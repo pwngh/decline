@@ -35,7 +35,7 @@ final class Usaepay_lib
 
     public function CaptureCharge(#[SensitiveParameter] mixed $fields): array
     {
-        return $this->request('capture', $fields) ;
+        return $this->request('cc:capture', $fields) ;
     }
 
     public function Void(#[SensitiveParameter] mixed $fields): array
@@ -45,7 +45,7 @@ final class Usaepay_lib
 
     public function Refund(#[SensitiveParameter] mixed $fields): array
     {
-        return $this->request('quickcredit', $fields) ;
+        return $this->request('quickrefund', $fields) ;
     }
 
     // Private Helpers

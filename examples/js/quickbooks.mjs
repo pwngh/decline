@@ -43,6 +43,7 @@ export class QuickBooksClient {
     if (this.#base.protocol !== "https:" || this.#base.username || this.#base.password) {
       throw new TypeError("Supply an HTTPS gateway base URL.");
     }
+    this.#base.pathname = this.#base.pathname.replace(/\/?$/, "/");
     this.#headers = headers;
     this.#transport = transport;
   }
@@ -56,10 +57,12 @@ export class QuickBooksClient {
   }
 
   refund(id, payload) {
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) return Promise.resolve(normalize(null, 0));
     return this.#request("POST", `/quickbooks/v4/payments/charges/${encodeURIComponent(id)}/refunds`, payload);
   }
 
   refundEcheck(id, payload) {
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) return Promise.resolve(normalize(null, 0));
     return this.#request("POST", `/quickbooks/v4/payments/echecks/${encodeURIComponent(id)}/refunds`, payload);
   }
 
