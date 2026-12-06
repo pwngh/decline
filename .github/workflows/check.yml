@@ -20,8 +20,20 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: git diff --exit-code --no-renames --diff-filter=MDT "$BASE_SHA"...HEAD -- api/changelogs/
       - run: npm run docs:check
-      - name: Build and install the four client archives
-        run: python3 -B scripts/build_release.py "$RUNNER_TEMP/decline-packages"
+      - name: Install downstream type checkers
+        run: |
+          tools="$RUNNER_TEMP/decline-types"
+          mkdir -p "$tools/php"
+          npm install --prefix "$tools/js" --no-audit --no-fund --ignore-scripts typescript@5.9.3
+          python3 -m venv "$tools/python"
+          "$tools/python/bin/pip" install mypy==2.4.1
+          composer require --working-dir="$tools/php" --no-interaction --no-plugins --no-scripts phpstan/phpstan:2.4.0
+      - name: Test the installed clients and their public types
+        env:
+          TSC: ${{ runner.temp }}/decline-types/js/node_modules/.bin/tsc
+          MYPY: ${{ runner.temp }}/decline-types/python/bin/mypy
+          PHPSTAN_BIN: ${{ runner.temp }}/decline-types/php/vendor/bin/phpstan
+        run: python3 -B scripts/build_release.py --types "$RUNNER_TEMP/decline-packages"
       - run: sh test/braintree-php.sh
       - run: sh test/mcp-sdk.sh
       - run: bash test/container.sh
@@ -29,6 +41,9 @@ jobs:
         run: python3 -B test/http-pins.py
   python-ach-examples:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        pydantic: ["1.10.27", "2.14.4"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,9 +51,22 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
-      - name: Install the Decline wheel and the documented SDK versions
+      - name: Install the Decline wheel and Python type checkers
         run: |
           python -m pip install --no-index --no-deps .
-          python -m pip install plaid-python==48.0.0 dwollav2==2.3.0
+          python -m pip install mypy==2.4.1
+          npm install --prefix "$RUNNER_TEMP/pyright" --no-audit --no-fund --ignore-scripts pyright@1.1.414
+          echo "$RUNNER_TEMP/pyright/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Check the installed client without provider SDKs
+        run: |
+          python -c 'from importlib.util import find_spec; assert find_spec("plaid") is None'
+          mypy --strict test/types/python/negative.py
+          pyright -p test/types/python/pyrightconfig.json --pythonpath "$(which python)" test/types/python/negative.py
+      - name: Check the installed client with real SDK inputs
+        run: |
+          python -m pip install plaid-python==48.0.0 dwollav2==2.3.0 "pydantic==${{ matrix.pydantic }}"
+          mypy --strict test/types/python/plaid_consumer.py
+          pyright -p test/types/python/pyrightconfig.json --pythonpath "$(which python)" test/types/python/plaid_consumer.py
+          python -I test/types/python/plaid_consumer.py
       - name: Run the published ACH examples with local SDK responses
         run: python -I test/ach-sdk-examples.py -v

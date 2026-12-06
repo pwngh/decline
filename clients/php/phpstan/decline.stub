@@ -1,0 +1,246 @@
+<?php
+// Generated for static analysis only.
+namespace Decline\PHPStan ;
+
+interface AuthorizeNetOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'transactionResponse.responseCode'|'messages.message[].code'|'messages.resultCode'|'transactionResponse.errors[].errorCode'|'transactionResponse.messages[].code'|'transactionResponse.avsResultCode'|'transactionResponse.cvvResultCode'|'transactionResponse.cavvResultCode', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineResponse */
+    public function transaction($body, $options = []): array ;
+    /** @param DeclineBody $body
+     *  @param array{field?: 'transaction.transactionStatus'|'transaction.responseReasonCode', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function getTransactionDetails($body, $options = []): array ;
+    /** @param DeclineBody $body
+     *  @param array{field?: 'messages.resultCode'|'messages.message[].code', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineResponse */
+    public function acceptJs($body, $options = []): array ;
+    /** @param array{code: string}|\stdClass $body
+     *  @return DeclineLookup */
+    public function status($body): array ;
+}
+
+interface AffiniPayOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'status'|'failure_code'|'messages[].code'|'messages[].sub_code'|'avs_result'|'cvv_result', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineResponse */
+    public function charge($body, $options = []): array ;
+}
+
+interface AdyenOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'resultCode'|'refusalReasonCode', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function payment($body, $options = []): array ;
+}
+
+interface BraintreeOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'status'|'processorResponseCode'|'processorResponseType'|'gatewayRejectionReason'|'processorSettlementResponseCode'|'avsPostalCodeResponseCode'|'avsStreetAddressResponseCode'|'avsErrorResponseCode'|'cvvResponseCode'|'merchantAdviceCode', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function transaction($body, $options = []): array ;
+}
+
+interface CheckoutOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'response_code'|'status', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function payment($body, $options = []): array ;
+}
+
+interface CloverOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'error.code'|'error.type', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function chargeError($body, $options = []): array ;
+}
+
+interface DwollaOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'status', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function transfer($body, $options = []): array ;
+    /** @param DeclineBody $body
+     *  @param array{field?: 'code', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function failure($body, $options = []): array ;
+    /** @param DeclineBody $body
+     *  @param array{field?: 'topic', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function event($body, $options = []): array ;
+}
+
+interface ElavonOperations
+{
+    /** @param string $body
+     *  @param array{field?: 'errorCode'|'ssl_result_message'|'ssl_result'|'ssl_issuer_response', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function sale($body, $options = []): array ;
+}
+
+interface FiservOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'transactionResult'|'transactionState', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function payment($body, $options = []): array ;
+}
+
+interface HeartlandOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'Header.GatewayRspCode'|'CheckQuery.TransactionStatus', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function gateway($body, $options = []): array ;
+}
+
+interface JpmorganOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'responseStatus'|'transactionState'|'responseCode', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function payment($body, $options = []): array ;
+}
+
+interface NmiOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'response_code'|'response'|'avsresponse'|'cvvresponse', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function payment($body, $options = []): array ;
+}
+
+interface NuveiOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'result.status'|'result.errors.code', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function sale($body, $options = []): array ;
+}
+
+interface PaypalOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'status'|'processor_response.response_code'|'processor_response.avs_code'|'processor_response.cvv_code'|'processor_response.payment_advice_code', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineResponse */
+    public function order($body, $options = []): array ;
+    /** @param DeclineBody $body
+     *  @param array{field?: 'details[].issue', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineResponse */
+    public function captureError($body, $options = []): array ;
+}
+
+interface PlaidOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'error_code', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function authError($body, $options = []): array ;
+}
+
+interface QuickbooksOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'errors[].code', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineResponse */
+    public function error($body, $options = []): array ;
+}
+
+interface SquareOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'errors[].code'|'errors[].category', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineResponse */
+    public function error($body, $options = []): array ;
+}
+
+interface StaxOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'status'|'success'|'message', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function transaction($body, $options = []): array ;
+}
+
+interface StripeOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'error.decline_code'|'error.code'|'error.type', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function error($body, $options = []): array ;
+}
+
+interface UsaEpayOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'result_code'|'errorcode'|'error_code'|'status_code'|'avs.result_code'|'cvc.result_code', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function transaction($body, $options = []): array ;
+}
+
+interface WorldpayOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'outcome'|'advice.code'|'riskFactors[].type'|'riskFactors[].risk'|'riskFactors[].detail', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineResponse */
+    public function payment($body, $options = []): array ;
+}
+
+interface NachaOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'returnCode', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function returnEntry($body, $options = []): array ;
+}
+
+interface Iso8583Operations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: '39', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function response1987($body, $options = []): array ;
+}
+
+namespace Decline ;
+
+/** @return DeclineProviders */
+function decline(): \stdClass
+{
+}
+
+/** @param DeclineDecisionInput|DeclineInspectInput $input
+ *  @return ($input is array{response: mixed, ...}|object{response: mixed} ? DeclineResponseDecision
+ *      : ($input is array{code: string, ...} ? DeclineFieldDecision : DeclineDecisionResult|DeclineResponseDecision)) */
+function decide(mixed $input = null): array
+{
+}
+
+/** @param DeclineLookupInput $input
+ *  @return DeclineLookup */
+function lookup($input = null): array
+{
+}
+
+/** @param DeclineInspectInput $input
+ *  @return DeclineInspection */
+function inspect(mixed $input = null): array
+{
+}
+
+/** @param DeclineInspectInput $input */
+function customerText(mixed $input = null): ?string
+{
+}
+
+/** @return list<array{processor: string, api: string, fields: array<array-key, int>|\stdClass, codePatterns?: array<array-key, string>|\stdClass}> */
+function processors(): array
+{
+}

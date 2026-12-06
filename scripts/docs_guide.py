@@ -331,7 +331,11 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         '<code>docker image load</code>. An unregistered version returns <code>404</code>. An unavailable '
         'registered service returns a gateway error.</p></section>',
         '<section><h2>Read the same code offline</h2>',
-        '<div class="example-grid">', *clients, '</div></section>',
+        '<div class="example-grid">', *clients, '</div>',
+        '<p>The installed packages include TypeScript declarations, Python type hints and PHPStan signatures. '
+        'See the <a href="https://github.com/pwngh/decline/blob/main/docs/javascript.md#type-checking" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">type-checking guide</a> '
+        'for narrowing matched, unknown and invalid results.</p></section>',
         '<section id="mcp"><h2>Use Decline with an MCP client</h2>',
         '<p>Install the npm package in your project. In a client that uses <code>mcpServers</code>, '
         'replace the example path with the absolute path to its <code>decline</code> executable.</p>',

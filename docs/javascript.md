@@ -115,6 +115,12 @@ For [Converge](https://developer.elavon.com/products/xml-api/v1/api-reference) a
 
 In both languages, the generic `lookup` takes a map with `processor`, `api`, `field`, and `code`. To choose one of several errors in a Square reply, pass `field="errors[].code", index=1` in Python or `['field' => 'errors[].code', 'index' => 1]` in PHP.
 
+## Type checking
+
+The npm package includes TypeScript declarations. The Python wheel includes annotated dictionary shapes and a `py.typed` marker. In each language, check for `sources` before reading `baseAction`: an unmapped lookup carries its original code and catalog version. For `decide`, check for `action` on a match, `error` on an invalid or unavailable decision, and `reason: "unknown"` with `dataVersion` on an unmapped decision.
+
+Composer includes PHPStan signatures for the named helpers and generic lookup. PHPStan checks an associative inspection request against the processor’s wire format. For requests assembled by assigning properties to a `stdClass`, the client validates those properties at runtime. If you configure PHPStan extensions manually, add `vendor/pwngh/decline/clients/php/phpstan/extension.neon` to your configuration’s `includes` list.
+
 ## Decide what to do with one field
 
 Call `decide(input)` in JavaScript or Python, or `\Decline\decide($input)` in PHP, with the same processor, field and string code you would send to `GET /v1/decide`. The offline result includes the suggested `action`, its explanation and dated sources. For instance, Nacha `R24` returns `duplicate` and `check_status_first`. [Copy an example for your language](usage.html#offline-decide).
@@ -133,9 +139,13 @@ const report = inspect({
   response: { processorResponseCode: "2001", merchantAdviceCode: "21" }
 });
 
-report.primary?.reason;  // "insufficient_funds"
-report.signals.map(({ field, result }) => [field, result.baseAction]);
-// [["processorResponseCode", "contact_customer"], ["merchantAdviceCode", "stop_recurring"]]
+if ("signals" in report) {
+  for (const {field, result} of report.signals) {
+    if ("sources" in result) console.log(field, result.baseAction);
+  }
+}
+// processorResponseCode contact_customer
+// merchantAdviceCode stop_recurring
 ```
 
 Braintree selects the detail for the failed stage. On `processor_declined`, a consistent 2xxx authorization detail can become primary. Code `3000` describes a processing network failure, and refund code `1005` reports submission for settlement. In those cases the status stays primary and the code remains in `signals`. [Authorization response codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses/)

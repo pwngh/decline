@@ -2,10 +2,15 @@
 # Install local distribution archives with empty package caches.
 set -euo pipefail
 
+types=false
+if [[ ${1:-} == --types ]]; then
+    types=true
+    shift
+fi
 artifacts=
 if (( $# )); then
     if [[ $# != 2 || $1 != --artifacts || -z $2 ]]; then
-        echo "Usage: bash test/install-clients.sh [--artifacts NEW_DIRECTORY]" >&2
+        echo "Usage: bash test/install-clients.sh [--types] [--artifacts NEW_DIRECTORY]" >&2
         exit 2
     fi
     case $2 in
@@ -248,6 +253,17 @@ print("All three installed clients passed lookup, wire, inspection, customer gui
 PY
 
 venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/docs/merchant-test-vectors.json"
+
+if [[ $types == true ]]; then
+    cp "$root/test/types/javascript/consumer.mts" .
+    for exact in false true; do
+        "${TSC:-tsc}" --strict --exactOptionalPropertyTypes "$exact" --noEmit --module NodeNext --moduleResolution NodeNext consumer.mts
+    done
+    cp "$root/test/types/python/"*.py .
+    venv/bin/python -I positive.py
+    "${MYPY:-mypy}" --strict --warn-unused-ignores --python-executable "$PWD/venv/bin/python" positive.py negative.py
+    sh "$root/test/types/php/check.sh"
+fi
 
 if [[ -n $artifacts ]]; then
     mkdir -- "$artifacts"

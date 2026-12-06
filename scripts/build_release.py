@@ -19,7 +19,7 @@ def git(directory, *arguments, env=None, umask=-1):
     return subprocess.check_output(command, env=env, text=True, umask=umask).removesuffix("\n")
 
 
-def build(destination):
+def build(destination, *, check_types=False):
     # Keep the last component as supplied, so dangling symlinks count as existing paths.
     destination = destination.parent.resolve() / destination.name
     if os.path.lexists(destination):
@@ -46,8 +46,11 @@ def build(destination):
         tracked = subprocess.check_output(["git", "-C", checkout, "ls-files", "-z"], env=env)
         for name in tracked.split(b"\0")[:-1]:
             os.utime(checkout / os.fsdecode(name), (stamp, stamp), follow_symlinks=False)
+        installer = ["bash", "test/install-clients.sh"]
+        if check_types:
+            installer.append("--types")
         subprocess.run(
-            ["bash", "test/install-clients.sh", "--artifacts", str(bundle)],
+            [*installer, "--artifacts", str(bundle)],
             cwd=checkout, env={**env, "TZ": "UTC"}, check=True,
         )
         manifest = make_manifest(bundle, checkout / "data/catalog.json", commit, tags)
@@ -69,7 +72,9 @@ def build(destination):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path, help="a new output directory")
+    parser.add_argument("--types", action="store_true", help="also check installed TypeScript, Python and PHP types")
     try:
-        build(parser.parse_args().destination)
+        args = parser.parse_args()
+        build(args.destination, check_types=args.types)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Release bundle failed: {exc}\n")
