@@ -19,6 +19,7 @@
     "clients/customer-text.json",
     "clients/decision-context.json",
     "data/catalog.json",
+    "data/merchant-test-vectors.json",
     "contracts/entry.schema.json",
     "contracts/decision.schema.json",
     "licenses",

@@ -408,6 +408,7 @@ def build(check):
     responses = status_responses(fields, catalog["dataVersion"])
     output, index = pages(catalog, schema, readme, fields, responses)
     page_count = len(output)
+    output["merchant-test-vectors.json"] = (ROOT / "data/merchant-test-vectors.json").read_text(encoding="utf-8")
     output["sitemap.xml"] = sitemap(output)
     output["llms.txt"] = llms_index(catalog["dataVersion"])
     output["search-index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n"

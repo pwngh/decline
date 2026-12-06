@@ -136,7 +136,7 @@ $payment = \Decline\decline()->stripe->error($err->getJsonBody()) ;"""),
 
 def merchant_vectors(catalog, schema, example_entry):
     root = Path(__file__).resolve().parents[1]
-    suite = json.loads((root / "docs/merchant-test-vectors.json").read_bytes())
+    suite = json.loads((root / "data/merchant-test-vectors.json").read_bytes())
     decision_schema = json.loads((root / "contracts/decision.schema.json").read_bytes())
     if suite["dataVersion"] != catalog["dataVersion"]:
         raise ValueError("Review merchant test vectors against the current catalog and update dataVersion.")

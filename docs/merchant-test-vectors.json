@@ -253,13 +253,13 @@
     },
     {
       "id": "plaid-auth-unmapped-token",
-      "provenance": {"kind": "synthetic", "note": "This catalog version has no Auth Get mapping for INVALID_ACCESS_TOKEN."},
+      "provenance": {"kind": "synthetic", "note": "An unrecognized Auth Get error code remains visible in the inspection report."},
       "method": "inspect",
-      "input": {"processor": "plaid", "operation": "authError", "response": {"error_type": "INVALID_INPUT", "error_code": "INVALID_ACCESS_TOKEN"}},
+      "input": {"processor": "plaid", "operation": "authError", "response": {"error_type": "INVALID_INPUT", "error_code": "FUTURE_TOKEN_ERROR"}},
       "expected": {
         "processor": "plaid", "api": "auth-get-2020-09-14", "operation": "authError", "primary": null,
         "signals": [
-          {"field": "error_code", "result": {"reason": "unknown", "code": "INVALID_ACCESS_TOKEN", "dataVersion": "0.65.0"}}
+          {"field": "error_code", "result": {"reason": "unknown", "code": "FUTURE_TOKEN_ERROR", "dataVersion": "0.65.0"}}
         ]
       }
     },

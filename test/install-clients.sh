@@ -185,6 +185,11 @@ def check_members(package, archive, catalog_member, prefix=""):
         if name.rstrip("/") == prefix + "docs" or name.startswith(prefix + "docs/"):
             raise AssertionError(f"{package} contains site documentation: {name}")
     member = prefix + catalog_member
+    vector_member = member.replace("catalog.json", "merchant-test-vectors.json")
+    assert names.count(vector_member) == 1
+    vectors = archive.extractfile(vector_member).read() if tar else archive.read(vector_member)
+    assert vectors == Path(catalog_path).with_name("merchant-test-vectors.json").read_bytes()
+    assert json.loads(vectors)["dataVersion"] == json.loads(catalog)["dataVersion"]
     count = names.count(member)
     if count != 1:
         raise AssertionError(f"{package}: expected one {member}, found {count}")
@@ -252,7 +257,7 @@ assert raw_report == direct_report and raw_report["primary"]["code"] == "27"
 print("All three installed clients passed lookup, wire, inspection, customer guidance, field and response decisions.")
 PY
 
-venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/docs/merchant-test-vectors.json"
+venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/data/merchant-test-vectors.json"
 
 if [[ $types == true ]]; then
     cp "$root/test/types/javascript/consumer.mts" .

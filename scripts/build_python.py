@@ -46,6 +46,7 @@ def _client_files():
     for path in sorted((ROOT / client / "_decline_responses").glob("*.py")):
         destination = Path("decline") / path.relative_to(ROOT / client)
         yield path.relative_to(ROOT), destination.as_posix()
+    yield Path("data/merchant-test-vectors.json"), "decline/merchant-test-vectors.json"
     yield Path("data/catalog.json"), "decline/catalog.json"
     yield Path("clients/operations.json"), "decline/operations.json"
     yield Path("clients/customer-text.json"), "decline/customer-text.json"
