@@ -68,3 +68,18 @@ test("category jump counts and destination tables agree with field-qualified loo
     assert.deepEqual(new Map(sections.map(([, id, body]) => [id, [...body.matchAll(/<tr id="/g)].length])), expected, slug);
   }
 });
+
+test("usage and reference jump links resolve to IDs on the target page", async () => {
+  const pages = new Map(await Promise.all(["usage.html", "reference.html"].map(async path =>
+    [path, await readFile(new URL(path, docs), "utf8")])));
+  for (const [path, html] of pages) {
+    const base = new URL(path, docs);
+    for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
+      const target = new URL(href, base);
+      const file = target.pathname.split("/").at(-1);
+      if (!target.href.startsWith(docs.href) || !pages.has(file) || !target.hash) continue;
+      const ids = [...pages.get(file).matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id);
+      assert.ok(ids.includes(decodeURIComponent(target.hash.slice(1))), path + " → " + href);
+    }
+  }
+});
