@@ -23,6 +23,8 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="code-blocks.css">
 <script src="copy-code.js" defer></script>
+<link rel="stylesheet" href="result-fields.css">
+<script src="result-fields.js" defer></script>
 <link rel="stylesheet" href="search.css">
 <script src="search.js" defer></script>
 <link rel="expect" href="#page-heading" blocking="render">
@@ -32,9 +34,14 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <span id="external" hidden>Opens in a new tab.</span>
 <div class="layout">
-<aside class="sidebar"><span class="brand"><img src="wordmark.webp" width="420" height="102" alt="Decline"></span><button type="button" class="search-trigger" aria-haspopup="dialog" hidden>Search codes <kbd aria-hidden="true">/</kbd></button><nav aria-label="Documentation"><section class="nav-section"><h2>Getting Started</h2><a href="index.html">Overview &amp; Installation</a><a href="usage.html">API &amp; Client Usage</a><a href="reference.html" aria-current="page">API Reference</a><ul><li><a href="reference.html#calls">Public Calls &amp; Parameters</a></li><li><a href="reference.html#outputs">Output Fields, Enums &amp; Error Shapes</a></li></ul></section><section class="nav-section"><h2>Decline Categories</h2><a href="categories/hard-decline.html">Hard Declines</a><a href="categories/soft-decline.html">Soft Declines</a><a href="categories/insufficient-funds.html">Insufficient Funds</a><a href="categories/authentication-required.html">Authentication Required</a><a href="categories/fraud-suspected.html">Fraud Suspected</a></section><section class="nav-section"><h2>Providers &amp; Standards</h2><h3>Card Gateways</h3><a href="providers/authorize-net.html">Authorize.net</a><a href="providers/nmi.html">NMI</a><a href="providers/usaepay.html">USAePay</a><a href="providers/affinipay.html">AffiniPay / LawPay</a><a href="providers/stax.html">Stax</a><h3>Payment Platforms</h3><a href="providers/stripe.html">Stripe</a><a href="providers/square.html">Square</a><a href="providers/paypal.html">PayPal</a><a href="providers/braintree.html">Braintree</a><a href="providers/checkout-com.html">Checkout.com</a><h3>Acquirers</h3><a href="providers/adyen.html">Adyen</a><a href="providers/worldpay.html">Worldpay</a><a href="providers/fiserv.html">Fiserv</a><a href="providers/elavon.html">Elavon</a><a href="providers/jpmorgan.html">J.P. Morgan</a><a href="providers/nuvei.html">Nuvei</a><h3>Merchant Services</h3><a href="providers/clover.html">Clover</a><a href="providers/heartland.html">Heartland</a><a href="providers/quickbooks.html">QuickBooks Payments</a><h3>Bank Payments</h3><a href="providers/dwolla.html">Dwolla</a><a href="providers/plaid.html">Plaid</a><a href="providers/nacha.html">Nacha ACH</a><h3>Issuer Responses</h3><a href="providers/iso8583.html">ISO 8583 Field 39</a></section></nav></aside>
-<main id="content">
+<aside class="sidebar"><span class="brand"><img src="wordmark.webp" width="420" height="102" alt="Decline"></span><button type="button" class="search-trigger" aria-haspopup="dialog" hidden>Search codes <kbd aria-hidden="true">/</kbd></button><nav aria-label="Documentation"><section class="nav-section"><h2>Getting Started</h2><a href="index.html">Overview &amp; Installation</a><a href="usage.html">API &amp; Client Usage</a><a href="reference.html" aria-current="page">API Reference</a><div class="reference-nav"><h3>Functions</h3><ul><li><a href="#lookup">lookup</a></li><li><a href="#inspect">inspect</a></li><li><a href="#inspect-batch">inspectBatch</a></li><li><a href="#detect-and-inspect">detectAndInspect</a></li><li><a href="#decide">decide</a></li><li><a href="#customer-text">customerText</a></li><li><a href="#processors">processors</a></li></ul></div><div class="reference-nav"><h3>Contract</h3><ul><li><a href="#outputs">Returned fields</a></li><li><a href="#enums">Enum values</a></li><li><a href="#errors">Error shapes</a></li><li><a href="#provider-operations">Provider operations</a></li></ul></div></section><section class="nav-section"><h2>Decline Categories</h2><a href="categories/hard-decline.html">Hard Declines</a><a href="categories/soft-decline.html">Soft Declines</a><a href="categories/insufficient-funds.html">Insufficient Funds</a><a href="categories/authentication-required.html">Authentication Required</a><a href="categories/fraud-suspected.html">Fraud Suspected</a></section><section class="nav-section"><h2>Providers &amp; Standards</h2><h3>Card Gateways</h3><a href="providers/authorize-net.html">Authorize.net</a><a href="providers/nmi.html">NMI</a><a href="providers/usaepay.html">USAePay</a><a href="providers/affinipay.html">AffiniPay / LawPay</a><a href="providers/stax.html">Stax</a><h3>Payment Platforms</h3><a href="providers/stripe.html">Stripe</a><a href="providers/square.html">Square</a><a href="providers/paypal.html">PayPal</a><a href="providers/braintree.html">Braintree</a><a href="providers/checkout-com.html">Checkout.com</a><h3>Acquirers</h3><a href="providers/adyen.html">Adyen</a><a href="providers/worldpay.html">Worldpay</a><a href="providers/fiserv.html">Fiserv</a><a href="providers/elavon.html">Elavon</a><a href="providers/jpmorgan.html">J.P. Morgan</a><a href="providers/nuvei.html">Nuvei</a><h3>Merchant Services</h3><a href="providers/clover.html">Clover</a><a href="providers/heartland.html">Heartland</a><a href="providers/quickbooks.html">QuickBooks Payments</a><h3>Bank Payments</h3><a href="providers/dwolla.html">Dwolla</a><a href="providers/plaid.html">Plaid</a><a href="providers/nacha.html">Nacha ACH</a><h3>Issuer Responses</h3><a href="providers/iso8583.html">ISO 8583 Field 39</a></section></nav></aside>
+<main id="content" class="reference-page">
 <header class="page-header"><p class="eyebrow">Getting Started</p><h1 id="page-heading">API Reference</h1></header>
+<p class="lead">Look up a payment code or inspect a gateway response. The SDK returns a normalized result with the sources that support it.</p>
+<div class="contract-overview" role="group" aria-labelledby="contract-anatomy">
+<p id="contract-anatomy">Contract Anatomy</p>
+<ol><li><strong>Raw Response / Code</strong><span>Read the operation or exact field.</span></li><li><strong>Normalized Decision</strong><span>Resolve the outcome and next step.</span></li><li><strong>Cited Source</strong><span>Trace the result to its published evidence.</span></li></ol></div>
+<nav class="reference-links profile-links" aria-label="On this page"><ul><li><a href="#calls">Public calls</a></li><li><a href="#outputs">Returned fields</a></li><li><a href="#enums">Enum values</a></li><li><a href="#errors">Error shapes</a></li><li><a href="#provider-operations">Provider operations</a></li></ul></nav>
 <section><h2 id="calls">Public Calls &amp; Parameters</h2>
 <p>Import named functions and <code>decline</code> from <code>@pwngh/decline</code> in JavaScript. In Python, use <code>import decline</code> for module functions or <code>from decline import decline</code> for provider helpers. After loading Composer’s autoloader, call PHP functions in the <code>\Decline\</code> namespace.</p>
 <p>Set <code>DECLINE_CATALOG_SHA256</code> (64 hexadecimal characters) or <code>DECLINE_CATALOG_SHA384</code> (96 hexadecimal characters) to pin the installed catalog bytes. Every supplied pin must match.</p>
@@ -60,7 +67,7 @@
 <tr><th scope="row"><code>options</code></th><td data-label="Type">object / array</td><td data-label="Required / Default">Optional</td><td data-label="Allowed Values">Catalog pin below</td><td data-label="Short Explanation">JavaScript options object or PHP options array.</td></tr>
 <tr><th scope="row"><code>options.expectedCatalogSha256 / expected_catalog_sha256</code></th><td data-label="Type">string</td><td data-label="Required / Default">Omitted</td><td data-label="Allowed Values">64 hexadecimal characters</td><td data-label="Short Explanation">Pin the catalog for this call. Python accepts this as a keyword argument.</td></tr>
 </tbody></table></div>
-<h3 id="inspectBatch"><code>inspectBatch</code></h3><p>Inspect a list of requests against one catalog snapshot in input order.</p>
+<h3 id="inspect-batch"><code id="inspectBatch">inspectBatch</code></h3><p>Inspect a list of requests against one catalog snapshot in input order.</p>
 <div class="example-grid install-grid"><div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-name">inspectBatch</span>(<span class="tok-name">items</span>: unknown, options?: CatalogOptions): InspectResult[] | InvalidInput | CatalogIntegrityFailed</code></pre></div><div class="code-block"><div class="code-head"><span>Python</span></div><pre><code><span class="tok-name">inspect_many</span>(items: object, *, expected_catalog_sha256=…) -&gt; list[InspectionResult] | InvalidInput | CatalogIntegrityFailed</code></pre></div><div class="code-block"><div class="code-head"><span>PHP</span></div><pre><code>\Decline\<span class="tok-name">inspectBatch</span>(mixed <span class="tok-name">$items</span>, array <span class="tok-name">$options</span> = []): array</code></pre></div></div>
 <div class="table-scroll" role="region" aria-label="inspectBatch parameters and options"><table role="table"><thead><tr><th scope="col">Parameter</th><th scope="col">Type</th><th scope="col">Required / Default</th><th scope="col">Allowed Values</th><th scope="col">Short Explanation</th></tr></thead><tbody>
 <tr><th scope="row"><code>items</code></th><td data-label="Type">array / list</td><td data-label="Required / Default">Required</td><td data-label="Allowed Values">0–1,000 items</td><td data-label="Short Explanation">Results stay at their original positions.</td></tr>
@@ -68,7 +75,7 @@
 <tr><th scope="row"><code>options</code></th><td data-label="Type">object / array</td><td data-label="Required / Default">Optional</td><td data-label="Allowed Values">Catalog pin below</td><td data-label="Short Explanation">JavaScript options object or PHP options array.</td></tr>
 <tr><th scope="row"><code>options.expectedCatalogSha256 / expected_catalog_sha256</code></th><td data-label="Type">string</td><td data-label="Required / Default">Omitted</td><td data-label="Allowed Values">64 hexadecimal characters</td><td data-label="Short Explanation">Pin the catalog for this call. Python accepts this as a keyword argument.</td></tr>
 </tbody></table></div>
-<h3 id="detectAndInspect"><code>detectAndInspect</code></h3><p>Identify a single operation from response structure and inspect it.</p>
+<h3 id="detect-and-inspect"><code id="detectAndInspect">detectAndInspect</code></h3><p>Identify a single operation from response structure and inspect it.</p>
 <div class="example-grid install-grid"><div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-name">detectAndInspect</span>(<span class="tok-name">input</span>: unknown, options?: CatalogOptions): DetectionResult</code></pre></div><div class="code-block"><div class="code-head"><span>Python</span></div><pre><code><span class="tok-name">detect_and_inspect</span>(input: object, *, expected_catalog_sha256=…) -&gt; DetectionResult</code></pre></div><div class="code-block"><div class="code-head"><span>PHP</span></div><pre><code>\Decline\<span class="tok-name">detectAndInspect</span>(mixed <span class="tok-name">$input</span>, array <span class="tok-name">$options</span> = []): array</code></pre></div></div>
 <div class="table-scroll" role="region" aria-label="detectAndInspect parameters and options"><table role="table"><thead><tr><th scope="col">Parameter</th><th scope="col">Type</th><th scope="col">Required / Default</th><th scope="col">Allowed Values</th><th scope="col">Short Explanation</th></tr></thead><tbody>
 <tr><th scope="row"><code>input</code></th><td data-label="Type">parsed object / mapping</td><td data-label="Required / Default">Required</td><td data-label="Allowed Values">Parsed gateway response</td><td data-label="Short Explanation">Pass the response body directly. Detection examines operation-specific properties and wrappers.</td></tr>
@@ -90,7 +97,7 @@
 <tr><th scope="row"><code>options.expectedCatalogSha256 / expected_catalog_sha256</code></th><td data-label="Type">string</td><td data-label="Required / Default">Omitted</td><td data-label="Allowed Values">64 hexadecimal characters</td><td data-label="Short Explanation">Pin the catalog for this call. Python accepts this as a keyword argument.</td></tr>
 </tbody></table></div>
 <p>Field decisions accept <code>avs</code> as context. Extra keys such as <code>cvv</code>, <code>cavv</code>, <code>attempt</code> and <code>recurring</code> return <code>invalid_input</code>. Response decisions take context from the response.</p>
-<h3 id="customerText"><code>customerText</code></h3><p>Return reviewed checkout text when the SDK recognizes a supported Stripe error.</p>
+<h3 id="customer-text"><code id="customerText">customerText</code></h3><p>Return reviewed checkout text when the SDK recognizes a supported Stripe error.</p>
 <div class="example-grid install-grid"><div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-name">customerText</span>(<span class="tok-name">input</span>: InspectInput): string | null</code></pre></div><div class="code-block"><div class="code-head"><span>Python</span></div><pre><code><span class="tok-name">customer_text</span>(input: InspectInput | None = None) -&gt; str | None</code></pre></div><div class="code-block"><div class="code-head"><span>PHP</span></div><pre><code>\Decline\<span class="tok-name">customerText</span>(mixed <span class="tok-name">$input</span> = null): ?string</code></pre></div></div>
 <div class="table-scroll" role="region" aria-label="customerText parameters and options"><table role="table"><thead><tr><th scope="col">Parameter</th><th scope="col">Type</th><th scope="col">Required / Default</th><th scope="col">Allowed Values</th><th scope="col">Short Explanation</th></tr></thead><tbody>
 <tr><th scope="row"><code>input</code></th><td data-label="Type">object / mapping</td><td data-label="Required / Default">Required for text</td><td data-label="Allowed Values">Stripe inspection request</td><td data-label="Short Explanation">Pass the following keys.</td></tr>
@@ -119,6 +126,7 @@
 <tr><th scope="row"><code>input</code></th><td data-label="Type">object / mapping</td><td data-label="Required / Default">Required for <code>authorizeNet.status</code></td><td data-label="Allowed Values"><code>{code}</code></td><td data-label="Short Explanation">The status helper takes a lookup key as its only argument.</td></tr>
 <tr><th scope="row"><code>input.code</code></th><td data-label="Type">string</td><td data-label="Required / Default">Required for <code>authorizeNet.status</code></td><td data-label="Allowed Values">Exact catalog code for the status field</td><td data-label="Short Explanation">Value of <code>transactionResponse.responseCode</code>.</td></tr>
 </tbody></table></div>
+<details class="provider-routing"><summary>Provider routing <span>23 providers · 29 operations</span></summary>
 <p>JavaScript and PHP share the helper names below. Python uses the corresponding snake-case names. In inspection requests, use the Operation column in all three languages. The default field selection can depend on the response shape. The status helper is also available as <code>decline.authorizeNet.status({code})</code>, <code>decline.authorize_net.status(body)</code> and <code>\Decline\decline()-&gt;authorizeNet-&gt;status($body)</code>.</p>
 <div class="table-scroll" role="region" aria-label="Provider operations and allowed fields"><table role="table"><thead><tr><th scope="col">Helper</th><th scope="col">Python helper</th><th scope="col">Processor</th><th scope="col">Operation</th><th scope="col">Response input</th><th scope="col">Primary fields</th><th scope="col">Additional fields</th></tr></thead><tbody>
 <tr><th scope="row"><code>authorizeNet.transaction</code></th><td data-label="Python helper"><code>authorize_net.transaction</code></td><td data-label="Processor"><code>authorize.net</code></td><td data-label="Operation">transaction</td><td data-label="Response input">Parsed response object or JSON object text</td><td data-label="Primary fields"><code>transactionResponse.responseCode</code> · <code>messages.message[].code</code> · <code>messages.resultCode</code></td><td data-label="Additional fields"><code>transactionResponse.errors[].errorCode</code> · <code>transactionResponse.messages[].code</code> · <code>transactionResponse.avsResultCode</code> · <code>transactionResponse.cvvResultCode</code> · <code>transactionResponse.cavvResultCode</code></td></tr>
@@ -151,6 +159,7 @@
 <tr><th scope="row"><code>nacha.returnEntry</code></th><td data-label="Python helper"><code>nacha.return_entry</code></td><td data-label="Processor"><code>nacha</code></td><td data-label="Operation">returnEntry</td><td data-label="Response input">Parsed <code>{returnCode}</code> object or a 94-character type 7, addenda 99 record</td><td data-label="Primary fields"><code>returnCode</code></td><td data-label="Additional fields">None</td></tr>
 <tr><th scope="row"><code>iso8583.response1987</code></th><td data-label="Python helper"><code>iso8583.response1987</code></td><td data-label="Processor"><code>iso8583</code></td><td data-label="Operation">response1987</td><td data-label="Response input">Decoded ISO 8583 response object or its JSON text</td><td data-label="Primary fields"><code>39</code></td><td data-label="Additional fields">None</td></tr>
 </tbody></table></div>
+</details>
 </section>
 <section><h2 id="outputs">Output Fields, Enums &amp; Error Shapes</h2>
 <h3>Returned fields</h3>
@@ -203,185 +212,682 @@
 <tr><th scope="row"><code>fields</code></th><td data-label="Type">map of string to integer</td><td data-label="Meaning">In a processor profile, the number of code values per field path.</td></tr>
 <tr><th scope="row"><code>codePatterns</code></th><td data-label="Type">map of string to string, optional</td><td data-label="Meaning">In a processor profile, regex patterns for fields with custom code grammar.</td></tr>
 </tbody></table></div>
-<h3>Enum values</h3>
-<details><summary><code>reason</code> (105 values)</summary><div class="table-scroll" role="region" aria-label="reason"><table role="table"><thead><tr><th scope="col">Value</th><th scope="col">Meaning</th></tr></thead><tbody>
-<tr><th scope="row"><code>already_captured</code></th><td data-label="Meaning">The requested capture has already occurred.</td></tr>
-<tr><th scope="row"><code>already_voided</code></th><td data-label="Meaning">The requested void has already occurred.</td></tr>
-<tr><th scope="row"><code>authentication_required</code></th><td data-label="Meaning">The payer must complete an authentication step.</td></tr>
-<tr><th scope="row"><code>authorization_required</code></th><td data-label="Meaning">The operation requires authorization.</td></tr>
-<tr><th scope="row"><code>expires_before_start</code></th><td data-label="Meaning">The expiry precedes the requested start time.</td></tr>
-<tr><th scope="row"><code>transaction_unsuccessful</code></th><td data-label="Meaning">The transaction did not complete successfully.</td></tr>
-<tr><th scope="row"><code>transaction_pending</code></th><td data-label="Meaning">The transaction is awaiting an outcome.</td></tr>
-<tr><th scope="row"><code>outcome_unconfirmed</code></th><td data-label="Meaning">The response provides insufficient evidence of the final outcome.</td></tr>
-<tr><th scope="row"><code>invalid_request</code></th><td data-label="Meaning">The request data or request shape is invalid.</td></tr>
-<tr><th scope="row"><code>record_not_found</code></th><td data-label="Meaning">The requested record could not be located.</td></tr>
-<tr><th scope="row"><code>institution_unavailable</code></th><td data-label="Meaning">The financial institution is unavailable.</td></tr>
-<tr><th scope="row"><code>no_eligible_account</code></th><td data-label="Meaning">The institution has no account eligible for the requested use.</td></tr>
-<tr><th scope="row"><code>product_not_supported</code></th><td data-label="Meaning">The requested product is unavailable for this institution or account.</td></tr>
-<tr><th scope="row"><code>verification_pending</code></th><td data-label="Meaning">Verification has started and is awaiting a result.</td></tr>
-<tr><th scope="row"><code>verification_result_unavailable</code></th><td data-label="Meaning">The verification result could not be retrieved.</td></tr>
-<tr><th scope="row"><code>verification_mismatch</code></th><td data-label="Meaning">The submitted and verified information differ.</td></tr>
-<tr><th scope="row"><code>verification_data_missing</code></th><td data-label="Meaning">Information needed for verification is missing.</td></tr>
-<tr><th scope="row"><code>verification_failed</code></th><td data-label="Meaning">The verification check failed.</td></tr>
-<tr><th scope="row"><code>api_information</code></th><td data-label="Meaning">The API provides informational metadata about the request.</td></tr>
-<tr><th scope="row"><code>request_ok</code></th><td data-label="Meaning">The API accepted or processed the request envelope.</td></tr>
-<tr><th scope="row"><code>request_error</code></th><td data-label="Meaning">The API reported an error at the request level.</td></tr>
-<tr><th scope="row"><code>approved</code></th><td data-label="Meaning">The payment or authorization was approved.</td></tr>
-<tr><th scope="row"><code>payment_declined</code></th><td data-label="Meaning">The payment was declined.</td></tr>
-<tr><th scope="row"><code>insufficient_funds</code></th><td data-label="Meaning">Available funds or credit were insufficient.</td></tr>
-<tr><th scope="row"><code>card_declined</code></th><td data-label="Meaning">The card payment was declined.</td></tr>
-<tr><th scope="row"><code>do_not_honor</code></th><td data-label="Meaning">The issuer declined with a do-not-honor response.</td></tr>
-<tr><th scope="row"><code>expired_card</code></th><td data-label="Meaning">The card has expired.</td></tr>
-<tr><th scope="row"><code>invalid_card</code></th><td data-label="Meaning">The card details or card identifier are invalid.</td></tr>
-<tr><th scope="row"><code>payer_approved</code></th><td data-label="Meaning">The payer completed the approval step.</td></tr>
-<tr><th scope="row"><code>payer_action_required</code></th><td data-label="Meaning">The payer must take a further step.</td></tr>
-<tr><th scope="row"><code>network_advice</code></th><td data-label="Meaning">The network supplied guidance on handling the payment.</td></tr>
-<tr><th scope="row"><code>lost_or_stolen</code></th><td data-label="Meaning">The card was reported lost or stolen.</td></tr>
-<tr><th scope="row"><code>suspected_fraud</code></th><td data-label="Meaning">The response indicates possible fraud.</td></tr>
-<tr><th scope="row"><code>limit_exceeded</code></th><td data-label="Meaning">The payment exceeded an applicable limit.</td></tr>
-<tr><th scope="row"><code>not_permitted</code></th><td data-label="Meaning">The transaction or operation is prohibited for the current context.</td></tr>
-<tr><th scope="row"><code>cvv_match</code></th><td data-label="Meaning">The submitted card security code matched.</td></tr>
-<tr><th scope="row"><code>cvv_not_processed</code></th><td data-label="Meaning">The card security code was not checked.</td></tr>
-<tr><th scope="row"><code>cvv_missing</code></th><td data-label="Meaning">The card security code was absent.</td></tr>
-<tr><th scope="row"><code>cvv_unavailable</code></th><td data-label="Meaning">The card security-code check was unavailable.</td></tr>
-<tr><th scope="row"><code>cvv_mismatch</code></th><td data-label="Meaning">The submitted card security code did not match.</td></tr>
-<tr><th scope="row"><code>cavv_not_validated</code></th><td data-label="Meaning">The cardholder authentication verification value was not validated.</td></tr>
-<tr><th scope="row"><code>cavv_failed</code></th><td data-label="Meaning">Cardholder authentication verification failed.</td></tr>
-<tr><th scope="row"><code>cavv_verified</code></th><td data-label="Meaning">The cardholder authentication verification value was validated.</td></tr>
-<tr><th scope="row"><code>cavv_informational</code></th><td data-label="Meaning">The CAVV result describes authentication processing.</td></tr>
-<tr><th scope="row"><code>avs_match</code></th><td data-label="Meaning">The address elements checked by AVS matched.</td></tr>
-<tr><th scope="row"><code>avs_partial_match</code></th><td data-label="Meaning">Only some address elements matched.</td></tr>
-<tr><th scope="row"><code>avs_ambiguous</code></th><td data-label="Meaning">The AVS result does not establish a consistent match outcome.</td></tr>
-<tr><th scope="row"><code>avs_unavailable</code></th><td data-label="Meaning">Address verification was unavailable.</td></tr>
-<tr><th scope="row"><code>avs_not_applicable</code></th><td data-label="Meaning">Address verification did not apply.</td></tr>
-<tr><th scope="row"><code>avs_mismatch</code></th><td data-label="Meaning">The address elements checked by AVS did not match.</td></tr>
-<tr><th scope="row"><code>call_issuer</code></th><td data-label="Meaning">The issuer requests a referral or phone call.</td></tr>
-<tr><th scope="row"><code>account_closed</code></th><td data-label="Meaning">The account has been closed.</td></tr>
-<tr><th scope="row"><code>no_account</code></th><td data-label="Meaning">The account could not be found.</td></tr>
-<tr><th scope="row"><code>invalid_account</code></th><td data-label="Meaning">The account details or identifier are invalid.</td></tr>
-<tr><th scope="row"><code>account_restricted</code></th><td data-label="Meaning">The account has restrictions that prevent the transaction.</td></tr>
-<tr><th scope="row"><code>account_transferred</code></th><td data-label="Meaning">The account was transferred to another institution.</td></tr>
-<tr><th scope="row"><code>authorization_terms_mismatch</code></th><td data-label="Meaning">The entry does not conform to the authorization terms.</td></tr>
-<tr><th scope="row"><code>institution_return</code></th><td data-label="Meaning">A financial institution returned the entry.</td></tr>
-<tr><th scope="row"><code>payee_unavailable</code></th><td data-label="Meaning">The transfer destination or payee is unavailable.</td></tr>
-<tr><th scope="row"><code>return_contested</code></th><td data-label="Meaning">A party challenged or dishonored the return.</td></tr>
-<tr><th scope="row"><code>return_requested</code></th><td data-label="Meaning">A party requested return of the entry.</td></tr>
-<tr><th scope="row"><code>routing_error</code></th><td data-label="Meaning">Routing information or routing processing failed.</td></tr>
-<tr><th scope="row"><code>settlement_failure</code></th><td data-label="Meaning">The transaction could not settle.</td></tr>
-<tr><th scope="row"><code>uncollected_funds</code></th><td data-label="Meaning">Funds were present but unavailable because collection was incomplete.</td></tr>
-<tr><th scope="row"><code>unauthorized</code></th><td data-label="Meaning">The entry or payment lacked authorization.</td></tr>
-<tr><th scope="row"><code>authorization_revoked</code></th><td data-label="Meaning">The payer withdrew an earlier authorization.</td></tr>
-<tr><th scope="row"><code>payment_stopped</code></th><td data-label="Meaning">A stop-payment instruction prevented payment.</td></tr>
-<tr><th scope="row"><code>held_for_review</code></th><td data-label="Meaning">The processor held the payment for review.</td></tr>
-<tr><th scope="row"><code>fraud_review_approved</code></th><td data-label="Meaning">A fraud review cleared the payment.</td></tr>
-<tr><th scope="row"><code>payment_disputed</code></th><td data-label="Meaning">A party disputed the payment.</td></tr>
-<tr><th scope="row"><code>expired_payment_method</code></th><td data-label="Meaning">The payment credential has expired.</td></tr>
-<tr><th scope="row"><code>card_retention_requested</code></th><td data-label="Meaning">The issuer or network requests retention of the card.</td></tr>
-<tr><th scope="row"><code>conditional_approval</code></th><td data-label="Meaning">Approval is subject to an additional condition.</td></tr>
-<tr><th scope="row"><code>partial_approval</code></th><td data-label="Meaning">Only part of the requested amount was approved.</td></tr>
-<tr><th scope="row"><code>pin_verification_failed</code></th><td data-label="Meaning">The PIN could not be verified.</td></tr>
-<tr><th scope="row"><code>processing_error</code></th><td data-label="Meaning">A system error interrupted transaction processing.</td></tr>
-<tr><th scope="row"><code>reentry_requested</code></th><td data-label="Meaning">The response requests re-entry of transaction data.</td></tr>
-<tr><th scope="row"><code>security_error</code></th><td data-label="Meaning">A security check or security processing step failed.</td></tr>
-<tr><th scope="row"><code>rate_limited</code></th><td data-label="Meaning">The caller exceeded an applicable request rate.</td></tr>
-<tr><th scope="row"><code>cvv_invalid</code></th><td data-label="Meaning">The card security code was invalid.</td></tr>
-<tr><th scope="row"><code>gateway_rejected</code></th><td data-label="Meaning">The gateway rejected the transaction under its own controls.</td></tr>
-<tr><th scope="row"><code>duplicate</code></th><td data-label="Meaning">The response identifies a duplicate request or transaction.</td></tr>
-<tr><th scope="row"><code>timeout_or_unknown</code></th><td data-label="Meaning">A timeout or communication problem left the outcome uncertain.</td></tr>
-<tr><th scope="row"><code>gateway_error</code></th><td data-label="Meaning">The gateway reported a service or processing error.</td></tr>
-<tr><th scope="row"><code>merchant_config</code></th><td data-label="Meaning">Merchant configuration or credentials prevent the operation.</td></tr>
-<tr><th scope="row"><code>unknown</code></th><td data-label="Meaning">There is no normalized outcome or the exact lookup has no catalog match.</td></tr>
-<tr><th scope="row"><code>payment_pending</code></th><td data-label="Meaning">The payment is in a pending state.</td></tr>
-<tr><th scope="row"><code>payment_canceled</code></th><td data-label="Meaning">The payment has been canceled.</td></tr>
-<tr><th scope="row"><code>payment_captured</code></th><td data-label="Meaning">The payment amount was captured.</td></tr>
-<tr><th scope="row"><code>partially_captured</code></th><td data-label="Meaning">Only part of the authorized amount was captured.</td></tr>
-<tr><th scope="row"><code>processing_complete</code></th><td data-label="Meaning">The reported processing stage completed.</td></tr>
-<tr><th scope="row"><code>voided</code></th><td data-label="Meaning">The payment or authorization was voided.</td></tr>
-<tr><th scope="row"><code>refund_declined</code></th><td data-label="Meaning">The requested refund was declined.</td></tr>
-<tr><th scope="row"><code>refund_pending</code></th><td data-label="Meaning">The refund is awaiting completion.</td></tr>
-<tr><th scope="row"><code>authentication_complete</code></th><td data-label="Meaning">The authentication step completed.</td></tr>
-<tr><th scope="row"><code>authentication_not_required</code></th><td data-label="Meaning">The payment can proceed without an authentication step.</td></tr>
-<tr><th scope="row"><code>payment_returned</code></th><td data-label="Meaning">The payment was returned.</td></tr>
-<tr><th scope="row"><code>refunded</code></th><td data-label="Meaning">The payment amount was refunded.</td></tr>
-<tr><th scope="row"><code>payment_reinitiated</code></th><td data-label="Meaning">A payment was initiated again.</td></tr>
-<tr><th scope="row"><code>funding_source_removed</code></th><td data-label="Meaning">The funding source was removed.</td></tr>
-<tr><th scope="row"><code>funding_source_unverified</code></th><td data-label="Meaning">The funding source remains unverified.</td></tr>
-<tr><th scope="row"><code>authorization_expired</code></th><td data-label="Meaning">The prior authorization has expired.</td></tr>
-<tr><th scope="row"><code>partially_refunded</code></th><td data-label="Meaning">Only part of the payment amount was refunded.</td></tr>
-<tr><th scope="row"><code>payment_accepted</code></th><td data-label="Meaning">The processor accepted the payment.</td></tr>
-<tr><th scope="row"><code>reversal_canceled</code></th><td data-label="Meaning">The reversal was canceled.</td></tr>
-</tbody></table></div></details>
+<h3 id="enums">Enum values</h3>
+<p class="reference-inspection-help" hidden>Select a value or error to see its JSON and rule. Use <kbd>↑</kbd> and <kbd>↓</kbd> to move between items or <kbd>Esc</kbd> to close.</p>
+<details><summary><code>reason</code> <span>105 values</span></summary><div class="table-scroll" role="region" aria-label="reason"><table role="table"><thead><tr><th scope="col">Value</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><th scope="row"><code data-field-preview="reason-already_captured">already_captured</code></th><td data-label="Meaning">The requested capture has already occurred.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-already_voided">already_voided</code></th><td data-label="Meaning">The requested void has already occurred.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-authentication_required">authentication_required</code></th><td data-label="Meaning">The payer must complete an authentication step.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-authorization_required">authorization_required</code></th><td data-label="Meaning">The operation requires authorization.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-expires_before_start">expires_before_start</code></th><td data-label="Meaning">The expiry precedes the requested start time.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-transaction_unsuccessful">transaction_unsuccessful</code></th><td data-label="Meaning">The transaction did not complete successfully.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-transaction_pending">transaction_pending</code></th><td data-label="Meaning">The transaction is awaiting an outcome.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-outcome_unconfirmed">outcome_unconfirmed</code></th><td data-label="Meaning">The response provides insufficient evidence of the final outcome.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-invalid_request">invalid_request</code></th><td data-label="Meaning">The request data or request shape is invalid.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-record_not_found">record_not_found</code></th><td data-label="Meaning">The requested record could not be located.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-institution_unavailable">institution_unavailable</code></th><td data-label="Meaning">The financial institution is unavailable.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-no_eligible_account">no_eligible_account</code></th><td data-label="Meaning">The institution has no account eligible for the requested use.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-product_not_supported">product_not_supported</code></th><td data-label="Meaning">The requested product is unavailable for this institution or account.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-verification_pending">verification_pending</code></th><td data-label="Meaning">Verification has started and is awaiting a result.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-verification_result_unavailable">verification_result_unavailable</code></th><td data-label="Meaning">The verification result could not be retrieved.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-verification_mismatch">verification_mismatch</code></th><td data-label="Meaning">The submitted and verified information differ.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-verification_data_missing">verification_data_missing</code></th><td data-label="Meaning">Information needed for verification is missing.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-verification_failed">verification_failed</code></th><td data-label="Meaning">The verification check failed.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-api_information">api_information</code></th><td data-label="Meaning">The API provides informational metadata about the request.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-request_ok">request_ok</code></th><td data-label="Meaning">The API accepted or processed the request envelope.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-request_error">request_error</code></th><td data-label="Meaning">The API reported an error at the request level.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-approved">approved</code></th><td data-label="Meaning">The payment or authorization was approved.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-payment_declined">payment_declined</code></th><td data-label="Meaning">The payment was declined.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-insufficient_funds">insufficient_funds</code></th><td data-label="Meaning">Available funds or credit were insufficient.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-card_declined">card_declined</code></th><td data-label="Meaning">The card payment was declined.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-do_not_honor">do_not_honor</code></th><td data-label="Meaning">The issuer declined with a do-not-honor response.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-expired_card">expired_card</code></th><td data-label="Meaning">The card has expired.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-invalid_card">invalid_card</code></th><td data-label="Meaning">The card details or card identifier are invalid.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-payer_approved">payer_approved</code></th><td data-label="Meaning">The payer completed the approval step.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-payer_action_required">payer_action_required</code></th><td data-label="Meaning">The payer must take a further step.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-network_advice">network_advice</code></th><td data-label="Meaning">The network supplied guidance on handling the payment.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-lost_or_stolen">lost_or_stolen</code></th><td data-label="Meaning">The card was reported lost or stolen.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-suspected_fraud">suspected_fraud</code></th><td data-label="Meaning">The response indicates possible fraud.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-limit_exceeded">limit_exceeded</code></th><td data-label="Meaning">The payment exceeded an applicable limit.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-not_permitted">not_permitted</code></th><td data-label="Meaning">The transaction or operation is prohibited for the current context.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-cvv_match">cvv_match</code></th><td data-label="Meaning">The submitted card security code matched.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-cvv_not_processed">cvv_not_processed</code></th><td data-label="Meaning">The card security code was not checked.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-cvv_missing">cvv_missing</code></th><td data-label="Meaning">The card security code was absent.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-cvv_unavailable">cvv_unavailable</code></th><td data-label="Meaning">The card security-code check was unavailable.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-cvv_mismatch">cvv_mismatch</code></th><td data-label="Meaning">The submitted card security code did not match.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-cavv_not_validated">cavv_not_validated</code></th><td data-label="Meaning">The cardholder authentication verification value was not validated.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-cavv_failed">cavv_failed</code></th><td data-label="Meaning">Cardholder authentication verification failed.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-cavv_verified">cavv_verified</code></th><td data-label="Meaning">The cardholder authentication verification value was validated.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-cavv_informational">cavv_informational</code></th><td data-label="Meaning">The CAVV result describes authentication processing.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-avs_match">avs_match</code></th><td data-label="Meaning">The address elements checked by AVS matched.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-avs_partial_match">avs_partial_match</code></th><td data-label="Meaning">Only some address elements matched.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-avs_ambiguous">avs_ambiguous</code></th><td data-label="Meaning">The AVS result does not establish a consistent match outcome.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-avs_unavailable">avs_unavailable</code></th><td data-label="Meaning">Address verification was unavailable.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-avs_not_applicable">avs_not_applicable</code></th><td data-label="Meaning">Address verification did not apply.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-avs_mismatch">avs_mismatch</code></th><td data-label="Meaning">The address elements checked by AVS did not match.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-call_issuer">call_issuer</code></th><td data-label="Meaning">The issuer requests a referral or phone call.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-account_closed">account_closed</code></th><td data-label="Meaning">The account has been closed.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-no_account">no_account</code></th><td data-label="Meaning">The account could not be found.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-invalid_account">invalid_account</code></th><td data-label="Meaning">The account details or identifier are invalid.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-account_restricted">account_restricted</code></th><td data-label="Meaning">The account has restrictions that prevent the transaction.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-account_transferred">account_transferred</code></th><td data-label="Meaning">The account was transferred to another institution.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-authorization_terms_mismatch">authorization_terms_mismatch</code></th><td data-label="Meaning">The entry does not conform to the authorization terms.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-institution_return">institution_return</code></th><td data-label="Meaning">A financial institution returned the entry.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-payee_unavailable">payee_unavailable</code></th><td data-label="Meaning">The transfer destination or payee is unavailable.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-return_contested">return_contested</code></th><td data-label="Meaning">A party challenged or dishonored the return.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-return_requested">return_requested</code></th><td data-label="Meaning">A party requested return of the entry.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-routing_error">routing_error</code></th><td data-label="Meaning">Routing information or routing processing failed.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-settlement_failure">settlement_failure</code></th><td data-label="Meaning">The transaction could not settle.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-uncollected_funds">uncollected_funds</code></th><td data-label="Meaning">Funds were present but unavailable because collection was incomplete.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-unauthorized">unauthorized</code></th><td data-label="Meaning">The entry or payment lacked authorization.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-authorization_revoked">authorization_revoked</code></th><td data-label="Meaning">The payer withdrew an earlier authorization.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-payment_stopped">payment_stopped</code></th><td data-label="Meaning">A stop-payment instruction prevented payment.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-held_for_review">held_for_review</code></th><td data-label="Meaning">The processor held the payment for review.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-fraud_review_approved">fraud_review_approved</code></th><td data-label="Meaning">A fraud review cleared the payment.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-payment_disputed">payment_disputed</code></th><td data-label="Meaning">A party disputed the payment.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-expired_payment_method">expired_payment_method</code></th><td data-label="Meaning">The payment credential has expired.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-card_retention_requested">card_retention_requested</code></th><td data-label="Meaning">The issuer or network requests retention of the card.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-conditional_approval">conditional_approval</code></th><td data-label="Meaning">Approval is subject to an additional condition.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-partial_approval">partial_approval</code></th><td data-label="Meaning">Only part of the requested amount was approved.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-pin_verification_failed">pin_verification_failed</code></th><td data-label="Meaning">The PIN could not be verified.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-processing_error">processing_error</code></th><td data-label="Meaning">A system error interrupted transaction processing.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-reentry_requested">reentry_requested</code></th><td data-label="Meaning">The response requests re-entry of transaction data.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-security_error">security_error</code></th><td data-label="Meaning">A security check or security processing step failed.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-rate_limited">rate_limited</code></th><td data-label="Meaning">The caller exceeded an applicable request rate.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-cvv_invalid">cvv_invalid</code></th><td data-label="Meaning">The card security code was invalid.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-gateway_rejected">gateway_rejected</code></th><td data-label="Meaning">The gateway rejected the transaction under its own controls.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-duplicate">duplicate</code></th><td data-label="Meaning">The response identifies a duplicate request or transaction.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-timeout_or_unknown">timeout_or_unknown</code></th><td data-label="Meaning">A timeout or communication problem left the outcome uncertain.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-gateway_error">gateway_error</code></th><td data-label="Meaning">The gateway reported a service or processing error.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-merchant_config">merchant_config</code></th><td data-label="Meaning">Merchant configuration or credentials prevent the operation.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-unknown">unknown</code></th><td data-label="Meaning">There is no normalized outcome or the exact lookup has no catalog match.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-payment_pending">payment_pending</code></th><td data-label="Meaning">The payment is in a pending state.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-payment_canceled">payment_canceled</code></th><td data-label="Meaning">The payment has been canceled.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-payment_captured">payment_captured</code></th><td data-label="Meaning">The payment amount was captured.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-partially_captured">partially_captured</code></th><td data-label="Meaning">Only part of the authorized amount was captured.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-processing_complete">processing_complete</code></th><td data-label="Meaning">The reported processing stage completed.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-voided">voided</code></th><td data-label="Meaning">The payment or authorization was voided.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-refund_declined">refund_declined</code></th><td data-label="Meaning">The requested refund was declined.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-refund_pending">refund_pending</code></th><td data-label="Meaning">The refund is awaiting completion.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-authentication_complete">authentication_complete</code></th><td data-label="Meaning">The authentication step completed.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-authentication_not_required">authentication_not_required</code></th><td data-label="Meaning">The payment can proceed without an authentication step.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-payment_returned">payment_returned</code></th><td data-label="Meaning">The payment was returned.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-refunded">refunded</code></th><td data-label="Meaning">The payment amount was refunded.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-payment_reinitiated">payment_reinitiated</code></th><td data-label="Meaning">A payment was initiated again.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-funding_source_removed">funding_source_removed</code></th><td data-label="Meaning">The funding source was removed.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-funding_source_unverified">funding_source_unverified</code></th><td data-label="Meaning">The funding source remains unverified.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-authorization_expired">authorization_expired</code></th><td data-label="Meaning">The prior authorization has expired.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-partially_refunded">partially_refunded</code></th><td data-label="Meaning">Only part of the payment amount was refunded.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-payment_accepted">payment_accepted</code></th><td data-label="Meaning">The processor accepted the payment.</td></tr>
+<tr><th scope="row"><code data-field-preview="reason-reversal_canceled">reversal_canceled</code></th><td data-label="Meaning">The reversal was canceled.</td></tr>
+</tbody></table></div>
+<template id="fields-reason-already_captured"><h3><code>already_captured</code></h3><p>The requested capture has already occurred.</p><pre><code>{
+  &quot;reason&quot;: &quot;already_captured&quot;
+}</code></pre></template>
+<template id="fields-reason-already_voided"><h3><code>already_voided</code></h3><p>The requested void has already occurred.</p><pre><code>{
+  &quot;reason&quot;: &quot;already_voided&quot;
+}</code></pre></template>
+<template id="fields-reason-authentication_required"><h3><code>authentication_required</code></h3><p>The payer must complete an authentication step.</p><pre><code>{
+  &quot;reason&quot;: &quot;authentication_required&quot;
+}</code></pre></template>
+<template id="fields-reason-authorization_required"><h3><code>authorization_required</code></h3><p>The operation requires authorization.</p><pre><code>{
+  &quot;reason&quot;: &quot;authorization_required&quot;
+}</code></pre></template>
+<template id="fields-reason-expires_before_start"><h3><code>expires_before_start</code></h3><p>The expiry precedes the requested start time.</p><pre><code>{
+  &quot;reason&quot;: &quot;expires_before_start&quot;
+}</code></pre></template>
+<template id="fields-reason-transaction_unsuccessful"><h3><code>transaction_unsuccessful</code></h3><p>The transaction did not complete successfully.</p><pre><code>{
+  &quot;reason&quot;: &quot;transaction_unsuccessful&quot;
+}</code></pre></template>
+<template id="fields-reason-transaction_pending"><h3><code>transaction_pending</code></h3><p>The transaction is awaiting an outcome.</p><pre><code>{
+  &quot;reason&quot;: &quot;transaction_pending&quot;
+}</code></pre></template>
+<template id="fields-reason-outcome_unconfirmed"><h3><code>outcome_unconfirmed</code></h3><p>The response provides insufficient evidence of the final outcome.</p><pre><code>{
+  &quot;reason&quot;: &quot;outcome_unconfirmed&quot;
+}</code></pre></template>
+<template id="fields-reason-invalid_request"><h3><code>invalid_request</code></h3><p>The request data or request shape is invalid.</p><pre><code>{
+  &quot;reason&quot;: &quot;invalid_request&quot;
+}</code></pre></template>
+<template id="fields-reason-record_not_found"><h3><code>record_not_found</code></h3><p>The requested record could not be located.</p><pre><code>{
+  &quot;reason&quot;: &quot;record_not_found&quot;
+}</code></pre></template>
+<template id="fields-reason-institution_unavailable"><h3><code>institution_unavailable</code></h3><p>The financial institution is unavailable.</p><pre><code>{
+  &quot;reason&quot;: &quot;institution_unavailable&quot;
+}</code></pre></template>
+<template id="fields-reason-no_eligible_account"><h3><code>no_eligible_account</code></h3><p>The institution has no account eligible for the requested use.</p><pre><code>{
+  &quot;reason&quot;: &quot;no_eligible_account&quot;
+}</code></pre></template>
+<template id="fields-reason-product_not_supported"><h3><code>product_not_supported</code></h3><p>The requested product is unavailable for this institution or account.</p><pre><code>{
+  &quot;reason&quot;: &quot;product_not_supported&quot;
+}</code></pre></template>
+<template id="fields-reason-verification_pending"><h3><code>verification_pending</code></h3><p>Verification has started and is awaiting a result.</p><pre><code>{
+  &quot;reason&quot;: &quot;verification_pending&quot;
+}</code></pre></template>
+<template id="fields-reason-verification_result_unavailable"><h3><code>verification_result_unavailable</code></h3><p>The verification result could not be retrieved.</p><pre><code>{
+  &quot;reason&quot;: &quot;verification_result_unavailable&quot;
+}</code></pre></template>
+<template id="fields-reason-verification_mismatch"><h3><code>verification_mismatch</code></h3><p>The submitted and verified information differ.</p><pre><code>{
+  &quot;reason&quot;: &quot;verification_mismatch&quot;
+}</code></pre></template>
+<template id="fields-reason-verification_data_missing"><h3><code>verification_data_missing</code></h3><p>Information needed for verification is missing.</p><pre><code>{
+  &quot;reason&quot;: &quot;verification_data_missing&quot;
+}</code></pre></template>
+<template id="fields-reason-verification_failed"><h3><code>verification_failed</code></h3><p>The verification check failed.</p><pre><code>{
+  &quot;reason&quot;: &quot;verification_failed&quot;
+}</code></pre></template>
+<template id="fields-reason-api_information"><h3><code>api_information</code></h3><p>The API provides informational metadata about the request.</p><pre><code>{
+  &quot;reason&quot;: &quot;api_information&quot;
+}</code></pre></template>
+<template id="fields-reason-request_ok"><h3><code>request_ok</code></h3><p>The API accepted or processed the request envelope.</p><pre><code>{
+  &quot;reason&quot;: &quot;request_ok&quot;
+}</code></pre></template>
+<template id="fields-reason-request_error"><h3><code>request_error</code></h3><p>The API reported an error at the request level.</p><pre><code>{
+  &quot;reason&quot;: &quot;request_error&quot;
+}</code></pre></template>
+<template id="fields-reason-approved"><h3><code>approved</code></h3><p>The payment or authorization was approved.</p><pre><code>{
+  &quot;reason&quot;: &quot;approved&quot;
+}</code></pre></template>
+<template id="fields-reason-payment_declined"><h3><code>payment_declined</code></h3><p>The payment was declined.</p><pre><code>{
+  &quot;reason&quot;: &quot;payment_declined&quot;
+}</code></pre></template>
+<template id="fields-reason-insufficient_funds"><h3><code>insufficient_funds</code></h3><p>Available funds or credit were insufficient.</p><pre><code>{
+  &quot;reason&quot;: &quot;insufficient_funds&quot;
+}</code></pre></template>
+<template id="fields-reason-card_declined"><h3><code>card_declined</code></h3><p>The card payment was declined.</p><pre><code>{
+  &quot;reason&quot;: &quot;card_declined&quot;
+}</code></pre></template>
+<template id="fields-reason-do_not_honor"><h3><code>do_not_honor</code></h3><p>The issuer declined with a do-not-honor response.</p><pre><code>{
+  &quot;reason&quot;: &quot;do_not_honor&quot;
+}</code></pre></template>
+<template id="fields-reason-expired_card"><h3><code>expired_card</code></h3><p>The card has expired.</p><pre><code>{
+  &quot;reason&quot;: &quot;expired_card&quot;
+}</code></pre></template>
+<template id="fields-reason-invalid_card"><h3><code>invalid_card</code></h3><p>The card details or card identifier are invalid.</p><pre><code>{
+  &quot;reason&quot;: &quot;invalid_card&quot;
+}</code></pre></template>
+<template id="fields-reason-payer_approved"><h3><code>payer_approved</code></h3><p>The payer completed the approval step.</p><pre><code>{
+  &quot;reason&quot;: &quot;payer_approved&quot;
+}</code></pre></template>
+<template id="fields-reason-payer_action_required"><h3><code>payer_action_required</code></h3><p>The payer must take a further step.</p><pre><code>{
+  &quot;reason&quot;: &quot;payer_action_required&quot;
+}</code></pre></template>
+<template id="fields-reason-network_advice"><h3><code>network_advice</code></h3><p>The network supplied guidance on handling the payment.</p><pre><code>{
+  &quot;reason&quot;: &quot;network_advice&quot;
+}</code></pre></template>
+<template id="fields-reason-lost_or_stolen"><h3><code>lost_or_stolen</code></h3><p>The card was reported lost or stolen.</p><pre><code>{
+  &quot;reason&quot;: &quot;lost_or_stolen&quot;
+}</code></pre></template>
+<template id="fields-reason-suspected_fraud"><h3><code>suspected_fraud</code></h3><p>The response indicates possible fraud.</p><pre><code>{
+  &quot;reason&quot;: &quot;suspected_fraud&quot;
+}</code></pre></template>
+<template id="fields-reason-limit_exceeded"><h3><code>limit_exceeded</code></h3><p>The payment exceeded an applicable limit.</p><pre><code>{
+  &quot;reason&quot;: &quot;limit_exceeded&quot;
+}</code></pre></template>
+<template id="fields-reason-not_permitted"><h3><code>not_permitted</code></h3><p>The transaction or operation is prohibited for the current context.</p><pre><code>{
+  &quot;reason&quot;: &quot;not_permitted&quot;
+}</code></pre></template>
+<template id="fields-reason-cvv_match"><h3><code>cvv_match</code></h3><p>The submitted card security code matched.</p><pre><code>{
+  &quot;reason&quot;: &quot;cvv_match&quot;
+}</code></pre></template>
+<template id="fields-reason-cvv_not_processed"><h3><code>cvv_not_processed</code></h3><p>The card security code was not checked.</p><pre><code>{
+  &quot;reason&quot;: &quot;cvv_not_processed&quot;
+}</code></pre></template>
+<template id="fields-reason-cvv_missing"><h3><code>cvv_missing</code></h3><p>The card security code was absent.</p><pre><code>{
+  &quot;reason&quot;: &quot;cvv_missing&quot;
+}</code></pre></template>
+<template id="fields-reason-cvv_unavailable"><h3><code>cvv_unavailable</code></h3><p>The card security-code check was unavailable.</p><pre><code>{
+  &quot;reason&quot;: &quot;cvv_unavailable&quot;
+}</code></pre></template>
+<template id="fields-reason-cvv_mismatch"><h3><code>cvv_mismatch</code></h3><p>The submitted card security code did not match.</p><pre><code>{
+  &quot;reason&quot;: &quot;cvv_mismatch&quot;
+}</code></pre></template>
+<template id="fields-reason-cavv_not_validated"><h3><code>cavv_not_validated</code></h3><p>The cardholder authentication verification value was not validated.</p><pre><code>{
+  &quot;reason&quot;: &quot;cavv_not_validated&quot;
+}</code></pre></template>
+<template id="fields-reason-cavv_failed"><h3><code>cavv_failed</code></h3><p>Cardholder authentication verification failed.</p><pre><code>{
+  &quot;reason&quot;: &quot;cavv_failed&quot;
+}</code></pre></template>
+<template id="fields-reason-cavv_verified"><h3><code>cavv_verified</code></h3><p>The cardholder authentication verification value was validated.</p><pre><code>{
+  &quot;reason&quot;: &quot;cavv_verified&quot;
+}</code></pre></template>
+<template id="fields-reason-cavv_informational"><h3><code>cavv_informational</code></h3><p>The CAVV result describes authentication processing.</p><pre><code>{
+  &quot;reason&quot;: &quot;cavv_informational&quot;
+}</code></pre></template>
+<template id="fields-reason-avs_match"><h3><code>avs_match</code></h3><p>The address elements checked by AVS matched.</p><pre><code>{
+  &quot;reason&quot;: &quot;avs_match&quot;
+}</code></pre></template>
+<template id="fields-reason-avs_partial_match"><h3><code>avs_partial_match</code></h3><p>Only some address elements matched.</p><pre><code>{
+  &quot;reason&quot;: &quot;avs_partial_match&quot;
+}</code></pre></template>
+<template id="fields-reason-avs_ambiguous"><h3><code>avs_ambiguous</code></h3><p>The AVS result does not establish a consistent match outcome.</p><pre><code>{
+  &quot;reason&quot;: &quot;avs_ambiguous&quot;
+}</code></pre></template>
+<template id="fields-reason-avs_unavailable"><h3><code>avs_unavailable</code></h3><p>Address verification was unavailable.</p><pre><code>{
+  &quot;reason&quot;: &quot;avs_unavailable&quot;
+}</code></pre></template>
+<template id="fields-reason-avs_not_applicable"><h3><code>avs_not_applicable</code></h3><p>Address verification did not apply.</p><pre><code>{
+  &quot;reason&quot;: &quot;avs_not_applicable&quot;
+}</code></pre></template>
+<template id="fields-reason-avs_mismatch"><h3><code>avs_mismatch</code></h3><p>The address elements checked by AVS did not match.</p><pre><code>{
+  &quot;reason&quot;: &quot;avs_mismatch&quot;
+}</code></pre></template>
+<template id="fields-reason-call_issuer"><h3><code>call_issuer</code></h3><p>The issuer requests a referral or phone call.</p><pre><code>{
+  &quot;reason&quot;: &quot;call_issuer&quot;
+}</code></pre></template>
+<template id="fields-reason-account_closed"><h3><code>account_closed</code></h3><p>The account has been closed.</p><pre><code>{
+  &quot;reason&quot;: &quot;account_closed&quot;
+}</code></pre></template>
+<template id="fields-reason-no_account"><h3><code>no_account</code></h3><p>The account could not be found.</p><pre><code>{
+  &quot;reason&quot;: &quot;no_account&quot;
+}</code></pre></template>
+<template id="fields-reason-invalid_account"><h3><code>invalid_account</code></h3><p>The account details or identifier are invalid.</p><pre><code>{
+  &quot;reason&quot;: &quot;invalid_account&quot;
+}</code></pre></template>
+<template id="fields-reason-account_restricted"><h3><code>account_restricted</code></h3><p>The account has restrictions that prevent the transaction.</p><pre><code>{
+  &quot;reason&quot;: &quot;account_restricted&quot;
+}</code></pre></template>
+<template id="fields-reason-account_transferred"><h3><code>account_transferred</code></h3><p>The account was transferred to another institution.</p><pre><code>{
+  &quot;reason&quot;: &quot;account_transferred&quot;
+}</code></pre></template>
+<template id="fields-reason-authorization_terms_mismatch"><h3><code>authorization_terms_mismatch</code></h3><p>The entry does not conform to the authorization terms.</p><pre><code>{
+  &quot;reason&quot;: &quot;authorization_terms_mismatch&quot;
+}</code></pre></template>
+<template id="fields-reason-institution_return"><h3><code>institution_return</code></h3><p>A financial institution returned the entry.</p><pre><code>{
+  &quot;reason&quot;: &quot;institution_return&quot;
+}</code></pre></template>
+<template id="fields-reason-payee_unavailable"><h3><code>payee_unavailable</code></h3><p>The transfer destination or payee is unavailable.</p><pre><code>{
+  &quot;reason&quot;: &quot;payee_unavailable&quot;
+}</code></pre></template>
+<template id="fields-reason-return_contested"><h3><code>return_contested</code></h3><p>A party challenged or dishonored the return.</p><pre><code>{
+  &quot;reason&quot;: &quot;return_contested&quot;
+}</code></pre></template>
+<template id="fields-reason-return_requested"><h3><code>return_requested</code></h3><p>A party requested return of the entry.</p><pre><code>{
+  &quot;reason&quot;: &quot;return_requested&quot;
+}</code></pre></template>
+<template id="fields-reason-routing_error"><h3><code>routing_error</code></h3><p>Routing information or routing processing failed.</p><pre><code>{
+  &quot;reason&quot;: &quot;routing_error&quot;
+}</code></pre></template>
+<template id="fields-reason-settlement_failure"><h3><code>settlement_failure</code></h3><p>The transaction could not settle.</p><pre><code>{
+  &quot;reason&quot;: &quot;settlement_failure&quot;
+}</code></pre></template>
+<template id="fields-reason-uncollected_funds"><h3><code>uncollected_funds</code></h3><p>Funds were present but unavailable because collection was incomplete.</p><pre><code>{
+  &quot;reason&quot;: &quot;uncollected_funds&quot;
+}</code></pre></template>
+<template id="fields-reason-unauthorized"><h3><code>unauthorized</code></h3><p>The entry or payment lacked authorization.</p><pre><code>{
+  &quot;reason&quot;: &quot;unauthorized&quot;
+}</code></pre></template>
+<template id="fields-reason-authorization_revoked"><h3><code>authorization_revoked</code></h3><p>The payer withdrew an earlier authorization.</p><pre><code>{
+  &quot;reason&quot;: &quot;authorization_revoked&quot;
+}</code></pre></template>
+<template id="fields-reason-payment_stopped"><h3><code>payment_stopped</code></h3><p>A stop-payment instruction prevented payment.</p><pre><code>{
+  &quot;reason&quot;: &quot;payment_stopped&quot;
+}</code></pre></template>
+<template id="fields-reason-held_for_review"><h3><code>held_for_review</code></h3><p>The processor held the payment for review.</p><pre><code>{
+  &quot;reason&quot;: &quot;held_for_review&quot;
+}</code></pre></template>
+<template id="fields-reason-fraud_review_approved"><h3><code>fraud_review_approved</code></h3><p>A fraud review cleared the payment.</p><pre><code>{
+  &quot;reason&quot;: &quot;fraud_review_approved&quot;
+}</code></pre></template>
+<template id="fields-reason-payment_disputed"><h3><code>payment_disputed</code></h3><p>A party disputed the payment.</p><pre><code>{
+  &quot;reason&quot;: &quot;payment_disputed&quot;
+}</code></pre></template>
+<template id="fields-reason-expired_payment_method"><h3><code>expired_payment_method</code></h3><p>The payment credential has expired.</p><pre><code>{
+  &quot;reason&quot;: &quot;expired_payment_method&quot;
+}</code></pre></template>
+<template id="fields-reason-card_retention_requested"><h3><code>card_retention_requested</code></h3><p>The issuer or network requests retention of the card.</p><pre><code>{
+  &quot;reason&quot;: &quot;card_retention_requested&quot;
+}</code></pre></template>
+<template id="fields-reason-conditional_approval"><h3><code>conditional_approval</code></h3><p>Approval is subject to an additional condition.</p><pre><code>{
+  &quot;reason&quot;: &quot;conditional_approval&quot;
+}</code></pre></template>
+<template id="fields-reason-partial_approval"><h3><code>partial_approval</code></h3><p>Only part of the requested amount was approved.</p><pre><code>{
+  &quot;reason&quot;: &quot;partial_approval&quot;
+}</code></pre></template>
+<template id="fields-reason-pin_verification_failed"><h3><code>pin_verification_failed</code></h3><p>The PIN could not be verified.</p><pre><code>{
+  &quot;reason&quot;: &quot;pin_verification_failed&quot;
+}</code></pre></template>
+<template id="fields-reason-processing_error"><h3><code>processing_error</code></h3><p>A system error interrupted transaction processing.</p><pre><code>{
+  &quot;reason&quot;: &quot;processing_error&quot;
+}</code></pre></template>
+<template id="fields-reason-reentry_requested"><h3><code>reentry_requested</code></h3><p>The response requests re-entry of transaction data.</p><pre><code>{
+  &quot;reason&quot;: &quot;reentry_requested&quot;
+}</code></pre></template>
+<template id="fields-reason-security_error"><h3><code>security_error</code></h3><p>A security check or security processing step failed.</p><pre><code>{
+  &quot;reason&quot;: &quot;security_error&quot;
+}</code></pre></template>
+<template id="fields-reason-rate_limited"><h3><code>rate_limited</code></h3><p>The caller exceeded an applicable request rate.</p><pre><code>{
+  &quot;reason&quot;: &quot;rate_limited&quot;
+}</code></pre></template>
+<template id="fields-reason-cvv_invalid"><h3><code>cvv_invalid</code></h3><p>The card security code was invalid.</p><pre><code>{
+  &quot;reason&quot;: &quot;cvv_invalid&quot;
+}</code></pre></template>
+<template id="fields-reason-gateway_rejected"><h3><code>gateway_rejected</code></h3><p>The gateway rejected the transaction under its own controls.</p><pre><code>{
+  &quot;reason&quot;: &quot;gateway_rejected&quot;
+}</code></pre></template>
+<template id="fields-reason-duplicate"><h3><code>duplicate</code></h3><p>The response identifies a duplicate request or transaction.</p><pre><code>{
+  &quot;reason&quot;: &quot;duplicate&quot;
+}</code></pre></template>
+<template id="fields-reason-timeout_or_unknown"><h3><code>timeout_or_unknown</code></h3><p>A timeout or communication problem left the outcome uncertain.</p><pre><code>{
+  &quot;reason&quot;: &quot;timeout_or_unknown&quot;
+}</code></pre></template>
+<template id="fields-reason-gateway_error"><h3><code>gateway_error</code></h3><p>The gateway reported a service or processing error.</p><pre><code>{
+  &quot;reason&quot;: &quot;gateway_error&quot;
+}</code></pre></template>
+<template id="fields-reason-merchant_config"><h3><code>merchant_config</code></h3><p>Merchant configuration or credentials prevent the operation.</p><pre><code>{
+  &quot;reason&quot;: &quot;merchant_config&quot;
+}</code></pre></template>
+<template id="fields-reason-unknown"><h3><code>unknown</code></h3><p>There is no normalized outcome or the exact lookup has no catalog match.</p><pre><code>{
+  &quot;reason&quot;: &quot;unknown&quot;
+}</code></pre></template>
+<template id="fields-reason-payment_pending"><h3><code>payment_pending</code></h3><p>The payment is in a pending state.</p><pre><code>{
+  &quot;reason&quot;: &quot;payment_pending&quot;
+}</code></pre></template>
+<template id="fields-reason-payment_canceled"><h3><code>payment_canceled</code></h3><p>The payment has been canceled.</p><pre><code>{
+  &quot;reason&quot;: &quot;payment_canceled&quot;
+}</code></pre></template>
+<template id="fields-reason-payment_captured"><h3><code>payment_captured</code></h3><p>The payment amount was captured.</p><pre><code>{
+  &quot;reason&quot;: &quot;payment_captured&quot;
+}</code></pre></template>
+<template id="fields-reason-partially_captured"><h3><code>partially_captured</code></h3><p>Only part of the authorized amount was captured.</p><pre><code>{
+  &quot;reason&quot;: &quot;partially_captured&quot;
+}</code></pre></template>
+<template id="fields-reason-processing_complete"><h3><code>processing_complete</code></h3><p>The reported processing stage completed.</p><pre><code>{
+  &quot;reason&quot;: &quot;processing_complete&quot;
+}</code></pre></template>
+<template id="fields-reason-voided"><h3><code>voided</code></h3><p>The payment or authorization was voided.</p><pre><code>{
+  &quot;reason&quot;: &quot;voided&quot;
+}</code></pre></template>
+<template id="fields-reason-refund_declined"><h3><code>refund_declined</code></h3><p>The requested refund was declined.</p><pre><code>{
+  &quot;reason&quot;: &quot;refund_declined&quot;
+}</code></pre></template>
+<template id="fields-reason-refund_pending"><h3><code>refund_pending</code></h3><p>The refund is awaiting completion.</p><pre><code>{
+  &quot;reason&quot;: &quot;refund_pending&quot;
+}</code></pre></template>
+<template id="fields-reason-authentication_complete"><h3><code>authentication_complete</code></h3><p>The authentication step completed.</p><pre><code>{
+  &quot;reason&quot;: &quot;authentication_complete&quot;
+}</code></pre></template>
+<template id="fields-reason-authentication_not_required"><h3><code>authentication_not_required</code></h3><p>The payment can proceed without an authentication step.</p><pre><code>{
+  &quot;reason&quot;: &quot;authentication_not_required&quot;
+}</code></pre></template>
+<template id="fields-reason-payment_returned"><h3><code>payment_returned</code></h3><p>The payment was returned.</p><pre><code>{
+  &quot;reason&quot;: &quot;payment_returned&quot;
+}</code></pre></template>
+<template id="fields-reason-refunded"><h3><code>refunded</code></h3><p>The payment amount was refunded.</p><pre><code>{
+  &quot;reason&quot;: &quot;refunded&quot;
+}</code></pre></template>
+<template id="fields-reason-payment_reinitiated"><h3><code>payment_reinitiated</code></h3><p>A payment was initiated again.</p><pre><code>{
+  &quot;reason&quot;: &quot;payment_reinitiated&quot;
+}</code></pre></template>
+<template id="fields-reason-funding_source_removed"><h3><code>funding_source_removed</code></h3><p>The funding source was removed.</p><pre><code>{
+  &quot;reason&quot;: &quot;funding_source_removed&quot;
+}</code></pre></template>
+<template id="fields-reason-funding_source_unverified"><h3><code>funding_source_unverified</code></h3><p>The funding source remains unverified.</p><pre><code>{
+  &quot;reason&quot;: &quot;funding_source_unverified&quot;
+}</code></pre></template>
+<template id="fields-reason-authorization_expired"><h3><code>authorization_expired</code></h3><p>The prior authorization has expired.</p><pre><code>{
+  &quot;reason&quot;: &quot;authorization_expired&quot;
+}</code></pre></template>
+<template id="fields-reason-partially_refunded"><h3><code>partially_refunded</code></h3><p>Only part of the payment amount was refunded.</p><pre><code>{
+  &quot;reason&quot;: &quot;partially_refunded&quot;
+}</code></pre></template>
+<template id="fields-reason-payment_accepted"><h3><code>payment_accepted</code></h3><p>The processor accepted the payment.</p><pre><code>{
+  &quot;reason&quot;: &quot;payment_accepted&quot;
+}</code></pre></template>
+<template id="fields-reason-reversal_canceled"><h3><code>reversal_canceled</code></h3><p>The reversal was canceled.</p><pre><code>{
+  &quot;reason&quot;: &quot;reversal_canceled&quot;
+}</code></pre></template></details>
 <h4><code>baseAction / action</code></h4><div class="table-scroll" role="region" aria-label="baseAction / action"><table role="table"><thead><tr><th scope="col">Value</th><th scope="col">Meaning</th></tr></thead><tbody>
-<tr><th scope="row"><code>complete_authentication</code></th><td data-label="Meaning">Complete the required authentication flow.</td></tr>
-<tr><th scope="row"><code>follow_reader_prompts</code></th><td data-label="Meaning">Follow the payment terminal’s instructions.</td></tr>
-<tr><th scope="row"><code>await_consent</code></th><td data-label="Meaning">Wait for the payer’s approval or consent.</td></tr>
-<tr><th scope="row"><code>inspect_response</code></th><td data-label="Meaning">Read additional response fields before choosing a next step.</td></tr>
-<tr><th scope="row"><code>no_action</code></th><td data-label="Meaning">No next step is indicated by this signal.</td></tr>
-<tr><th scope="row"><code>check_status_first</code></th><td data-label="Meaning">Confirm the original transaction’s status before further action.</td></tr>
-<tr><th scope="row"><code>ask_new_card</code></th><td data-label="Meaning">Ask the payer for a different card.</td></tr>
-<tr><th scope="row"><code>reverify_card</code></th><td data-label="Meaning">Verify the saved card details again.</td></tr>
-<tr><th scope="row"><code>ask_new_bank</code></th><td data-label="Meaning">Ask the payer for a different bank account.</td></tr>
-<tr><th scope="row"><code>reconnect_bank</code></th><td data-label="Meaning">Reconnect the existing bank account or restore its access.</td></tr>
-<tr><th scope="row"><code>contact_customer</code></th><td data-label="Meaning">Contact the customer about the payment or authorization.</td></tr>
-<tr><th scope="row"><code>stop_recurring</code></th><td data-label="Meaning">Stop the affected recurring payments.</td></tr>
-<tr><th scope="row"><code>pause_customer_transfers</code></th><td data-label="Meaning">Pause transfers for the affected customer.</td></tr>
-<tr><th scope="row"><code>call_issuer</code></th><td data-label="Meaning">Follow the issuer referral or call the issuer.</td></tr>
-<tr><th scope="row"><code>fix_request</code></th><td data-label="Meaning">Correct the request before proceeding.</td></tr>
-<tr><th scope="row"><code>fix_merchant_setup</code></th><td data-label="Meaning">Correct the merchant configuration or credentials.</td></tr>
-<tr><th scope="row"><code>treat_as_dispute</code></th><td data-label="Meaning">Handle the payment as a dispute.</td></tr>
-<tr><th scope="row"><code>review_dispute</code></th><td data-label="Meaning">Review the existing dispute and its current state.</td></tr>
-<tr><th scope="row"><code>stop</code></th><td data-label="Meaning">Stop the current payment attempt or operation.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-complete_authentication">complete_authentication</code></th><td data-label="Meaning">Complete the required authentication flow.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-follow_reader_prompts">follow_reader_prompts</code></th><td data-label="Meaning">Follow the payment terminal’s instructions.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-await_consent">await_consent</code></th><td data-label="Meaning">Wait for the payer’s approval or consent.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-inspect_response">inspect_response</code></th><td data-label="Meaning">Read additional response fields before choosing a next step.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-no_action">no_action</code></th><td data-label="Meaning">No next step is indicated by this signal.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-check_status_first">check_status_first</code></th><td data-label="Meaning">Confirm the original transaction’s status before further action.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-ask_new_card">ask_new_card</code></th><td data-label="Meaning">Ask the payer for a different card.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-reverify_card">reverify_card</code></th><td data-label="Meaning">Verify the saved card details again.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-ask_new_bank">ask_new_bank</code></th><td data-label="Meaning">Ask the payer for a different bank account.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-reconnect_bank">reconnect_bank</code></th><td data-label="Meaning">Reconnect the existing bank account or restore its access.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-contact_customer">contact_customer</code></th><td data-label="Meaning">Contact the customer about the payment or authorization.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-stop_recurring">stop_recurring</code></th><td data-label="Meaning">Stop the affected recurring payments.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-pause_customer_transfers">pause_customer_transfers</code></th><td data-label="Meaning">Pause transfers for the affected customer.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-call_issuer">call_issuer</code></th><td data-label="Meaning">Follow the issuer referral or call the issuer.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-fix_request">fix_request</code></th><td data-label="Meaning">Correct the request before proceeding.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-fix_merchant_setup">fix_merchant_setup</code></th><td data-label="Meaning">Correct the merchant configuration or credentials.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-treat_as_dispute">treat_as_dispute</code></th><td data-label="Meaning">Handle the payment as a dispute.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-review_dispute">review_dispute</code></th><td data-label="Meaning">Review the existing dispute and its current state.</td></tr>
+<tr><th scope="row"><code data-field-preview="baseAction-stop">stop</code></th><td data-label="Meaning">Stop the current payment attempt or operation.</td></tr>
 </tbody></table></div>
+<template id="fields-baseAction-complete_authentication"><h3><code>complete_authentication</code></h3><p>Complete the required authentication flow. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;complete_authentication&quot;
+}</code></pre></template>
+<template id="fields-baseAction-follow_reader_prompts"><h3><code>follow_reader_prompts</code></h3><p>Follow the payment terminal’s instructions. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;follow_reader_prompts&quot;
+}</code></pre></template>
+<template id="fields-baseAction-await_consent"><h3><code>await_consent</code></h3><p>Wait for the payer’s approval or consent. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;await_consent&quot;
+}</code></pre></template>
+<template id="fields-baseAction-inspect_response"><h3><code>inspect_response</code></h3><p>Read additional response fields before choosing a next step. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;inspect_response&quot;
+}</code></pre></template>
+<template id="fields-baseAction-no_action"><h3><code>no_action</code></h3><p>No next step is indicated by this signal. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;no_action&quot;
+}</code></pre></template>
+<template id="fields-baseAction-check_status_first"><h3><code>check_status_first</code></h3><p>Confirm the original transaction’s status before further action. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;check_status_first&quot;
+}</code></pre></template>
+<template id="fields-baseAction-ask_new_card"><h3><code>ask_new_card</code></h3><p>Ask the payer for a different card. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;ask_new_card&quot;
+}</code></pre></template>
+<template id="fields-baseAction-reverify_card"><h3><code>reverify_card</code></h3><p>Verify the saved card details again. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;reverify_card&quot;
+}</code></pre></template>
+<template id="fields-baseAction-ask_new_bank"><h3><code>ask_new_bank</code></h3><p>Ask the payer for a different bank account. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;ask_new_bank&quot;
+}</code></pre></template>
+<template id="fields-baseAction-reconnect_bank"><h3><code>reconnect_bank</code></h3><p>Reconnect the existing bank account or restore its access. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;reconnect_bank&quot;
+}</code></pre></template>
+<template id="fields-baseAction-contact_customer"><h3><code>contact_customer</code></h3><p>Contact the customer about the payment or authorization. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;contact_customer&quot;
+}</code></pre></template>
+<template id="fields-baseAction-stop_recurring"><h3><code>stop_recurring</code></h3><p>Stop the affected recurring payments. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;stop_recurring&quot;
+}</code></pre></template>
+<template id="fields-baseAction-pause_customer_transfers"><h3><code>pause_customer_transfers</code></h3><p>Pause transfers for the affected customer. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;pause_customer_transfers&quot;
+}</code></pre></template>
+<template id="fields-baseAction-call_issuer"><h3><code>call_issuer</code></h3><p>Follow the issuer referral or call the issuer. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;call_issuer&quot;
+}</code></pre></template>
+<template id="fields-baseAction-fix_request"><h3><code>fix_request</code></h3><p>Correct the request before proceeding. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;fix_request&quot;
+}</code></pre></template>
+<template id="fields-baseAction-fix_merchant_setup"><h3><code>fix_merchant_setup</code></h3><p>Correct the merchant configuration or credentials. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;fix_merchant_setup&quot;
+}</code></pre></template>
+<template id="fields-baseAction-treat_as_dispute"><h3><code>treat_as_dispute</code></h3><p>Handle the payment as a dispute. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;treat_as_dispute&quot;
+}</code></pre></template>
+<template id="fields-baseAction-review_dispute"><h3><code>review_dispute</code></h3><p>Review the existing dispute and its current state. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;review_dispute&quot;
+}</code></pre></template>
+<template id="fields-baseAction-stop"><h3><code>stop</code></h3><p>Stop the current payment attempt or operation. Decision responses use the same value in <code>action</code>.</p><pre><code>{
+  &quot;baseAction&quot;: &quot;stop&quot;
+}</code></pre></template>
 <h4><code>cardStatus</code></h4><div class="table-scroll" role="region" aria-label="cardStatus"><table role="table"><thead><tr><th scope="col">Value</th><th scope="col">Meaning</th></tr></thead><tbody>
-<tr><th scope="row"><code>retire</code></th><td data-label="Meaning">Stop using the saved card.</td></tr>
-<tr><th scope="row"><code>reverify</code></th><td data-label="Meaning">Verify the saved card details before reuse.</td></tr>
-<tr><th scope="row"><code>unknown</code></th><td data-label="Meaning">Leave the saved card status unchanged.</td></tr>
+<tr><th scope="row"><code data-field-preview="cardStatus-retire">retire</code></th><td data-label="Meaning">Stop using the saved card.</td></tr>
+<tr><th scope="row"><code data-field-preview="cardStatus-reverify">reverify</code></th><td data-label="Meaning">Verify the saved card details before reuse.</td></tr>
+<tr><th scope="row"><code data-field-preview="cardStatus-unknown">unknown</code></th><td data-label="Meaning">Leave the saved card status unchanged.</td></tr>
 </tbody></table></div>
+<template id="fields-cardStatus-retire"><h3><code>retire</code></h3><p>Stop using the saved card.</p><pre><code>{
+  &quot;cardStatus&quot;: &quot;retire&quot;
+}</code></pre></template>
+<template id="fields-cardStatus-reverify"><h3><code>reverify</code></h3><p>Verify the saved card details before reuse.</p><pre><code>{
+  &quot;cardStatus&quot;: &quot;reverify&quot;
+}</code></pre></template>
+<template id="fields-cardStatus-unknown"><h3><code>unknown</code></h3><p>Leave the saved card status unchanged.</p><pre><code>{
+  &quot;cardStatus&quot;: &quot;unknown&quot;
+}</code></pre></template>
 <h4><code>errorKind</code></h4><div class="table-scroll" role="region" aria-label="errorKind"><table role="table"><thead><tr><th scope="col">Value</th><th scope="col">Meaning</th></tr></thead><tbody>
-<tr><th scope="row"><code>network_response</code></th><td data-label="Meaning">A payment-network response code.</td></tr>
-<tr><th scope="row"><code>network_advice</code></th><td data-label="Meaning">A payment-network advisory signal.</td></tr>
-<tr><th scope="row"><code>payment_decline</code></th><td data-label="Meaning">A payment decline reported by the processor or gateway.</td></tr>
-<tr><th scope="row"><code>issuer_decline</code></th><td data-label="Meaning">A decline attributed to the card issuer.</td></tr>
-<tr><th scope="row"><code>gateway_state</code></th><td data-label="Meaning">A gateway, request, or transaction state.</td></tr>
-<tr><th scope="row"><code>gateway_error</code></th><td data-label="Meaning">A gateway service or request error.</td></tr>
-<tr><th scope="row"><code>processor_error</code></th><td data-label="Meaning">A processor-side processing error.</td></tr>
-<tr><th scope="row"><code>merchant_config</code></th><td data-label="Meaning">A merchant configuration or credential issue.</td></tr>
-<tr><th scope="row"><code>client_diagnostic</code></th><td data-label="Meaning">A client, input, or verification diagnostic.</td></tr>
-<tr><th scope="row"><code>ach_return</code></th><td data-label="Meaning">A return on the ACH rail.</td></tr>
-<tr><th scope="row"><code>issuer_referral</code></th><td data-label="Meaning">A request to refer the transaction to the issuer.</td></tr>
-<tr><th scope="row"><code>gateway_rejection</code></th><td data-label="Meaning">A rejection by gateway controls.</td></tr>
-<tr><th scope="row"><code>communication_error</code></th><td data-label="Meaning">A communication or transport failure.</td></tr>
+<tr><th scope="row"><code data-field-preview="errorKind-network_response">network_response</code></th><td data-label="Meaning">A payment-network response code.</td></tr>
+<tr><th scope="row"><code data-field-preview="errorKind-network_advice">network_advice</code></th><td data-label="Meaning">A payment-network advisory signal.</td></tr>
+<tr><th scope="row"><code data-field-preview="errorKind-payment_decline">payment_decline</code></th><td data-label="Meaning">A payment decline reported by the processor or gateway.</td></tr>
+<tr><th scope="row"><code data-field-preview="errorKind-issuer_decline">issuer_decline</code></th><td data-label="Meaning">A decline attributed to the card issuer.</td></tr>
+<tr><th scope="row"><code data-field-preview="errorKind-gateway_state">gateway_state</code></th><td data-label="Meaning">A gateway, request, or transaction state.</td></tr>
+<tr><th scope="row"><code data-field-preview="errorKind-gateway_error">gateway_error</code></th><td data-label="Meaning">A gateway service or request error.</td></tr>
+<tr><th scope="row"><code data-field-preview="errorKind-processor_error">processor_error</code></th><td data-label="Meaning">A processor-side processing error.</td></tr>
+<tr><th scope="row"><code data-field-preview="errorKind-merchant_config">merchant_config</code></th><td data-label="Meaning">A merchant configuration or credential issue.</td></tr>
+<tr><th scope="row"><code data-field-preview="errorKind-client_diagnostic">client_diagnostic</code></th><td data-label="Meaning">A client, input, or verification diagnostic.</td></tr>
+<tr><th scope="row"><code data-field-preview="errorKind-ach_return">ach_return</code></th><td data-label="Meaning">A return on the ACH rail.</td></tr>
+<tr><th scope="row"><code data-field-preview="errorKind-issuer_referral">issuer_referral</code></th><td data-label="Meaning">A request to refer the transaction to the issuer.</td></tr>
+<tr><th scope="row"><code data-field-preview="errorKind-gateway_rejection">gateway_rejection</code></th><td data-label="Meaning">A rejection by gateway controls.</td></tr>
+<tr><th scope="row"><code data-field-preview="errorKind-communication_error">communication_error</code></th><td data-label="Meaning">A communication or transport failure.</td></tr>
 </tbody></table></div>
+<template id="fields-errorKind-network_response"><h3><code>network_response</code></h3><p>A payment-network response code.</p><pre><code>{
+  &quot;errorKind&quot;: &quot;network_response&quot;
+}</code></pre></template>
+<template id="fields-errorKind-network_advice"><h3><code>network_advice</code></h3><p>A payment-network advisory signal.</p><pre><code>{
+  &quot;errorKind&quot;: &quot;network_advice&quot;
+}</code></pre></template>
+<template id="fields-errorKind-payment_decline"><h3><code>payment_decline</code></h3><p>A payment decline reported by the processor or gateway.</p><pre><code>{
+  &quot;errorKind&quot;: &quot;payment_decline&quot;
+}</code></pre></template>
+<template id="fields-errorKind-issuer_decline"><h3><code>issuer_decline</code></h3><p>A decline attributed to the card issuer.</p><pre><code>{
+  &quot;errorKind&quot;: &quot;issuer_decline&quot;
+}</code></pre></template>
+<template id="fields-errorKind-gateway_state"><h3><code>gateway_state</code></h3><p>A gateway, request, or transaction state.</p><pre><code>{
+  &quot;errorKind&quot;: &quot;gateway_state&quot;
+}</code></pre></template>
+<template id="fields-errorKind-gateway_error"><h3><code>gateway_error</code></h3><p>A gateway service or request error.</p><pre><code>{
+  &quot;errorKind&quot;: &quot;gateway_error&quot;
+}</code></pre></template>
+<template id="fields-errorKind-processor_error"><h3><code>processor_error</code></h3><p>A processor-side processing error.</p><pre><code>{
+  &quot;errorKind&quot;: &quot;processor_error&quot;
+}</code></pre></template>
+<template id="fields-errorKind-merchant_config"><h3><code>merchant_config</code></h3><p>A merchant configuration or credential issue.</p><pre><code>{
+  &quot;errorKind&quot;: &quot;merchant_config&quot;
+}</code></pre></template>
+<template id="fields-errorKind-client_diagnostic"><h3><code>client_diagnostic</code></h3><p>A client, input, or verification diagnostic.</p><pre><code>{
+  &quot;errorKind&quot;: &quot;client_diagnostic&quot;
+}</code></pre></template>
+<template id="fields-errorKind-ach_return"><h3><code>ach_return</code></h3><p>A return on the ACH rail.</p><pre><code>{
+  &quot;errorKind&quot;: &quot;ach_return&quot;
+}</code></pre></template>
+<template id="fields-errorKind-issuer_referral"><h3><code>issuer_referral</code></h3><p>A request to refer the transaction to the issuer.</p><pre><code>{
+  &quot;errorKind&quot;: &quot;issuer_referral&quot;
+}</code></pre></template>
+<template id="fields-errorKind-gateway_rejection"><h3><code>gateway_rejection</code></h3><p>A rejection by gateway controls.</p><pre><code>{
+  &quot;errorKind&quot;: &quot;gateway_rejection&quot;
+}</code></pre></template>
+<template id="fields-errorKind-communication_error"><h3><code>communication_error</code></h3><p>A communication or transport failure.</p><pre><code>{
+  &quot;errorKind&quot;: &quot;communication_error&quot;
+}</code></pre></template>
 <h4><code>audience</code></h4><div class="table-scroll" role="region" aria-label="audience"><table role="table"><thead><tr><th scope="col">Value</th><th scope="col">Meaning</th></tr></thead><tbody>
-<tr><th scope="row"><code>customer</code></th><td data-label="Meaning">The payer is the intended audience for the next step.</td></tr>
-<tr><th scope="row"><code>merchant</code></th><td data-label="Meaning">The merchant or payment operations team should handle the signal.</td></tr>
-<tr><th scope="row"><code>developer</code></th><td data-label="Meaning">The integration owner should handle the diagnostic.</td></tr>
+<tr><th scope="row"><code data-field-preview="audience-customer">customer</code></th><td data-label="Meaning">The payer is the intended audience for the next step.</td></tr>
+<tr><th scope="row"><code data-field-preview="audience-merchant">merchant</code></th><td data-label="Meaning">The merchant or payment operations team should handle the signal.</td></tr>
+<tr><th scope="row"><code data-field-preview="audience-developer">developer</code></th><td data-label="Meaning">The integration owner should handle the diagnostic.</td></tr>
 </tbody></table></div>
+<template id="fields-audience-customer"><h3><code>customer</code></h3><p>The payer is the intended audience for the next step.</p><pre><code>{
+  &quot;audience&quot;: &quot;customer&quot;
+}</code></pre></template>
+<template id="fields-audience-merchant"><h3><code>merchant</code></h3><p>The merchant or payment operations team should handle the signal.</p><pre><code>{
+  &quot;audience&quot;: &quot;merchant&quot;
+}</code></pre></template>
+<template id="fields-audience-developer"><h3><code>developer</code></h3><p>The integration owner should handle the diagnostic.</p><pre><code>{
+  &quot;audience&quot;: &quot;developer&quot;
+}</code></pre></template>
 <h4><code>processorDeclineType</code></h4><div class="table-scroll" role="region" aria-label="processorDeclineType"><table role="table"><thead><tr><th scope="col">Value</th><th scope="col">Meaning</th></tr></thead><tbody>
-<tr><th scope="row"><code>hard</code></th><td data-label="Meaning">The processor classifies the decline as hard.</td></tr>
-<tr><th scope="row"><code>soft</code></th><td data-label="Meaning">The processor classifies the decline as soft. Follow the documented action and applicable rules.</td></tr>
+<tr><th scope="row"><code data-field-preview="processorDeclineType-hard">hard</code></th><td data-label="Meaning">The processor classifies the decline as hard.</td></tr>
+<tr><th scope="row"><code data-field-preview="processorDeclineType-soft">soft</code></th><td data-label="Meaning">The processor classifies the decline as soft. Follow the documented action and applicable rules.</td></tr>
 </tbody></table></div>
-<h3>Deterministic error shapes</h3>
+<template id="fields-processorDeclineType-hard"><h3><code>hard</code></h3><p>The processor classifies the decline as hard.</p><pre><code>{
+  &quot;processorDeclineType&quot;: &quot;hard&quot;
+}</code></pre></template>
+<template id="fields-processorDeclineType-soft"><h3><code>soft</code></h3><p>The processor classifies the decline as soft. Follow the documented action and applicable rules.</p><pre><code>{
+  &quot;processorDeclineType&quot;: &quot;soft&quot;
+}</code></pre></template>
+<h3 id="errors">Deterministic error shapes</h3>
 <p>The value of <code>error</code> is the literal shown in the first column.</p>
 <div class="table-scroll" role="region" aria-label="Error shapes"><table role="table"><thead><tr><th scope="col">Error</th><th scope="col">Trigger</th><th scope="col">Fields</th></tr></thead><tbody>
-<tr><th scope="row"><code>invalid_input</code></th><td data-label="Trigger">Malformed or unsupported input, invalid lookup scope or code grammar, or malformed batch or item.</td><td data-label="Fields"><code>{error}</code>. Decisions may add <code>issue</code>. Detection adds <code>detectedOperation</code> when exactly one operation matched.</td></tr>
-<tr><th scope="row"><code>multiple_matches</code></th><td data-label="Trigger">A provider helper found several populated positions for the selected field and no index was supplied.</td><td data-label="Fields"><code>{error, field, count}</code>. Adds <code>indices: number[]</code> if positions differ from the contiguous sequence starting at zero.</td></tr>
-<tr><th scope="row"><code>operation_required</code></th><td data-label="Trigger">The processor has several inspection operations and the request omitted the operation.</td><td data-label="Fields"><code>{error, operations: string[]}</code> with the available short operation names.</td></tr>
-<tr><th scope="row"><code>ambiguous_operation</code></th><td data-label="Trigger">Several structural operation signatures match the parsed response.</td><td data-label="Fields"><code>{error, candidates: string[]}</code> with sorted qualified helper names.</td></tr>
-<tr><th scope="row"><code>unrecognized_operation</code></th><td data-label="Trigger">The input is not a parsed response object, or no structural operation signature matches it.</td><td data-label="Fields"><code>{error}</code>.</td></tr>
-<tr><th scope="row"><code>decision_unavailable</code></th><td data-label="Trigger">The entry or context requires rule evaluation outside the supported offline decision path.</td><td data-label="Fields"><code>{error}</code>. Response decisions can return this object under <code>primaryDecision</code>.</td></tr>
-<tr><th scope="row"><code>catalog_integrity_failed</code></th><td data-label="Trigger">A supplied pin is malformed, fails to match, or the pinned catalog cannot be read or decoded.</td><td data-label="Fields"><code>{error}</code>.</td></tr>
+<tr><th scope="row"><code data-field-preview="error-invalid_input">invalid_input</code></th><td data-label="Trigger">Malformed or unsupported input, invalid lookup scope or code grammar, or malformed batch or item.</td><td data-label="Fields"><code>{error}</code>. Decisions may add <code>issue</code>. Detection adds <code>detectedOperation</code> when exactly one operation matched.</td></tr>
+<tr><th scope="row"><code data-field-preview="error-multiple_matches">multiple_matches</code></th><td data-label="Trigger">A provider helper found several populated positions for the selected field and no index was supplied.</td><td data-label="Fields"><code>{error, field, count}</code>. Adds <code>indices: number[]</code> if positions differ from the contiguous sequence starting at zero.</td></tr>
+<tr><th scope="row"><code data-field-preview="error-operation_required">operation_required</code></th><td data-label="Trigger">The processor has several inspection operations and the request omitted the operation.</td><td data-label="Fields"><code>{error, operations: string[]}</code> with the available short operation names.</td></tr>
+<tr><th scope="row"><code data-field-preview="error-ambiguous_operation">ambiguous_operation</code></th><td data-label="Trigger">Several structural operation signatures match the parsed response.</td><td data-label="Fields"><code>{error, candidates: string[]}</code> with sorted qualified helper names.</td></tr>
+<tr><th scope="row"><code data-field-preview="error-unrecognized_operation">unrecognized_operation</code></th><td data-label="Trigger">The input is not a parsed response object, or no structural operation signature matches it.</td><td data-label="Fields"><code>{error}</code>.</td></tr>
+<tr><th scope="row"><code data-field-preview="error-decision_unavailable">decision_unavailable</code></th><td data-label="Trigger">The entry or context requires rule evaluation outside the supported offline decision path.</td><td data-label="Fields"><code>{error}</code>. Response decisions can return this object under <code>primaryDecision</code>.</td></tr>
+<tr><th scope="row"><code data-field-preview="error-catalog_integrity_failed">catalog_integrity_failed</code></th><td data-label="Trigger">A supplied pin is malformed, fails to match, or the pinned catalog cannot be read or decoded.</td><td data-label="Fields"><code>{error}</code>.</td></tr>
 </tbody></table></div>
+<template id="fields-error-invalid_input"><h3><code>invalid_input</code></h3><p>Malformed or unsupported input, invalid lookup scope or code grammar, or malformed batch or item. <code>{error}</code>. Decisions may add <code>issue</code>. Detection adds <code>detectedOperation</code> when exactly one operation matched.</p><pre><code>{
+  &quot;error&quot;: &quot;invalid_input&quot;
+}</code></pre></template>
+<template id="fields-error-multiple_matches"><h3><code>multiple_matches</code></h3><p>A provider helper found several populated positions for the selected field and no index was supplied. <code>{error, field, count}</code>. Adds <code>indices: number[]</code> if positions differ from the contiguous sequence starting at zero.</p><pre><code>{
+  &quot;error&quot;: &quot;multiple_matches&quot;,
+  &quot;field&quot;: &quot;errors[].code&quot;,
+  &quot;count&quot;: 2,
+  &quot;indices&quot;: [
+    0,
+    2
+  ]
+}</code></pre></template>
+<template id="fields-error-operation_required"><h3><code>operation_required</code></h3><p>The processor has several inspection operations and the request omitted the operation. <code>{error, operations: string[]}</code> with the available short operation names.</p><pre><code>{
+  &quot;error&quot;: &quot;operation_required&quot;,
+  &quot;operations&quot;: [
+    &quot;transaction&quot;,
+    &quot;getTransactionDetails&quot;,
+    &quot;acceptJs&quot;
+  ]
+}</code></pre></template>
+<template id="fields-error-ambiguous_operation"><h3><code>ambiguous_operation</code></h3><p>Several structural operation signatures match the parsed response. <code>{error, candidates: string[]}</code> with sorted qualified helper names.</p><pre><code>{
+  &quot;error&quot;: &quot;ambiguous_operation&quot;,
+  &quot;candidates&quot;: [
+    &quot;authorizeNet.transaction&quot;,
+    &quot;stripe.error&quot;
+  ]
+}</code></pre></template>
+<template id="fields-error-unrecognized_operation"><h3><code>unrecognized_operation</code></h3><p>The input is not a parsed response object, or no structural operation signature matches it. <code>{error}</code>.</p><pre><code>{
+  &quot;error&quot;: &quot;unrecognized_operation&quot;
+}</code></pre></template>
+<template id="fields-error-decision_unavailable"><h3><code>decision_unavailable</code></h3><p>The entry or context requires rule evaluation outside the supported offline decision path. <code>{error}</code>. Response decisions can return this object under <code>primaryDecision</code>.</p><pre><code>{
+  &quot;error&quot;: &quot;decision_unavailable&quot;
+}</code></pre></template>
+<template id="fields-error-catalog_integrity_failed"><h3><code>catalog_integrity_failed</code></h3><p>A supplied pin is malformed, fails to match, or the pinned catalog cannot be read or decoded. <code>{error}</code>.</p><pre><code>{
+  &quot;error&quot;: &quot;catalog_integrity_failed&quot;
+}</code></pre></template>
 <h4><code>invalid_input.issue</code></h4>
 <div class="table-scroll" role="region" aria-label="Decision validation issues"><table role="table"><thead><tr><th scope="col">Value</th><th scope="col">Meaning</th></tr></thead><tbody>
-<tr><th scope="row"><code>invalid_parameters</code></th><td data-label="Meaning">The request is malformed or includes an unexpected key such as an unsupported context key.</td></tr>
-<tr><th scope="row"><code>field_required</code></th><td data-label="Meaning">The processor has more than one field and the request omits the field.</td></tr>
-<tr><th scope="row"><code>api_required</code></th><td data-label="Meaning">The field occurs in multiple API profiles and the request omits the API.</td></tr>
-<tr><th scope="row"><code>invalid_lookup</code></th><td data-label="Meaning">The scope or code format is invalid.</td></tr>
-<tr><th scope="row"><code>unsupported_context</code></th><td data-label="Meaning">The matched field and code do not accept AVS context.</td></tr>
-<tr><th scope="row"><code>invalid_avs</code></th><td data-label="Meaning">The AVS value is malformed or has no match in the eligible AVS field.</td></tr>
+<tr><th scope="row"><code data-field-preview="issue-invalid_parameters">invalid_parameters</code></th><td data-label="Meaning">The request is malformed or includes an unexpected key such as an unsupported context key.</td></tr>
+<tr><th scope="row"><code data-field-preview="issue-field_required">field_required</code></th><td data-label="Meaning">The processor has more than one field and the request omits the field.</td></tr>
+<tr><th scope="row"><code data-field-preview="issue-api_required">api_required</code></th><td data-label="Meaning">The field occurs in multiple API profiles and the request omits the API.</td></tr>
+<tr><th scope="row"><code data-field-preview="issue-invalid_lookup">invalid_lookup</code></th><td data-label="Meaning">The scope or code format is invalid.</td></tr>
+<tr><th scope="row"><code data-field-preview="issue-unsupported_context">unsupported_context</code></th><td data-label="Meaning">The matched field and code do not accept AVS context.</td></tr>
+<tr><th scope="row"><code data-field-preview="issue-invalid_avs">invalid_avs</code></th><td data-label="Meaning">The AVS value is malformed or has no match in the eligible AVS field.</td></tr>
 </tbody></table></div>
+<template id="fields-issue-invalid_parameters"><h3><code>invalid_parameters</code></h3><p>The request is malformed or includes an unexpected key such as an unsupported context key.</p><pre><code>{
+  &quot;error&quot;: &quot;invalid_input&quot;,
+  &quot;issue&quot;: &quot;invalid_parameters&quot;
+}</code></pre></template>
+<template id="fields-issue-field_required"><h3><code>field_required</code></h3><p>The processor has more than one field and the request omits the field.</p><pre><code>{
+  &quot;error&quot;: &quot;invalid_input&quot;,
+  &quot;issue&quot;: &quot;field_required&quot;
+}</code></pre></template>
+<template id="fields-issue-api_required"><h3><code>api_required</code></h3><p>The field occurs in multiple API profiles and the request omits the API.</p><pre><code>{
+  &quot;error&quot;: &quot;invalid_input&quot;,
+  &quot;issue&quot;: &quot;api_required&quot;
+}</code></pre></template>
+<template id="fields-issue-invalid_lookup"><h3><code>invalid_lookup</code></h3><p>The scope or code format is invalid.</p><pre><code>{
+  &quot;error&quot;: &quot;invalid_input&quot;,
+  &quot;issue&quot;: &quot;invalid_lookup&quot;
+}</code></pre></template>
+<template id="fields-issue-unsupported_context"><h3><code>unsupported_context</code></h3><p>The matched field and code do not accept AVS context.</p><pre><code>{
+  &quot;error&quot;: &quot;invalid_input&quot;,
+  &quot;issue&quot;: &quot;unsupported_context&quot;
+}</code></pre></template>
+<template id="fields-issue-invalid_avs"><h3><code>invalid_avs</code></h3><p>The AVS value is malformed or has no match in the eligible AVS field.</p><pre><code>{
+  &quot;error&quot;: &quot;invalid_input&quot;,
+  &quot;issue&quot;: &quot;invalid_avs&quot;
+}</code></pre></template>
 </section>
+<aside id="result-fields" data-contract-inspector aria-label="Contract value" hidden></aside>
 <footer>Catalog <code>0.67.0</code></footer>
 </main>
 </div>

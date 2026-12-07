@@ -386,3 +386,96 @@ a[target="_blank"]:active { color: #12386e; }
   tbody tr { break-inside: avoid; }
   th, td { padding: 3pt; }
 }
+
+/* API Reference */
+.sidebar nav .reference-nav {
+  margin-inline-start: .6rem;
+  padding-inline-start: .5rem;
+  border-inline-start: 1px solid var(--rule);
+}
+.sidebar:has(.reference-nav) nav [aria-current="page"] { scroll-initial-target: none; }
+.sidebar .reference-nav h3 { margin-block-start: .65rem; }
+.sidebar .reference-nav a { font-size: .82rem; }
+.reference-page :is(h2, h3, h3 > code)[id] { scroll-margin-block-start: 1rem; }
+
+.contract-overview {
+  margin-block: 1.35rem .8rem;
+  padding: clamp(.85rem, 2.5cqi, 1.5rem);
+  border: 1px solid var(--rule);
+  border-radius: .5rem;
+  background: var(--wash);
+}
+.contract-overview > p {
+  margin: 0 0 .75rem;
+  color: var(--accent);
+  font-size: .83rem;
+  font-weight: 700;
+}
+.contract-overview ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.8rem;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.contract-overview li { position: relative; }
+.contract-overview li + li::before {
+  position: absolute;
+  inset-inline-start: -1.4rem;
+  content: "→" / "";
+  color: var(--accent);
+}
+.contract-overview strong { display: block; font-size: .96rem; }
+.contract-overview span { color: var(--muted); font-size: .87rem; }
+
+.reference-links {
+  padding-block: .45rem .85rem;
+  border-bottom: 1px solid var(--rule);
+}
+.reference-links ul { max-width: none; }
+.reference-links a { font-weight: 600; }
+.reference-page details {
+  margin-block: 1rem 1.75rem;
+  border: 1px solid var(--rule);
+  border-radius: .4rem;
+}
+.reference-page summary {
+  padding: .72rem .9rem;
+  font-size: .94rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.reference-page summary:hover { background: var(--wash); }
+.reference-page summary span {
+  margin-inline-start: .45rem;
+  color: var(--muted);
+  font-size: .83rem;
+  font-weight: 500;
+}
+.reference-page details > p { margin-inline: .9rem; }
+.reference-page details > .table-scroll {
+  margin: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+.reference-inspection-help { color: var(--muted); font-size: .92rem; }
+
+@container article (max-width: 34rem) {
+  .contract-overview ol { grid-template-columns: 1fr; gap: 1.3rem; }
+  .contract-overview li + li::before {
+    inset-block-start: -1.25rem;
+    inset-inline-start: 0;
+    content: "↓" / "";
+  }
+}
+
+@media (max-width: 37rem) {
+  .sidebar nav .reference-nav { margin-inline-start: .15rem; padding-inline-start: .25rem; }
+  .sidebar .reference-nav a { padding-inline: .24rem; font-size: .76rem; }
+}
+
+@media print {
+  .provider-routing::details-content { content-visibility: visible; }
+}

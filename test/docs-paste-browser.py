@@ -220,7 +220,10 @@ def check(browser, url):
     expect(public.get_by_role("button", name="Paste response")).to_have_count(0)
     plain.close()
 
-    reference = browser.new_page()
+
+
+def check_reference(browser, url):
+    reference = browser.new_page(viewport={"width": 390, "height": 844})
     reference.goto(urljoin(url, "reference.html"))
     reference.get_by_role("button", name="Search codes").click()
     dialog = reference.get_by_role("dialog", name="Search codes")
@@ -228,6 +231,59 @@ def check(browser, url):
     dialog.get_by_role("link", name="Public Calls & Parameters").click()
     expect(dialog).to_have_count(0)
     expect(reference).to_have_url(urljoin(url, "reference.html#calls"))
+    for alias, anchor in (("inspectBatch", "inspect-batch"), ("detectAndInspect", "detect-and-inspect"),
+                          ("customerText", "customer-text")):
+        reference.goto(urljoin(url, f"reference.html#{alias}"))
+        expect(reference.locator(f"h3#{anchor} > code#{alias}")).to_be_in_viewport()
+    reference.get_by_role("navigation", name="On this page").get_by_role("link", name="Enum values").click()
+    reasons = reference.locator("details:has(> summary > code)")
+    expect(reasons.locator("summary")).to_contain_text(f"{reasons.locator('tbody tr').count()} values")
+    assert reasons.get_attribute("open") is None
+
+    action = reference.get_by_role("button", name="complete_authentication", exact=True)
+    action.focus()
+    panel = reference.locator("#result-fields")
+    expect(panel).to_be_hidden()
+    reference.keyboard.press("Enter")
+    expect(panel).to_be_focused()
+    assert json.loads(panel.locator("pre").inner_text()) == {"baseAction": "complete_authentication"}
+    reference.keyboard.press("ArrowUp")
+    expect(action).to_have_attribute("aria-expanded", "true")
+    reference.keyboard.press("ArrowDown")
+    following = reference.get_by_role("button", name="follow_reader_prompts", exact=True)
+    expect(following).to_have_attribute("aria-expanded", "true")
+    expect(action).to_have_attribute("aria-expanded", "false")
+    assert json.loads(panel.locator("pre").inner_text()) == {"baseAction": "follow_reader_prompts"}
+    reference.keyboard.press("ArrowUp")
+    expect(action).to_have_attribute("aria-expanded", "true")
+    reference.keyboard.press("Escape")
+    expect(action).to_be_focused()
+    expect(action).to_have_attribute("aria-expanded", "false")
+    expect(panel).to_be_hidden()
+
+    reasons.locator("summary").click()
+    reference.get_by_role("button", name="already_captured", exact=True).click()
+    assert json.loads(panel.locator("pre").inner_text()) == {"reason": "already_captured"}
+    reference.keyboard.press("Escape")
+    reasons.locator("summary").click()
+    reference.get_by_role("button", name="multiple_matches", exact=True).click()
+    assert json.loads(panel.locator("pre").inner_text()) == {
+        "error": "multiple_matches", "field": "errors[].code", "count": 2, "indices": [0, 2],
+    }
+    expect(panel).to_contain_text("several populated positions")
+    reference.keyboard.press("Escape")
+
+    reference.get_by_role("navigation", name="On this page").get_by_role("link", name="Provider operations").click()
+    routing = reference.locator(".provider-routing")
+    summary = routing.locator("summary")
+    assert routing.get_attribute("open") is None
+    summary.click()
+    table = routing.get_by_role("region", name="Provider operations and allowed fields")
+    expect(table).to_be_visible()
+    rows = table.locator("tbody tr")
+    providers = set(rows.locator("td:nth-child(3)").all_text_contents())
+    expect(summary).to_contain_text(f"{len(providers)} providers · {rows.count()} operations")
+    assert reference.evaluate("document.documentElement.scrollWidth === innerWidth")
     reference.close()
 
 
@@ -235,5 +291,6 @@ if __name__ == "__main__":
     with sync_playwright() as driver:
         browser = driver.chromium.launch()
         check(browser, sys.argv[1])
+        check_reference(browser, sys.argv[1])
         browser.close()
-        print("Paste responses, scope selection, suggestions, clearing, privacy and mobile checks passed.")
+        print("Paste responses, scope selection, suggestions, clearing, privacy, mobile and Reference keyboard checks passed.")

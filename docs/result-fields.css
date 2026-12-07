@@ -58,3 +58,6 @@
   .result-var { color: inherit; background: none; text-decoration: none; }
   #result-fields { display: none; }
 }
+
+[data-field-preview] .result-var { cursor: pointer; }
+#result-fields[data-contract-inspector] pre { margin: .65rem 0 0; padding: .6rem .8rem; }

@@ -2,6 +2,24 @@
   const panel = document.getElementById("result-fields");
   if (!panel) return;
 
+  const contract = panel.hasAttribute("data-contract-inspector");
+  if (contract) {
+    panel.setAttribute("aria-live", "polite");
+    panel.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown Escape");
+    document.querySelector(".reference-inspection-help").hidden = false;
+    for (const code of document.querySelectorAll("[data-field-preview]")) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "result-var";
+      button.dataset.fields = code.dataset.fieldPreview;
+      button.setAttribute("aria-expanded", "false");
+      button.setAttribute("aria-controls", panel.id);
+      button.textContent = code.textContent;
+      code.replaceChildren(button);
+    }
+  }
+  const buttons = [...document.querySelectorAll("button[data-fields]")];
+
   // Keep fixed coordinates relative to the viewport, outside the guide's CSS container.
   document.body.append(panel);
   panel.tabIndex = -1;
@@ -39,7 +57,8 @@
     if (button === active) return;
     const template = document.getElementById(`fields-${button.dataset.fields}`);
     if (!template) return;
-    close();
+    active?.setAttribute("aria-expanded", "false");
+    pinned = false;
     active = button;
     active.setAttribute("aria-expanded", "true");
     panel.replaceChildren(template.content.cloneNode(true));
@@ -58,17 +77,19 @@
     }, 180);
   }
 
-  for (const button of document.querySelectorAll("button[data-fields]")) {
-    button.addEventListener("pointerenter", event => {
-      if (!pinned && event.pointerType !== "touch" && !event.buttons) open(button);
-    });
-    button.addEventListener("pointerleave", leave);
-    button.addEventListener("focus", () => open(button));
+  for (const button of buttons) {
+    if (!contract) {
+      button.addEventListener("pointerenter", event => {
+        if (!pinned && event.pointerType !== "touch" && !event.buttons) open(button);
+      });
+      button.addEventListener("pointerleave", leave);
+      button.addEventListener("focus", () => open(button));
+    }
     button.addEventListener("click", event => {
       if (button === active && pinned) return close();
       open(button);
       pinned = true;
-      if (event.detail === 0) panel.focus({ preventScroll: true });
+      if (contract || event.detail === 0) panel.focus({ preventScroll: true });
     });
   }
 
@@ -80,7 +101,20 @@
     });
   }
   document.addEventListener("keydown", event => {
-    if (!active) return;
+    if (!active || event.defaultPrevented) return;
+    if (contract && (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+        (event.target === active || panel.contains(event.target))) {
+      event.preventDefault();
+      const visible = buttons.filter(button => !button.closest("details:not([open])"));
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      const next = visible[visible.indexOf(active) + direction];
+      if (next) {
+        next.scrollIntoView({ block: "nearest" });
+        open(next);
+        pinned = true;
+      }
+      return;
+    }
     if (event.key === "Escape" || (event.key === "Tab" && document.activeElement === panel)) {
       close();
       if (event.key === "Escape") event.preventDefault();

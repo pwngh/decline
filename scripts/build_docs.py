@@ -26,6 +26,21 @@ REFERENCE_SECTIONS = (
     ("calls", "Public Calls & Parameters"),
     ("outputs", "Output Fields, Enums & Error Shapes"),
 )
+REFERENCE_FUNCTIONS = (
+    ("lookup", "lookup"),
+    ("inspect", "inspect"),
+    ("inspectBatch", "inspect-batch"),
+    ("detectAndInspect", "detect-and-inspect"),
+    ("decide", "decide"),
+    ("customerText", "customer-text"),
+    ("processors", "processors"),
+)
+REFERENCE_CONTRACT = (
+    ("Returned fields", "outputs"),
+    ("Enum values", "enums"),
+    ("Error shapes", "errors"),
+    ("Provider operations", "provider-operations"),
+)
 STATUS_FIELD = ("authorize.net", "json", "transactionResponse.responseCode")
 STATUS_DIRECTORY = "v1/" + "/".join(STATUS_FIELD)
 PROVIDER_GROUPS = (
@@ -96,9 +111,14 @@ def sidebar(page, groups, paths):
         return f'<section class="nav-section"><h2>{title}</h2>{content}</section>'
 
     guides = "".join(link(title, target) for title, target in GUIDES)
-    guides += "<ul>" + "".join(
-        f'<li>{link(title, "reference.html#" + anchor)}</li>' for anchor, title in REFERENCE_SECTIONS
-    ) + "</ul>"
+    if page == "reference.html":
+        for heading, entries in (("Functions", REFERENCE_FUNCTIONS), ("Contract", REFERENCE_CONTRACT)):
+            items = "".join(f'<li><a href="#{anchor}">{escape(title)}</a></li>' for title, anchor in entries)
+            guides += f'<div class="reference-nav"><h3>{heading}</h3><ul>{items}</ul></div>'
+    else:
+        guides += "<ul>" + "".join(
+            f'<li>{link(title, "reference.html#" + anchor)}</li>' for anchor, title in REFERENCE_SECTIONS
+        ) + "</ul>"
     if page == "usage.html":
         recipes = (
             ("Stripe", "official-sdks"), ("Braintree", "braintree-sale"),
@@ -141,9 +161,10 @@ def document(page, title, section, description, body, menu, version):
         example_assets = '\n<link rel="stylesheet" href="code-blocks.css">\n<script src="copy-code.js" defer></script>'
     else:
         example_assets = f'\n<script src="{href(page, "row-links.js")}" defer></script>'
-    if page == "usage.html":
+    if page in ("usage.html", "reference.html"):
         example_assets += ('\n<link rel="stylesheet" href="result-fields.css">'
                            '\n<script src="result-fields.js" defer></script>')
+    main_class = ' class="reference-page"' if page == "reference.html" else ""
     return f"""<!doctype html>
 {MARKER}
 <html lang="en">
@@ -177,7 +198,7 @@ def document(page, title, section, description, body, menu, version):
 <span id="external" hidden>Opens in a new tab.</span>
 <div class="layout">
 {menu}
-<main id="content">
+<main id="content"{main_class}>
 <header class="page-header"><p class="eyebrow">{escape(section)}</p><h1 id="page-heading">{escape(title)}</h1></header>
 {body}
 <footer>Catalog <code>{escape(version)}</code></footer>
@@ -301,7 +322,7 @@ def status_responses(fields, version):
     return responses
 
 
-def reference_table(title, columns, rows):
+def reference_table(title, columns, rows, *, preview=None):
     head = "".join(f'<th scope="col">{escape(column)}</th>' for column in columns)
     body = []
     for name, *values in rows:
@@ -309,7 +330,8 @@ def reference_table(title, columns, rows):
             f'<td data-label="{escape(column)}">{inline(value)}</td>'
             for column, value in zip(columns[1:], values, strict=True)
         ]
-        body.append(f'<tr><th scope="row"><code>{escape(name)}</code></th>{"".join(cells)}</tr>')
+        token = f' data-field-preview="{escape(preview + "-" + name)}"' if preview else ""
+        body.append(f'<tr><th scope="row"><code{token}>{escape(name)}</code></th>{"".join(cells)}</tr>')
     return (f'<div class="table-scroll" role="region" aria-label="{escape(title)}">'
             f'<table role="table"><thead><tr>{head}</tr></thead><tbody>\n'
             + "\n".join(body) + "\n</tbody></table></div>")
@@ -444,15 +466,18 @@ def reference_calls(bindings, context):
         'Every supplied pin must match.</p>',
         '<p>Lookup and field-decision identifiers and codes are nonempty strings of at most 128 characters.</p>',
     ]
+    anchors = dict(REFERENCE_FUNCTIONS)
     for name, summary, js, py, php, params in calls:
         signatures = "".join(
             code_example(signature, lang, label)
             for signature, lang, label in zip((js, py, php), ("javascript", "python", "php"),
                                                ("JavaScript", "Python", "PHP"), strict=True)
         )
-        anchor = "provider-operations" if name.startswith("decline.") else name
+        anchor = anchors.get(name, "provider-operations")
+        # Keep previously published camel-case fragments as aliases.
+        alias = f' id="{escape(name)}"' if name in anchors and name != anchor else ""
         parts.extend((
-            f'<h3 id="{anchor}"><code>{escape(name)}</code></h3><p>{escape(summary)}</p>',
+            f'<h3 id="{anchor}"><code{alias}>{escape(name)}</code></h3><p>{escape(summary)}</p>',
             f'<div class="example-grid install-grid">{signatures}</div>',
             reference_table(f"{name} parameters and options", parameter_columns, params),
         ))
@@ -475,7 +500,9 @@ def reference_calls(bindings, context):
             defaults = " · ".join(f"`{field}`" for field in binding["primary"])
         operation_rows.append((name, f"`{python_name}`", f"`{binding['processor']}`", operation,
                                shape, defaults, fields or "None"))
+    provider_count = len({binding["processor"] for binding in bindings.values()})
     parts.extend((
+        f'<details class="provider-routing"><summary>Provider routing <span>{provider_count} providers · {len(bindings)} operations</span></summary>',
         '<p>JavaScript and PHP share the helper names below. Python uses the corresponding snake-case names. '
         'In inspection requests, use the Operation column in all three languages. The default field selection can '
         'depend on the response shape. The status helper is '
@@ -485,6 +512,7 @@ def reference_calls(bindings, context):
         reference_table("Provider operations and allowed fields",
                         ("Helper", "Python helper", "Processor", "Operation", "Response input", "Primary fields", "Additional fields"),
                         operation_rows),
+        "</details>",
     ))
     return parts
 
@@ -727,44 +755,82 @@ REFERENCE_ERRORS = (
 )
 
 
-def enum_table(title, values, meanings):
+ERROR_EXAMPLES = {
+    "multiple_matches": {"field": "errors[].code", "count": 2, "indices": [0, 2]},
+    "operation_required": {"operations": ["transaction", "getTransactionDetails", "acceptJs"]},
+    "ambiguous_operation": {"candidates": ["authorizeNet.transaction", "stripe.error"]},
+}
+
+
+def reference_preview(kind, value, meaning, example):
+    snippet = escape(json.dumps(example, ensure_ascii=False, indent=2))
+    return (f'<template id="fields-{kind}-{escape(value)}"><h3><code>{escape(value)}</code></h3>'
+            f'<p>{inline(meaning)}</p><pre><code>{snippet}</code></pre></template>')
+
+
+def enum_table(field, title, values, meanings):
     if set(values) != meanings.keys():
         raise ValueError(f"{title} enum and reference descriptions disagree")
-    return reference_table(title, ("Value", "Meaning"), [(value, meanings[value]) for value in values])
+    rows = [(value, meanings[value]) for value in values]
+    table = reference_table(title, ("Value", "Meaning"), rows, preview=field)
+    templates = []
+    for value, meaning in rows:
+        example = {field: value}
+        if field == "issue":
+            example = {"error": "invalid_input", "issue": value}
+        elif field == "baseAction":
+            meaning += " Decision responses use the same value in `action`."
+        templates.append(reference_preview(field, value, meaning, example))
+    return table + "\n" + "\n".join(templates)
 
 
 def api_reference(schema, decision_schema, bindings, context):
     entry = schema["properties"]
     invalid_decision = decision_schema["$defs"]["DecisionInvalid"]["properties"]
-    parts = []
-    for anchor, title in REFERENCE_SECTIONS:
-        parts.append(f'<section><h2 id="{anchor}">{escape(title)}</h2>')
-        if anchor == "calls":
-            parts.extend(reference_calls(bindings, context))
+    (calls, calls_title), (outputs, outputs_title) = REFERENCE_SECTIONS
+    jumps = "".join(f'<li><a href="#{anchor}">{escape(title)}</a></li>'
+                    for title, anchor in (("Public calls", calls), *REFERENCE_CONTRACT))
+    parts = [
+        '<p class="lead">Look up a payment code or inspect a gateway response. '
+        'The SDK returns a normalized result with the sources that support it.</p>',
+        '<div class="contract-overview" role="group" aria-labelledby="contract-anatomy">',
+        '<p id="contract-anatomy">Contract Anatomy</p>',
+        '<ol><li><strong>Raw Response / Code</strong><span>Read the operation or exact field.</span></li>'
+        '<li><strong>Normalized Decision</strong><span>Resolve the outcome and next step.</span></li>'
+        '<li><strong>Cited Source</strong><span>Trace the result to its published evidence.</span></li></ol></div>',
+        f'<nav class="reference-links profile-links" aria-label="On this page"><ul>{jumps}</ul></nav>',
+        f'<section><h2 id="{calls}">{escape(calls_title)}</h2>',
+        *reference_calls(bindings, context),
+        '</section>',
+        f'<section><h2 id="{outputs}">{escape(outputs_title)}</h2>',
+        '<h3>Returned fields</h3>',
+        '<p>A matched lookup returns the hydrated catalog entry plus <code>dataVersion</code>. '
+        'An unknown lookup returns <code>{reason: "unknown", code, dataVersion}</code>. An '
+        'unknown field decision returns <code>{reason: "unknown", dataVersion}</code>.</p>',
+        reference_table("Returned fields", ("Field", "Type", "Meaning"), REFERENCE_FIELDS),
+        '<h3 id="enums">Enum values</h3>',
+        '<p class="reference-inspection-help" hidden>Select a value or error to see its JSON and rule. '
+        'Use <kbd>↑</kbd> and <kbd>↓</kbd> to move between items or <kbd>Esc</kbd> to close.</p>',
+    ]
+    for field, meanings in ENUM_MEANINGS.items():
+        title = "baseAction / action" if field == "baseAction" else field
+        table = enum_table(field, title, entry[field]["enum"], meanings)
+        if field == "reason":
+            parts.append(f'<details><summary><code>reason</code> <span>{len(meanings)} values</span></summary>{table}</details>')
         else:
-            parts.extend((
-                '<h3>Returned fields</h3>',
-                '<p>A matched lookup returns the hydrated catalog entry plus <code>dataVersion</code>. '
-                'An unknown lookup returns <code>{reason: "unknown", code, dataVersion}</code>. An '
-                'unknown field decision returns <code>{reason: "unknown", dataVersion}</code>.</p>',
-                reference_table("Returned fields", ("Field", "Type", "Meaning"), REFERENCE_FIELDS),
-                '<h3>Enum values</h3>',
-            ))
-            for key, meanings in ENUM_MEANINGS.items():
-                name = "baseAction / action" if key == "baseAction" else key
-                table = enum_table(name, entry[key]["enum"], meanings)
-                if key == "reason":
-                    parts.append(f'<details><summary><code>reason</code> ({len(meanings)} values)</summary>{table}</details>')
-                else:
-                    parts.append(f'<h4><code>{name}</code></h4>{table}')
-            parts.extend((
-                '<h3>Deterministic error shapes</h3>',
-                '<p>The value of <code>error</code> is the literal shown in the first column.</p>',
-                reference_table("Error shapes", ("Error", "Trigger", "Fields"), REFERENCE_ERRORS),
-                '<h4><code>invalid_input.issue</code></h4>',
-                enum_table("Decision validation issues", invalid_decision["issue"]["enum"], ISSUE_MEANINGS),
-            ))
-        parts.append("</section>")
+            parts.append(f'<h4><code>{title}</code></h4>{table}')
+    parts.extend((
+        '<h3 id="errors">Deterministic error shapes</h3>',
+        '<p>The value of <code>error</code> is the literal shown in the first column.</p>',
+        reference_table("Error shapes", ("Error", "Trigger", "Fields"), REFERENCE_ERRORS, preview="error"),
+        *(reference_preview("error", value, trigger + " " + fields,
+                            {"error": value, **ERROR_EXAMPLES.get(value, {})})
+          for value, trigger, fields in REFERENCE_ERRORS),
+        '<h4><code>invalid_input.issue</code></h4>',
+        enum_table("issue", "Decision validation issues", invalid_decision["issue"]["enum"], ISSUE_MEANINGS),
+        '</section>',
+        '<aside id="result-fields" data-contract-inspector aria-label="Contract value" hidden></aside>',
+    ))
     return "\n".join(parts)
 
 
