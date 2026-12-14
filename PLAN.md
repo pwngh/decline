@@ -20,7 +20,6 @@ No version has been tagged or published. The repository has no tags and no GitHu
 
 ## Open source reviews
 
-The [weekly source audit](https://github.com/pwngh/decline/actions/workflows/source-audit.yml) reproduces every provider profile from its publisher’s current pages. Two findings from 14 December 2026 are unresolved.
+The [weekly source audit](https://github.com/pwngh/decline/actions/workflows/source-audit.yml) reproduces every provider profile from its publisher’s current pages. One finding from 14 December 2026 is unresolved.
 
 - **Elavon.** The checker reads two pages on `developer-uat.elavon.com`, which answers 503. The production portal answers the same paths with a script-rendered shell. If the UAT host stays down, the Elavon profile needs another machine-readable source or a reviewed offline copy.
-- **J.P. Morgan.** The portal serves two byte variants of Online Payments OpenAPI 2.23.0. The checker accepts both reviewed digests. Neither variant has an archived copy to compare against the other. Pinning the payment operation and its schemas, not the whole file, would remove the dependence on bytes that vary by request.
