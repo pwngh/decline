@@ -148,6 +148,19 @@ function responseBody(string $operation, array $binding, mixed $body): mixed
     {
         return null ;
     }
+    // A code shared by several event families is read only from the declared family.
+    foreach ($binding['require'] ?? [] as $path => $expected)
+    {
+        $value = $body ;
+        foreach (explode('.', (string) $path) as $key)
+        {
+            $value = property($value, $key) ;
+        }
+        if ($value !== $expected)
+        {
+            return null ;
+        }
+    }
     if (isset($binding['wrapper']))
     {
         $wrapped = property($body, $binding['wrapper']) ;

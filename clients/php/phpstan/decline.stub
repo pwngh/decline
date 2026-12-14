@@ -143,6 +143,10 @@ interface PlaidOperations
      *  @param array{field?: 'error_code', index?: int<0, max>}|\stdClass $options
      *  @return DeclineLookup */
     public function authError($body, $options = []): array ;
+    /** @param DeclineBody $body
+     *  @param array{field?: 'webhook_code'|'status', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function authWebhook($body, $options = []): array ;
 }
 
 interface QuickbooksOperations

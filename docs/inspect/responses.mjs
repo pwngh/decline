@@ -310,12 +310,39 @@ function projectedError(body, sources) {
   if (isRecord(error)) return {error};
 }
 
+// A direct API error, a stored Item error and an Item webhook must never supply competing codes.
+function nestedError(body, binding) {
+  const sources = binding.inspectNestedErrors.filter(({path, when}) => when ?
+      Object.entries(when).every(([key, expected]) => dataAt(body, key) === expected) :
+      Object.hasOwn(body, path.split('.', 1)[0]));
+  const direct = binding.primary.some(field => Object.hasOwn(body, field.split(/[.\[]/, 1)[0]));
+  if (sources.length + direct > 1) return;
+  if (!sources.length) return body;
+  const keys = sources[0].path.split('.');
+  const leaf = keys.pop();
+  const parent = keys.length ? dataAt(body, keys.join('.')) : body;
+  // The PHP client reads an empty list as an empty object. Match it.
+  if (Array.isArray(parent) && !parent.length) return {};
+  if (!isRecord(parent)) return;
+  const error = Object.getOwnPropertyDescriptor(parent, leaf)?.value;
+  if (error == null || (Array.isArray(error) && !error.length)) return {};
+  if (isRecord(error)) return error;
+}
+
 function responseBody(input, binding, prepare, inspecting, snapshot) {
   let body = decodeBody(input, binding.format ?? 'json');
   if (!isRecord(body)) {
     return undefined;
   }
 
+  // A code shared by several event families is read only from the declared family.
+  if (binding.require &&
+      !Object.entries(binding.require).every(([path, expected]) => dataAt(body, path) === expected)) {
+    return undefined;
+  }
+  if (inspecting && binding.inspectNestedErrors) {
+    return nestedError(body, binding);
+  }
   if (inspecting && binding.inspectErrorSources) {
     return projectedError(body, binding.inspectErrorSources);
   }

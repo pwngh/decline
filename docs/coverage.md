@@ -281,6 +281,12 @@ Account configuration controls whether [`refusalCode`](https://docs.worldpay.com
 
 `plaid / auth-get-2020-09-14 / error_code` describes six Item errors, two institution outages and an invalid access token on `POST /auth/get`. These [Auth errors](https://plaid.com/docs/errors/#most-common-errors) affect access to account data before a payment. For `ITEM_LOGIN_REQUIRED`, have the account holder reauthenticate the existing connection in [Link update mode](https://plaid.com/docs/link/update-mode/). For `PRODUCT_NOT_READY` during microdeposit verification, check whether verification has finished before requesting the data again.
 
+The same nine codes describe a stored Item error. Inspection reads `item.error.error_code` from an [`/item/get` response](https://plaid.com/docs/api/items/#itemget) and `error.error_code` from an [Item webhook](https://plaid.com/docs/api/items/#error) with `webhook_type = ITEM` and `webhook_code = ERROR`. A null or missing Item error yields no signal. An `error` member on any other webhook is left unread. A body with more than one of these shapes is invalid input, even when only one of them holds an error. Plaid has two operations. Inspection uses `authError` when `operation` is omitted.
+
+`plaid / auth-webhooks-2020-09-14` covers four [Auth webhooks](https://plaid.com/docs/api/products/auth/#webhooks). Pass `operation: "authWebhook"`. The body must carry `webhook_type = AUTH`, so another product’s `DEFAULT_UPDATE` is rejected as invalid input. `webhook_code` reads `AUTOMATICALLY_VERIFIED`, `VERIFICATION_EXPIRED`, `DEFAULT_UPDATE` and `SMS_MICRODEPOSITS_VERIFICATION`. For an SMS microdeposit webhook, `status` carries the result as `MANUALLY_VERIFIED` or `VERIFICATION_FAILED` and becomes the primary result. A missing or unlisted status leaves the verification unresolved. A verified account or refreshed Auth data says nothing about whether a transfer settled.
+
+With two profiles, an exact Plaid lookup names its field, for example `field: "error_code"`.
+
 ## QuickBooks Payments v4
 
 `quickbooks / payments-v4 / errors[].code` covers 19 PMT identifiers. Intuit’s [specific-code table](https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#error-codes) lists 18 and its [general error response](https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html#fault-and-error-elements) shows `PMT-10305`. Select a single error object. `0` is a separate success sentinel and a valid unlisted code such as `PMT-1004` returns unknown.
@@ -488,7 +494,7 @@ Each checker identifies its own source URLs and filenames in the [build scripts]
 | Checkout.com | `build_checkout.py` | `--upstream DIR` with `swagger.json`, `response-codes.html`, `test-cards.html`, `requestPayment.js` and `decline-codes.ts`. |
 | Dwolla | `build_dwolla.py` | `--upstream DIR` with `Transfer.yml`, `retrieveTransferFailureReason.yml`, `addenda99.go`, `lifecycle.md` and `failures.md`. Run separately with `--events` using `Event.yml`, `failures.md` and `webhook-events.md`. |
 | Worldpay | `build_worldpay.py` | `--upstream DIR` with `card-payments-v7.json`, `authorize-a-payment.html`, `repeat-payments.html`, `refusal-response.html` and `checkout_orders_v2.json`. |
-| Plaid | `build_plaid.py` | `--upstream DIR` with `overview.md`, `item.md`, `institution.md`, `invalid-input.md` and the five named SDK files. |
+| Plaid | `build_plaid.py` | `--upstream DIR` with `overview.md`, `item.md`, `institution.md`, `invalid-input.md` and the five named SDK files. Add `--webhooks` for the Auth webhook profile, with `auth-api.md` and the four webhook SDK files named in the builder. |
 | QuickBooks / Clover / Heartland | `build_quickbooks.py` / `build_clover.py` / `build_heartland.py` | `--upstream-dir DIR`. QuickBooks uses `errors.html` and `quickbooks.rb`. Clover uses `errors.html`, `createcharge.html` and three PHP files. Heartland uses the five files in `SOURCES`. |
 | Fiserv | `build_fiserv.py` | `--upstream DIR` with `primary.md`, `inquiry.md`, `moto.md` and `response-handling.md`. |
 | Elavon / J.P. Morgan | `build_elavon.py` / `build_jpmorgan.py` | `--upstream DIR` with the inputs in each checker. |

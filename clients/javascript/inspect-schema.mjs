@@ -2,7 +2,8 @@ import bindings from '../operations.json' with {type: 'json'};
 
 const operations = Object.entries(bindings)
     .filter(([name]) => name !== 'authorizeNet.status')
-    .map(([name, {processor, format}]) => ({processor, format, operation: name.split('.')[1]}));
+    .map(([name, {processor, format, defaultOperation}]) =>
+        ({processor, format, defaultOperation, operation: name.split('.')[1]}));
 const byProcessor = Object.groupBy(operations, ({processor}) => processor);
 
 function responseSchema(format) {
@@ -26,10 +27,11 @@ function responseSchema(format) {
 }
 
 export function inspectInputSchema() {
-  const oneOf = operations.map(({processor, format, operation}) => {
+  const oneOf = operations.map(({processor, format, defaultOperation, operation}) => {
     return {
       type: 'object',
-      required: byProcessor[processor].length === 1 ? ['processor', 'response'] : ['processor', 'operation', 'response'],
+      required: byProcessor[processor].length === 1 || defaultOperation ?
+          ['processor', 'response'] : ['processor', 'operation', 'response'],
       properties: {processor: {const: processor}, operation: {const: operation}, response: responseSchema(format)},
       additionalProperties: false,
     };
@@ -41,7 +43,9 @@ export function inspectInputSchema() {
 export function inspectToolSchema() {
   const choices = Object.entries(byProcessor)
       .filter(([, rows]) => rows.length > 1)
-      .map(([processor, rows]) => processor + ' (' + rows.map(row => row.operation).join(', ') + ')');
+      // A default operation is the one read when the input names none.
+      .map(([processor, rows]) => processor + ' (' +
+          rows.filter(row => !row.defaultOperation).map(row => row.operation).join(', ') + ')');
   return {
     type: 'object', required: ['processor', 'response'], additionalProperties: false,
     properties: {

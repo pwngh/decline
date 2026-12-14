@@ -396,7 +396,7 @@ class _PaypalRequest(_Response):
 
 class _PlaidRequest(_Response):
     processor: Literal["plaid"]
-    operation: Literal["authError"]
+    operation: Literal["authError", "authWebhook"]
 
 
 class _QuickbooksRequest(_Response):

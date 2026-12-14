@@ -335,8 +335,11 @@ test('OpenAPI describes exact lookup fields, processor operation choices and ins
       .map(([name, binding]) => [binding.processor, name.split('.')[1]]);
   assert.deepEqual(actual.sort(), expected.sort());
   for (const choice of choices) {
-    const number = expected.filter(([processor]) => processor === choice.properties.processor.const).length;
-    assert.equal(choice.required.includes('operation'), number > 1);
+    const {processor, operation} = choice.properties;
+    const names = Object.keys(bindings).filter(name => bindings[name].processor === processor.const && name !== 'authorizeNet.status');
+    const binding = bindings[names.find(name => name.split('.')[1] === operation.const)];
+    // Plaid reads authError when the input names no operation.
+    assert.equal(choice.required.includes('operation'), names.length > 1 && !binding.defaultOperation);
   }
   const elavon = choices.find(s => s.properties.processor.const === 'elavon');
   assert.equal(elavon.properties.response.type, 'string');

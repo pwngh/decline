@@ -438,6 +438,19 @@
     "lookup": {"processor":"plaid","api":"auth-get-2020-09-14","field":"error_code","code":"ITEM_LOGIN_REQUIRED"}
   },
   {
+    "name": "Plaid Auth webhook reads the SMS verification status as a second field",
+    "provider": "plaid", "method": "authWebhook",
+    "body": "{\"webhook_type\":\"AUTH\",\"webhook_code\":\"SMS_MICRODEPOSITS_VERIFICATION\",\"status\":\"MANUALLY_VERIFIED\",\"item_id\":\"synthetic-private-id\",\"account_id\":\"synthetic-private-id\",\"environment\":\"sandbox\"}",
+    "inspectCodes": {"status":"MANUALLY_VERIFIED"},
+    "lookup": {"processor":"plaid","api":"auth-webhooks-2020-09-14","field":"webhook_code","code":"SMS_MICRODEPOSITS_VERIFICATION"}
+  },
+  {
+    "name": "Plaid Auth helper rejects another product's webhook with the same code",
+    "provider": "plaid", "method": "authWebhook",
+    "body": {"webhook_type":"TRANSACTIONS","webhook_code":"DEFAULT_UPDATE","item_id":"synthetic-private-id","new_transactions":3},
+    "expected": {"error":"invalid_input"}
+  },
+  {
     "name": "Intuit Payments error is read from the errors array",
     "provider": "quickbooks", "method": "error",
     "body": "{\"errors\":[{\"code\":\"PMT-10305\"}]}",

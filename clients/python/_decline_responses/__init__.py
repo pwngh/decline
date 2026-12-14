@@ -186,6 +186,35 @@ def _projected_error(body, sources):
     return {"error": error} if isinstance(error, dict) else None
 
 
+def _nested_error(body, spec):
+    """A direct API error, a stored Item error and an Item webhook must never supply competing codes."""
+    sources = []
+    for source in spec["inspectNestedErrors"]:
+        if "when" in source:
+            found = ((_data_at(body, key), value) for key, value in source["when"].items())
+            matched = all(type(actual) is type(value) and actual == value for actual, value in found)
+        else:
+            matched = source["path"].partition(".")[0] in body
+        if matched:
+            sources.append(source["path"])
+    direct = any(re.split(r"[.\[]", field, maxsplit=1)[0] in body for field in spec["primary"])
+    if len(sources) + direct > 1:
+        return None
+    if not sources:
+        return body
+    parent_path, _, leaf = sources[0].rpartition(".")
+    parent = _data_at(body, parent_path) if parent_path else body
+    # The PHP client reads an empty list as an empty object. Match it.
+    if type(parent) is list and not parent:
+        return {}
+    if not isinstance(parent, dict):
+        return None
+    error = parent.get(leaf)
+    if error is None or (type(error) is list and not error):
+        return {}
+    return error if isinstance(error, dict) else None
+
+
 def _plaid_sdk_error(value):
     # The host's SDK has already loaded these classes when it returns an error.
     api_error = getattr(sys.modules.get("plaid.core.api_error"), "ApiError", None)
@@ -208,6 +237,13 @@ def _response_body(name, spec, raw, *, inspection=False):
     if not isinstance(body, dict):
         return None
 
+    # A code shared by several event families is read only from the declared family.
+    for path, value in spec.get("require", {}).items():
+        actual = _data_at(body, path)
+        if type(actual) is not type(value) or actual != value:
+            return None
+    if inspection and "inspectNestedErrors" in spec:
+        return _nested_error(body, spec)
     if inspection and "inspectErrorSources" in spec:
         return _projected_error(body, spec["inspectErrorSources"])
     if inspection and "inspectEvent" in spec:
@@ -475,7 +511,10 @@ def _inspect(by_processor, make_lookup, request=None):
     elif len(operations) == 1:
         method = next(iter(operations))
     else:
-        return {"error": "operation_required", "operations": list(operations)}
+        # A processor that gains a second operation keeps reading its original shape when none is named.
+        method = next((key for key, (_, spec) in operations.items() if spec.get("defaultOperation")), None)
+        if method is None:
+            return {"error": "operation_required", "operations": list(operations)}
 
     name, spec = operations[method]
     body = _response_body(name, spec, dict.__getitem__(request, "response"), inspection=True)
@@ -521,7 +560,7 @@ def _detects_operation(body, spec):
             return True
     return any(type(_detection_value(body, source["path"])) is dict
                and _detection_match(body, source.get("when", {}))
-               for source in spec.get("inspectErrorSources", {}).values())
+               for source in (*spec.get("inspectErrorSources", {}).values(), *spec.get("inspectNestedErrors", ())))
 
 
 _BLOCKED_KEYS = frozenset({"__proto__", "constructor", "prototype"})

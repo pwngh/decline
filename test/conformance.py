@@ -195,8 +195,7 @@ class Decisions(DecisionExpectations, unittest.TestCase):
         keys.update(("braintree", "node", "processorResponseCode", code)
                     for code in ("2108", "2109", "2500", "2999", "3000"))
         cases = [(dict(zip(names, key)), self.matched(key)) for key in sorted(keys)]
-        for processor, code in (("nacha", "R01"), ("iso8583", "00"), ("plaid", "ITEM_LOGIN_REQUIRED"),
-                                ("quickbooks", "PMT-1000")):
+        for processor, code in (("nacha", "R01"), ("iso8583", "00"), ("quickbooks", "PMT-1000")):
             key, = (k for k in INDEX if k[0] == processor and k[3] == code)
             cases.append(({"processor": processor, "code": code}, self.matched(key)))
         avs_codes = [k[3] for k in INDEX if k[:3] == (*self.scope, self.avs_field)]
@@ -208,12 +207,13 @@ class Decisions(DecisionExpectations, unittest.TestCase):
 
         status = {"processor": "authorize.net", "field": "transactionResponse.responseCode", "code": "4"}
         unknown = {"reason": "unknown", "dataVersion": VERSION}
-        cases.extend([({**status, "code": "04"}, unknown), ({"processor": "plaid", "code": "PRIVATE_TOKEN"}, unknown)])
+        cases.extend([({**status, "code": "04"}, unknown), ({"processor": "plaid", "field": "error_code", "code": "PRIVATE_TOKEN"}, unknown)])
         for issue, invalid in (
             ("invalid_parameters", [None, [], {"code": "4"}, {**status, "code": 4}, {**status, "code": None},
                                     {**status, "email": "PRIVATE_TOKEN"}, {**status, "code": "😀" * 65}]),
             ("invalid_lookup", [{**status, "code": "😀" * 64}, {**status, "code": "é" * 128}]),
-            ("field_required", [{"processor": "stripe", "code": "card_declined"}]),
+            ("field_required", [{"processor": "stripe", "code": "card_declined"},
+                                {"processor": "plaid", "code": "ITEM_LOGIN_REQUIRED"}]),
             ("api_required", [{**status, "field": "payload.responseCode"}]),
             ("invalid_avs", [{**status, "avs": value} for value in ("Q", "a", "123")]),
             ("unsupported_context", [{**status, "code": "1", "avs": "A"}, {"processor": "nacha", "code": "R01", "avs": "A"}]),
@@ -701,6 +701,78 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                               processor=processor, api=api)
         self.assert_inspections()
 
+    def test_plaid_response_shapes(self):
+        errors, webhooks = "auth-get-2020-09-14", "auth-webhooks-2020-09-14"
+
+        def known(api, field, code):
+            return {**INDEX["plaid", api, field, code], "dataVersion": VERSION}
+
+        def case(label, body, signals, primary=None, *, operation=None, api=errors, reads="authError"):
+            request = {"processor": "plaid", "response": body}
+            if operation:
+                request["operation"] = operation
+            self.cases.append((label, request, {"processor": "plaid", "api": api, "operation": reads,
+                                                "primary": primary, "signals": signals}))
+
+        login = known(errors, "error_code", "ITEM_LOGIN_REQUIRED")
+        future = {"reason": "unknown", "code": "FUTURE_CODE", "dataVersion": VERSION}
+        stored = {"error_type": "ITEM_ERROR", "error_code": "ITEM_LOGIN_REQUIRED", "error_message": "synthetic"}
+        for operation in ("authError", None):
+            suffix = " with the operation omitted" if operation is None else ""
+            case("top-level error" + suffix, stored, [signal("error_code", login)], login, operation=operation)
+            case("/item/get stored error" + suffix, {"item": {"item_id": "synthetic", "error": stored}, "request_id": "synthetic"},
+                 [signal("error_code", login)], login, operation=operation)
+            for item in ({"item_id": "synthetic", "error": None}, {"item_id": "synthetic"}):
+                case(f"/item/get without a stored error{suffix} {sorted(item)}", {"item": item, "status": None}, [],
+                     operation=operation)
+            hook = {"webhook_type": "ITEM", "webhook_code": "ERROR", "item_id": "synthetic"}
+            case("Item webhook" + suffix, {**hook, "error": stored}, [signal("error_code", login)], login, operation=operation)
+            case("Item webhook with an unlisted code" + suffix, {**hook, "error": {"error_code": "FUTURE_CODE"}},
+                 [signal("error_code", future)], operation=operation)
+            # PHP decodes an empty JSON object as an empty list. Every client reads both as no stored error.
+            for empty in ({"item": {}}, {"item": []}, {"item": {"error": []}}, {**hook, "error": []}):
+                case(f"an empty Item error{suffix} {json.dumps(empty)}", empty, [], operation=operation)
+            # Only the Item error webhook carries a stored Item error.
+            for other in ({"webhook_type": "ITEM", "webhook_code": "PENDING_EXPIRATION"},
+                          {"webhook_type": "TRANSACTIONS", "webhook_code": "ERROR"}):
+                case(f"another webhook's error member{suffix} {other['webhook_type']}", {**other, "error": stored}, [],
+                     operation=operation)
+        for label, body in (("an error at both levels", {**stored, "item": {"error": stored}}),
+                            ("two stored errors", {"webhook_type": "ITEM", "webhook_code": "ERROR", "error": stored,
+                                                   "item": {"error": stored}}),
+                            ("a stored error that is not an object", {"item": {"error": "ITEM_LOGIN_REQUIRED"}})):
+            self.cases.append((label, {"processor": "plaid", "operation": "authError", "response": body},
+                               {"error": "invalid_input"}))
+
+        def auth(code, **members):
+            return {"webhook_type": "AUTH", "webhook_code": code, "item_id": "synthetic", "account_id": "synthetic", **members}
+
+        def hook_case(label, body, signals, primary):
+            case(label, body, signals, primary, operation="authWebhook", api=webhooks, reads="authWebhook")
+
+        for code in ("AUTOMATICALLY_VERIFIED", "VERIFICATION_EXPIRED", "DEFAULT_UPDATE"):
+            result = known(webhooks, "webhook_code", code)
+            hook_case(code, auth(code), [signal("webhook_code", result)], result)
+        sms = known(webhooks, "webhook_code", "SMS_MICRODEPOSITS_VERIFICATION")
+        for status in ("MANUALLY_VERIFIED", "VERIFICATION_FAILED"):
+            result = known(webhooks, "status", status)
+            hook_case(status, auth("SMS_MICRODEPOSITS_VERIFICATION", status=status),
+                      [signal("webhook_code", sms), signal("status", result)], result)
+        # A missing or unlisted status leaves the verification unresolved.
+        hook_case("SMS verification without a status", auth("SMS_MICRODEPOSITS_VERIFICATION"), [signal("webhook_code", sms)], sms)
+        unlisted = {"reason": "unknown", "code": "FUTURE_STATUS", "dataVersion": VERSION}
+        hook_case("SMS verification with an unlisted status", auth("SMS_MICRODEPOSITS_VERIFICATION", status="FUTURE_STATUS"),
+                  [signal("webhook_code", sms), signal("status", unlisted)], sms)
+        code = {"reason": "unknown", "code": "FUTURE_CODE", "dataVersion": VERSION}
+        hook_case("unlisted Auth webhook", auth("FUTURE_CODE"), [signal("webhook_code", code)], None)
+        for label, body in (("another product's webhook with the same code",
+                             {"webhook_type": "TRANSACTIONS", "webhook_code": "DEFAULT_UPDATE", "new_transactions": 3}),
+                            ("webhook without a type", {"webhook_code": "AUTOMATICALLY_VERIFIED"}),
+                            ("webhook type in another case", {"webhook_type": "auth", "webhook_code": "DEFAULT_UPDATE"})):
+            self.cases.append((label, {"processor": "plaid", "operation": "authWebhook", "response": body},
+                               {"error": "invalid_input"}))
+        self.assert_inspections()
+
     def test_authorizenet_wire_values(self):
         add = self.add_case
         reason = "transaction.responseReasonCode"
@@ -1078,6 +1150,12 @@ class InspectionDetection(unittest.TestCase):
             ("affiniPay.charge", "affinipay", {"type": "transaction.failed", "data": {
                 "type": "CHARGE", "status": "FAILED", "failure_code": "card_declined"}}),
             ("square.error", "square", {"errors": [{"category": "PAYMENT_METHOD_ERROR", "code": "CARD_DECLINED"}]}),
+            ("plaid.authError", "plaid", {"error_type": "ITEM_ERROR", "error_code": "ITEM_LOGIN_REQUIRED"}),
+            ("plaid.authError", "plaid", {"item": {"error": {"error_type": "ITEM_ERROR", "error_code": "ITEM_LOGIN_REQUIRED"}}}),
+            ("plaid.authError", "plaid", {"webhook_type": "ITEM", "webhook_code": "ERROR",
+                                          "error": {"error_type": "ITEM_ERROR", "error_code": "ITEM_LOGIN_REQUIRED"}}),
+            ("plaid.authWebhook", "plaid", {"webhook_type": "AUTH", "webhook_code": "SMS_MICRODEPOSITS_VERIFICATION",
+                                            "status": "VERIFICATION_FAILED"}),
         ]
         explicit = [{"processor": processor, "operation": name.split(".")[1], "response": payload}
                     for name, processor, payload in inputs]
@@ -1089,13 +1167,15 @@ class InspectionDetection(unittest.TestCase):
                       {"ErrorResponse": {"messages": {"resultCode": "Error"}}},
                       {"createTransactionResponse": {"getTransactionDetailsResponse": {}}},
                       {"status": "declined"}, {"code": "R01"}, {"returnCode": "R01"},
-                      {"errors": [{"code": "CARD_DECLINED"}]}, None, [], "invalid"])
+                      {"errors": [{"code": "CARD_DECLINED"}]}, None, [], "invalid",
+                      {"webhook_type": "TRANSACTIONS", "webhook_code": "DEFAULT_UPDATE"},
+                      {"item": {"error": None}}, {"webhook_type": "ITEM", "webhook_code": "PENDING_EXPIRATION"}])
         expected.extend([
             {"error": "ambiguous_operation", "candidates": ["authorizeNet.transaction", "stripe.error"]},
             {"error": "ambiguous_operation",
              "candidates": ["authorizeNet.getTransactionDetails", "authorizeNet.transaction"]},
             {"error": "invalid_input", "detectedOperation": "authorizeNet.transaction"},
-            *[{"error": "unrecognized_operation"} for _ in range(7)],
+            *[{"error": "unrecognized_operation"} for _ in range(10)],
         ])
         for language, command in client_commands("detectAndInspect").items():
             with self.subTest(language=language):
@@ -1998,6 +2078,28 @@ class Lookup(unittest.TestCase):
             self.assertTrue(applies_to_auth(cell), cell)
         for cell in ("All institution-based products except Auth", "Income, Auth only in Link", "Identity, Invest Auth"):
             self.assertFalse(applies_to_auth(cell), cell)
+
+    def test_plaid_auth_webhooks(self):
+        profile, = (p for p in CATALOG["processors"] if (p["processor"], p["api"]) == ("plaid", "auth-webhooks-2020-09-14"))
+        self.assertEqual(profile["fields"], {"webhook_code": 4, "status": 2})
+        rows = {key[2:]: row for key, row in INDEX.items() if key[:2] == ("plaid", "auth-webhooks-2020-09-14")}
+        self.assertEqual({key: (row["reason"], row["baseAction"]) for key, row in rows.items()}, {
+            ("webhook_code", "AUTOMATICALLY_VERIFIED"): ("processing_complete", "no_action"),
+            ("webhook_code", "VERIFICATION_EXPIRED"): ("verification_failed", "contact_customer"),
+            ("webhook_code", "DEFAULT_UPDATE"): ("api_information", "inspect_response"),
+            ("webhook_code", "SMS_MICRODEPOSITS_VERIFICATION"): ("verification_result_unavailable", "inspect_response"),
+            ("status", "MANUALLY_VERIFIED"): ("processing_complete", "no_action"),
+            ("status", "VERIFICATION_FAILED"): ("verification_failed", "contact_customer"),
+        })
+        # Verifying an account or refreshing its numbers says nothing about a transfer.
+        for key in (("webhook_code", "AUTOMATICALLY_VERIFIED"), ("status", "MANUALLY_VERIFIED")):
+            self.assertIn("does not show that a transfer settled", rows[key]["processorText"])
+        self.assertNotRegex(rows["webhook_code", "DEFAULT_UPDATE"]["processorText"], r"(?i)settle|paid|complete")
+        for row in rows.values():
+            self.assertEqual((row["errorKind"], row["audience"], row["cardStatus"], row["rules"]),
+                             ("gateway_state", "merchant", "unknown", []))
+            self.assertEqual([urlsplit(source["url"]).netloc for source in row["sources"]],
+                             ["plaid.com", "github.com", "github.com"])
 
     def test_dwolla_ach(self):
         rows = {(k[2], k[3]): r for k, r in INDEX.items() if k[:2] == ("dwolla", "ach-transfers")}
