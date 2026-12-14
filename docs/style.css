@@ -58,7 +58,22 @@ a:hover { text-decoration-thickness: .13em; }
   border-inline-end: 1px solid var(--rule);
   background: #f3f7f5;
 }
-.brand { display: inline-block; max-width: 100%; }
+.brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.brand { display: inline-block; min-width: 0; max-width: 100%; }
+.sidebar a.repo-link {
+  flex: none;
+  padding: .3rem;
+  border-radius: .35rem;
+  color: var(--ink);
+}
+.sidebar a.repo-link::after { content: none; }
+.sidebar a.repo-link:is(:hover, :focus-visible) { background: #e2ede9; color: var(--accent); }
+.repo-link svg { display: block; width: 1.25rem; height: 1.25rem; fill: currentColor; }
 .brand img, img.brand {
   display: block;
   width: 8.75rem;
@@ -365,6 +380,7 @@ a[target="_blank"]:active { color: #12386e; }
 @media (max-width: 37rem) {
   :root { --sidebar-width: clamp(7rem, 29.5vw, 10rem); --gutter: .85rem; }
   .sidebar { padding: 1.35rem .3rem 1rem .45rem; }
+  .brand-row { flex-direction: column; align-items: flex-start; gap: .35rem; }
   .sidebar nav { margin-top: 1.25rem; }
   .sidebar nav a { padding: .4rem .3rem; font-size: .81rem; }
   .sidebar h2, .eyebrow { font-size: .7rem; letter-spacing: .045em; }
