@@ -236,7 +236,7 @@ An Adyen [refusal reason](https://docs.adyen.com/development-resources/refusal-r
 | `avsPostalCodeResponseCode` / `avsStreetAddressResponseCode` | 6 each |
 | `avsErrorResponseCode` / `cvvResponseCode` | 2 / 7 |
 | `merchantAdviceCode` | 15 |
-| `achReturnCode` | 8 |
+| `achReturnCode` | 71 |
 
 A gateway rule can reject a transaction before or after authorization. Read the affected stage and amount. Refund code `1005` means the refund proceeded to settlement despite an authorization decline. Check the [settlement response](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses).
 
@@ -248,7 +248,7 @@ For `avs`, `cvv` and `avs_and_cvv` the action stays `inspect_response`. A mercha
 
 `unrecognized` stays unmapped for both `status` and `gatewayRejectionReason`. The Ruby, Java and .NET SDKs define it for both fields as the placeholder they substitute for a value they do not know. The PHP SDK defines it for `status`. The Node SDK, the transaction references and the [status reference](https://developer.paypal.com/braintree/docs/reference/general/statuses) do not list it, so it is an SDK-side fallback and not a gateway status. Evidence checked 2026-12-14.
 
-`achReturnCode` is present when a webhook reports a returned ACH transaction. It covers the seven returns in Braintree’s [ACH guide](https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns), each with the meaning and action of the same code in `nacha / ach / returnCode`, and `RJCT`, which the bank processor uses to [reject a transaction](https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#rejects) for an error in its details. Braintree refers to Nacha for other return codes. Look those up in the Nacha profile. `achRejectReason` is free text describing a reject and is never looked up. `networkResponseCode` is out of scope: Braintree states that `processorResponseCode` is the source of truth.
+`achReturnCode` is present when a webhook reports a returned ACH transaction. It covers all 70 returns in `nacha / ach / returnCode`, each with that profile’s meaning and action, and `RJCT`, which the bank processor uses to [reject a transaction](https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#rejects) for an error in its details. Braintree’s [ACH guide](https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns) lists seven common returns and refers to Nacha for the rest, so an entry for an unlisted code cites that referral. `achRejectReason` is free text describing a reject and is never looked up. `networkResponseCode` is out of scope: Braintree states that `processorResponseCode` is the source of truth.
 
 Preserve the leading zero in Mastercard `merchantAdviceCode` values `01`–`04`. In Braintree’s [advice table](https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes), `03` stops attempts on this payment and `21` stops the recurring payment in scope. Codes `24`–`30` specify waiting periods, while `02` gives no interval.
 

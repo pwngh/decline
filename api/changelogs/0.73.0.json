@@ -1,0 +1,1996 @@
+{
+  "after": {
+    "dataVersion": "0.73.0",
+    "sha256": "0b0f4f25fc343e670f2da86a801d30c9592628e2f4332f6f47c873b6f0bc7b06"
+  },
+  "before": {
+    "dataVersion": "0.72.0",
+    "sha256": "2edd64a4a01c90eff95d54ff7d3d8bfb4de675741d37a64e1969f942583a1b51"
+  },
+  "entries": {
+    "added": [
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R04",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The account number failed the receiving bank’s format checks.",
+        "reason": "invalid_account",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R04",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L348"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "treat_as_dispute",
+        "cardStatus": "unknown",
+        "code": "R05",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "A debit coded for a business account reached a consumer account without the consumer’s authorization.",
+        "reason": "unauthorized",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R05",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L349"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R06",
+        "effectiveFrom": "2024-10-01",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The bank that sent the entry asked for it to be returned. Confirm the reason with that bank.",
+        "reason": "return_requested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R06",
+            "url": "https://www.nacha.org/rules/risk-management-topics-october-1-2024"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R06",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L350"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R09",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The ledger balance covered this debit, but the available balance was too low because some funds had not cleared. Qualifying debits allow at most two reinitiations within 180 days of original settlement. Check authorization, entry type, dates and prior attempts.",
+        "reason": "uncollected_funds",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R09",
+            "url": "https://www.nacha.org/system/files/2023-08/NACHA_ISO20022_Guide_pain.002_reject%2008-09-23.pdf#page=84"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R09",
+            "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R09",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L354"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "treat_as_dispute",
+        "cardStatus": "unknown",
+        "code": "R11",
+        "effectiveFrom": "2020-04-01",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The account holder disputes how a debit was processed under an existing authorization. If the error can be corrected under the original authorization, the corrected entry must be sent within 60 days of this return’s settlement. Verify the defect, dates and authorization with your bank.",
+        "reason": "authorization_terms_mismatch",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R11",
+            "url": "https://www.nacha.org/rules/differentiating-unauthorized-return-reasons"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R11",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L356"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R12",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving bank reports that the account was sold to another institution. Confirm the account transfer through your bank.",
+        "reason": "account_transferred",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R12",
+            "url": "https://www.irs.gov/irm/part3/irm_03-017-277"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R12",
+            "url": "https://www.dwolla.com/resources/ach-return-codes"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R12",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L357"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R13",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The routing number identifying the receiving institution or gateway is invalid for ACH.",
+        "reason": "routing_error",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R13",
+            "url": "https://www.irs.gov/irm/part3/irm_03-017-277"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R13",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L358"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "unknown",
+        "code": "R14",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The person appointed to receive payments for the beneficiary has died or can no longer serve in that role.",
+        "reason": "payee_unavailable",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R14",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L359"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "unknown",
+        "code": "R15",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The bank reports the death of the beneficiary or account holder.",
+        "reason": "payee_unavailable",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R15",
+            "url": "https://www.irs.gov/irm/part3/irm_03-017-277"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R15",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L360"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "unknown",
+        "code": "R16",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The bank restricted access to the account, or returned the entry on instructions from the U.S. Office of Foreign Assets Control. Ask your bank which reason applies.",
+        "reason": "account_restricted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R16",
+            "url": "https://www.nacha.org/rules/new-return-reason-code-sanctions-compliance-obligations"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R16",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L361"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R17",
+        "effectiveFrom": "2026-01-01",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The bank identified a record problem, questionable activity, or an improperly initiated reversal. The bank can flag questionable activity before or after posting. Review the return details with your bank.",
+        "reason": "institution_return",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R17",
+            "url": "https://www.nacha.org/rules/risk-management-topics-october-1-2024"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R17",
+            "url": "https://www.nacha.org/rules/minor-topics-rule-changes"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R17",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L362"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R18",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The effective date on the entry falls outside the dates the ACH operator can process.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R18",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L363"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R19",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The amount field fails a validation rule for this type of ACH entry.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R19",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L364"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "unknown",
+        "code": "R20",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The account does not support this type of ACH transaction.",
+        "reason": "not_permitted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R20",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L365"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R21",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The company identifier on the entry is invalid.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R21",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L366"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R22",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The individual identifier supplied for this entry is incorrect.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R22",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L367"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R23",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The intended recipient refused this credit. Confirm why the recipient declined it.",
+        "reason": "return_requested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R23",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L368"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R24",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The bank identified an entry that appears to repeat one it already received. Reconcile both records.",
+        "reason": "duplicate",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R24",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L369"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R25",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The supplemental ACH records are missing, malformed, or inconsistent with the entry.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R25",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L370"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R26",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "A required field in the ACH entry is missing or invalid.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R26",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L371"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R27",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "A trace number is missing, invalid, or inconsistent with the entry it is meant to identify.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R27",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L372"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R28",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The check digit does not match the routing number on the entry.",
+        "reason": "routing_error",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R28",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L373"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R30",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving bank does not participate in the check-truncation program used for this entry.",
+        "reason": "not_permitted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R30",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L375"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R31",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving bank is returning a CCD or CTX entry under an agreement with the bank that originated it.",
+        "reason": "return_requested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R31",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L376"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R32",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving bank could not settle this entry. Reconcile the payment with your bank.",
+        "reason": "settlement_failure",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R32",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L377"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R33",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving bank exercised its discretion to return a destroyed-check entry (XCK).",
+        "reason": "institution_return",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R33",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L378"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R34",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "A regulator has limited the receiving bank’s participation in ACH.",
+        "reason": "institution_return",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R34",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L379"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R35",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The debit direction is incompatible with the entry class or destination account. Check how the entry was coded.",
+        "reason": "not_permitted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R35",
+            "url": "https://www.dwolla.com/resources/ach-return-codes"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R35",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L380"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R36",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The credit direction is incompatible with the entry class. Check the entry class and whether the transaction was a reversal.",
+        "reason": "not_permitted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R36",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L381"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R37",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The paper check underlying an electronic check-conversion entry was also presented for payment.",
+        "reason": "duplicate",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R37",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L382"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "unknown",
+        "code": "R38",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "A stop order was placed on the check used to create the electronic debit.",
+        "reason": "payment_stopped",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R38",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L383"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R39",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The bank found that the check used for this electronic debit was ineligible, or that both the check and the electronic debit posted to the account. Reconcile both items with your bank before taking further action.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R39",
+            "url": "https://www.nacha.org/system/files/2023-08/NACHA_ISO20022_Guide_pain.002_reject%2008-09-23.pdf#page=88"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R39",
+            "url": "https://www.nacha.org/rules/differentiating-unauthorized-return-reasons"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R39",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L384"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R40",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "A federal agency declined an automated enrollment request. Check the enrollment with the agency.",
+        "reason": "institution_return",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R40",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L386"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R41",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The transaction code on the federal enrollment request is invalid for enrollment.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R41",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L387"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R42",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The bank routing details on the federal enrollment request failed validation.",
+        "reason": "routing_error",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R42",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L388"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R43",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The bank account field on the federal enrollment request failed validation.",
+        "reason": "invalid_account",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R43",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L389"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R44",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The identifier on the federal enrollment request does not match the agency’s records.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R44",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L390"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R45",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The individual or business name on the enrollment request failed the agency’s checks.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R45",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L391"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R46",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The representative-payee indicator on the enrollment request is absent or inconsistent with the agency’s records.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R46",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L392"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R47",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The federal agency already received this enrollment request.",
+        "reason": "duplicate",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R47",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L393"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "unknown",
+        "code": "R50",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "State law affects whether the receiving bank can accept this electronically re-presented check.",
+        "reason": "not_permitted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R50",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L395"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R51",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The check did not qualify for electronic re-presentation, or the re-presentation did not meet the applicable requirements.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R51",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L396"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "unknown",
+        "code": "R52",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "A stop order covers the check being collected through an electronic re-presentation.",
+        "reason": "payment_stopped",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R52",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L397"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R53",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "Both the check and its electronic re-presentation were submitted for payment. Reconcile the two items.",
+        "reason": "duplicate",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R53",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L398"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R61",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The return went to the wrong institution because of its routing information. Ask your bank to trace the return.",
+        "reason": "routing_error",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R61",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L400"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R62",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The originating bank reports that an erroneous debit or its reversal caused an unintended credit or left that credit uncorrected.",
+        "reason": "return_contested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R62",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L401"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R67",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The bank that sent the original entry received more than one return for it.",
+        "reason": "duplicate",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R67",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L402"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R68",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The originating bank is challenging the return because it arrived outside the applicable deadline.",
+        "reason": "return_contested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R68",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L403"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R69",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The originating bank identified one or more errors in the return record. Review the field details before taking action.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R69",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L404"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R70",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The originating bank says it did not request or agree to the return being presented to it.",
+        "reason": "return_contested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R70",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L405"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R71",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The notice dishonoring the return was routed to the wrong institution.",
+        "reason": "routing_error",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R71",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L407"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R72",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving bank is contesting a dishonored return because the dishonor arrived too late.",
+        "reason": "return_contested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R72",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L408"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R73",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving bank maintains that its original return was on time.",
+        "reason": "return_contested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R73",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L409"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R74",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving bank supplied corrected return data after the originating bank reported field errors.",
+        "reason": "return_contested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R74",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L410"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R75",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving bank says its return was distinct from the earlier return it was accused of duplicating.",
+        "reason": "return_contested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R75",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L411"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R76",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving bank disputes the field errors cited when its return was dishonored.",
+        "reason": "return_contested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R76",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L412"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R77",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving bank contests an R62 dishonor because it returned both related entries or could not recover the funds.",
+        "reason": "return_contested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R77",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L413"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R80",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "An international ACH entry contains an invalid code or identifier. Ask the gateway which field failed.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R80",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L415"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R81",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The gateway lacks the agreement needed to handle this outbound international entry.",
+        "reason": "not_permitted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R81",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L416"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R82",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The outbound international entry identifies the receiving foreign bank incorrectly.",
+        "reason": "routing_error",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R82",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L417"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R83",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving foreign bank could not settle this international payment.",
+        "reason": "settlement_failure",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R83",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L418"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R84",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The gateway declined to process this outbound international payment because of risk or limitations of the foreign payment system.",
+        "reason": "institution_return",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R84",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L419"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "R85",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The outbound international payment used an entry class that omits information the gateway needs for sanctions checks.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for a more comprehensive list",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R85",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L420"
+          }
+        ]
+      }
+    ],
+    "changed": [],
+    "removed": []
+  },
+  "fields": {
+    "added": [],
+    "changed": [
+      {
+        "api": "node",
+        "changes": {
+          "count": {
+            "after": 71,
+            "before": 8
+          }
+        },
+        "field": "achReturnCode",
+        "processor": "braintree"
+      }
+    ],
+    "removed": []
+  }
+}
