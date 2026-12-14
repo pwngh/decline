@@ -1,0 +1,38 @@
+{
+  "providers": {
+    "nacha": [
+      [
+        "Nacha Operating Rules",
+        "https://www.nacha.org/newrules"
+      ]
+    ],
+    "iso8583": [
+      [
+        "Visa rules",
+        "https://www.visa.com/en-us/support/visa-rules"
+      ],
+      [
+        "Mastercard rules",
+        "https://www.mastercard.com/us/en/business/support/rules.html"
+      ],
+      [
+        "PCI Security Standards Council",
+        "https://www.pcisecuritystandards.org/"
+      ]
+    ],
+    "visa": [
+      [
+        "Visa rules",
+        "https://www.visa.com/en-us/support/visa-rules"
+      ]
+    ]
+  },
+  "categories": {
+    "authentication-required": [
+      [
+        "EMV 3-D Secure",
+        "https://www.emvco.com/emv-technologies/3-d-secure/"
+      ]
+    ]
+  }
+}
