@@ -1,0 +1,35 @@
+name: Documentation site links
+on:
+  schedule:
+    - cron: '23 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Request every official link on the documentation site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Request each link
+        run: python -B scripts/check_site_links.py --json > link-report.json || true
+      - name: Summarize the links
+        run: |
+          jq -r '
+            "## Documentation site links",
+            "",
+            "\(.summary.ok) ok · \(.summary.refused) refused automated requests · \(.summary.unavailable) unavailable · \(.summary.broken) broken",
+            "",
+            "| Page | Link | Result | Detail |", "| --- | --- | --- | --- |",
+            (.checks[] | select(.status != "ok") | "| `\(.page)` | [\(.label)](\(.url)) | \(.status) | \(.detail | gsub("\\|"; "\\|")) |")
+          ' link-report.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Flag links whose page is gone
+        run: jq -e '.summary.broken == 0' link-report.json > /dev/null
