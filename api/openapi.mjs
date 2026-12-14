@@ -99,7 +99,7 @@ function components() {
       api: text, fields: { type: "object", additionalProperties: { ...array(text), uniqueItems: true } },
     })) }),
     Vocabulary: object({ dataVersion: text, vocabulary: object(Object.fromEntries(
-      Object.entries(vocabulary).map(([name, values]) => [name, array({ type: "string", enum: values })]),
+      Object.entries(vocabulary).map(([name, values]) => [name, array({ enum: values })]),
     )) }),
     Version: object({ dataVersion: text, changelog: {
       type: "string", format: "uri-reference", description: "Resolve this relative link against the version response URL.",

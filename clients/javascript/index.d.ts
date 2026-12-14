@@ -7,6 +7,8 @@ export interface CodeRange {
 
 export type ProcessorDeclineType = "hard" | "soft";
 
+export type NetworkDeclineCategory = 1 | 2 | 3;
+
 export type Reason =
   | "already_captured" | "already_voided" | "authentication_required" | "authorization_required"
   | "expires_before_start" | "transaction_unsuccessful" | "transaction_pending"
@@ -77,6 +79,7 @@ export interface CatalogEntry {
   codeRange?: CodeRange;
   processorText: string;
   processorDeclineType?: ProcessorDeclineType;
+  networkDeclineCategory?: NetworkDeclineCategory;
   reason: Reason;
   errorKind: ErrorKind;
   audience: Audience;

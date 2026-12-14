@@ -189,7 +189,7 @@ test('discovery exposes schema vocabularies, serves conditional reads and reject
   const spec = await (await fetch(address + '/openapi.json')).json();
   const vocab = spec.components.schemas.Vocabulary.properties.vocabulary;
   assert.deepEqual([...vocab.required].sort(), Object.keys(expected).sort());
-  for (const [name, values] of Object.entries(expected)) assert.deepEqual(vocab.properties[name].items.enum, values);
+  for (const [name, values] of Object.entries(expected)) assert.deepEqual(vocab.properties[name].items, {enum: values});
 
   for (const path of ['/v1/authorize%2Enet/codes', '/v1/vocabulary']) {
     const found = await fetch(address + path);

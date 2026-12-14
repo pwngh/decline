@@ -720,6 +720,7 @@ REFERENCE_FIELDS = (
     ("cardStatus", "enum", "Instruction for a saved card, if any."),
     ("baseAction", "enum", "Action with no additional context. Retry requires an applicable rule and sufficient context."),
     ("processorDeclineType", "enum, optional", "Processor’s published hard or soft classification."),
+    ("networkDeclineCategory", "integer, optional", "Card network’s published reattempt category, 1 to 3."),
     ("issuerCode", "string, optional", "Issuer code cited for this entry."),
     ("effectiveFrom / effectiveTo", "date string, optional", "Start and end dates of the entry’s effective period."),
     ("codeRange", "object, optional", "Inclusive bounds for a catalog range of equal-width ASCII decimal codes."),
@@ -947,7 +948,7 @@ def pages(catalog, schema, decision_schema, bindings, context, readme, fields, r
              "SDK signatures lookup inspect inspectBatch inspect_many detectAndInspect detect_and_inspect "
              "decide customerText customer_text processors provider operations"],
             [REFERENCE_SECTIONS[1][1], "reference.html#outputs",
-             "response fields catalog entry reason baseAction action cardStatus errorKind audience processorDeclineType"],
+             "response fields catalog entry reason baseAction action cardStatus errorKind audience processorDeclineType networkDeclineCategory"],
         ],
     }
 

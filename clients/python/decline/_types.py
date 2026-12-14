@@ -25,6 +25,9 @@ class CodeRange(TypedDict):
 ProcessorDeclineType = Literal["hard", "soft"]
 
 
+NetworkDeclineCategory = Literal[1, 2, 3]
+
+
 Reason = Literal[
     "already_captured", "already_voided", "authentication_required", "authorization_required",
     "expires_before_start", "transaction_unsuccessful", "transaction_pending",
@@ -87,6 +90,7 @@ class Tested(TypedDict):
 class _CatalogEntryOptions(TypedDict, total=False):
     codeRange: CodeRange
     processorDeclineType: ProcessorDeclineType
+    networkDeclineCategory: NetworkDeclineCategory
     issuerCode: str
     tested: Tested
     effectiveFrom: str

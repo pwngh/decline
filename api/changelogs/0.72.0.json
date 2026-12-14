@@ -1,0 +1,541 @@
+{
+  "after": {
+    "dataVersion": "0.72.0",
+    "sha256": "2edd64a4a01c90eff95d54ff7d3d8bfb4de675741d37a64e1969f942583a1b51"
+  },
+  "before": {
+    "dataVersion": "0.71.0",
+    "sha256": "67f80eee227936c0d8b35eb864b72eeebc4c96e06b184de0ec1d9c389ddc9af9"
+  },
+  "entries": {
+    "added": [],
+    "changed": [
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "03",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 1
+          }
+        },
+        "classification": "behavior",
+        "code": "04",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 1
+          }
+        },
+        "classification": "behavior",
+        "code": "07",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 1
+          }
+        },
+        "classification": "behavior",
+        "code": "12",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 1
+          }
+        },
+        "classification": "behavior",
+        "code": "14",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 1
+          }
+        },
+        "classification": "behavior",
+        "code": "15",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "19",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 3
+          }
+        },
+        "classification": "behavior",
+        "code": "1A",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "39",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 1
+          }
+        },
+        "classification": "behavior",
+        "code": "41",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 1
+          }
+        },
+        "classification": "behavior",
+        "code": "43",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 1
+          }
+        },
+        "classification": "behavior",
+        "code": "46",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "51",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "52",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "53",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 3
+          }
+        },
+        "classification": "behavior",
+        "code": "54",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 3
+          }
+        },
+        "classification": "behavior",
+        "code": "55",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 1
+          }
+        },
+        "classification": "behavior",
+        "code": "57",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "59",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "5C",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "61",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "62",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "65",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 3
+          }
+        },
+        "classification": "behavior",
+        "code": "6P",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 3
+          }
+        },
+        "classification": "behavior",
+        "code": "70",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "75",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "78",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 3
+          }
+        },
+        "classification": "behavior",
+        "code": "82",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "83",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "86",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "91",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "93",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "96",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "9G",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "N3",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 2
+          }
+        },
+        "classification": "behavior",
+        "code": "N4",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 3
+          }
+        },
+        "classification": "behavior",
+        "code": "N7",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 1
+          }
+        },
+        "classification": "behavior",
+        "code": "R0",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 1
+          }
+        },
+        "classification": "behavior",
+        "code": "R1",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "changes": {
+          "networkDeclineCategory": {
+            "after": 1
+          }
+        },
+        "classification": "behavior",
+        "code": "R3",
+        "field": "responseCode",
+        "kind": "exact",
+        "processor": "visa"
+      }
+    ],
+    "removed": []
+  },
+  "fields": {
+    "added": [],
+    "changed": [],
+    "removed": []
+  }
+}

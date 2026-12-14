@@ -298,6 +298,14 @@ test("Visa reattempt limits require an applicable rule edition and an explicit t
     mobilityOrTransport: false, requestType: "authorization",
   };
   assert.equal(visaReattemptLimit(context).restriction, "same_credential_prohibited");
+  // The catalog supplies the category for a code Visa lists. Any other code leaves the question open.
+  const {category: _, ...byCode} = context;
+  assert.equal(visaReattemptLimit({...byCode, responseCode: "04"}).restriction, "same_credential_prohibited");
+  assert.equal(visaReattemptLimit({...byCode, responseCode: "51", priorReattemptsIn30Days: 20}).restriction,
+    "reattempt_limit_reached");
+  for (const responseCode of ["05", "00", 4, undefined]) {
+    assert.equal(visaReattemptLimit({...byCode, responseCode, priorReattemptsIn30Days: 20}), null);
+  }
   assert.equal(visaReattemptLimit({...context, requestType: "account_verification"}).rule, "0030640");
   for (const override of [
     {network: "mastercard"}, {rulesEdition: "2025-10-18"}, {category: "1"},

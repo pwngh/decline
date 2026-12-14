@@ -25,6 +25,7 @@
     },
     "processorText": { "$ref": "#/$defs/text", "description": "A paraphrase of the published meaning." },
     "processorDeclineType": { "enum": ["hard", "soft"], "description": "The processor’s published classification for this code." },
+    "networkDeclineCategory": { "enum": [1, 2, 3], "description": "The card network’s published reattempt category for this code." },
     "reason": {
       "enum": [
         "already_captured", "already_voided", "authentication_required", "authorization_required", "expires_before_start", "transaction_unsuccessful", "transaction_pending", "outcome_unconfirmed", "invalid_request", "record_not_found",
