@@ -56,6 +56,20 @@ class SourceAudit(unittest.TestCase):
         self.assertEqual(report["checks"][1]["command"], "python3 -B scripts/build_beta.py --check")
         self.assertRegex(report["fingerprint"], r"^[0-9a-f]{64}$")
 
+        # A dropped request is asked again once before the source counts as unavailable.
+        calls = []
+
+        def flaky(arguments):
+            calls.append(arguments[0])
+            if arguments[0] == "build_alpha.py" and calls.count("build_alpha.py") == 1:
+                return 1, "http.client.IncompleteRead: IncompleteRead(183568 bytes read)"
+            return results[arguments[0]]
+
+        retried = audit_sources.audit(flaky, commands, workers=1)
+        self.assertEqual(retried["summary"], {"verified": 1, "review": 1, "unavailable": 1})
+        self.assertEqual({name: calls.count(name) for name in results},
+                         {"build_alpha.py": 2, "build_beta.py": 1, "build_gamma.py": 2})
+
         # An outage alone opens no review issue and keeps the changed set's fingerprint stable.
         results["build_gamma.py"] = (0, "Verified 1 assignment.")
         self.assertEqual(audit_sources.audit(run, commands)["fingerprint"], report["fingerprint"])
