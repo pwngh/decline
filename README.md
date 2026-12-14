@@ -127,8 +127,8 @@ The API returns `200` for a match, `404` for an unknown code, and `400` for inva
 | Acquirers | Adyen, Worldpay, Fiserv, Elavon, J.P. Morgan, Nuvei |
 | Merchant services | Clover, Heartland, QuickBooks Payments |
 | Bank payments | Dwolla, Plaid, Nacha ACH |
-| Issuer responses | [ISO 8583 field 39](https://github.com/pwngh/decline/blob/main/docs/iso8583.md) |
+| Issuer responses | [ISO 8583 field 39](https://github.com/pwngh/decline/blob/main/docs/iso8583.md), Visa response codes |
 
 See the [field reference](https://github.com/pwngh/decline/blob/main/docs/coverage.md) for supported operations. Test your integration with the [merchant fixtures](https://pwngh.github.io/decline/usage.html#merchant-test-vectors). Found a missing code? [Open an issue](https://github.com/pwngh/decline/issues/new) with the processor, response field, code, and a public source.
 
-The 0.70.0 client packages bundle catalog 0.70.0. The JavaScript package name is `@pwngh/decline`. Existing projects importing `"decline"` can install the Git repository under that alias with `npm install decline@github:pwngh/decline`.
+The 0.71.0 client packages bundle catalog 0.71.0. The JavaScript package name is `@pwngh/decline`. Existing projects importing `"decline"` can install the Git repository under that alias with `npm install decline@github:pwngh/decline`.

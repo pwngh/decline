@@ -8,7 +8,7 @@ const fixtures = JSON.parse(readFileSync(new URL("provider-responses.json", impo
 const bindings = JSON.parse(readFileSync(new URL("../clients/operations.json", import.meta.url)));
 
 for (const [processor, file] of Object.entries(files)) {
-  if (!file.startsWith("js/") || processor === "iso8583") continue;
+  if (!file.startsWith("js/") || file === "js/iso8583.mjs") continue;
   test(processor + " preserves cited signals and handles unsuccessful exchanges", async () => {
     const mod = await import("../examples/" + file);
     const Client = Object.entries(mod).find(([key]) => key.endsWith("Client"))[1];

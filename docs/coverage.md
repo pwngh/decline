@@ -90,7 +90,15 @@ Under the [Nacha reinitiation rules](https://www.nacha.org/system/files/2023-03/
 
 ## ISO 8583 field 39
 
-Use `iso8583 / iso8583tool-spec87ascii / 39` for the 37 two-character responses assigned by the [1987 ASCII profile](iso8583.md). Keep leading zeros. Network-specific tokens such as `N7` and `R1` remain unmapped.
+Use `iso8583 / iso8583tool-spec87ascii / 39` for the 37 two-character responses assigned by the [1987 ASCII profile](iso8583.md). Keep leading zeros. Network-specific tokens such as `N7` and `R1` remain unmapped in this profile. Visa’s are in the [Visa profile](#visa-decline-response-codes).
+
+## Visa decline response codes
+
+Use `visa / core-rules-2026-10-24 / responseCode` for the 40 decline response codes in [Table 7-2 of Visa’s published rules](https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=547), 24 October 2026 edition. Use it when the acquirer identifies the transaction as Visa and passes the network’s code through unchanged. Keep leading zeros. `decline.visa.declineResponse(body)` reads the code from `responseCode`. The profile name carries the edition the table was read from.
+
+Each entry names Visa’s category. After a category 1 code, a merchant must never resubmit an authorization or account verification with the same payment credential. Categories 2 and 3 limit reattempts to 20 in 30 days. Category 4 is every decline code the table does not list, under the same limit. Those codes return unknown here, and so do approvals. Mobility and transport transactions follow [separate rules](iso8583.md#check-a-proposed-visa-reattempt).
+
+`R1` and `R3` answer a stop payment instruction, and `R0` stops a single payment. `N7` reports a failed CVV2 check. The card status is `retire` only where the code says the card or account itself is unusable. Visa lists `70` and `1A` for its CEMEA and Europe regions, and `83` from 25 July 2026.
 
 ## Stripe decline codes
 
@@ -472,7 +480,7 @@ python3 -B scripts/build_square.py --check --upstream /path/to/api.json
 
 The first command reads the pinned specification. The second reads your local copy. The table lists the corresponding checker for each group, any extra option, and the offline input it expects.
 
-Each checker identifies its own source URLs and filenames in the [build scripts](https://github.com/pwngh/decline/tree/main/scripts). Sources, licenses and the scope of the extracted identifiers are listed in the [third-party notices](../THIRD_PARTY_NOTICES.md). The AIM PayPal, Boarding and historical Authorize.net PDF checks use `pypdf`.
+Each checker identifies its own source URLs and filenames in the [build scripts](https://github.com/pwngh/decline/tree/main/scripts). Sources, licenses and the scope of the extracted identifiers are listed in the [third-party notices](../THIRD_PARTY_NOTICES.md). The AIM PayPal, Boarding, historical Authorize.net and Visa PDF checks use `pypdf`.
 
 | Group | Checker in `scripts/` (add `--check`) | Offline option and input |
 | --- | --- | --- |
@@ -495,6 +503,7 @@ Each checker identifies its own source URLs and filenames in the [build scripts]
 | PayPal Classic NVP / Payflow | `build_paypal_nvp.py` / `build_payflow.py` | `--upstream DIR`. NVP uses its six `INPUTS` files. Payflow uses `responses.md`, `TransactionResponse.cs` and `WPPPF_Guide.pdf`. |
 | USAePay CGI / PHP SDK | `build_usaepay.py` | `--upstream DIR` with the named sources. Run separately with `--php` and pinned `usaepay.php` for the SDK. |
 | USAePay REST / terminal requests | `build_usaepay_rest.py` / `build_usaepay_payrequests.py` | `--upstream DIR` with each checker’s named inputs. |
+| Visa | `build_visa.py` | `--upstream DIR` with `visa-rules-public.pdf`. |
 | Stax | `build_stax.py` | `--upstream DIR` with `payment-status.md`, `get.md`, `direct.md`, `queue.md` and `StaxTransaction.swift`. |
 | Adyen | `build_adyen.py` | `--upstream DIR` with `CheckoutService-v72.json` and `refusals.md`. |
 | Braintree | `build_braintree.py` | `--upstream DIR` with `transaction.js`, `transaction_gateway_spec.js`, `tx.html`, `auth.html`, `settlement.html`, `statuses.html`, `advice.html`, `ach.html`, `gateway-rejection-reason.html`, the PHP SDK’s `Transaction.php` and Moov’s `addenda99.go`. |
@@ -541,7 +550,7 @@ python3 -B scripts/check_authorizenet_sandbox.py --all --json
 
 The [weekly source audit](https://github.com/pwngh/decline/actions/workflows/source-audit.yml) runs every provider checker in `scripts/build_*.py` with `--check`, including the profiles selected by a flag. Each checker reads its publisher sources as they are now, verifies the pinned digests and reproduces its catalog profile. A changed source needs review even when the change is outside the catalog’s fields. A distinct set of changed sources opens one review issue. A source that cannot be read is reported as unavailable and fails the run without opening an issue.
 
-Run `python3 -B scripts/audit_sources.py` for the summary or add `--json` for each checker’s command and finding. Three checkers read PDF guides and need `pypdf`.
+Run `python3 -B scripts/audit_sources.py` for the summary or add `--json` for each checker’s command and finding. Four checkers read PDFs and need `pypdf`.
 
 The [weekly Square audit](https://github.com/pwngh/decline/actions/workflows/square-audit.yml) compares the reviewed and current revisions of Square’s OpenAPI specification for `errors[].code` and `errors[].category`. Its JSON report identifies additions, removals, and changes to published definitions. A distinct change set opens one review issue. Feed errors appear in the workflow history.
 

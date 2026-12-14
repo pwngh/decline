@@ -356,5 +356,10 @@
     "api": "iso8583tool-spec87ascii",
     "primary": ["39"],
     "format": "iso"
+  },
+  "visa.declineResponse": {
+    "processor": "visa",
+    "api": "core-rules-2026-10-24",
+    "primary": ["responseCode"]
   }
 }

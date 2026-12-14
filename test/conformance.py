@@ -1960,6 +1960,29 @@ class Lookup(unittest.TestCase):
         self.assertIn("waiting for the customer", waiting["processorText"])
         self.assertIn("queued", waiting["processorText"])
 
+    def test_visa_decline_categories(self):
+        profile = ("visa", "core-rules-2026-10-24", "responseCode")
+        rows = {key[3]: row for key, row in INDEX.items() if key[:3] == profile}
+        self.assertEqual(len(rows), 40)
+        never = "Visa category 1: never resubmit"
+        first = {code for code, row in rows.items() if never in row["processorText"]}
+        self.assertEqual(first, {"04", "07", "12", "14", "15", "41", "43", "46", "57", "R0", "R1", "R3"})
+        for code, row in rows.items():
+            self.assertEqual((row["errorKind"], row["audience"], row["rules"]),
+                             ("network_response" if code == "83" else "issuer_decline", "merchant", []))
+            self.assertRegex(row["processorText"], r"Visa category [123]: ")
+            self.assertTrue(all("visa-rules-public.pdf#page=" in source["url"] and source["quote"] == code
+                                for source in row["sources"]))
+            if code in first:
+                # No category 1 entry sends the same credential again.
+                self.assertIn(row["baseAction"], {"stop", "stop_recurring", "ask_new_card"})
+            else:
+                self.assertIn("limited to 20 in 30 days", row["processorText"])
+        for code in ("R1", "R3"):
+            self.assertEqual(len(rows[code]["sources"]), 2)
+        self.assertEqual({code for code, row in rows.items() if row["cardStatus"] == "retire"},
+                         {"04", "07", "14", "15", "41", "43", "46"})
+
     def test_range_validation(self):
         first = {"code": "097", "codeRange": {"first": "097", "last": "103"}}
         self.assertEqual(field_count([first, {"code": "097"}, {"code": "100"}], "[0-9]{3}"), 7)

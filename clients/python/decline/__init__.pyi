@@ -132,6 +132,8 @@ _NachaReturnEntryField = Literal["returnCode"]
 
 _Iso8583Response1987Field = Literal["39"]
 
+_VisaDeclineResponseField = Literal["responseCode"]
+
 class _AuthorizeNet:
     def transaction(self, body: _Body, *, field: _AuthorizeNetTransactionField = ..., index: int = ...) -> ProviderResult: ...
     def get_transaction_details(self, body: _Body, *, field: _AuthorizeNetGetTransactionDetailsField = ..., index: int = ...) -> LookupResult: ...
@@ -208,6 +210,9 @@ class _Nacha:
 class _Iso8583:
     def response1987(self, body: _Body, *, field: _Iso8583Response1987Field = ..., index: int = ...) -> LookupResult: ...
 
+class _Visa:
+    def decline_response(self, body: _Body, *, field: _VisaDeclineResponseField = ..., index: int = ...) -> LookupResult: ...
+
 class _Decline:
     authorize_net: _AuthorizeNet
     affini_pay: _AffiniPay
@@ -232,6 +237,7 @@ class _Decline:
     worldpay: _Worldpay
     nacha: _Nacha
     iso8583: _Iso8583
+    visa: _Visa
     @overload
     def decide(self, input: None = ..., *, expected_catalog_sha256: str = ...) -> Union[DecisionInvalid, CatalogIntegrityFailed]: ...
     @overload

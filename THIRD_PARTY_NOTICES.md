@@ -117,6 +117,10 @@ The ACH inventory is derived from the Apache-2.0 licensed code assignments in Mo
 
 The field 39 profile uses the response assignments in iso8583tool. Copyright (c) 2026 CHIKAMATSU Naohiro. [Pinned source](https://github.com/nao1215/iso8583tool/blob/093da443bd6e058c4f78f833931f3c143af5d26e/internal/annotate/annotate.go#L319) · [MIT license](licenses/iso8583tool/LICENSE)
 
+## Visa Core Rules
+
+Visa publishes its Core Rules and Product and Service Rules. Table 7-2 of the 24 October 2026 edition lists the decline response codes, their categories and the merchant reattempt limits. The catalog uses the code identifiers, categories and limits with dated page citations and original explanations. Visa reserves all rights in the document. [Visa rules](https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf)
+
 ## Stripe Go SDK
 
 The card-decline inventory uses the SDK’s typed `DeclineCode` constants. [Pinned definitions](https://github.com/stripe/stripe-go/blob/72538799401181ad4fee5fc98d2f198faa4acd1e/error.go#L325-L375) · [MIT license and copyright](licenses/stripe-go/LICENSE)

@@ -625,6 +625,18 @@
     "expected": {"error":"invalid_input"}
   },
   {
+    "name": "Visa reads the network's decline response code",
+    "provider": "visa", "method": "declineResponse",
+    "body": {"responseCode":"R1","network":"synthetic"},
+    "lookup": {"processor":"visa","api":"core-rules-2026-10-24","field":"responseCode","code":"R1"}
+  },
+  {
+    "name": "Visa rejects a numeric response code",
+    "provider": "visa", "method": "declineResponse",
+    "body": {"responseCode":51},
+    "expected": {"error":"invalid_input"}
+  },
+  {
     "name": "ISO 8583 reads the decoded response and ignores annotations",
     "provider": "iso8583", "method": "response1987",
     "body": "{\"mti\":\"0110\",\"fields\":{\"39\":\"05\"},\"decoded\":[{\"path\":\"39\",\"value\":\"00\",\"meaning\":\"synthetic annotation\"}]}",

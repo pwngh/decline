@@ -21,5 +21,6 @@
   "stax": "js/stax.mjs",
   "stripe": "js/stripe.mjs",
   "usaepay": "php/Usaepay_lib.php",
+  "visa": "js/iso8583.mjs",
   "worldpay": "js/worldpay.mjs"
 }
