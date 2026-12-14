@@ -1,0 +1,839 @@
+{
+  "after": {
+    "dataVersion": "0.71.0",
+    "sha256": "67f80eee227936c0d8b35eb864b72eeebc4c96e06b184de0ec1d9c389ddc9af9"
+  },
+  "before": {
+    "dataVersion": "0.70.0",
+    "sha256": "0c4ce7fa7fb058823a3006128a36844e4159bae1968e6d62b4c71681c57e0a22"
+  },
+  "entries": {
+    "added": [
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "fix_merchant_setup",
+        "cardStatus": "unknown",
+        "code": "03",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer does not accept the merchant identification. Check the merchant setup with the acquirer. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "merchant_config",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "03",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "retire",
+        "code": "04",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer asks for the card to be picked up and indicates no fraud. Visa category 1: never resubmit an authorization or account verification with the same payment credential.",
+        "reason": "card_retention_requested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "04",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=547"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "retire",
+        "code": "07",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer asks for the card to be picked up and marks the account as fraudulent. Visa category 1: never resubmit an authorization or account verification with the same payment credential.",
+        "reason": "card_retention_requested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "07",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=547"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "unknown",
+        "code": "12",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer treats the transaction as invalid. Visa category 1: never resubmit an authorization or account verification with the same payment credential.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "12",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=547"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "ask_new_card",
+        "cardStatus": "retire",
+        "code": "14",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "No account has this number. Ask the customer for the correct card or another payment method. Visa category 1: never resubmit an authorization or account verification with the same payment credential.",
+        "reason": "invalid_card",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "14",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=547"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "ask_new_card",
+        "cardStatus": "retire",
+        "code": "15",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The first eight digits of the account number match no issuer. Ask the customer for the correct card or another payment method. Visa category 1: never resubmit an authorization or account verification with the same payment credential.",
+        "reason": "invalid_card",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "15",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=547"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "19",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer asks for the transaction to be entered again. Check the status of the original first. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "reentry_requested",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "19",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "complete_authentication",
+        "cardStatus": "unknown",
+        "code": "1A",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer requires additional customer authentication. Visa lists this code for its CEMEA and Europe regions. Visa category 3: revalidate the payment information. Reattempts are limited to 20 in 30 days.",
+        "reason": "authentication_required",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "1A",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "39",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The card has no credit account. The customer can choose another account or payment method. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "no_account",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "39",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "retire",
+        "code": "41",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The card was reported lost. Visa category 1: never resubmit an authorization or account verification with the same payment credential.",
+        "reason": "lost_or_stolen",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "41",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "retire",
+        "code": "43",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The card was reported stolen. Visa category 1: never resubmit an authorization or account verification with the same payment credential.",
+        "reason": "lost_or_stolen",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "43",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "ask_new_card",
+        "cardStatus": "retire",
+        "code": "46",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The account is closed. Ask the customer for another payment method. Visa category 1: never resubmit an authorization or account verification with the same payment credential.",
+        "reason": "account_closed",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "46",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "51",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The account lacks the funds for this amount. Contact the customer using a neutral payment message. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "insufficient_funds",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "51",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "52",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The card has no checking account. The customer can choose another account or payment method. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "no_account",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "52",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "53",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The card has no savings account. The customer can choose another account or payment method. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "no_account",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "53",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "reverify_card",
+        "cardStatus": "reverify",
+        "code": "54",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The card has expired or the request carried no expiration date. Ask the customer to confirm the card details. Visa category 3: revalidate the payment information. Reattempts are limited to 20 in 30 days.",
+        "reason": "expired_card",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "54",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "55",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The PIN was incorrect or missing. Any PIN entry belongs on the payment terminal. Visa category 3: revalidate the payment information. Reattempts are limited to 20 in 30 days.",
+        "reason": "pin_verification_failed",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "55",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "ask_new_card",
+        "cardStatus": "unknown",
+        "code": "57",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The cardholder’s account does not permit this transaction. Ask the customer for another payment method. Visa category 1: never resubmit an authorization or account verification with the same payment credential.",
+        "reason": "not_permitted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "57",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "59",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer suspects fraud. Review the transaction before any further attempt. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "suspected_fraud",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "59",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "5C",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer blocks this transaction or does not support it. The customer can use another payment method or ask their issuer. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "not_permitted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "5C",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "61",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The amount exceeds the issuer’s approval limit. The cardholder can check the limit with their issuer. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "limit_exceeded",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "61",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "call_issuer",
+        "cardStatus": "unknown",
+        "code": "62",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The card cannot be used in this region or country. The cardholder can ask the issuer about the restriction. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "account_restricted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "62",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "65",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The account exceeded its withdrawal frequency limit. The response supplies no reset time. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "limit_exceeded",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "65",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "6P",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The cardholder identification sent with the transaction does not match the issuer’s records. The customer can correct it. Visa category 3: revalidate the payment information. Reattempts are limited to 20 in 30 days.",
+        "reason": "verification_mismatch",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "6P",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "complete_authentication",
+        "cardStatus": "unknown",
+        "code": "70",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer requires a PIN for this transaction. Visa lists this code for its CEMEA and Europe regions. Visa category 3: revalidate the payment information. Reattempts are limited to 20 in 30 days.",
+        "reason": "authentication_required",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "70",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "call_issuer",
+        "cardStatus": "unknown",
+        "code": "75",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The cardholder used up the permitted PIN attempts. The issuer can advise the cardholder on access. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "limit_exceeded",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "75",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "call_issuer",
+        "cardStatus": "unknown",
+        "code": "78",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The account is temporarily blocked, as a card can be before its first use. The cardholder can ask the issuer to lift the block. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "account_restricted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "78",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "82",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "A card authentication check failed: the online card authentication method, dCVV, iCVV or CVV result was negative. Review how the card data was read and sent. Visa category 3: revalidate the payment information. Reattempts are limited to 20 in 30 days.",
+        "reason": "security_error",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "82",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "83",
+        "errorKind": "network_response",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "Visa declined the transaction for a fraud or security reason. Review the transaction before any further attempt. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "suspected_fraud",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "83",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "86",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer could not verify the PIN. Any PIN entry belongs on the payment terminal. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "pin_verification_failed",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "86",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "91",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer or a payment switch was unavailable. Reconcile the transaction with the acquirer. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "timeout_or_unknown",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "91",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "93",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer cannot complete the transaction because it would violate a law. Review the transaction with the acquirer. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "not_permitted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "93",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "96",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "A processing system malfunctioned. Reconcile the transaction before making another request. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "processing_error",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "96",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "9G",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The cardholder blocked this transaction. Contact the cardholder. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "not_permitted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "9G",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "N3",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "Cash service is not available for this card or transaction. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "not_permitted",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "N3",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "N4",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The cash amount requested exceeds the issuer’s limit or the approved limit. Visa category 2: reattempts are limited to 20 in 30 days.",
+        "reason": "limit_exceeded",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "N4",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "reverify_card",
+        "cardStatus": "unknown",
+        "code": "N7",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer declined because the card security code check failed. Ask the customer to verify the code. Visa category 3: revalidate the payment information. Reattempts are limited to 20 in 30 days.",
+        "reason": "cvv_mismatch",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "N7",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "unknown",
+        "code": "R0",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer declined with an instruction to stop this payment. Visa category 1: never resubmit an authorization or account verification with the same payment credential.",
+        "reason": "payment_stopped",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "R0",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "stop_recurring",
+        "cardStatus": "unknown",
+        "code": "R1",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer holds a stop payment instruction covering all future payments. Stop the recurring payments it covers. Visa category 1: never resubmit an authorization or account verification with the same payment credential.",
+        "reason": "payment_stopped",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "R1",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "R1",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=258"
+          }
+        ]
+      },
+      {
+        "api": "core-rules-2026-10-24",
+        "audience": "merchant",
+        "baseAction": "stop_recurring",
+        "cardStatus": "unknown",
+        "code": "R3",
+        "errorKind": "issuer_decline",
+        "field": "responseCode",
+        "processor": "visa",
+        "processorText": "The issuer holds a stop payment instruction covering all merchants. Stop the recurring payments it covers. Visa category 1: never resubmit an authorization or account verification with the same payment credential.",
+        "reason": "payment_stopped",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "R3",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=548"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "R3",
+            "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=258"
+          }
+        ]
+      }
+    ],
+    "changed": [],
+    "removed": []
+  },
+  "fields": {
+    "added": [
+      {
+        "api": "core-rules-2026-10-24",
+        "codePattern": "[0-9A-Z]{2}",
+        "count": 40,
+        "field": "responseCode",
+        "processor": "visa"
+      }
+    ],
+    "changed": [],
+    "removed": []
+  }
+}

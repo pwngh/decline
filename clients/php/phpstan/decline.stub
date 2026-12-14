@@ -213,6 +213,14 @@ interface Iso8583Operations
     public function response1987($body, $options = []): array ;
 }
 
+interface VisaOperations
+{
+    /** @param DeclineBody $body
+     *  @param array{field?: 'responseCode', index?: int<0, max>}|\stdClass $options
+     *  @return DeclineLookup */
+    public function declineResponse($body, $options = []): array ;
+}
+
 namespace Decline ;
 
 /** @return DeclineProviders */

@@ -42,6 +42,7 @@ const cases = [
     { transactionType: "Sale", result: { status: "approved" } }],
   ["nacha", "returnEntry", "nacha", "ach", "returnCode", "R01", { returnCode: "R01" }],
   ["iso8583", "response1987", "iso8583", "iso8583tool-spec87ascii", "39", "05", { mti: "0110", fields: { "39": "05" } }],
+  ["visa", "declineResponse", "visa", "core-rules-2026-10-24", "responseCode", "N7", { responseCode: "N7" }],
 ];
 
 test("The public examples cover every catalog provider and standard", () => {

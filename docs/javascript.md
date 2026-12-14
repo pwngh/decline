@@ -255,6 +255,7 @@ Use the provider’s catalog field spelling. A valid, unfamiliar identifier retu
 | `worldpay.payment(body)` | Access Card Payments v7 response | `outcome`. Advice and individual risk-factor results can be selected separately. |
 | `nacha.returnEntry(record)` | Single 94-character type-99 ACH return addenda record, or a decoded object with `returnCode` | `returnCode`, including the leading `R` |
 | `iso8583.response1987(message)` | Decoded iso8583tool 1987 ASCII response or its field map | Two-character field `39`. A supplied MTI must identify a 1987 response or acknowledgement. |
+| `visa.declineResponse(body)` | Object carrying the Visa network’s code as `responseCode` | Two-character `responseCode` from Visa’s decline table. Approvals and unlisted codes are unknown. |
 
 For a create-transaction `responseCode` you already extracted, `decline.authorizeNet.status({ code: "4" })` returns the same answer as the qualified lookup. String `"04"` stays unknown and numeric `4` is invalid.
 

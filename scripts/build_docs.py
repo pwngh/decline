@@ -53,7 +53,7 @@ PROVIDER_GROUPS = (
     ("Merchant Services", (("clover", "Clover"), ("heartland", "Heartland"),
                            ("quickbooks", "QuickBooks Payments"))),
     ("Bank Payments", (("dwolla", "Dwolla"), ("plaid", "Plaid"), ("nacha", "Nacha ACH"))),
-    ("Issuer Responses", (("iso8583", "ISO 8583 Field 39"),)),
+    ("Issuer Responses", (("iso8583", "ISO 8583 Field 39"), ("visa", "Visa Response Codes"))),
 )
 # The first two are processor classifications; the other three are normalized reasons.
 # A record may have both. Never derive retry permission from a display category.
@@ -956,7 +956,7 @@ def llms_index(version):
 - [Provider operations]({raw}docs/javascript.md): Response helpers and inspection in JavaScript, Python and PHP.
 - [Batch inspection]({SITE_URL}usage.html#inspect-batch): `inspectBatch` or `inspect_many`, and `POST /v1/inspect/batch`.
 - [Operation detection]({SITE_URL}usage.html#inspect-detect): `detectAndInspect` or `detect_and_inspect`, and `POST /v1/inspect/detect`.
-- [Provider examples]({raw}examples/README.md): {len(examples)} standalone JavaScript, Python and PHP examples.
+- [Provider examples]({raw}examples/README.md): {len(set(examples.values()))} standalone JavaScript, Python and PHP examples.
 - [Coverage]({raw}docs/coverage.md): Supported processors and fields.
 - [ISO 8583]({raw}docs/iso8583.md): Field 39 and its supported profile.
 

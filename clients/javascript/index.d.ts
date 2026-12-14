@@ -216,7 +216,8 @@ export type InspectInput =
   | { processor: "usaepay"; operation?: "transaction"; response: unknown }
   | { processor: "worldpay"; operation?: "payment"; response: unknown }
   | { processor: "nacha"; operation?: "returnEntry"; response: unknown }
-  | { processor: "iso8583"; operation?: "response1987"; response: unknown };
+  | { processor: "iso8583"; operation?: "response1987"; response: unknown }
+  | { processor: "visa"; operation?: "declineResponse"; response: unknown };
 
 export const decline: {
   decide: typeof decide;
@@ -299,5 +300,8 @@ export const decline: {
   };
   iso8583: {
     response1987(response: unknown, options?: { field?: "39"; index?: number }): LookupResult;
+  };
+  visa: {
+    declineResponse(response: unknown, options?: { field?: "responseCode"; index?: number }): LookupResult;
   };
 };
