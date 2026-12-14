@@ -27,7 +27,7 @@ The [Apple Pay table](https://support.authorize.net/knowledgebase/Knowledgeartic
 
 [Get Transaction Details](https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details) returns `transaction.transactionStatus`. Its table names 18 states and its response example also shows `pendingFinalSettlement`. The standalone schema enum includes other spellings, such as `pendingSettlement` and `chargeback`, that remain unknown on this field.
 
-The [merchant status definitions](https://support.authorize.net/knowledgebase/article/KA-08229/en-us) distinguish a fraud hold before authorization (`FDSPendingReview`) from one after authorization (`FDSAuthorizedPendingReview`). The states `approvedReview`, `underReview` and `failedReview` concern eChecks.
+The [merchant status definitions](https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229) distinguish a fraud hold before authorization (`FDSPendingReview`) from one after authorization (`FDSAuthorizedPendingReview`). The states `approvedReview`, `underReview` and `failedReview` concern eChecks.
 
 The stored `transaction.responseReasonCode` has 192 supported numeric reasons. A historical reporting parser, published reason lists and a [wire example](https://github.com/stymiee/authnetjson/blob/05ba850df3a2b9d5c92f78bd5ffa5dc0b99ec27e/tests/Authnetjson/AuthnetJsonReportingTest.php#L650-L655) bind them to that field. The fallback `0` and nine reasons whose sources disagree remain unknown here. Older reasons can describe processor-specific outcomes or discontinued integrations.
 

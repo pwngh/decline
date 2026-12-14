@@ -1329,7 +1329,7 @@ class Lookup(unittest.TestCase):
         self.assertNotIn("tested", row)
         urls = {source["url"] for source in row["sources"]}
         self.assertIn("https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395", urls)
-        self.assertIn("https://support.authorize.net/knowledgebase/article/KA-05458/en-us", urls)
+        self.assertIn("https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-05458", urls)
 
     def test_authorizenet_combined_coverage(self):
         from audit_authorizenet import audit, audit_profiles

@@ -1,0 +1,925 @@
+{
+  "after": {
+    "dataVersion": "0.68.0",
+    "sha256": "ac636e1ff1d0d72f7fbea852c99503156260b76c43289bb201630737294e85ee"
+  },
+  "before": {
+    "dataVersion": "0.67.0",
+    "sha256": "2df68a3f95200b7b63e761294864be20ac2bfd569a54442e8c2fd1d3b3137656"
+  },
+  "entries": {
+    "added": [],
+    "changed": [
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "FDSAuthorizedPendingReview",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "FDS - Authorized/Pending Review",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "FDSAuthorizedPendingReview",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "FDS - Authorized/Pending Review",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "FDSAuthorizedPendingReview",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "FDSPendingReview",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "FDS - Pending Review",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "FDSPendingReview",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "FDS - Pending Review",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "FDSPendingReview",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "approvedReview",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Approved Review",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "approvedReview",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Approved Review",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "approvedReview",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "authorizedPendingCapture",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Authorized/Pending Capture",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "authorizedPendingCapture",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Authorized/Pending Capture",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "authorizedPendingCapture",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "capturedPendingSettlement",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Captured/Pending Settlement",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "capturedPendingSettlement",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Captured/Pending Settlement",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "capturedPendingSettlement",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "communicationError",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Comm Error",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "communicationError",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Comm Error",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "communicationError",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "couldNotVoid",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Could Not Void",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "couldNotVoid",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Could Not Void",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "couldNotVoid",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "declined",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Declined",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "declined",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Declined",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "declined",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "expired",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Expired",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "expired",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Expired",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "expired",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "failedReview",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Failed Review",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "failedReview",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Failed Review",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "failedReview",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "generalError",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "General Error",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "generalError",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "General Error",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "generalError",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "pendingFinalSettlement",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Pending Final Settlement",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "pendingFinalSettlement",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Pending Final Settlement",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "pendingFinalSettlement",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "refundPendingSettlement",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Refund/Pending Settlement, Credit/Pending Settlement",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "refundPendingSettlement",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Refund/Pending Settlement, Credit/Pending Settlement",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "refundPendingSettlement",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "returnedItem",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Return Item",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "returnedItem",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Return Item",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "returnedItem",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "settledSuccessfully",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Settled Successfully",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "settledSuccessfully",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Settled Successfully",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "settledSuccessfully",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "settlementError",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Settlement Error",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "settlementError",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Settlement Error",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "settlementError",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "underReview",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Under Review",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "underReview",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Under Review",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "underReview",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "voided",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Voided",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "voided",
+                "url": "https://developer.authorize.net/api/reference/index.html#transaction-reporting-get-transaction-details"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "transactionStatus",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L3330-L3343"
+              },
+              {
+                "checkedAt": "2026-12-04",
+                "quote": "Voided",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "voided",
+        "field": "transaction.transactionStatus",
+        "kind": "exact",
+        "processor": "authorize.net"
+      },
+      {
+        "api": "json",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "153",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "153",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-05458"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "transactionResponse.errors.errorCode",
+                "url": "https://developer.authorize.net/support/faqs.html"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "TransactionResponse.Errors.Error",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L4173-L4176"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "this.setErrorCode(obj.errorCode)",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L4426"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "\"153\"",
+                "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1863"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "153",
+                "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "153",
+                "url": "https://support.authorize.net/knowledgebase/article/KA-05458/en-us"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "transactionResponse.errors.errorCode",
+                "url": "https://developer.authorize.net/support/faqs.html"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "TransactionResponse.Errors.Error",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L4173-L4176"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "this.setErrorCode(obj.errorCode)",
+                "url": "https://github.com/AuthorizeNet/sdk-node/blob/8db0c070f2086cd5cee7e3f383e063c4c59f5b7a/lib/apicontracts.js#L4426"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "\"153\"",
+                "url": "https://github.com/badu/authorize.net/blob/bb8dda0e1d9156ebb77f7db414cc4036d6153e69/errors.go#L1863"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "153",
+        "field": "transactionResponse.errors[].errorCode",
+        "kind": "exact",
+        "processor": "authorize.net"
+      }
+    ],
+    "removed": []
+  },
+  "fields": {
+    "added": [],
+    "changed": [],
+    "removed": []
+  }
+}
