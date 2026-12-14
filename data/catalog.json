@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.72.0",
+  "dataVersion": "0.73.0",
   "processors": [
     {
       "processor": "authorize.net",
@@ -190,7 +190,7 @@
         "avsErrorResponseCode": 2,
         "cvvResponseCode": 7,
         "merchantAdviceCode": 15,
-        "achReturnCode": 8
+        "achReturnCode": 71
       },
       "codePatterns": {
         "status": "[a-z]+(?:_[a-z]+)*",
@@ -21765,6 +21765,11 @@
     {
       "url": "https://usa.visa.com/dam/VCOM/download/about-visa/visa-rules-public.pdf#page=549",
       "quote": "1A",
+      "checkedAt": "2026-12-14"
+    },
+    {
+      "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns",
+      "quote": "for a more comprehensive list",
       "checkedAt": "2026-12-14"
     }
   ],
@@ -46544,6 +46549,1157 @@
             4178,
             4170,
             158
+          ]
+        },
+        "R04": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R04",
+          "processorText": "The account number failed the receiving bank’s format checks.",
+          "reason": "invalid_account",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            119
+          ]
+        },
+        "R05": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R05",
+          "processorText": "A debit coded for a business account reached a consumer account without the consumer’s authorization.",
+          "reason": "unauthorized",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "treat_as_dispute",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            120
+          ]
+        },
+        "R06": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R06",
+          "processorText": "The bank that sent the entry asked for it to be returned. Confirm the reason with that bank.",
+          "reason": "return_requested",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "effectiveFrom": "2024-10-01",
+          "sourceIds": [
+            4221,
+            4170,
+            121,
+            122
+          ]
+        },
+        "R09": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R09",
+          "processorText": "The ledger balance covered this debit, but the available balance was too low because some funds had not cleared. Qualifying debits allow at most two reinitiations within 180 days of original settlement. Check authorization, entry type, dates and prior attempts.",
+          "reason": "uncollected_funds",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            127,
+            128,
+            129
+          ]
+        },
+        "R11": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R11",
+          "processorText": "The account holder disputes how a debit was processed under an existing authorization. If the error can be corrected under the original authorization, the corrected entry must be sent within 60 days of this return’s settlement. Verify the defect, dates and authorization with your bank.",
+          "reason": "authorization_terms_mismatch",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "treat_as_dispute",
+          "rules": [],
+          "effectiveFrom": "2020-04-01",
+          "sourceIds": [
+            4221,
+            4170,
+            132,
+            133
+          ]
+        },
+        "R12": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R12",
+          "processorText": "The receiving bank reports that the account was sold to another institution. Confirm the account transfer through your bank.",
+          "reason": "account_transferred",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            134,
+            135,
+            136
+          ]
+        },
+        "R13": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R13",
+          "processorText": "The routing number identifying the receiving institution or gateway is invalid for ACH.",
+          "reason": "routing_error",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            137,
+            138
+          ]
+        },
+        "R14": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R14",
+          "processorText": "The person appointed to receive payments for the beneficiary has died or can no longer serve in that role.",
+          "reason": "payee_unavailable",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "stop",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            139
+          ]
+        },
+        "R15": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R15",
+          "processorText": "The bank reports the death of the beneficiary or account holder.",
+          "reason": "payee_unavailable",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "stop",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            140,
+            141
+          ]
+        },
+        "R16": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R16",
+          "processorText": "The bank restricted access to the account, or returned the entry on instructions from the U.S. Office of Foreign Assets Control. Ask your bank which reason applies.",
+          "reason": "account_restricted",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "stop",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            142,
+            143
+          ]
+        },
+        "R17": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R17",
+          "processorText": "The bank identified a record problem, questionable activity, or an improperly initiated reversal. The bank can flag questionable activity before or after posting. Review the return details with your bank.",
+          "reason": "institution_return",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "effectiveFrom": "2026-01-01",
+          "sourceIds": [
+            4221,
+            4170,
+            144,
+            145,
+            146
+          ]
+        },
+        "R18": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R18",
+          "processorText": "The effective date on the entry falls outside the dates the ACH operator can process.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            147
+          ]
+        },
+        "R19": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R19",
+          "processorText": "The amount field fails a validation rule for this type of ACH entry.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            148
+          ]
+        },
+        "R20": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R20",
+          "processorText": "The account does not support this type of ACH transaction.",
+          "reason": "not_permitted",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "stop",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            149
+          ]
+        },
+        "R21": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R21",
+          "processorText": "The company identifier on the entry is invalid.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            150
+          ]
+        },
+        "R22": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R22",
+          "processorText": "The individual identifier supplied for this entry is incorrect.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            151
+          ]
+        },
+        "R23": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R23",
+          "processorText": "The intended recipient refused this credit. Confirm why the recipient declined it.",
+          "reason": "return_requested",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            152
+          ]
+        },
+        "R24": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R24",
+          "processorText": "The bank identified an entry that appears to repeat one it already received. Reconcile both records.",
+          "reason": "duplicate",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            153
+          ]
+        },
+        "R25": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R25",
+          "processorText": "The supplemental ACH records are missing, malformed, or inconsistent with the entry.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            154
+          ]
+        },
+        "R26": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R26",
+          "processorText": "A required field in the ACH entry is missing or invalid.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            155
+          ]
+        },
+        "R27": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R27",
+          "processorText": "A trace number is missing, invalid, or inconsistent with the entry it is meant to identify.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            156
+          ]
+        },
+        "R28": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R28",
+          "processorText": "The check digit does not match the routing number on the entry.",
+          "reason": "routing_error",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            157
+          ]
+        },
+        "R30": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R30",
+          "processorText": "The receiving bank does not participate in the check-truncation program used for this entry.",
+          "reason": "not_permitted",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            159
+          ]
+        },
+        "R31": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R31",
+          "processorText": "The receiving bank is returning a CCD or CTX entry under an agreement with the bank that originated it.",
+          "reason": "return_requested",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            160
+          ]
+        },
+        "R32": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R32",
+          "processorText": "The receiving bank could not settle this entry. Reconcile the payment with your bank.",
+          "reason": "settlement_failure",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            161
+          ]
+        },
+        "R33": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R33",
+          "processorText": "The receiving bank exercised its discretion to return a destroyed-check entry (XCK).",
+          "reason": "institution_return",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            162
+          ]
+        },
+        "R34": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R34",
+          "processorText": "A regulator has limited the receiving bank’s participation in ACH.",
+          "reason": "institution_return",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            163
+          ]
+        },
+        "R35": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R35",
+          "processorText": "The debit direction is incompatible with the entry class or destination account. Check how the entry was coded.",
+          "reason": "not_permitted",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            164,
+            165
+          ]
+        },
+        "R36": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R36",
+          "processorText": "The credit direction is incompatible with the entry class. Check the entry class and whether the transaction was a reversal.",
+          "reason": "not_permitted",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            166
+          ]
+        },
+        "R37": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R37",
+          "processorText": "The paper check underlying an electronic check-conversion entry was also presented for payment.",
+          "reason": "duplicate",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            167
+          ]
+        },
+        "R38": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R38",
+          "processorText": "A stop order was placed on the check used to create the electronic debit.",
+          "reason": "payment_stopped",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "stop",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            168
+          ]
+        },
+        "R39": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R39",
+          "processorText": "The bank found that the check used for this electronic debit was ineligible, or that both the check and the electronic debit posted to the account. Reconcile both items with your bank before taking further action.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            169,
+            170,
+            171
+          ]
+        },
+        "R40": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R40",
+          "processorText": "A federal agency declined an automated enrollment request. Check the enrollment with the agency.",
+          "reason": "institution_return",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            172
+          ]
+        },
+        "R41": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R41",
+          "processorText": "The transaction code on the federal enrollment request is invalid for enrollment.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            173
+          ]
+        },
+        "R42": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R42",
+          "processorText": "The bank routing details on the federal enrollment request failed validation.",
+          "reason": "routing_error",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            174
+          ]
+        },
+        "R43": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R43",
+          "processorText": "The bank account field on the federal enrollment request failed validation.",
+          "reason": "invalid_account",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            175
+          ]
+        },
+        "R44": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R44",
+          "processorText": "The identifier on the federal enrollment request does not match the agency’s records.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            176
+          ]
+        },
+        "R45": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R45",
+          "processorText": "The individual or business name on the enrollment request failed the agency’s checks.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            177
+          ]
+        },
+        "R46": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R46",
+          "processorText": "The representative-payee indicator on the enrollment request is absent or inconsistent with the agency’s records.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            178
+          ]
+        },
+        "R47": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R47",
+          "processorText": "The federal agency already received this enrollment request.",
+          "reason": "duplicate",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            179
+          ]
+        },
+        "R50": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R50",
+          "processorText": "State law affects whether the receiving bank can accept this electronically re-presented check.",
+          "reason": "not_permitted",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "stop",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            180
+          ]
+        },
+        "R51": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R51",
+          "processorText": "The check did not qualify for electronic re-presentation, or the re-presentation did not meet the applicable requirements.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            181
+          ]
+        },
+        "R52": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R52",
+          "processorText": "A stop order covers the check being collected through an electronic re-presentation.",
+          "reason": "payment_stopped",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "stop",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            182
+          ]
+        },
+        "R53": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R53",
+          "processorText": "Both the check and its electronic re-presentation were submitted for payment. Reconcile the two items.",
+          "reason": "duplicate",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            183
+          ]
+        },
+        "R61": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R61",
+          "processorText": "The return went to the wrong institution because of its routing information. Ask your bank to trace the return.",
+          "reason": "routing_error",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            184
+          ]
+        },
+        "R62": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R62",
+          "processorText": "The originating bank reports that an erroneous debit or its reversal caused an unintended credit or left that credit uncorrected.",
+          "reason": "return_contested",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            185
+          ]
+        },
+        "R67": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R67",
+          "processorText": "The bank that sent the original entry received more than one return for it.",
+          "reason": "duplicate",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            186
+          ]
+        },
+        "R68": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R68",
+          "processorText": "The originating bank is challenging the return because it arrived outside the applicable deadline.",
+          "reason": "return_contested",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            187
+          ]
+        },
+        "R69": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R69",
+          "processorText": "The originating bank identified one or more errors in the return record. Review the field details before taking action.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            188
+          ]
+        },
+        "R70": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R70",
+          "processorText": "The originating bank says it did not request or agree to the return being presented to it.",
+          "reason": "return_contested",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            189
+          ]
+        },
+        "R71": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R71",
+          "processorText": "The notice dishonoring the return was routed to the wrong institution.",
+          "reason": "routing_error",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            190
+          ]
+        },
+        "R72": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R72",
+          "processorText": "The receiving bank is contesting a dishonored return because the dishonor arrived too late.",
+          "reason": "return_contested",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            191
+          ]
+        },
+        "R73": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R73",
+          "processorText": "The receiving bank maintains that its original return was on time.",
+          "reason": "return_contested",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            192
+          ]
+        },
+        "R74": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R74",
+          "processorText": "The receiving bank supplied corrected return data after the originating bank reported field errors.",
+          "reason": "return_contested",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            193
+          ]
+        },
+        "R75": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R75",
+          "processorText": "The receiving bank says its return was distinct from the earlier return it was accused of duplicating.",
+          "reason": "return_contested",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            194
+          ]
+        },
+        "R76": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R76",
+          "processorText": "The receiving bank disputes the field errors cited when its return was dishonored.",
+          "reason": "return_contested",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            195
+          ]
+        },
+        "R77": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R77",
+          "processorText": "The receiving bank contests an R62 dishonor because it returned both related entries or could not recover the funds.",
+          "reason": "return_contested",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            196
+          ]
+        },
+        "R80": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R80",
+          "processorText": "An international ACH entry contains an invalid code or identifier. Ask the gateway which field failed.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            197
+          ]
+        },
+        "R81": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R81",
+          "processorText": "The gateway lacks the agreement needed to handle this outbound international entry.",
+          "reason": "not_permitted",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            198
+          ]
+        },
+        "R82": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R82",
+          "processorText": "The outbound international entry identifies the receiving foreign bank incorrectly.",
+          "reason": "routing_error",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            199
+          ]
+        },
+        "R83": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R83",
+          "processorText": "The receiving foreign bank could not settle this international payment.",
+          "reason": "settlement_failure",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            200
+          ]
+        },
+        "R84": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R84",
+          "processorText": "The gateway declined to process this outbound international payment because of risk or limitations of the foreign payment system.",
+          "reason": "institution_return",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "check_status_first",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            201
+          ]
+        },
+        "R85": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "achReturnCode",
+          "code": "R85",
+          "processorText": "The outbound international payment used an entry class that omits information the gateway needs for sanctions checks.",
+          "reason": "invalid_request",
+          "errorKind": "ach_return",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "fix_request",
+          "rules": [],
+          "sourceIds": [
+            4221,
+            4170,
+            202
           ]
         }
       },

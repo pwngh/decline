@@ -299,7 +299,9 @@ def other_sdk_reasons(cache, node_values, field_url):
 
 
 def ach_returns(cache, fixture, field_url):
-    """Inherit Nacha's guidance for the returns Braintree lists. Keep the processor reject code separate."""
+    """Inherit Nacha's guidance for every return, citing Braintree's own line where it lists the code.
+
+    Keep the processor reject code separate."""
     page = read("ach.html", cache).decode()
     returns = page.split('id="returns"', 1)[1].split('id="rejects"', 1)[0]
     rejects = page.split('id="rejects"', 1)[1].split('id="blocked-bank-accounts"', 1)[0]
@@ -308,9 +310,13 @@ def ach_returns(cache, fixture, field_url):
         raise ValueError("Braintree's documented ACH returns or reject code changed")
     binding = cite(field_url, ACH_FIELD, ACH_REVIEWED)
     standard = {row["code"]: row for row in build_nacha.generate(read("addenda99.go", cache))}
-    entries = [{**standard[code], **NS, "field": ACH_FIELD,
-                "sources": [cite(ACH + "#returns", f"{code}: {html.unescape(label).strip()}", ACH_REVIEWED), binding,
-                            *standard[code]["sources"]]} for code, label in labels.items()]
+    referral = "for a more comprehensive list"
+    if referral not in " ".join(re.sub(r"<[^>]+>", " ", returns).split()):
+        raise ValueError("Braintree no longer refers to Nacha for the returns it does not list")
+    entries = [{**row, **NS, "field": ACH_FIELD,
+                "sources": [cite(ACH + "#returns", f"{code}: {html.unescape(labels[code]).strip()}" if code in labels
+                                 else referral, ACH_REVIEWED), binding, *row["sources"]]}
+               for code, row in standard.items()]
     assertion = 'assert.equal(transaction.achReturnCode, "RJCT");'
     line = [text.strip() for text in fixture.decode().splitlines()].index(assertion) + 1
     reject = [cite(ACH + "#rejects", "RJCT", ACH_REVIEWED), binding,

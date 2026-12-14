@@ -700,8 +700,8 @@ class Inspection(DecisionExpectations, unittest.TestCase):
             ("return", "R01", [signal("achReturnCode", matched("achReturnCode", "R01"))]),
             ("unauthorized return", "R10", [signal("achReturnCode", matched("achReturnCode", "R10"))]),
             ("processor reject", "RJCT", [signal("achReturnCode", matched("achReturnCode", "RJCT"))]),
-            # Braintree lists seven common returns. Another Nacha code is looked up in the Nacha profile.
-            ("return Braintree does not list", "R99", [signal("achReturnCode", unlisted)]),
+            ("return Braintree does not list", "R05", [signal("achReturnCode", matched("achReturnCode", "R05"))]),
+            ("code Nacha does not define", "R99", [signal("achReturnCode", unlisted)]),
             ("null", None, []), ("empty", "", []), ("malformed", 1, [signal("achReturnCode", invalid)]),
         ]:
             # The reject reason is free text and is never looked up or echoed.
@@ -2086,9 +2086,13 @@ class Lookup(unittest.TestCase):
         for code in ("avs", "cvv", "avs_and_cvv"):
             self.assertEqual((rejections[code]["baseAction"], rejections[code]["cardStatus"]), ("inspect_response", "unknown"))
         returns = field("achReturnCode")
-        self.assertEqual(set(returns), {"R01", "R02", "R03", "R07", "R08", "R10", "R29", "RJCT"})
+        nacha = {key[3] for key in INDEX if key[:3] == ("nacha", "ach", "returnCode")}
+        self.assertEqual(set(returns), nacha | {"RJCT"})
+        listed = {"R01", "R02", "R03", "R07", "R08", "R10", "R29"}
         for code, row in returns.items():
             self.assertIn("/guides/payment-methods/ach#", row["sources"][0]["url"])
+            # A return Braintree does not list cites the sentence that refers to Nacha.
+            self.assertEqual(row["sources"][0]["quote"].startswith(code + ": "), code in listed)
             if code == "RJCT":
                 self.assertEqual((row["reason"], row["errorKind"], row["baseAction"]),
                                  ("invalid_request", "processor_error", "fix_request"))
