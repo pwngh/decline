@@ -22,7 +22,8 @@ SDK = f"https://github.com/staxpayments/stax-ios-sdk/blob/{REV}/{MODEL}"
 SOURCES = {
     "StaxTransaction.swift": (f"https://raw.githubusercontent.com/staxpayments/stax-ios-sdk/{REV}/{MODEL}",
                               "72891258457c397302b036857c146cbe37ce6529d22ab60c0b185d6500fb0aa7"),
-    "get.md": (GET + ".md", "5e272a33483f3b3eb8ca0ceb6eafc0fc8d1d6bef7428be0e522d655d10f2f21d"),
+    # The page changed after the first review. On 2026-12-14 its 200 response still defined the same fields.
+    "get.md": (GET + ".md", "283dbf986f0c6e72e9748930bc328c41448d24c1709d5a9702dd00d3843a4ea6"),
     "payment-status.md": (STATUS + ".md", "60f0e37b62ab2c652d3d7ead5c4b4e1c7bcad871a2f57297d8b5b6a980c66643"),
     "direct.md": (DIRECT + ".md", "e9e52b9b46687b330bfb2629842fd926f6e73a78aca970f46d37a37f507fb6a1"),
     "queue.md": (QUEUE + ".md", "2bfdb37c257f7bddf6c14996ffd46733de3ba3324ce89766c94259002b0f0bbb"),
