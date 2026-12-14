@@ -1,5 +1,383 @@
 {
   "providers": {
+    "authorize.net": [
+      [
+        "Response codes",
+        "https://developer.authorize.net/api/reference/responseCodes.html"
+      ],
+      [
+        "Service status",
+        "https://status.authorize.net/"
+      ],
+      [
+        "Test values",
+        "https://developer.authorize.net/hello_world/testing_guide.html"
+      ],
+      [
+        "SDKs",
+        "https://github.com/AuthorizeNet"
+      ],
+      [
+        "Changelog",
+        "https://developer.authorize.net/api/changes.html"
+      ]
+    ],
+    "nmi": [
+      [
+        "Response codes",
+        "https://docs.nmi.com/reference/response-codes"
+      ],
+      [
+        "Test values",
+        "https://docs.nmi.com/reference/testing-methods"
+      ]
+    ],
+    "usaepay": [
+      [
+        "Error codes",
+        "https://help.usaepay.com/developer/reference/errorcodes/"
+      ],
+      [
+        "Service status",
+        "https://status.usaepay.com/"
+      ],
+      [
+        "Test values",
+        "https://help.usaepay.com/developer/reference/testcards/"
+      ],
+      [
+        "SDKs",
+        "https://github.com/usaepay"
+      ],
+      [
+        "Changelog",
+        "https://help.usaepay.com/developer/rest-api/changelog/"
+      ]
+    ],
+    "affinipay": [
+      [
+        "API reference",
+        "https://developers.8am.com/reference/api.html"
+      ],
+      [
+        "Test values",
+        "https://developers.8am.com/reference/api.html#test-card-numbers"
+      ],
+      [
+        "SDKs",
+        "https://github.com/affinipay"
+      ]
+    ],
+    "stax": [
+      [
+        "Payment status",
+        "https://docs.staxpayments.com/docs/payment-status"
+      ],
+      [
+        "ACH error codes",
+        "https://docs.staxpayments.com/reference/ach-error-codes"
+      ],
+      [
+        "Service status",
+        "https://status.staxpayments.com/"
+      ],
+      [
+        "Test values",
+        "https://docs.staxpayments.com/docs/sandbox-workflow-testing"
+      ],
+      [
+        "SDKs",
+        "https://github.com/staxpayments"
+      ],
+      [
+        "Changelog",
+        "https://docs.staxpayments.com/changelog"
+      ]
+    ],
+    "stripe": [
+      [
+        "Decline codes",
+        "https://docs.stripe.com/declines/codes"
+      ],
+      [
+        "Service status",
+        "https://status.stripe.com/"
+      ],
+      [
+        "Test values",
+        "https://docs.stripe.com/testing"
+      ],
+      [
+        "SDKs",
+        "https://docs.stripe.com/sdks"
+      ],
+      [
+        "Changelog",
+        "https://docs.stripe.com/changelog"
+      ]
+    ],
+    "square": [
+      [
+        "Error codes",
+        "https://developer.squareup.com/reference/square/enums/ErrorCode"
+      ],
+      [
+        "Test values",
+        "https://developer.squareup.com/docs/devtools/sandbox/payments"
+      ],
+      [
+        "SDKs",
+        "https://developer.squareup.com/docs/sdks"
+      ],
+      [
+        "Changelog",
+        "https://developer.squareup.com/docs/changelog/connect"
+      ]
+    ],
+    "paypal": [
+      [
+        "Orders error messages",
+        "https://developer.paypal.com/api/orders/v2/error-messages"
+      ],
+      [
+        "Service status",
+        "https://www.paypal-status.com/product/production"
+      ],
+      [
+        "Test values",
+        "https://developer.paypal.com/credit-card-number-generator"
+      ],
+      [
+        "Server SDKs",
+        "https://developer.paypal.com/serversdk/java"
+      ],
+      [
+        "Orders release notes",
+        "https://developer.paypal.com/api/rest/release-notes/release-notes-orders"
+      ]
+    ],
+    "braintree": [
+      [
+        "Response codes",
+        "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses"
+      ],
+      [
+        "Test values",
+        "https://developer.paypal.com/braintree/docs/reference/general/testing/node"
+      ],
+      [
+        "SDKs",
+        "https://github.com/braintree"
+      ]
+    ],
+    "checkout.com": [
+      [
+        "Response codes",
+        "https://www.checkout.com/docs/developer-resources/codes/api-response-codes"
+      ],
+      [
+        "Test values",
+        "https://www.checkout.com/docs/developer-resources/testing/test-cards"
+      ],
+      [
+        "SDKs",
+        "https://www.checkout.com/docs/developer-resources/sdks"
+      ],
+      [
+        "Changelog",
+        "https://github.com/checkout/checkout-api-reference-changelog"
+      ]
+    ],
+    "adyen": [
+      [
+        "Refusal reasons",
+        "https://docs.adyen.com/development-resources/refusal-reasons/"
+      ],
+      [
+        "Service status",
+        "https://status.adyen.com/"
+      ],
+      [
+        "Test values",
+        "https://docs.adyen.com/development-resources/testing/"
+      ],
+      [
+        "SDKs",
+        "https://docs.adyen.com/development-resources/libraries/"
+      ],
+      [
+        "Changelog",
+        "https://docs.adyen.com/release-notes/"
+      ]
+    ],
+    "worldpay": [
+      [
+        "Refusal responses",
+        "https://docs.worldpay.com/access/products/reference/refusal-response"
+      ],
+      [
+        "Service status",
+        "https://status.worldpay.com/"
+      ],
+      [
+        "Test values",
+        "https://docs.worldpay.com/access/products/card-payments/testing"
+      ],
+      [
+        "SDKs",
+        "https://github.com/Worldpay"
+      ],
+      [
+        "Changelog",
+        "https://docs.worldpay.com/access/products/releases"
+      ]
+    ],
+    "fiserv": [
+      [
+        "Response codes",
+        "https://docs.fiserv.dev/public/docs/response-handling-restapi"
+      ],
+      [
+        "Test values",
+        "https://docs.fiserv.dev/public/docs/payments-test-cards"
+      ],
+      [
+        "Changelog",
+        "https://docs.fiserv.dev/public/changelog"
+      ]
+    ],
+    "elavon": [
+      [
+        "Service status",
+        "https://status.elavon.com/"
+      ]
+    ],
+    "jpmorgan": [
+      [
+        "Response codes",
+        "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/error-codes"
+      ],
+      [
+        "Test values",
+        "https://developer.payments.jpmorgan.com/docs/commerce/online-payments/testing"
+      ],
+      [
+        "Changelog",
+        "https://developer.payments.jpmorgan.com/api/commerce/online-payments/online-payments/changelog"
+      ]
+    ],
+    "nuvei": [
+      [
+        "Response codes",
+        "https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/response-handling/"
+      ],
+      [
+        "Test values",
+        "https://docs.nuvei.com/documentation/integration/testing/"
+      ],
+      [
+        "Changelog",
+        "https://docs.nuvei.com/documentation/additional-links/release-notes/"
+      ]
+    ],
+    "clover": [
+      [
+        "Error codes",
+        "https://docs.clover.com/dev/docs/ecommerce-error-codes"
+      ],
+      [
+        "Service status",
+        "https://status.clover.com/"
+      ],
+      [
+        "Test values",
+        "https://docs.clover.com/dev/docs/test-card-numbers"
+      ],
+      [
+        "SDKs",
+        "https://github.com/clover"
+      ],
+      [
+        "Changelog",
+        "https://docs.clover.com/dev/changelog"
+      ]
+    ],
+    "heartland": [
+      [
+        "Gateway response codes",
+        "https://cert.api2.heartlandportico.com/Gateway/PorticoDevGuide/build/PorticoDeveloperGuide/Gateway%20Response%20Codes.html"
+      ],
+      [
+        "Test values",
+        "https://developer.globalpayments.com/heartland/resources/test-cards"
+      ],
+      [
+        "SDKs",
+        "https://developer.globalpayments.com/heartland/integration-options/sdk"
+      ],
+      [
+        "Changelog",
+        "https://cert.api2.heartlandportico.com/Gateway/PorticoDevGuide/build/PorticoDeveloperGuide/Release%20Notes.html"
+      ]
+    ],
+    "quickbooks": [
+      [
+        "Error codes",
+        "https://static.developer.intuit.com/output_html/qbpayments/docs/develop/troubleshooting/error-codes.html"
+      ],
+      [
+        "Service status",
+        "https://status.developer.intuit.com/"
+      ],
+      [
+        "Test values",
+        "https://static.developer.intuit.com/output_html/qbpayments/docs/workflows/test-your-app.html"
+      ]
+    ],
+    "dwolla": [
+      [
+        "Transfer failures",
+        "https://developers.dwolla.com/docs/transfer-failures"
+      ],
+      [
+        "Service status",
+        "https://status.dwolla.com/"
+      ],
+      [
+        "Test values",
+        "https://developers.dwolla.com/docs/testing"
+      ],
+      [
+        "SDKs",
+        "https://github.com/Dwolla"
+      ],
+      [
+        "Changelog",
+        "https://developers.dwolla.com/docs/changelog"
+      ]
+    ],
+    "plaid": [
+      [
+        "Errors",
+        "https://plaid.com/docs/errors/"
+      ],
+      [
+        "Service status",
+        "https://status.plaid.com/"
+      ],
+      [
+        "Test values",
+        "https://plaid.com/docs/sandbox/"
+      ],
+      [
+        "SDKs",
+        "https://plaid.com/docs/api/libraries/"
+      ],
+      [
+        "Changelog",
+        "https://plaid.com/docs/changelog/"
+      ]
+    ],
     "nacha": [
       [
         "Nacha Operating Rules",
