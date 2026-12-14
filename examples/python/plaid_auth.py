@@ -150,12 +150,5 @@ def webhook(body):
     """Read a host-verified Item or Auth webhook. Bank verification is distinct from a transfer."""
     if not isinstance(body, dict):
         return GatewayResult()
-    if body.get("webhook_type") == "ITEM" and body.get("webhook_code") == "ERROR":
-        error = body.get("error")
-        return normalized(error, "authError") if isinstance(error, dict) else GatewayResult()
-    if body.get("webhook_type") == "AUTH" and body.get("webhook_code") in (
-        "AUTOMATICALLY_VERIFIED", "VERIFICATION_EXPIRED", "DEFAULT_UPDATE", "SMS_MICRODEPOSITS_VERIFICATION"
-    ):
-        return GatewayResult(outcome="auth_update")
-    return GatewayResult()
+    return normalized(body, "authWebhook" if body.get("webhook_type") == "AUTH" else "authError")
 # [END plaid_auth]

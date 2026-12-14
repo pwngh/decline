@@ -50,6 +50,18 @@ class GatewayExamples(unittest.TestCase):
             self.assertEqual(plaid_auth.webhook({**event, "error": malformed}), plaid_auth.GatewayResult())
         self.assertEqual(plaid_auth.normalized({"error_code": "FUTURE"}, "authError", 400).outcome, "http_error")
 
+    def test_plaid_auth_webhooks_use_the_catalog(self):
+        def auth(code, **members):
+            return plaid_auth.webhook({"webhook_type": "AUTH", "webhook_code": code, **members})
+        verified = auth("AUTOMATICALLY_VERIFIED")
+        self.assertEqual((verified.reason, verified.outcome, verified.ok), ("processing_complete", "matched", False))
+        failed = auth("SMS_MICRODEPOSITS_VERIFICATION", status="VERIFICATION_FAILED")
+        self.assertEqual((failed.reason, failed.next_step), ("verification_failed", "contact_customer"))
+        self.assertEqual(auth("FUTURE_CODE").outcome, "unresolved")
+        # Another product's webhook with the same code is not an Auth update.
+        other = plaid_auth.webhook({"webhook_type": "TRANSACTIONS", "webhook_code": "DEFAULT_UPDATE"})
+        self.assertEqual(other, plaid_auth.GatewayResult())
+
     def test_dwolla_transfer_state_and_request_errors_are_distinct(self):
         txn = "00000000-0000-0000-0000-000000000001"
         def read(status, body, **kwargs):

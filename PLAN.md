@@ -17,7 +17,6 @@ No version has been tagged or published. The repository has no tags and no GitHu
 - **Later Visa editions and other networks.** The profile is read from the 24 October 2026 edition, and Visa replaces the file with each edition. Each edition needs a review and its own profile. Mastercard and other network tokens stay unmapped until a public source of the same quality is reviewed.
 - **Authorize.net payment transactions in the sandbox.** The [sandbox checks](scripts/check_authorizenet_sandbox.py) replay four fixtures that need no account. Replaying an approval, a decline and a held transaction needs a sandbox merchant’s API login and transaction key, supplied to the workflow as secrets.
 - **Braintree ACH returns outside Braintree’s list.** `achReturnCode` maps the seven returns Braintree documents and `RJCT`. Any other Nacha code returns unknown there. Decide whether inspection should add a second result from `nacha / ach / returnCode`, as the Dwolla example does.
-- **Plaid example.** [`examples/python/plaid_auth.py`](examples/python/plaid_auth.py) still unwraps Item and Auth webhooks by hand. It can call `inspect` with `authWebhook` now that the clients read those shapes.
 
 ## Open source reviews
 
