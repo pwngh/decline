@@ -311,14 +311,21 @@ function projectedError(body, sources) {
 }
 
 // A direct API error, a stored Item error and an Item webhook must never supply competing codes.
-function nestedError(body, binding) {
+export function inspectionNestedPath(body, binding) {
+  if (!binding.inspectNestedErrors || !isRecord(body)) return;
   const sources = binding.inspectNestedErrors.filter(({path, when}) => when ?
       Object.entries(when).every(([key, expected]) => dataAt(body, key) === expected) :
       Object.hasOwn(body, path.split('.', 1)[0]));
   const direct = binding.primary.some(field => Object.hasOwn(body, field.split(/[.\[]/, 1)[0]));
-  if (sources.length + direct > 1) return;
-  if (!sources.length) return body;
-  const keys = sources[0].path.split('.');
+  if (sources.length + direct > 1) return null;
+  return sources[0]?.path;
+}
+
+function nestedError(body, binding) {
+  const path = inspectionNestedPath(body, binding);
+  if (path === null) return;
+  if (path === undefined) return body;
+  const keys = path.split('.');
   const leaf = keys.pop();
   const parent = keys.length ? dataAt(body, keys.join('.')) : body;
   // The PHP client reads an empty list as an empty object. Match it.

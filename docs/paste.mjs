@@ -148,7 +148,9 @@ function renderResponse(container, status, data, name, raw) {
   let response = raw;
   let errorPath;
   let eventPath;
+  let nestedPath;
   const resolveField = path => {
+    if (nestedPath) return path.startsWith(nestedPath + ".") ? path.slice(nestedPath.length + 1) : undefined;
     if (errorPath) return path.startsWith(errorPath + ".") ? "error" + path.slice(errorPath.length) : undefined;
     if (eventPath) return path.startsWith(eventPath + ".") ? path.slice(eventPath.length + 1) : undefined;
     return fieldPath(path, name, binding, response);
@@ -161,6 +163,7 @@ function renderResponse(container, status, data, name, raw) {
       response = JSON.parse(text);
       errorPath = responses.inspectionErrorPath?.(response, binding.inspectErrorSources);
       eventPath = responses.inspectionEventPath?.(response, binding);
+      nestedPath = responses.inspectionNestedPath?.(response, binding);
       paths = inputPaths(response, binding, resolveField);
     } catch {
       status.textContent = "Use a valid JSON object with up to 2,048 items and 32 nested levels.";
@@ -209,8 +212,8 @@ function renderResponse(container, status, data, name, raw) {
     suggested.length ? "Possible fields. Confirm the full response path." :
     inspected?.error ? "This response does not match the selected operation." : "No catalog match.";
   if (matched.length && !inspected.primary) status.textContent += " No primary outcome was selected.";
-  if (errorPath && signals.length) {
-    container.append(element("p", "Catalog error fields read from " + errorPath + "."));
+  if ((errorPath || nestedPath) && signals.length) {
+    container.append(element("p", "Catalog error fields read from " + (errorPath || nestedPath) + "."));
   }
   if (eventPath && signals.length) {
     container.append(element("p", "Catalog charge fields read from " + eventPath + "."));
