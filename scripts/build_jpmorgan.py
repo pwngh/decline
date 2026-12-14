@@ -23,10 +23,9 @@ REV = "3b701e093eadce7241cee438b8a8ec16abe6b285"
 TRANSFORMERS = "crates/hyperswitch_connectors/src/connectors/jpmorgan/transformers.rs"
 DECODER = f"https://github.com/juspay/hyperswitch/blob/{REV}/{TRANSFORMERS}"
 FILES = {
-    # The portal serves two byte variants of version 2.23.0, depending on where the request arrives. On 2026-12-14 a
-    # hosted runner still received the first and a workstation the second. Both reproduce the same four fields.
-    "openapi.json": (OAS, ("12efa2e84f55a856cb927e4f2de3e153c223d4504d78a387a3bcf39387395b8b",
-                           "3f233bc78591234f9979c5a33ee4cf74c67e46b950e79071edae0e525063849f")),
+    # The portal serves byte variants of one OpenAPI version, depending on where the request arrives, so the file has
+    # no digest. OAS_DIGEST pins the payment operation and the four schemas this profile reads from it.
+    "openapi.json": (OAS, None),
     "testing.md": (MARKDOWN + TEST_PATH.replace("/", "%2F") + ".md",
                    "932a45780ccb2364e2839ac54dbb1a0b93b61f347bd00d8ce5657f3fd6f8355a"),
     "authorize-and-capture.md": (MARKDOWN + GUIDE_DIR.replace("/", "%2F") + "authorize-and-capture-a-payment.md",
@@ -37,6 +36,7 @@ FILES = {
                         "0dfc121c32bd3dc0cbd95430244e3096b14cf7e3a47908027ef2b676af8f798b"),
 }
 ADVICE = "paymentMethodType.card.networkResponse.additionalData.merchantAdviceCode"
+OAS_DIGEST = "457af85ad2a4ef8d58332fd85453e41feeb4956f3b978d7f747a7aabb97c7450"
 PATTERNS = {ADVICE: "[0-9]{2}", "responseStatus": "[A-Z]+", "transactionState": "[A-Z]+", "responseCode": "[A-Za-z_]{2,50}|[0-9]{2}"}
 
 
@@ -48,7 +48,7 @@ def source_files(directory):
                 data = response.read()
         else:
             data = (directory / name).read_bytes()
-        if hashlib.sha256(data).hexdigest() not in ((digest,) if isinstance(digest, str) else digest):
+        if digest and hashlib.sha256(data).hexdigest() != digest:
             raise ValueError(f"Source digest changed for {name}")
         contents[name] = data.decode()
     return contents
@@ -74,6 +74,10 @@ def enum_evidence(files):
     if (code_schema["type"] != "string" or "enum" in code_schema
             or (code_schema["minLength"], code_schema["maxLength"]) != (2, 50)):
         raise ValueError("Unexpected responseCode string constraints")
+    read = [spec["info"]["version"], post["operationId"], ok["schema"],
+            *(schemas[name] for name in ("paymentResponse", "responseCode", "responseStatus", "transactionState"))]
+    if hashlib.sha256(json.dumps(read, sort_keys=True, separators=(",", ":")).encode()).hexdigest() != OAS_DIGEST:
+        raise ValueError("The payment operation or a schema it returns changed. Review it before updating OAS_DIGEST.")
     evidence = {}
     for field in ("responseStatus", "transactionState"):
         ref = payment["properties"][field]["$ref"]
