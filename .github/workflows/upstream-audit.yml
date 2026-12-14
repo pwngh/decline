@@ -49,6 +49,9 @@ jobs:
           persist-credentials: false
       - name: Compare reviewed and current field definitions
         id: audit
+        env:
+          # Anonymous API requests share the runner address's rate limit.
+          GH_TOKEN: ${{ github.token }}
         run: python3 -B "scripts/audit_$FEED.py" --json > "$FEED-report.json"
       - name: Summarize field coverage
         id: summary
