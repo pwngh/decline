@@ -10,6 +10,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+import build_nacha
 from catalog_ranges import field_count
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,20 +25,34 @@ ADVICE = "merchantAdviceCode"
 DOCS = "https://developer.paypal.com/braintree/docs/reference"
 TX = DOCS + "/response/transaction/node"
 CODES = DOCS + "/general/processor-responses/"
+ACH = "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach"
+ACH_FIELD = "achReturnCode"
+# Braintree lists these common returns and refers to Nacha for the remainder.
+ACH_RETURNS = ("R01", "R02", "R03", "R07", "R08", "R10", "R29")
+ACH_REVIEWED = "2026-12-14"
+# The REST SDKs other than Node name this rejection reason. The Node SDK returns the gateway's string unchanged.
+PHP_REPO = "braintree/braintree_php"
+PHP_REV = "5b201c452ece50dc96c2125f76843a5a76ef6022"
+PHP_PATH = "lib/Braintree/Transaction.php"
+GRAPHQL = "https://developer.paypal.com/braintree/graphql/reference/types/gateway-rejection-reason"
+OTHER_SDK_REASONS = {"excessive_retry": (185, "EXCESSIVE_RETRY")}
 URLS = {"transaction.js": SDK, "tx.html": TX, "auth.html": CODES + "authorization-responses",
         "settlement.html": CODES + "settlement-responses", "statuses.html": DOCS + "/general/statuses",
         "advice.html": DOCS + "/general/merchant-responses/merchant-advice-codes",
-        "transaction_gateway_spec.js": f"https://raw.githubusercontent.com/braintree/braintree_node/{REV}/{FIXTURE}"}
+        "transaction_gateway_spec.js": f"https://raw.githubusercontent.com/braintree/braintree_node/{REV}/{FIXTURE}",
+        "ach.html": ACH, "addenda99.go": build_nacha.RAW, "gateway-rejection-reason.html": GRAPHQL,
+        "Transaction.php": f"https://raw.githubusercontent.com/{PHP_REPO}/{PHP_REV}/{PHP_PATH}"}
 PATTERNS = {"status": "[a-z]+(?:_[a-z]+)*", "gatewayRejectionReason": "[a-z]+(?:_[a-z]+)*",
             "processorResponseType": "[a-z]+(?:_[a-z]+)*", "processorResponseCode": "[0-9]{4}",
             "processorSettlementResponseCode": "[0-9]{4}", "avsPostalCodeResponseCode": "[A-Z]",
             "avsStreetAddressResponseCode": "[A-Z]", "avsErrorResponseCode": "[A-Z]", "cvvResponseCode": "[A-Z]",
-            ADVICE: "[0-9]{2}"}
+            ADVICE: "[0-9]{2}", ACH_FIELD: "R[0-9]{2}|RJCT"}
 NUMERIC = {"processorResponseCode": "auth.html", "processorSettlementResponseCode": "settlement.html", ADVICE: "advice.html"}
 SDK_ENUMS = {"status": "Status", "gatewayRejectionReason": "GatewayRejectionReason"}
 DIGESTS = {"advice.html": "43fa74fdd77d0eadefe95cb7b8c40726475577ef2431b77fd6ce2c2d18fd875c",
            "transaction_gateway_spec.js": "41e529df3223999e03394e1a448f170fe4b2ef2325c41579214e53c688abaf3a",
            "transaction.js": "a46b84421e63ef01f87420de52cc222ce369183eb16510b370226a0bde222f46",
+           "Transaction.php": "a57928cb8c410147b62d5ef52318ff7bd3e4139b57471d86e4e0bfcfa14b3e2d",
            "auth.html": "cfe9a902136c2314ae14ed12d5cce44a2a72a2e7d0b414b63c26dd2e12b4b26b", "settlement.html": "b775648066212de422de7aa19a66f3a92978a2059e9e2ae812e1ae3a906a06d6"}
 
 
@@ -96,8 +111,8 @@ def numeric_table(page, name):
     return rows
 
 
-def cite(url, quote):
-    return {"url": url, "quote": quote, "checkedAt": "2026-12-03"}
+def cite(url, quote, checked="2026-12-03"):
+    return {"url": url, "quote": quote, "checkedAt": checked}
 
 
 def anchor(field):
@@ -235,6 +250,8 @@ def build(cache):
                         refs[field, code].append(cite(URLS["statuses.html"] + "#" + section, headings[section]))
                 else:
                     refs[field, code] = [source, cite(field_url, field)]
+            if field == "gatewayRejectionReason":
+                refs.update(other_sdk_reasons(cache, values, field_url))
         else:
             for code in transaction_list(page, field):
                 refs[field, code] = [cite(field_url, code)]
@@ -244,11 +261,14 @@ def build(cache):
     line = [s.strip() for s in fixture.decode().splitlines()].index(assertion) + 1
     refs[ADVICE, "01"].append(cite(f"https://github.com/braintree/braintree_node/blob/{REV}/{FIXTURE}#L{line}", "01"))
     refs[ADVICE, "41"].append(cite("https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/mastercard-rules.pdf#page=145", "41"))
+    returns, reject = ach_returns(cache, fixture, TX + "#" + anchor(ACH_FIELD))
+    refs[ACH_FIELD, "RJCT"] = reject
     with (ROOT / "scripts/braintree.tsv").open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file, delimiter="\t"))
     if len(refs) != len(rows) or refs.keys() != {(r["field"], r["code"]) for r in rows}:
         raise ValueError("The reviewed Braintree assignments differ from the published source")
     entries = [{**NS, **r, "rules": [], "sources": refs[r["field"], r["code"]]} for r in rows]
+    entries.extend(returns)
     for row in entries:
         if row["field"] == "processorResponseCode" and row["code"] in decline_types:
             row["processorDeclineType"] = decline_types[row["code"]]
@@ -258,6 +278,44 @@ def build(cache):
     counts = {field: field_count((row for row in entries if row["field"] == field), pattern)
               for field, pattern in PATTERNS.items()}
     return {"processors": [{**NS, "fields": counts, "codePatterns": PATTERNS}], "entries": entries}
+
+
+def other_sdk_reasons(cache, node_values, field_url):
+    """Cite a gateway rejection reason that Braintree's other REST SDKs and GraphQL schema name."""
+    source = read("Transaction.php", cache)
+    check_digest(source, "Transaction.php")
+    lines = source.decode().splitlines()
+    schema = read("gateway-rejection-reason.html", cache).decode()
+    refs = {}
+    for code, (line, member) in OTHER_SDK_REASONS.items():
+        if code in node_values:
+            raise ValueError(f"The Node SDK now names {code}. Cite its constant instead")
+        if lines[line - 1].split() != ["const", member, "=", f"'{code}';"] or not re.search(rf"\b{member}\b", schema):
+            raise ValueError(f"Review Braintree's evidence for gateway rejection reason {code}")
+        refs["gatewayRejectionReason", code] = [
+            cite(f"https://github.com/{PHP_REPO}/blob/{PHP_REV}/{PHP_PATH}#L{line}", code, ACH_REVIEWED),
+            cite(GRAPHQL, member, ACH_REVIEWED), cite(field_url, "gatewayRejectionReason", ACH_REVIEWED)]
+    return refs
+
+
+def ach_returns(cache, fixture, field_url):
+    """Inherit Nacha's guidance for the returns Braintree lists. Keep the processor reject code separate."""
+    page = read("ach.html", cache).decode()
+    returns = page.split('id="returns"', 1)[1].split('id="rejects"', 1)[0]
+    rejects = page.split('id="rejects"', 1)[1].split('id="blocked-bank-accounts"', 1)[0]
+    labels = dict(re.findall(r"<li[^>]*>(?:<[^>/]+>)*\s*(R[0-9]{2}):\s*([^<]+)", returns))
+    if tuple(labels) != ACH_RETURNS or not re.search(r"return code\s*(?:<[^>]+>)*RJCT(?:<[^>]+>)*,", rejects):
+        raise ValueError("Braintree's documented ACH returns or reject code changed")
+    binding = cite(field_url, ACH_FIELD, ACH_REVIEWED)
+    standard = {row["code"]: row for row in build_nacha.generate(read("addenda99.go", cache))}
+    entries = [{**standard[code], **NS, "field": ACH_FIELD,
+                "sources": [cite(ACH + "#returns", f"{code}: {html.unescape(label).strip()}", ACH_REVIEWED), binding,
+                            *standard[code]["sources"]]} for code, label in labels.items()]
+    assertion = 'assert.equal(transaction.achReturnCode, "RJCT");'
+    line = [text.strip() for text in fixture.decode().splitlines()].index(assertion) + 1
+    reject = [cite(ACH + "#rejects", "RJCT", ACH_REVIEWED), binding,
+              cite(f"https://github.com/{REPO}/blob/{REV}/{FIXTURE}#L{line}", "RJCT", ACH_REVIEWED)]
+    return entries, reject
 
 
 def identity(row):

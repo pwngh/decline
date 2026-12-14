@@ -1,7 +1,7 @@
 {
     "name": "pwngh/decline",
     "description": "Look up payment processor responses in a local, sourced catalog.",
-    "version": "0.69.0",
+    "version": "0.70.0",
     "license": "MIT",
     "type": "library",
     "require": {

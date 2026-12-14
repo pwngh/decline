@@ -223,19 +223,26 @@ An Adyen [refusal reason](https://docs.adyen.com/development-resources/refusal-r
 
 | Transaction field | Values |
 | --- | ---: |
-| `status` / `gatewayRejectionReason` / `processorResponseType` | 13 / 9 / 3 |
+| `status` / `gatewayRejectionReason` / `processorResponseType` | 13 / 10 / 3 |
 | `processorResponseCode` / `processorSettlementResponseCode` | 1,007 / 16 |
 | `avsPostalCodeResponseCode` / `avsStreetAddressResponseCode` | 6 each |
 | `avsErrorResponseCode` / `cvvResponseCode` | 2 / 7 |
 | `merchantAdviceCode` | 15 |
+| `achReturnCode` | 8 |
 
 A gateway rule can reject a transaction before or after authorization. Read the affected stage and amount. Refund code `1005` means the refund proceeded to settlement despite an authorization decline. Check the [settlement response](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses).
 
 [Authorization codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses) `2109`–`2999` share one processor-decline meaning. Each lookup returns the submitted four digits. When Braintree classifies a decline, `processorDeclineType` records hard or soft. Any decision to retry requires additional context.
 
-Preserve the leading zero in Mastercard `merchantAdviceCode` values `01`–`04`. In Braintree’s [advice table](https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes), `03` stops attempts on this payment and `21` stops the recurring payment in scope. Codes `24`–`30` specify waiting periods, while `02` gives no interval.
+Nine gateway rejection reasons come from the Node SDK and its reference. The tenth, `excessive_retry`, is named by Braintree’s [PHP SDK](https://github.com/braintree/braintree_php/blob/5b201c452ece50dc96c2125f76843a5a76ef6022/lib/Braintree/Transaction.php#L185), its Ruby, Python, Java and .NET SDKs and the [GraphQL enum](https://developer.paypal.com/braintree/graphql/reference/types/gateway-rejection-reason). The Node SDK returns the gateway’s string unchanged, so a Node integration can receive it. Braintree publishes no description of the value. The entry tells the merchant to stop resubmitting and claims no card-network retry rule.
 
-The separate `networkResponseCode` and webhook `achReturnCode` fields fall outside this profile.
+For `avs`, `cvv` and `avs_and_cvv` the action stays `inspect_response`. A merchant can [configure a rejection](https://developer.paypal.com/braintree/articles/guides/fraud-tools/basic/avs-cvv-rules) for a check that was not provided, not verified or not supported by the issuer, so the reason alone does not establish a mismatch. Read the individual AVS and CVV results, which inspection reports as separate signals.
+
+`unrecognized` stays unmapped for both `status` and `gatewayRejectionReason`. The Ruby, Java and .NET SDKs define it for both fields as the placeholder they substitute for a value they do not know. The PHP SDK defines it for `status`. The Node SDK, the transaction references and the [status reference](https://developer.paypal.com/braintree/docs/reference/general/statuses) do not list it, so it is an SDK-side fallback and not a gateway status. Evidence checked 2026-12-14.
+
+`achReturnCode` is present when a webhook reports a returned ACH transaction. It covers the seven returns in Braintree’s [ACH guide](https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns), each with the meaning and action of the same code in `nacha / ach / returnCode`, and `RJCT`, which the bank processor uses to [reject a transaction](https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#rejects) for an error in its details. Braintree refers to Nacha for other return codes. Look those up in the Nacha profile. `achRejectReason` is free text describing a reject and is never looked up. `networkResponseCode` is out of scope: Braintree states that `processorResponseCode` is the source of truth.
+
+Preserve the leading zero in Mastercard `merchantAdviceCode` values `01`–`04`. In Braintree’s [advice table](https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes), `03` stops attempts on this payment and `21` stops the recurring payment in scope. Codes `24`–`30` specify waiting periods, while `02` gives no interval.
 
 ## Checkout.com Payments API
 
@@ -490,7 +497,7 @@ Each checker identifies its own source URLs and filenames in the [build scripts]
 | USAePay REST / terminal requests | `build_usaepay_rest.py` / `build_usaepay_payrequests.py` | `--upstream DIR` with each checker’s named inputs. |
 | Stax | `build_stax.py` | `--upstream DIR` with `payment-status.md`, `get.md`, `direct.md`, `queue.md` and `StaxTransaction.swift`. |
 | Adyen | `build_adyen.py` | `--upstream DIR` with `CheckoutService-v72.json` and `refusals.md`. |
-| Braintree | `build_braintree.py` | `--upstream DIR` with `transaction.js`, `transaction_gateway_spec.js`, `tx.html`, `auth.html`, `settlement.html`, `statuses.html` and `advice.html`. |
+| Braintree | `build_braintree.py` | `--upstream DIR` with `transaction.js`, `transaction_gateway_spec.js`, `tx.html`, `auth.html`, `settlement.html`, `statuses.html`, `advice.html`, `ach.html`, `gateway-rejection-reason.html`, the PHP SDK’s `Transaction.php` and Moov’s `addenda99.go`. |
 | Checkout.com | `build_checkout.py` | `--upstream DIR` with `swagger.json`, `response-codes.html`, `test-cards.html`, `requestPayment.js` and `decline-codes.ts`. |
 | Dwolla | `build_dwolla.py` | `--upstream DIR` with `Transfer.yml`, `retrieveTransferFailureReason.yml`, `addenda99.go`, `lifecycle.md` and `failures.md`. Run separately with `--events` using `Event.yml`, `failures.md` and `webhook-events.md`. |
 | Worldpay | `build_worldpay.py` | `--upstream DIR` with `card-payments-v7.json`, `authorize-a-payment.html`, `repeat-payments.html`, `refusal-response.html` and `checkout_orders_v2.json`. |
@@ -544,7 +551,7 @@ The [weekly Stripe audit](https://github.com/pwngh/decline/actions/workflows/str
 
 The [weekly Adyen audit](https://github.com/pwngh/decline/actions/workflows/adyen-audit.yml) compares the optional `resultCode` in the HTTP 200 JSON responses from Checkout v72 `POST /payments` and `POST /payments/details`. It tracks enum membership and the descriptions Adyen supplies for individual codes. The reviewed spec lists 14 codes and supplies 13 descriptions, leaving `Success` without one. If the routes diverge, the report identifies the difference and marks the check incomplete. Run `python3 -B scripts/audit_adyen.py --json` to see the report. Refusal reasons are reviewed separately from Adyen’s refusal table.
 
-The [weekly Braintree audit](https://github.com/pwngh/decline/actions/workflows/braintree-audit.yml) compares the Node SDK’s static transaction constants for `status` and `gatewayRejectionReason`. The [reviewed Node source](https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L88-L145) lists 13 statuses and nine gateway rejection reasons. Each coverage count refers to the corresponding SDK list. The gateway can return values outside these lists, and other SDKs maintain their own constants. Run `python3 -B scripts/audit_braintree.py --json` or pass `--revision <commit>` to replay a Node SDK revision. An unfamiliar declaration or an unavailable source produces an incomplete report.
+The [weekly Braintree audit](https://github.com/pwngh/decline/actions/workflows/braintree-audit.yml) compares the Node SDK’s static transaction constants for `status` and `gatewayRejectionReason`. The [reviewed Node source](https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/lib/braintree/transaction.js#L88-L145) lists 13 statuses and nine gateway rejection reasons. Each coverage count refers to the corresponding SDK list. The gateway can return values outside these lists, and other SDKs maintain their own constants. The catalog maps one such value, `excessive_retry`, so its count for `gatewayRejectionReason` is ten. Run `python3 -B scripts/audit_braintree.py --json` or pass `--revision <commit>` to replay a Node SDK revision. An unfamiliar declaration or an unavailable source produces an incomplete report.
 
 The weekly Authorize.net audit observes the publisher’s unversioned response-code download. It compares identifiers and the exact decoded strings in `text`, `description`, `integration_suggestions` and `other_suggestions`. A missing description differs from an empty one. Row order and JSON property order have no effect. Each added, removed or changed identifier lists the catalog’s existing API profile and field assignments. A feed entry alone supplies no evidence that a code appears in a particular response field. [Weekly Authorize.net audit](https://github.com/pwngh/decline/actions/workflows/authorizenet-audit.yml) · [Publisher directory](https://developer.authorize.net/api/reference/responseCodes.html)
 

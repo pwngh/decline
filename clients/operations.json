@@ -110,11 +110,11 @@
     "primary": ["status"],
     "nullable": [
       "avsPostalCodeResponseCode", "avsStreetAddressResponseCode", "avsErrorResponseCode",
-      "cvvResponseCode", "merchantAdviceCode"
+      "cvvResponseCode", "merchantAdviceCode", "achReturnCode"
     ],
     "ignoreEmptyString": [
       "avsPostalCodeResponseCode", "avsStreetAddressResponseCode", "avsErrorResponseCode",
-      "cvvResponseCode", "merchantAdviceCode"
+      "cvvResponseCode", "merchantAdviceCode", "achReturnCode"
     ],
     "stageDetails": {
       "status": {
@@ -138,7 +138,8 @@
       "avsStreetAddressResponseCode",
       "avsErrorResponseCode",
       "cvvResponseCode",
-      "merchantAdviceCode"
+      "merchantAdviceCode",
+      "achReturnCode"
     ]
   },
   "checkout.payment": {

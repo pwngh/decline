@@ -1,0 +1,332 @@
+{
+  "after": {
+    "dataVersion": "0.70.0",
+    "sha256": "0c4ce7fa7fb058823a3006128a36844e4159bae1968e6d62b4c71681c57e0a22"
+  },
+  "before": {
+    "dataVersion": "0.69.0",
+    "sha256": "b404cab9b650be5a68e60c58ad160a1e7af9054d89b77c5189a8f7263afcb4c6"
+  },
+  "entries": {
+    "added": [
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "check_status_first",
+        "cardStatus": "unknown",
+        "code": "R01",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The available balance was too low to cover this debit. Qualifying debits allow at most two reinitiations within 180 days of original settlement. Check authorization, entry type, dates and prior attempts.",
+        "reason": "insufficient_funds",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "R01: Insufficient funds",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R01",
+            "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R01",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L344"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "unknown",
+        "code": "R02",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving bank reports that the account has been closed.",
+        "reason": "account_closed",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "R02: Account closed",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R02",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L345"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "R03",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The receiving bank could not match the supplied details to an open account.",
+        "reason": "no_account",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "R03: No account/unable to locate account",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R03",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L347"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "stop_recurring",
+        "cardStatus": "unknown",
+        "code": "R07",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The account holder withdrew an earlier debit authorization. Stop debits covered by that authorization.",
+        "reason": "authorization_revoked",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "R07: Authorization revoked by customer",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R07",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L352"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "unknown",
+        "code": "R08",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The account holder stopped this debit. To reinitiate this debit, obtain separate authorization after the return and act within 180 days of the original settlement.",
+        "reason": "payment_stopped",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "R08: Payment stopped",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R08",
+            "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=7"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R08",
+            "url": "https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R08",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L353"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "treat_as_dispute",
+        "cardStatus": "unknown",
+        "code": "R10",
+        "effectiveFrom": "2020-04-01",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The account holder disputes knowing or authorizing this debit or its originator. Stop collection of this debit and review the authorization dispute.",
+        "reason": "unauthorized",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "R10: Customer advises unauthorized, improper, ineligible, or part of an incomplete transaction",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R10",
+            "url": "https://www.nacha.org/rules/differentiating-unauthorized-return-reasons"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R10",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L355"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "treat_as_dispute",
+        "cardStatus": "unknown",
+        "code": "R29",
+        "errorKind": "ach_return",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "A business account holder reports that it did not authorize this debit.",
+        "reason": "unauthorized",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "R29: Not authorized by corporate customer",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#returns"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-03",
+            "quote": "R29",
+            "url": "https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L374"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "fix_request",
+        "cardStatus": "unknown",
+        "code": "RJCT",
+        "errorKind": "processor_error",
+        "field": "achReturnCode",
+        "processor": "braintree",
+        "processorText": "The bank processor rejected the ACH transaction because of an error in its details. Read the reject reason, correct the details and submit the transaction again.",
+        "reason": "invalid_request",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "RJCT",
+            "url": "https://developer.paypal.com/braintree/articles/guides/payment-methods/ach#rejects"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "achReturnCode",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#ach_return_code"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "RJCT",
+            "url": "https://github.com/braintree/braintree_node/blob/5a28ddb21445e36e4b5dc5bae8d6115a23553d37/test/integration/braintree/transaction_gateway_spec.js#L6962"
+          }
+        ]
+      },
+      {
+        "api": "node",
+        "audience": "merchant",
+        "baseAction": "stop",
+        "cardStatus": "unknown",
+        "code": "excessive_retry",
+        "errorKind": "gateway_rejection",
+        "field": "gatewayRejectionReason",
+        "processor": "braintree",
+        "processorText": "Braintree rejected the transaction for excessive retries. Stop resubmitting this payment and review the earlier attempts.",
+        "reason": "gateway_rejected",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "excessive_retry",
+            "url": "https://github.com/braintree/braintree_php/blob/5b201c452ece50dc96c2125f76843a5a76ef6022/lib/Braintree/Transaction.php#L185"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "EXCESSIVE_RETRY",
+            "url": "https://developer.paypal.com/braintree/graphql/reference/types/gateway-rejection-reason"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "gatewayRejectionReason",
+            "url": "https://developer.paypal.com/braintree/docs/reference/response/transaction/node#gateway_rejection_reason"
+          }
+        ]
+      }
+    ],
+    "changed": [],
+    "removed": []
+  },
+  "fields": {
+    "added": [
+      {
+        "api": "node",
+        "codePattern": "R[0-9]{2}|RJCT",
+        "count": 8,
+        "field": "achReturnCode",
+        "processor": "braintree"
+      }
+    ],
+    "changed": [
+      {
+        "api": "node",
+        "changes": {
+          "count": {
+            "after": 10,
+            "before": 9
+          }
+        },
+        "field": "gatewayRejectionReason",
+        "processor": "braintree"
+      }
+    ],
+    "removed": []
+  }
+}

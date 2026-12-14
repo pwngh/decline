@@ -237,7 +237,7 @@ export const decline: {
     payment(response: unknown, options?: { field?: "resultCode" | "refusalReasonCode"; index?: number }): LookupResult;
   };
   braintree: {
-    transaction(response: unknown, options?: { field?: "status" | "processorResponseCode" | "processorResponseType" | "gatewayRejectionReason" | "processorSettlementResponseCode" | "avsPostalCodeResponseCode" | "avsStreetAddressResponseCode" | "avsErrorResponseCode" | "cvvResponseCode" | "merchantAdviceCode"; index?: number }): LookupResult;
+    transaction(response: unknown, options?: { field?: "status" | "processorResponseCode" | "processorResponseType" | "gatewayRejectionReason" | "processorSettlementResponseCode" | "avsPostalCodeResponseCode" | "avsStreetAddressResponseCode" | "avsErrorResponseCode" | "cvvResponseCode" | "merchantAdviceCode" | "achReturnCode"; index?: number }): LookupResult;
   };
   checkout: {
     payment(response: unknown, options?: { field?: "response_code" | "status"; index?: number }): LookupResult;

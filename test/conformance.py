@@ -689,6 +689,30 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                           processor="braintree", api="node")
         self.assert_inspections()
 
+    def test_braintree_ach_return_code(self):
+        def matched(field, code):
+            return {**PUBLISHED["braintree", "node", field, code], "dataVersion": VERSION}
+
+        status = matched("status", "settlement_declined")
+        invalid = {"error": "invalid_input"}
+        unlisted = {"reason": "unknown", "code": "R99", "dataVersion": VERSION}
+        for label, code, signals in [
+            ("return", "R01", [signal("achReturnCode", matched("achReturnCode", "R01"))]),
+            ("unauthorized return", "R10", [signal("achReturnCode", matched("achReturnCode", "R10"))]),
+            ("processor reject", "RJCT", [signal("achReturnCode", matched("achReturnCode", "RJCT"))]),
+            # Braintree lists seven common returns. Another Nacha code is looked up in the Nacha profile.
+            ("return Braintree does not list", "R99", [signal("achReturnCode", unlisted)]),
+            ("null", None, []), ("empty", "", []), ("malformed", 1, [signal("achReturnCode", invalid)]),
+        ]:
+            # The reject reason is free text and is never looked up or echoed.
+            body = {"transaction": {"status": "settlement_declined", "achReturnCode": code,
+                                    "achRejectReason": "PRIVATE_TOKEN"}}
+            self.add_case(label, "transaction", body, [signal("status", status), *signals], status,
+                          processor="braintree", api="node")
+        self.add_case("no return member", "transaction", {"transaction": {"status": "settlement_declined"}},
+                      [signal("status", status)], status, processor="braintree", api="node")
+        self.assert_inspections()
+
     def test_ach_event_and_error_codes(self):
         for processor, api, operation, field, codes in [
             ("plaid", "auth-get-2020-09-14", "authError", "error_code", ["INVALID_ACCESS_TOKEN"]),
@@ -2025,9 +2049,30 @@ class Lookup(unittest.TestCase):
         self.assertEqual(generic["sources"][0]["quote"], "2109-2999")
         self.assertEqual(generic["rules"], [])
         self.assertEqual(len(statuses), 13)
-        self.assertEqual(len(rejections), 9)
+        self.assertEqual(len(rejections), 10)
+        # Four Braintree SDKs use unrecognized as a placeholder for a value they do not know. The gateway never sends it.
         self.assertNotIn("unrecognized", statuses)
-        self.assertNotIn("excessive_retry", rejections)
+        self.assertNotIn("unrecognized", rejections)
+        retry = rejections["excessive_retry"]
+        self.assertEqual((retry["reason"], retry["baseAction"], retry["cardStatus"]), ("gateway_rejected", "stop", "unknown"))
+        self.assertRegex(retry["sources"][0]["url"], r"/braintree/braintree_php/blob/[0-9a-f]{40}/lib/Braintree/Transaction\.php#L185$")
+        self.assertEqual([source["quote"] for source in retry["sources"]],
+                         ["excessive_retry", "EXCESSIVE_RETRY", "gatewayRejectionReason"])
+        # A merchant can reject a missing or unsupported check, so the reason alone never establishes a mismatch.
+        for code in ("avs", "cvv", "avs_and_cvv"):
+            self.assertEqual((rejections[code]["baseAction"], rejections[code]["cardStatus"]), ("inspect_response", "unknown"))
+        returns = field("achReturnCode")
+        self.assertEqual(set(returns), {"R01", "R02", "R03", "R07", "R08", "R10", "R29", "RJCT"})
+        for code, row in returns.items():
+            self.assertIn("/guides/payment-methods/ach#", row["sources"][0]["url"])
+            if code == "RJCT":
+                self.assertEqual((row["reason"], row["errorKind"], row["baseAction"]),
+                                 ("invalid_request", "processor_error", "fix_request"))
+                continue
+            standard = INDEX["nacha", "ach", "returnCode", code]
+            for name in ("reason", "errorKind", "audience", "cardStatus", "baseAction", "processorText"):
+                self.assertEqual(row[name], standard[name], (code, name))
+            self.assertEqual(row["sources"][2:], standard["sources"])
         self.assertEqual(set(field("processorResponseType")), {"approved", "soft_declined", "hard_declined"})
         for name in ("avsStreetAddressResponseCode", "avsPostalCodeResponseCode"):
             self.assertEqual(set(field(name)), set("MNUIAB"))

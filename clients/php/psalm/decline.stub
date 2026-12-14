@@ -76,7 +76,7 @@ interface AdyenOperations
 interface BraintreeOperations
 {
     /** @param DeclineBody $body
-     *  @param array{field?: 'status'|'processorResponseCode'|'processorResponseType'|'gatewayRejectionReason'|'processorSettlementResponseCode'|'avsPostalCodeResponseCode'|'avsStreetAddressResponseCode'|'avsErrorResponseCode'|'cvvResponseCode'|'merchantAdviceCode', index?: int<0, max>}|\stdClass $options
+     *  @param array{field?: 'status'|'processorResponseCode'|'processorResponseType'|'gatewayRejectionReason'|'processorSettlementResponseCode'|'avsPostalCodeResponseCode'|'avsStreetAddressResponseCode'|'avsErrorResponseCode'|'cvvResponseCode'|'merchantAdviceCode'|'achReturnCode', index?: int<0, max>}|\stdClass $options
      *  @return DeclineLookup */
     public function transaction($body, $options = []): array ;
 }

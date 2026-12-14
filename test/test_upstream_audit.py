@@ -248,7 +248,8 @@ class BraintreeFeed(unittest.TestCase):
         self.assertEqual((report["processor"], report["api"], report["status"]), ("braintree", "node", "changed"))
         self.assertIn("static", report["sourceScope"].lower())
         for field, count, added, removed in [("status", 13, "duplicate", "failed"),
-                                              ("gatewayRejectionReason", 9, "failed", "duplicate")]:
+                                              # The catalog also maps excessive_retry, which the Node SDK does not name.
+                                              ("gatewayRejectionReason", 10, "failed", "duplicate")]:
             self.assertEqual(report["fields"][field], {
                 "reviewedCount": 2, "upstreamCount": 2, "catalogCount": count, "mappedUpstreamCount": 1,
                 "added": [{"code": added}], "removed": [{"code": removed}], "changed": [],
