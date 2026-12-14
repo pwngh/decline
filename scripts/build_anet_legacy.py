@@ -269,6 +269,10 @@ def generate(directory):
     return {"processors": list(profiles.values()), "entries": entries}
 
 
+def canonical(row):
+    return json.dumps(row, ensure_ascii=False, sort_keys=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream-dir", type=Path, help="Read the named source inputs locally")
@@ -281,7 +285,8 @@ def main():
             apis = {p["api"] for p in result["processors"]}
             for key in result:
                 scoped = [r for r in catalog_collection(catalog, key) if r["processor"] == "authorize.net" and r["api"] in apis]
-                if result[key] != scoped:
+                # The indexed catalog groups entries by field. Compare the rows without their order.
+                if sorted(map(canonical, result[key])) != sorted(map(canonical, scoped)):
                     raise ValueError(f"Published {key} differ from the reviewed protocol sources")
             fields = sum(len(p["fields"]) for p in result["processors"])
             print(f"Verified {len(result['entries'])} Authorize.net assignments in {fields} historical response fields.")

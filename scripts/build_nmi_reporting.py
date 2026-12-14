@@ -1,5 +1,6 @@
 """Build NMI's field-qualified reporting records from public docs and pinned Query fixtures."""
 import argparse
+from catalog_format import catalog_collection
 from collections import Counter, defaultdict
 import csv
 import hashlib
@@ -201,8 +202,11 @@ if __name__ == "__main__":
     if args.check:
         catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
         for group, expected in shard.items():
-            actual = [row for row in catalog[group] if row["processor"] == "nmi" and row["api"] in PATTERNS]
-            require(actual == expected, f"Published NMI reporting {group} differ")
+            actual = [row for row in catalog_collection(catalog, group) if row["processor"] == "nmi" and row["api"] in PATTERNS]
+            # The indexed catalog groups entries by field. Compare the rows without their order.
+            canonical = lambda row: json.dumps(row, ensure_ascii=False, sort_keys=True)
+            require(sorted(map(canonical, actual)) == sorted(map(canonical, expected)),
+                    f"Published NMI reporting {group} differ")
         print(f"Verified {len(shard['entries'])} NMI reporting assignments.")
     else:
         print(json.dumps(shard, indent=2, ensure_ascii=False))

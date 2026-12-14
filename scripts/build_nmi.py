@@ -1,5 +1,6 @@
 """Generate the field-qualified NMI Direct Post reference from pinned client source."""
 import argparse
+from catalog_format import catalog_collection
 from collections import Counter
 import csv
 import hashlib
@@ -93,7 +94,7 @@ def main():
     if args.check:
         catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
         for part, expected in shard.items():
-            group = [row for row in catalog[part] if all(row[key] == val for key, val in NAMESPACE.items())]
+            group = [row for row in catalog_collection(catalog, part) if all(row[key] == val for key, val in NAMESPACE.items())]
             if group != expected:
                 sys.exit(f"Published NMI {part} differ from the reviewed build.")
         print(f"Verified {len(shard['entries'])} NMI field-qualified entries.")

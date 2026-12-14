@@ -1,5 +1,6 @@
 """Rebuild the PayPal Classic NVP GetTransactionDetails inquiry fields."""
 import argparse
+from catalog_format import catalog_collection
 import csv
 import hashlib
 from html import unescape
@@ -159,7 +160,7 @@ def main():
         if args.check:
             catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
             for group, rows in generated.items():
-                actual = [row for row in catalog[group] if all(row[k] == v for k, v in SCOPE.items())]
+                actual = [row for row in catalog_collection(catalog, group) if all(row[k] == v for k, v in SCOPE.items())]
                 if actual != rows:
                     raise ValueError(f"Published {group} differ from the reviewed PayPal inquiry")
             print(f"Verified {len(generated['entries'])} GetTransactionDetails NVP assignments.")
