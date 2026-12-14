@@ -178,6 +178,7 @@
 <tr><th scope="row"><code>cardStatus</code></th><td data-label="Type">enum</td><td data-label="Meaning">Instruction for a saved card, if any.</td></tr>
 <tr><th scope="row"><code>baseAction</code></th><td data-label="Type">enum</td><td data-label="Meaning">Action with no additional context. Retry requires an applicable rule and sufficient context.</td></tr>
 <tr><th scope="row"><code>processorDeclineType</code></th><td data-label="Type">enum, optional</td><td data-label="Meaning">Processor’s published hard or soft classification.</td></tr>
+<tr><th scope="row"><code>networkDeclineCategory</code></th><td data-label="Type">integer, optional</td><td data-label="Meaning">Card network’s published reattempt category, 1 to 3.</td></tr>
 <tr><th scope="row"><code>issuerCode</code></th><td data-label="Type">string, optional</td><td data-label="Meaning">Issuer code cited for this entry.</td></tr>
 <tr><th scope="row"><code>effectiveFrom / effectiveTo</code></th><td data-label="Type">date string, optional</td><td data-label="Meaning">Start and end dates of the entry’s effective period.</td></tr>
 <tr><th scope="row"><code>codeRange</code></th><td data-label="Type">object, optional</td><td data-label="Meaning">Inclusive bounds for a catalog range of equal-width ASCII decimal codes.</td></tr>
@@ -890,7 +891,7 @@
 }</code></pre></template>
 </section>
 <aside id="result-fields" data-contract-inspector aria-label="Contract value" hidden></aside>
-<footer>Catalog <code>0.71.0</code> · <a href="https://github.com/pwngh/decline/issues/new" target="_blank" rel="noopener noreferrer" aria-describedby="external">Report a problem</a> · <a href="https://github.com/pwngh/decline/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" aria-describedby="external">License</a> · <a href="https://github.com/pwngh/decline/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer" aria-describedby="external">Third-party notices</a></footer>
+<footer>Catalog <code>0.72.0</code> · <a href="https://github.com/pwngh/decline/issues/new" target="_blank" rel="noopener noreferrer" aria-describedby="external">Report a problem</a> · <a href="https://github.com/pwngh/decline/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" aria-describedby="external">License</a> · <a href="https://github.com/pwngh/decline/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer" aria-describedby="external">Third-party notices</a></footer>
 </main>
 </div>
 </body>

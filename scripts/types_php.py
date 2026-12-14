@@ -8,7 +8,8 @@ DIRECTORY = "clients/php/phpstan"
 
 
 def literals(values):
-    return "|".join("'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'" for value in values)
+    return "|".join(str(value) if type(value) is int else
+                    "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'" for value in values)
 
 
 def schema_type(node, definitions, entry_fields=None):

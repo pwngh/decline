@@ -78,6 +78,9 @@
         "processorDeclineType": {
           "$ref": "entry.schema.json#/properties/processorDeclineType"
         },
+        "networkDeclineCategory": {
+          "$ref": "entry.schema.json#/properties/networkDeclineCategory"
+        },
         "reason": {
           "$ref": "entry.schema.json#/properties/reason"
         },

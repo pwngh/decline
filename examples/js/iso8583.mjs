@@ -56,7 +56,7 @@ export function normalize(body, status = 200) {
 
 /**
  * Apply Visa Table 7-2 to a proposed resubmission after a Visa decline.
- * Supply the category reported by the acquirer and the applicable rules edition.
+ * Supply the Visa response code, or the category the acquirer reported, and the applicable rules edition.
  * Count prior reattempts in the applicable 30-day window before the proposed one.
  * A null result means this example cannot establish a prohibition.
  */
@@ -67,10 +67,12 @@ export function visaReattemptLimit(context) {
     return null;
   }
 
+  const category = context.category ??
+      decline.visa.declineResponse({ responseCode: context.responseCode }).networkDeclineCategory;
   let restriction;
-  if (context.category === 1) {
+  if (category === 1) {
     restriction = "same_credential_prohibited";
-  } else if ([2, 3, 4].includes(context.category) &&
+  } else if ([2, 3, 4].includes(category) &&
       Number.isSafeInteger(context.priorReattemptsIn30Days) && context.priorReattemptsIn30Days >= 20) {
     restriction = "reattempt_limit_reached";
   } else {

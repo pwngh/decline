@@ -1967,10 +1967,11 @@ class Lookup(unittest.TestCase):
         never = "Visa category 1: never resubmit"
         first = {code for code, row in rows.items() if never in row["processorText"]}
         self.assertEqual(first, {"04", "07", "12", "14", "15", "41", "43", "46", "57", "R0", "R1", "R3"})
+        self.assertEqual(Counter(row["networkDeclineCategory"] for row in rows.values()), {1: 12, 2: 21, 3: 7})
         for code, row in rows.items():
             self.assertEqual((row["errorKind"], row["audience"], row["rules"]),
                              ("network_response" if code == "83" else "issuer_decline", "merchant", []))
-            self.assertRegex(row["processorText"], r"Visa category [123]: ")
+            self.assertIn(f"Visa category {row['networkDeclineCategory']}: ", row["processorText"])
             self.assertTrue(all("visa-rules-public.pdf#page=" in source["url"] and source["quote"] == code
                                 for source in row["sources"]))
             if code in first:

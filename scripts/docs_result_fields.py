@@ -20,10 +20,12 @@ def matched_fields(schema):
     """Group scalar fields and keep the members of each structured field together."""
     required = []
     optional = []
+    integers = []
     structured = []
     for name, spec in schema["properties"].items():
         if spec.get("type") not in ("object", "array"):
-            (required if name in schema["required"] else optional).append(name)
+            numeric = all(type(value) is int for value in spec.get("enum", [""]))
+            (integers if numeric else required if name in schema["required"] else optional).append(name)
             continue
         item = spec.get("items", spec)
         if "$ref" in item:
@@ -37,6 +39,7 @@ def matched_fields(schema):
         "<h4>Matched entry</h4>" + definitions([
             ("Required strings", field_list([*required, "dataVersion"])),
             ("Optional strings", field_list(optional)),
+            ("Optional integers", field_list(integers)),
             *structured,
         ]) + "<p>Brackets indicate an array. A question mark marks an optional field.</p>"
     )

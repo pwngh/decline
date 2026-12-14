@@ -184,6 +184,7 @@ def generate(directory):
                 raise ValueError(f"The stop payment rule no longer names {code}")
             sources.append({"url": f"{RULES}#page={STOP_PAYMENT_PAGE}", "quote": code, "checkedAt": REVIEW})
         entries.append({**NS, "field": FIELD, "code": code, "processorText": f"{meaning} {CATEGORIES[category][1]}",
+                        "networkDeclineCategory": category,
                         "reason": reason, "errorKind": "network_response" if code in NETWORK else "issuer_decline",
                         "audience": "merchant",
                         "cardStatus": card_status, "baseAction": action, "rules": [], "sources": sources})
