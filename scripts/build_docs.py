@@ -46,6 +46,11 @@ GITHUB_MARK = (
     "56-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.32"
     "8.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"
 )
+FOOTER_LINKS = "".join(
+    f' · <a href="{REPOSITORY_URL}/{path}" target="_blank" rel="noopener noreferrer" aria-describedby="external">{label}</a>'
+    for label, path in (("Report a problem", "issues/new"), ("License", "blob/main/LICENSE"),
+                        ("Third-party notices", "blob/main/THIRD_PARTY_NOTICES.md"))
+)
 REFERENCE_CONTRACT = (
     ("Returned fields", "outputs"),
     ("Enum values", "enums"),
@@ -216,7 +221,7 @@ def document(page, title, section, description, body, menu, version):
 <main id="content"{main_class}>
 <header class="page-header"><p class="eyebrow">{escape(section)}</p><h1 id="page-heading">{escape(title)}</h1></header>
 {body}
-<footer>Catalog <code>{escape(version)}</code></footer>
+<footer>Catalog <code>{escape(version)}</code>{FOOTER_LINKS}</footer>
 </main>
 </div>
 </body>

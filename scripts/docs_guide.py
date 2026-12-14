@@ -391,7 +391,9 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         '<section id="mcp"><h2>Use Decline with an MCP client</h2>',
         '<p>Follow the <a href="https://github.com/pwngh/decline/blob/main/skills/decline/references/registration.md" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">registration guide for Codex and Claude Code</a> '
-        'to connect the server and enable the skill.</p>',
+        'to connect the server and enable the skill. The server implements the '
+        '<a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer" '
+        'aria-describedby="external">Model Context Protocol</a>.</p>',
         '<p>Install the npm package in your project. In a client that uses <code>mcpServers</code>, '
         'replace the example path with the absolute path to its <code>decline</code> executable.</p>',
         code_example(json.dumps({"mcpServers": {"decline": {
