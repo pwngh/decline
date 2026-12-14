@@ -304,7 +304,9 @@ def main():
     catalog = json.loads((ROOT / "data/catalog.json").read_text(encoding="utf-8"))
     actual = {key: [row for row in catalog_collection(catalog, key) if all(row.get(k) == v for k, v in NS.items())]
               for key in ("processors", "entries")}
-    if actual != generated:
+    # The indexed catalog groups entries by field. Compare the rows without their order.
+    canonical = lambda rows: sorted(json.dumps(row, ensure_ascii=False, sort_keys=True) for row in rows)
+    if any(canonical(actual[key]) != canonical(generated[key]) for key in generated):
         sys.exit("The Checkout.com catalog differs from the reviewed build")
     print(f"Verified {len(generated['entries'])} Checkout.com assignments.")
 
