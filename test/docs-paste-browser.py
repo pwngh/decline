@@ -147,6 +147,14 @@ def check(browser, url):
     expect(status).to_have_text("This response does not match the selected operation.")
     run("stripe.error", '{"error":{"decline_code":"do_not_honor","extra":{},"other":[]}}')
     expect(section("Unmatched fields").locator("li")).to_have_text(["error.extra", "error.other"])
+    login = {"error_code": "ITEM_LOGIN_REQUIRED", "error_message": marker}
+    for payload, prefix in [({"webhook_type": "ITEM", "webhook_code": "ERROR", "error": login}, "error"),
+                            ({"item": {"item_id": marker, "error": login}}, "item.error")]:
+        run("plaid.authError", json.dumps(payload))
+        expect(pane.get_by_text("Catalog error fields read from " + prefix + ".", exact=True)).to_be_visible()
+        expect(section("Matched fields")).to_contain_text('error_code = "ITEM_LOGIN_REQUIRED"')
+        expect(section("Unmatched fields")).to_contain_text(prefix + ".error_message")
+        expect(section("Unmatched fields")).not_to_contain_text(prefix + ".error_code")
     run("braintree.transaction", '{"status":"processor_declined","processorResponseCode":"2001","merchantAdviceCode":"03"}')
     items = section("Matched fields").locator("li")
     expect(items.filter(has_text='processorResponseCode = "2001"')).to_contain_text("Primary · insufficient_funds")
