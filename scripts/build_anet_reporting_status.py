@@ -17,7 +17,7 @@ FIELD = "transaction.transactionStatus"
 PATTERN = "[A-Za-z]+"
 DATE = "2026-12-04"
 OPERATION = "transaction-reporting-get-transaction-details"
-SUPPORT = "https://support.authorize.net/knowledgebase/article/KA-08229/en-us"
+SUPPORT = "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229"
 SUPPORT_DIGEST = "f941a26a73da2254612e0dc60b5efb5d7211c4b9540a62969c36bf7b4e15bd3b"
 XML_NS = {"x": "http://www.w3.org/2001/XMLSchema", "a": "AnetApi/xml/v1/schema/AnetApiSchema.xsd"}
 ENUM_ONLY = {"pendingSettlement", "updatingSettlement", "chargeback", "chargebackReversal", "authorizedPendingRelease"}

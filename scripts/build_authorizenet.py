@@ -86,7 +86,7 @@ OPERATIONS = {
 APPLE_PAY_GUIDE = "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=000002395"
 IN_APP_GUIDE = "https://developer.authorize.net/api/reference/features/in-app.html"
 APPLE_REASONS_DIGEST = "6c5fdfefd458defc98db7382091d6c2ac849843137e04e73c2b40a540709d7c5"
-GOOGLE_PAY_GUIDE = "https://support.authorize.net/knowledgebase/article/KA-05458/en-us"
+GOOGLE_PAY_GUIDE = "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-05458"
 # bksi's CC BY-SA 4.0 Apple Pay authorization example, https://stackoverflow.com/revisions/59221441/1.
 APPLE_PAY_REVISION = "5ADF4397-DBBF-40C9-92FC-69829D484326"
 OPERATION_DIGEST = "c6ec428cac4ec675899a168764e91690f6d7aa24b3c1ed2a9d9de9a91a05120b"

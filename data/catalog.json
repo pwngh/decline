@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.67.0",
+  "dataVersion": "0.68.0",
   "processors": [
     {
       "processor": "authorize.net",
@@ -18684,7 +18684,7 @@
       "quote": "153"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-05458/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-05458",
       "checkedAt": "2026-12-03",
       "quote": "153"
     },
@@ -21114,7 +21114,7 @@
       "quote": "transactionStatus"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Authorized/Pending Capture"
     },
@@ -21124,7 +21124,7 @@
       "quote": "capturedPendingSettlement"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Captured/Pending Settlement"
     },
@@ -21134,7 +21134,7 @@
       "quote": "communicationError"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Comm Error"
     },
@@ -21149,7 +21149,7 @@
       "quote": "refundPendingSettlement"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Refund/Pending Settlement, Credit/Pending Settlement"
     },
@@ -21159,7 +21159,7 @@
       "quote": "approvedReview"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Approved Review"
     },
@@ -21169,7 +21169,7 @@
       "quote": "declined"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Declined"
     },
@@ -21179,7 +21179,7 @@
       "quote": "couldNotVoid"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Could Not Void"
     },
@@ -21189,7 +21189,7 @@
       "quote": "expired"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Expired"
     },
@@ -21199,7 +21199,7 @@
       "quote": "generalError"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "General Error"
     },
@@ -21209,7 +21209,7 @@
       "quote": "failedReview"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Failed Review"
     },
@@ -21219,7 +21219,7 @@
       "quote": "settledSuccessfully"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Settled Successfully"
     },
@@ -21229,7 +21229,7 @@
       "quote": "settlementError"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Settlement Error"
     },
@@ -21239,7 +21239,7 @@
       "quote": "underReview"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Under Review"
     },
@@ -21249,7 +21249,7 @@
       "quote": "voided"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Voided"
     },
@@ -21259,7 +21259,7 @@
       "quote": "FDSPendingReview"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "FDS - Pending Review"
     },
@@ -21269,7 +21269,7 @@
       "quote": "FDSAuthorizedPendingReview"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "FDS - Authorized/Pending Review"
     },
@@ -21279,7 +21279,7 @@
       "quote": "returnedItem"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Return Item"
     },
@@ -21289,7 +21289,7 @@
       "quote": "pendingFinalSettlement"
     },
     {
-      "url": "https://support.authorize.net/knowledgebase/article/KA-08229/en-us",
+      "url": "https://support.authorize.net/knowledgebase/Knowledgearticle/?code=KA-08229",
       "checkedAt": "2026-12-04",
       "quote": "Pending Final Settlement"
     },
