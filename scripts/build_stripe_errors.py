@@ -16,7 +16,8 @@ TYPE = "error.type"
 CODE = "error.code"
 PATTERN = "[a-z]+(?:_[a-z]+)*"
 DIRECTORY = "https://docs.stripe.com/error-codes"
-DIRECTORY_DIGEST = "e3bae18df4ddb6acb4ced876f6311fe4d3c8f8564accfaf30307304177d64232"
+# Reviewed again on 2026-12-14. Stripe reworded action_blocked to send the reader to an account administrator.
+DIRECTORY_DIGEST = "30a5d92c9da0da5350d8d4d4aea565d6dfdf45cb62f1135208ef524b97d47639"
 TERMINAL = "https://docs.stripe.com/terminal/payments/collect-card-payment?terminal-sdk-platform=server-driven"
 EXAMPLES = {"intent_invalid_state": "avoiding-double-charges", "terminal_reader_busy": "reader-busy",
             "terminal_reader_timeout": "reader-timeout", "terminal_reader_offline": "reader-offline"}
