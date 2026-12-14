@@ -69,7 +69,7 @@ _BraintreeTransactionField = Literal[
     "status", "processorResponseCode", "processorResponseType", "gatewayRejectionReason",
     "processorSettlementResponseCode", "avsPostalCodeResponseCode",
     "avsStreetAddressResponseCode", "avsErrorResponseCode", "cvvResponseCode",
-    "merchantAdviceCode",
+    "merchantAdviceCode", "achReturnCode",
 ]
 
 _CheckoutPaymentField = Literal["response_code", "status"]

@@ -195,6 +195,14 @@
     "lookup": {"processor":"braintree","api":"node","field":"status","code":"processor_declined"}
   },
   {
+    "name": "Braintree ACH return code is a separate signal from the transaction status",
+    "provider": "braintree",
+    "method": "transaction",
+    "body": {"transaction":{"status":"settlement_declined","achReturnCode":"R01","achRejectReason":"synthetic-private-text"}},
+    "inspectCodes": {"achReturnCode":"R01"},
+    "lookup": {"processor":"braintree","api":"node","field":"status","code":"settlement_declined"}
+  },
+  {
     "name": "Braintree verification is a different resource",
     "provider": "braintree", "method": "transaction",
     "body": {"success":false,"verification":{"status":"gateway_rejected"}},

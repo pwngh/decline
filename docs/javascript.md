@@ -191,7 +191,7 @@ if ("signals" in report) {
 
 Braintree selects the detail for the failed stage. On `processor_declined`, a consistent 2xxx authorization detail can become primary. Code `3000` describes a processing network failure, and refund code `1005` reports submission for settlement. In those cases the status stays primary and the code remains in `signals`. [Authorization response codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses/)
 
-Braintree inspection skips absent, null or empty AVS, CVV and merchant advice codes. A populated code such as `"03"` remains a separate signal.
+Braintree inspection skips absent, null or empty AVS, CVV, merchant advice and ACH return codes. A populated code such as `"03"` remains a separate signal.
 
 For an AffiniPay `transaction.failed` webhook that your app has verified, pass the event to `inspect({ processor: "affinipay", response: event })`. Inspection reads the failed `CHARGE` in `data`. A `failure_code` of `settlement_failed` returns `settlement_failure` and `check_status_first`. The charge’s other signals keep their catalog fields and item indices. A recurring occurrence has its own `data.transactions[]` collection. [Failed charge event](https://developers.8am.com/reference/api.html#transactionfailed) · [Recurring occurrence](https://developers.8am.com/reference/api.html#recurring_chargeoccurrencefailed)
 

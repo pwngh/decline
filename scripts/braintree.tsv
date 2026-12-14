@@ -17,6 +17,7 @@ gatewayRejectionReason	avs	gateway_rejected	gateway_rejection	merchant	unknown	i
 gatewayRejectionReason	avs_and_cvv	gateway_rejected	gateway_rejection	merchant	unknown	inspect_response	Address and card security checks triggered the gateway’s rejection rules. Review the individual results.
 gatewayRejectionReason	cvv	gateway_rejected	gateway_rejection	merchant	unknown	inspect_response	The card security check triggered a gateway rejection rule. Inspect its separate verification result.
 gatewayRejectionReason	duplicate	duplicate	gateway_rejection	merchant	unknown	check_status_first	Braintree’s duplicate check blocked this request. Locate the earlier payment and verify its outcome.
+gatewayRejectionReason	excessive_retry	gateway_rejected	gateway_rejection	merchant	unknown	stop	Braintree rejected the transaction for excessive retries. Stop resubmitting this payment and review the earlier attempts.
 gatewayRejectionReason	fraud	suspected_fraud	gateway_rejection	merchant	unknown	stop	Braintree’s fraud controls blocked this attempt. Review the gateway’s risk information and use a neutral customer message.
 gatewayRejectionReason	risk_threshold	gateway_rejected	gateway_rejection	merchant	unknown	stop	Braintree rejected the request under a configured risk threshold. Review the transaction and threshold settings.
 gatewayRejectionReason	three_d_secure	gateway_rejected	gateway_rejection	merchant	unknown	inspect_response	The gateway rejected the transaction under the merchant’s 3D Secure rules. Inspect the authentication result.
@@ -193,3 +194,4 @@ merchantAdviceCode	30	network_advice	network_advice	merchant	unknown	check_statu
 merchantAdviceCode	40	api_information	network_advice	merchant	unknown	inspect_response	Mastercard identifies the funding source as a consumer prepaid card that cannot be reloaded. Check the payment result separately.
 merchantAdviceCode	41	api_information	network_advice	merchant	unknown	inspect_response	Mastercard identifies a consumer virtual card number intended for one use. Check the payment result separately.
 merchantAdviceCode	43	api_information	network_advice	merchant	unknown	inspect_response	Mastercard identifies a consumer virtual card number intended for multiple uses. Check the payment result separately.
+achReturnCode	RJCT	invalid_request	processor_error	merchant	unknown	fix_request	The bank processor rejected the ACH transaction because of an error in its details. Read the reject reason, correct the details and submit the transaction again.
