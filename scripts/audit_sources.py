@@ -62,6 +62,10 @@ def audit(run=run_checker, commands=None, workers=8):
     commands = checkers() if commands is None else commands
     with ThreadPoolExecutor(max_workers=workers) as pool:
         outcomes = list(pool.map(lambda command: run(command[1]), commands))
+    # Publisher pages drop the occasional request when every checker runs at once. Ask again, one at a time.
+    for index, (_, arguments) in enumerate(commands):
+        if classify(*outcomes[index]) == "unavailable":
+            outcomes[index] = run(arguments)
     checks = []
     for (name, arguments), (returncode, detail) in zip(commands, outcomes):
         checks.append({"name": name, "command": "python3 -B scripts/" + " ".join(arguments),
