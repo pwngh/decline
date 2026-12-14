@@ -108,6 +108,8 @@ _PaypalCaptureErrorField = Literal["details[].issue"]
 
 _PlaidAuthErrorField = Literal["error_code"]
 
+_PlaidAuthWebhookField = Literal["webhook_code", "status"]
+
 _QuickbooksErrorField = Literal["errors[].code"]
 
 _SquareErrorField = Literal["errors[].code", "errors[].category"]
@@ -180,6 +182,7 @@ class _Paypal:
 
 class _Plaid:
     def auth_error(self, body: _PlaidInput, *, field: _PlaidAuthErrorField = ..., index: int = ...) -> LookupResult: ...
+    def auth_webhook(self, body: _Body, *, field: _PlaidAuthWebhookField = ..., index: int = ...) -> LookupResult: ...
 
 class _Quickbooks:
     def error(self, body: _Body, *, field: _QuickbooksErrorField = ..., index: int = ...) -> ProviderResult: ...

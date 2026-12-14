@@ -208,7 +208,7 @@ export type InspectInput =
   | { processor: "nmi"; operation?: "payment"; response: unknown }
   | { processor: "nuvei"; operation?: "sale"; response: unknown }
   | { processor: "paypal"; operation?: "order" | "captureError"; response: unknown }
-  | { processor: "plaid"; operation?: "authError"; response: unknown }
+  | { processor: "plaid"; operation?: "authError" | "authWebhook"; response: unknown }
   | { processor: "quickbooks"; operation?: "error"; response: unknown }
   | { processor: "square"; operation?: "error"; response: unknown }
   | { processor: "stax"; operation?: "transaction"; response: unknown }
@@ -274,6 +274,7 @@ export const decline: {
   };
   plaid: {
     authError(response: unknown, options?: { field?: "error_code"; index?: number }): LookupResult;
+    authWebhook(response: unknown, options?: { field?: "webhook_code" | "status"; index?: number }): LookupResult;
   };
   quickbooks: {
     error(response: unknown, options?: { field?: "errors[].code"; index?: number }): ResponseResult;

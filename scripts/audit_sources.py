@@ -15,6 +15,7 @@ SCRIPTS = Path(__file__).resolve().parent
 VARIANTS = {
     "build_affinipay.py": ("--events", "--occurrences"),
     "build_dwolla.py": ("--events",),
+    "build_plaid.py": ("--webhooks",),
     "build_usaepay.py": ("--php",),
 }
 # These scripts assemble packages, pages or reports. They reproduce no provider profile.

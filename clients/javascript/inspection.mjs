@@ -30,10 +30,12 @@ export function inspectResponse(bindings, lookup, request) {
   const candidates = Object.entries(bindings).filter(([name, spec]) =>
     spec.processor === processor && name !== 'authorizeNet.status');
   const operations = candidates.map(([name]) => name.split('.')[1]);
-  if (operations.length > 1 && !Object.hasOwn(input, 'operation')) {
+  // A processor that gains a second operation keeps reading its original shape when none is named.
+  const fallback = candidates.find(([, spec]) => spec.defaultOperation)?.[0].split('.')[1];
+  if (operations.length > 1 && !Object.hasOwn(input, 'operation') && fallback === undefined) {
     return {error: 'operation_required', operations};
   }
-  const operation = Object.hasOwn(input, 'operation') ? input.operation : operations[0];
+  const operation = Object.hasOwn(input, 'operation') ? input.operation : fallback ?? operations[0];
   const candidate = candidates[operations.indexOf(operation)];
   if (!candidate) return {error: 'invalid_input'};
 
@@ -158,7 +160,7 @@ function detectsOperation(input, spec) {
     const {type, data} = spec.inspectEvent;
     if (detectionValue(input, 'type') === type && detectionMatch(detectionValue(input, 'data'), data)) return true;
   }
-  return Object.values(spec.inspectErrorSources ?? {}).some(source =>
+  return [...Object.values(spec.inspectErrorSources ?? {}), ...(spec.inspectNestedErrors ?? [])].some(source =>
     readRequest(detectionValue(input, source.path)) &&
     detectionMatch(input, source.when ?? {}));
 }

@@ -1,4 +1,4 @@
-"""Reproduce common Plaid Auth errors from the documented API responses."""
+"""Reproduce common Plaid Auth errors and Auth webhooks from the documented API responses."""
 import argparse
 from catalog_format import catalog_collection
 import hashlib
@@ -19,10 +19,49 @@ SDK = {
     "auth-client.ts": (NODE, "src/api/resources/auth/client/Client.ts"),
     "plaid-error.ts": (NODE, "src/api/types/PlaidError.ts"),
 }
+# Both pages were reviewed again on 2026-12-14 after their Markdown link format changed.
 FAMILIES = {
-    "item": "fc2b172d8645b08178f145ecb37c764f62c30dbe7e2616d5219e0880b4e9064b",
-    "institution": "cd40b1153dcf07c3db749100145e1bb00cb75152e34e38e65d90c049dbd4eee2",
+    "item": "dc68273dc0c2241d3e1fcb839c782abcb78685c923c4da7afd3cad75e98f4bae",
+    "institution": "f5b6b255621b7396e4df9ae8fe1cc3ac1da8d22157e274c9441791cc89954dfc",
 }
+FAMILY_REVIEWED = "2026-12-14"
+WEBHOOKS = {"processor": "plaid", "api": "auth-webhooks-2020-09-14"}
+WEBHOOK_DOC = "https://plaid.com/docs/api/products/auth"
+WEBHOOK_REVIEWED = "2026-12-14"
+WEBHOOK_SDK = {
+    "automatically-verified.ts": (NODE, "src/api/types/AutomaticallyVerifiedWebhook.ts"),
+    "verification-expired.ts": (NODE, "src/api/types/VerificationExpiredWebhook.ts"),
+    "auth-default-update.ts": (NODE, "src/api/types/AuthDefaultUpdateWebhook.ts"),
+    "sms-microdeposits.ts": (NODE, "src/api/types/HostedMmdVerificationWebhook.ts"),
+}
+# Each webhook concerns bank account data or verification. None reports a transfer's outcome.
+WEBHOOK_CODES = {
+    "AUTOMATICALLY_VERIFIED": (
+        "automatically-verified.ts", "Fired when an Item is verified via automated micro-deposits.",
+        "processing_complete", "no_action",
+        "Plaid verified the account with automated microdeposits. Request Auth data when you need the account and routing numbers. This verification does not show that a transfer settled."),
+    "VERIFICATION_EXPIRED": (
+        "verification-expired.ts", "was not verified via automated micro-deposits after seven days",
+        "verification_failed", "contact_customer",
+        "The account was not verified within seven days of the automated microdeposit. Ask the account holder to verify a bank account again."),
+    "DEFAULT_UPDATE": (
+        "auth-default-update.ts", "for Items that undergo a change in Auth data",
+        "api_information", "inspect_response",
+        "Auth data changed for this connection. When the webhook lists accounts with updated Auth data, stop using their stored numbers and request Auth data again before the next transfer."),
+    "SMS_MICRODEPOSITS_VERIFICATION": (
+        "sms-microdeposits.ts", "Contains the state of an SMS Same-Day Micro-deposits verification session.",
+        "verification_result_unavailable", "inspect_response",
+        "This webhook reports the final state of an SMS same-day microdeposit verification. Read its status field for the result."),
+}
+WEBHOOK_STATUSES = {
+    "MANUALLY_VERIFIED": (
+        "processing_complete", "no_action",
+        "The account holder completed SMS same-day microdeposit verification. Request Auth data when you need the account and routing numbers. This verification does not show that a transfer settled."),
+    "VERIFICATION_FAILED": (
+        "verification_failed", "contact_customer",
+        "SMS same-day microdeposit verification failed. Ask the account holder to verify a bank account again."),
+}
+STATUS_QUOTE = "Will always be `MANUALLY_VERIFIED` or `VERIFICATION_FAILED`."
 # Independent guidance for Auth requests. Other products can have different recovery steps.
 GUIDANCE = {
     "ITEM_LOGIN_REQUIRED": ("authentication_required", "reconnect_bank", "Ask the account holder to reopen their existing bank connection in Plaid Link update mode and complete the requested sign-in."),
@@ -43,15 +82,16 @@ def read(directory, name, url):
         return response.read().decode()
 
 
-def cite(url, token):
-    return {"url": url, "checkedAt": "2026-12-03", "quote": token}
+def cite(url, token, checked="2026-12-03"):
+    return {"url": url, "checkedAt": checked, "quote": token}
 
 
-def sdk_citation(sources, name, line, token):
+def sdk_citation(sources, name, line, token, checked="2026-12-03"):
     if token not in sources[name][line - 1]:
         raise ValueError(f"Missing {token} at {name}:{line}")
-    owner, repo, commit = SDK[name][0].split("/")
-    return cite(f"https://github.com/{owner}/{repo}/blob/{commit}/{SDK[name][1]}#L{line}", token)
+    location, path = {**SDK, **WEBHOOK_SDK}[name]
+    owner, repo, commit = location.split("/")
+    return cite(f"https://github.com/{owner}/{repo}/blob/{commit}/{path}#L{line}", token, checked)
 
 
 def applies_to_auth(cell):
@@ -116,7 +156,8 @@ def generate(directory):
             line, = [i for i, text in enumerate(sources["link-errors.ts"], 1) if text.strip() == token + ","]
             source = sdk_citation(sources, "link-errors.ts", line, code)
         reason, action, text = GUIDANCE[code]
-        refs = [cite(f"{DOC}/{family}/#{anchor}", code), cite(DOC + "/#most-common-errors", code), source, binding]
+        refs = [cite(f"{DOC}/{family}/#{anchor}", code, FAMILY_REVIEWED),
+                cite(DOC + "/#most-common-errors", code), source, binding]
         if code == "ITEM_LOGIN_REQUIRED":
             refs.append(cite("https://plaid.com/docs/link/update-mode/", code))
         entries.append({**SCOPE, "field": "error_code", "code": code, "processorText": text,
@@ -136,17 +177,63 @@ def generate(directory):
     return {"processors": [profile], "entries": entries}
 
 
+def webhook_section(reference, code):
+    """Read one webhook's description and its two discriminating properties."""
+    heading = "#### " + code.replace("_", "\\_")
+    body, = re.findall(rf"^{re.escape(heading)}\s*$(.*?)(?=^\\=\\\*=|\Z)", reference, re.M | re.S)
+    lines = [line.strip() for line in body.splitlines() if line.strip()]
+    for name, value in (("webhook_type", "AUTH"), ("webhook_code", code)):
+        if lines[lines.index(f"**{name}** (string)") + 1] != f"`{value}`":
+            raise ValueError(f"Plaid no longer documents {name} {value} for {code}")
+    return " ".join(lines)
+
+
+def generate_webhooks(directory):
+    reference = read(directory, "auth-api.md", WEBHOOK_DOC + ".md")
+    sources = {name: read(directory, name, f"https://raw.githubusercontent.com/{repo}/{path}").splitlines()
+               for name, (repo, path) in WEBHOOK_SDK.items()}
+
+    def entry(field, code, reason, action, text, refs):
+        return {**WEBHOOKS, "field": field, "code": code, "processorText": text, "reason": reason,
+                "errorKind": "gateway_state", "audience": "merchant", "cardStatus": "unknown",
+                "baseAction": action, "rules": [], "sources": refs}
+
+    codes = []
+    for code, (name, quote, reason, action, text) in WEBHOOK_CODES.items():
+        section = webhook_section(reference, code)
+        if quote not in section:
+            raise ValueError(f"Review Plaid's {code} webhook description")
+        codes.append(entry("webhook_code", code, reason, action, text, [
+            cite(f"{WEBHOOK_DOC}/#{code.lower()}", quote, WEBHOOK_REVIEWED),
+            sdk_citation(sources, name, 11, f"`{code}`", WEBHOOK_REVIEWED),
+            sdk_citation(sources, name, 9, "`AUTH`", WEBHOOK_REVIEWED),
+        ]))
+    if STATUS_QUOTE not in webhook_section(reference, "SMS_MICRODEPOSITS_VERIFICATION"):
+        raise ValueError("Review Plaid's SMS microdeposit verification statuses")
+    statuses = [entry("status", code, reason, action, text, [
+        cite(WEBHOOK_DOC + "/#HostedMMDVerificationWebhook-status", STATUS_QUOTE, WEBHOOK_REVIEWED),
+        sdk_citation(sources, "sms-microdeposits.ts", 13, f"`{code}`", WEBHOOK_REVIEWED),
+        sdk_citation(sources, "sms-microdeposits.ts", 11, "`SMS_MICRODEPOSITS_VERIFICATION`", WEBHOOK_REVIEWED),
+    ]) for code, (reason, action, text) in WEBHOOK_STATUSES.items()]
+    pattern = "[A-Z][A-Z0-9_]{0,63}"
+    profile = {**WEBHOOKS, "fields": {"webhook_code": len(codes), "status": len(statuses)},
+               "codePatterns": {"webhook_code": pattern, "status": pattern}}
+    return {"processors": [profile], "entries": codes + statuses}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream", type=Path, help="Directory containing the reviewed docs and SDK inputs")
+    parser.add_argument("--webhooks", action="store_true", help="Reproduce the Auth webhook profile")
     parser.add_argument("--check", action="store_true", help="Compare regenerated entries and profile with the catalog")
     args = parser.parse_args()
-    result = generate(args.upstream)
+    scope = WEBHOOKS if args.webhooks else SCOPE
+    result = generate_webhooks(args.upstream) if args.webhooks else generate(args.upstream)
     if args.check:
         catalog = json.loads((ROOT / "data/catalog.json").read_text())
         for key, group in result.items():
-            if [r for r in catalog_collection(catalog, key) if all(r.get(k) == v for k, v in SCOPE.items())] != group:
+            if [r for r in catalog_collection(catalog, key) if all(r.get(k) == v for k, v in scope.items())] != group:
                 raise SystemExit(f"Plaid {key} differ from the reviewed sources")
-        print(f"Verified {len(result['entries'])} Plaid Auth assignments.")
+        print(f"Verified {len(result['entries'])} Plaid Auth {'webhook ' if args.webhooks else ''}assignments.")
     else:
         print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -14,6 +14,7 @@ class SourceAudit(unittest.TestCase):
         scripts = {path.name for path in (ROOT / "scripts").glob("build_*.py")} - audit_sources.TOOLING
         self.assertEqual({arguments[0] for arguments in commands.values()}, scripts)
         self.assertTrue(all(arguments[-1] == "--check" for arguments in commands.values()))
+        self.assertEqual(commands["plaid --webhooks"], ["build_plaid.py", "--webhooks", "--check"])
         self.assertEqual(commands["usaepay --php"], ["build_usaepay.py", "--php", "--check"])
         self.assertEqual(commands["dwolla --events"], ["build_dwolla.py", "--events", "--check"])
         for script, flags in audit_sources.VARIANTS.items():

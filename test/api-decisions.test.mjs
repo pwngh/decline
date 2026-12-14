@@ -122,12 +122,12 @@ test('decisions preserve field-level advice and citations across every processor
 
 test('only a single-field processor can omit field, even when an API or code narrows the answer', async () => {
   for (const [processor, code] of [
-    ['nacha', 'R01'], ['iso8583', '00'], ['plaid', 'ITEM_LOGIN_REQUIRED'], ['quickbooks', 'PMT-1000'],
+    ['nacha', 'R01'], ['iso8583', '00'], ['quickbooks', 'PMT-1000'],
   ]) {
     const row = [...storedEntries(catalog)].find(row => row.processor === processor && row.code === code);
     assert.deepEqual(await (await get({processor, code})).json(), expected(hydrateEntry(catalog, row)));
   }
-  for (const input of [{processor: 'stripe', code: 'insufficient_funds'},
+  for (const input of [{processor: 'stripe', code: 'insufficient_funds'}, {processor: 'plaid', code: 'ITEM_LOGIN_REQUIRED'},
     {processor: 'authorize.net', api: 'sim-hosted', code: '8'}]) {
     await expectError(input, 400, {error: 'invalid_input', issue: 'field_required'});
   }
@@ -182,7 +182,7 @@ test('a field decision reports the code while inspection uses the complete opera
 
 test('query validation preserves leading zeros and keeps unknown values out of responses and logs', async () => {
   const unknown = {reason: 'unknown', dataVersion: catalog.dataVersion};
-  for (const input of [{...status, code: '04'}, {processor: 'plaid', code: privateMarker}]) {
+  for (const input of [{...status, code: '04'}, {processor: 'plaid', field: 'error_code', code: privateMarker}]) {
     await expectError(input, 404, unknown, {headers: {'if-none-match': '*'}});
   }
   const query = 'processor=nacha&code=R01';

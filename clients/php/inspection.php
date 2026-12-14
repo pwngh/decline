@@ -55,7 +55,7 @@ function detectsOperation(mixed $input, array $binding): bool
     {
         return true ;
     }
-    foreach ($binding['inspectErrorSources'] ?? [] as $source)
+    foreach ([...array_values($binding['inspectErrorSources'] ?? []), ...($binding['inspectNestedErrors'] ?? [])] as $source)
     {
         if (isRecord(detectionValue($input, $source['path'])) && detectionMatches($input, $source['when'] ?? []))
         {
@@ -155,6 +155,7 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
     }
 
     $operations = [] ;
+    $fallback = null ;
     $bindings ??= responseBindings() ;
     foreach ($bindings as $name => $binding)
     {
@@ -162,17 +163,22 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
         {
             [, $method] = explode('.', $name, 2) ;
             $operations[$method] = $name ;
+            // A processor that gains a second operation keeps reading its original shape when none is named.
+            if ($binding['defaultOperation'] ?? false)
+            {
+                $fallback = $method ;
+            }
         }
     }
     if (!$operations)
     {
         return $invalid ;
     }
-    if (!$explicit && count($operations) > 1)
+    if (!$explicit && count($operations) > 1 && $fallback === null)
     {
         return ['error' => 'operation_required', 'operations' => array_keys($operations)] ;
     }
-    $method = $input['operation'] ?? array_key_first($operations) ;
+    $method = $input['operation'] ?? $fallback ?? array_key_first($operations) ;
     if (!isset($operations[$method]))
     {
         return $invalid ;
@@ -410,8 +416,66 @@ function projectedError(mixed $body, array $sources): mixed
     return isRecord($error) ? ['error' => $error] : null ;
 }
 
+// A direct API error, a stored Item error and an Item webhook must never supply competing codes.
+function nestedError(mixed $body, array $binding): mixed
+{
+    if (!isRecord($body))
+    {
+        return null ;
+    }
+    $paths = [] ;
+    foreach ($binding['inspectNestedErrors'] as $source)
+    {
+        $matched = isset($source['when'])
+            ? detectionMatches($body, $source['when'])
+            : property($body, explode('.', $source['path'], 2)[0]) !== ResponseSlot::Missing ;
+        if ($matched)
+        {
+            $paths[] = $source['path'] ;
+        }
+    }
+    $direct = 0 ;
+    foreach ($binding['primary'] as $field)
+    {
+        if (property($body, preg_split('/[.\[]/', $field, 2)[0]) !== ResponseSlot::Missing)
+        {
+            $direct = 1 ;
+        }
+    }
+    if (count($paths) + $direct > 1)
+    {
+        return null ;
+    }
+    if (!$paths)
+    {
+        return $body ;
+    }
+    $keys = explode('.', $paths[0]) ;
+    $leaf = array_pop($keys) ;
+    $parent = $keys ? inspectionProperty($body, implode('.', $keys)) : $body ;
+    // Associative decoding represents an empty JSON object as an empty list.
+    if ($parent === [])
+    {
+        return new \stdClass() ;
+    }
+    if (!isRecord($parent))
+    {
+        return null ;
+    }
+    $error = property($parent, $leaf) ;
+    if ($error === null || $error === ResponseSlot::Missing || $error === [])
+    {
+        return new \stdClass() ;
+    }
+    return isRecord($error) ? $error : null ;
+}
+
 function inspectionBody(string $name, array $binding, mixed $input): mixed
 {
+    if (isset($binding['inspectNestedErrors']))
+    {
+        return nestedError(responseBody($name, $binding, $input), $binding) ;
+    }
     if (isset($binding['inspectEvent']))
     {
         return inspectionEventBody(responseBody($name, $binding, $input), $binding) ;

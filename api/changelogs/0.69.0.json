@@ -1,0 +1,675 @@
+{
+  "after": {
+    "dataVersion": "0.69.0",
+    "sha256": "b404cab9b650be5a68e60c58ad160a1e7af9054d89b77c5189a8f7263afcb4c6"
+  },
+  "before": {
+    "dataVersion": "0.68.0",
+    "sha256": "ac636e1ff1d0d72f7fbea852c99503156260b76c43289bb201630737294e85ee"
+  },
+  "entries": {
+    "added": [
+      {
+        "api": "auth-webhooks-2020-09-14",
+        "audience": "merchant",
+        "baseAction": "no_action",
+        "cardStatus": "unknown",
+        "code": "MANUALLY_VERIFIED",
+        "errorKind": "gateway_state",
+        "field": "status",
+        "processor": "plaid",
+        "processorText": "The account holder completed SMS same-day microdeposit verification. Request Auth data when you need the account and routing numbers. This verification does not show that a transfer settled.",
+        "reason": "processing_complete",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "Will always be `MANUALLY_VERIFIED` or `VERIFICATION_FAILED`.",
+            "url": "https://plaid.com/docs/api/products/auth/#HostedMMDVerificationWebhook-status"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "`MANUALLY_VERIFIED`",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/HostedMmdVerificationWebhook.ts#L13"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "`SMS_MICRODEPOSITS_VERIFICATION`",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/HostedMmdVerificationWebhook.ts#L11"
+          }
+        ]
+      },
+      {
+        "api": "auth-webhooks-2020-09-14",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "VERIFICATION_FAILED",
+        "errorKind": "gateway_state",
+        "field": "status",
+        "processor": "plaid",
+        "processorText": "SMS same-day microdeposit verification failed. Ask the account holder to verify a bank account again.",
+        "reason": "verification_failed",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "Will always be `MANUALLY_VERIFIED` or `VERIFICATION_FAILED`.",
+            "url": "https://plaid.com/docs/api/products/auth/#HostedMMDVerificationWebhook-status"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "`VERIFICATION_FAILED`",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/HostedMmdVerificationWebhook.ts#L13"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "`SMS_MICRODEPOSITS_VERIFICATION`",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/HostedMmdVerificationWebhook.ts#L11"
+          }
+        ]
+      },
+      {
+        "api": "auth-webhooks-2020-09-14",
+        "audience": "merchant",
+        "baseAction": "no_action",
+        "cardStatus": "unknown",
+        "code": "AUTOMATICALLY_VERIFIED",
+        "errorKind": "gateway_state",
+        "field": "webhook_code",
+        "processor": "plaid",
+        "processorText": "Plaid verified the account with automated microdeposits. Request Auth data when you need the account and routing numbers. This verification does not show that a transfer settled.",
+        "reason": "processing_complete",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "Fired when an Item is verified via automated micro-deposits.",
+            "url": "https://plaid.com/docs/api/products/auth/#automatically_verified"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "`AUTOMATICALLY_VERIFIED`",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/AutomaticallyVerifiedWebhook.ts#L11"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "`AUTH`",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/AutomaticallyVerifiedWebhook.ts#L9"
+          }
+        ]
+      },
+      {
+        "api": "auth-webhooks-2020-09-14",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "DEFAULT_UPDATE",
+        "errorKind": "gateway_state",
+        "field": "webhook_code",
+        "processor": "plaid",
+        "processorText": "Auth data changed for this connection. When the webhook lists accounts with updated Auth data, stop using their stored numbers and request Auth data again before the next transfer.",
+        "reason": "api_information",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "for Items that undergo a change in Auth data",
+            "url": "https://plaid.com/docs/api/products/auth/#default_update"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "`DEFAULT_UPDATE`",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/AuthDefaultUpdateWebhook.ts#L11"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "`AUTH`",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/AuthDefaultUpdateWebhook.ts#L9"
+          }
+        ]
+      },
+      {
+        "api": "auth-webhooks-2020-09-14",
+        "audience": "merchant",
+        "baseAction": "inspect_response",
+        "cardStatus": "unknown",
+        "code": "SMS_MICRODEPOSITS_VERIFICATION",
+        "errorKind": "gateway_state",
+        "field": "webhook_code",
+        "processor": "plaid",
+        "processorText": "This webhook reports the final state of an SMS same-day microdeposit verification. Read its status field for the result.",
+        "reason": "verification_result_unavailable",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "Contains the state of an SMS Same-Day Micro-deposits verification session.",
+            "url": "https://plaid.com/docs/api/products/auth/#sms_microdeposits_verification"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "`SMS_MICRODEPOSITS_VERIFICATION`",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/HostedMmdVerificationWebhook.ts#L11"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "`AUTH`",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/HostedMmdVerificationWebhook.ts#L9"
+          }
+        ]
+      },
+      {
+        "api": "auth-webhooks-2020-09-14",
+        "audience": "merchant",
+        "baseAction": "contact_customer",
+        "cardStatus": "unknown",
+        "code": "VERIFICATION_EXPIRED",
+        "errorKind": "gateway_state",
+        "field": "webhook_code",
+        "processor": "plaid",
+        "processorText": "The account was not verified within seven days of the automated microdeposit. Ask the account holder to verify a bank account again.",
+        "reason": "verification_failed",
+        "rules": [],
+        "sources": [
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "was not verified via automated micro-deposits after seven days",
+            "url": "https://plaid.com/docs/api/products/auth/#verification_expired"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "`VERIFICATION_EXPIRED`",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/VerificationExpiredWebhook.ts#L11"
+          },
+          {
+            "checkedAt": "2026-12-14",
+            "quote": "`AUTH`",
+            "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/VerificationExpiredWebhook.ts#L9"
+          }
+        ]
+      }
+    ],
+    "changed": [
+      {
+        "api": "auth-get-2020-09-14",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-14",
+                "quote": "ACCESS_NOT_GRANTED",
+                "url": "https://plaid.com/docs/errors/item/#access_not_granted"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "ACCESS_NOT_GRANTED",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "ACCESS_NOT_GRANTED",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/ProductPermissionsRequiredAuthWebhook.ts#L6"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "ACCESS_NOT_GRANTED",
+                "url": "https://plaid.com/docs/errors/item/#access_not_granted"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "ACCESS_NOT_GRANTED",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "ACCESS_NOT_GRANTED",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/ProductPermissionsRequiredAuthWebhook.ts#L6"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "ACCESS_NOT_GRANTED",
+        "field": "error_code",
+        "kind": "exact",
+        "processor": "plaid"
+      },
+      {
+        "api": "auth-get-2020-09-14",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-14",
+                "quote": "INSTITUTION_DOWN",
+                "url": "https://plaid.com/docs/errors/institution/#institution_down"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "INSTITUTION_DOWN",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "INSTITUTION_DOWN",
+                "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L516"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "INSTITUTION_DOWN",
+                "url": "https://plaid.com/docs/errors/institution/#institution_down"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "INSTITUTION_DOWN",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "INSTITUTION_DOWN",
+                "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L516"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "INSTITUTION_DOWN",
+        "field": "error_code",
+        "kind": "exact",
+        "processor": "plaid"
+      },
+      {
+        "api": "auth-get-2020-09-14",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-14",
+                "quote": "INSTITUTION_NOT_RESPONDING",
+                "url": "https://plaid.com/docs/errors/institution/#institution_not_responding"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "INSTITUTION_NOT_RESPONDING",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "INSTITUTION_NOT_RESPONDING",
+                "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L517"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "INSTITUTION_NOT_RESPONDING",
+                "url": "https://plaid.com/docs/errors/institution/#institution_not_responding"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "INSTITUTION_NOT_RESPONDING",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "INSTITUTION_NOT_RESPONDING",
+                "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L517"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "INSTITUTION_NOT_RESPONDING",
+        "field": "error_code",
+        "kind": "exact",
+        "processor": "plaid"
+      },
+      {
+        "api": "auth-get-2020-09-14",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-14",
+                "quote": "ITEM_LOGIN_REQUIRED",
+                "url": "https://plaid.com/docs/errors/item/#item_login_required"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "ITEM_LOGIN_REQUIRED",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "ITEM_LOGIN_REQUIRED",
+                "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L492"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "ITEM_LOGIN_REQUIRED",
+                "url": "https://plaid.com/docs/link/update-mode/"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "ITEM_LOGIN_REQUIRED",
+                "url": "https://plaid.com/docs/errors/item/#item_login_required"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "ITEM_LOGIN_REQUIRED",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "ITEM_LOGIN_REQUIRED",
+                "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L492"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "ITEM_LOGIN_REQUIRED",
+                "url": "https://plaid.com/docs/link/update-mode/"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "ITEM_LOGIN_REQUIRED",
+        "field": "error_code",
+        "kind": "exact",
+        "processor": "plaid"
+      },
+      {
+        "api": "auth-get-2020-09-14",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-14",
+                "quote": "NO_ACCOUNTS",
+                "url": "https://plaid.com/docs/errors/item/#no_accounts"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "NO_ACCOUNTS",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "NO_ACCOUNTS",
+                "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L498"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "NO_ACCOUNTS",
+                "url": "https://plaid.com/docs/errors/item/#no_accounts"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "NO_ACCOUNTS",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "NO_ACCOUNTS",
+                "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L498"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "NO_ACCOUNTS",
+        "field": "error_code",
+        "kind": "exact",
+        "processor": "plaid"
+      },
+      {
+        "api": "auth-get-2020-09-14",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-14",
+                "quote": "NO_AUTH_ACCOUNTS",
+                "url": "https://plaid.com/docs/errors/item/#no_auth_accounts"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "NO_AUTH_ACCOUNTS",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "NO_AUTH_ACCOUNTS",
+                "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L507"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "NO_AUTH_ACCOUNTS",
+                "url": "https://plaid.com/docs/errors/item/#no_auth_accounts-or-no-depository-accounts"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "NO_AUTH_ACCOUNTS",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "NO_AUTH_ACCOUNTS",
+                "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L507"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "NO_AUTH_ACCOUNTS",
+        "field": "error_code",
+        "kind": "exact",
+        "processor": "plaid"
+      },
+      {
+        "api": "auth-get-2020-09-14",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-14",
+                "quote": "PRODUCTS_NOT_SUPPORTED",
+                "url": "https://plaid.com/docs/errors/item/#products_not_supported"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "PRODUCTS_NOT_SUPPORTED",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "PRODUCTS_NOT_SUPPORTED",
+                "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L511"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "PRODUCTS_NOT_SUPPORTED",
+                "url": "https://plaid.com/docs/errors/item/#products_not_supported"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "PRODUCTS_NOT_SUPPORTED",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "PRODUCTS_NOT_SUPPORTED",
+                "url": "https://github.com/plaid/react-native-plaid-link-sdk/blob/5679960c34822b0cf7413075b340f9487a291109/src/ReactNativePlaidLinkSdk.types.ts#L511"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "PRODUCTS_NOT_SUPPORTED",
+        "field": "error_code",
+        "kind": "exact",
+        "processor": "plaid"
+      },
+      {
+        "api": "auth-get-2020-09-14",
+        "changes": {
+          "sources": {
+            "after": [
+              {
+                "checkedAt": "2026-12-14",
+                "quote": "PRODUCT_NOT_READY",
+                "url": "https://plaid.com/docs/errors/item/#product_not_ready"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "PRODUCT_NOT_READY",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "PRODUCT_NOT_READY",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/AssetsProductReadyWebhook.ts#L6"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ],
+            "before": [
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "PRODUCT_NOT_READY",
+                "url": "https://plaid.com/docs/errors/item/#product_not_ready"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "PRODUCT_NOT_READY",
+                "url": "https://plaid.com/docs/errors/#most-common-errors"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "PRODUCT_NOT_READY",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/AssetsProductReadyWebhook.ts#L6"
+              },
+              {
+                "checkedAt": "2026-12-03",
+                "quote": "error_code: string",
+                "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/PlaidError.ts#L11"
+              }
+            ]
+          }
+        },
+        "classification": "evidence",
+        "code": "PRODUCT_NOT_READY",
+        "field": "error_code",
+        "kind": "exact",
+        "processor": "plaid"
+      }
+    ],
+    "removed": []
+  },
+  "fields": {
+    "added": [
+      {
+        "api": "auth-webhooks-2020-09-14",
+        "codePattern": "[A-Z][A-Z0-9_]{0,63}",
+        "count": 2,
+        "field": "status",
+        "processor": "plaid"
+      },
+      {
+        "api": "auth-webhooks-2020-09-14",
+        "codePattern": "[A-Z][A-Z0-9_]{0,63}",
+        "count": 4,
+        "field": "webhook_code",
+        "processor": "plaid"
+      }
+    ],
+    "changed": [],
+    "removed": []
+  }
+}

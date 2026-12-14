@@ -1,5 +1,5 @@
 {
-  "dataVersion": "0.68.0",
+  "dataVersion": "0.69.0",
   "processors": [
     {
       "processor": "authorize.net",
@@ -254,6 +254,18 @@
       },
       "codePatterns": {
         "error_code": "[A-Z][A-Z0-9_]{0,63}"
+      }
+    },
+    {
+      "processor": "plaid",
+      "api": "auth-webhooks-2020-09-14",
+      "fields": {
+        "webhook_code": 4,
+        "status": 2
+      },
+      "codePatterns": {
+        "webhook_code": "[A-Z][A-Z0-9_]{0,63}",
+        "status": "[A-Z][A-Z0-9_]{0,63}"
       }
     },
     {
@@ -12640,7 +12652,7 @@
     },
     {
       "url": "https://plaid.com/docs/errors/item/#item_login_required",
-      "checkedAt": "2026-12-03",
+      "checkedAt": "2026-12-14",
       "quote": "ITEM_LOGIN_REQUIRED"
     },
     {
@@ -12665,7 +12677,7 @@
     },
     {
       "url": "https://plaid.com/docs/errors/item/#product_not_ready",
-      "checkedAt": "2026-12-03",
+      "checkedAt": "2026-12-14",
       "quote": "PRODUCT_NOT_READY"
     },
     {
@@ -12680,7 +12692,7 @@
     },
     {
       "url": "https://plaid.com/docs/errors/item/#products_not_supported",
-      "checkedAt": "2026-12-03",
+      "checkedAt": "2026-12-14",
       "quote": "PRODUCTS_NOT_SUPPORTED"
     },
     {
@@ -12695,7 +12707,7 @@
     },
     {
       "url": "https://plaid.com/docs/errors/item/#no_accounts",
-      "checkedAt": "2026-12-03",
+      "checkedAt": "2026-12-14",
       "quote": "NO_ACCOUNTS"
     },
     {
@@ -12709,8 +12721,8 @@
       "quote": "NO_ACCOUNTS"
     },
     {
-      "url": "https://plaid.com/docs/errors/item/#no_auth_accounts-or-no-depository-accounts",
-      "checkedAt": "2026-12-03",
+      "url": "https://plaid.com/docs/errors/item/#no_auth_accounts",
+      "checkedAt": "2026-12-14",
       "quote": "NO_AUTH_ACCOUNTS"
     },
     {
@@ -12725,7 +12737,7 @@
     },
     {
       "url": "https://plaid.com/docs/errors/item/#access_not_granted",
-      "checkedAt": "2026-12-03",
+      "checkedAt": "2026-12-14",
       "quote": "ACCESS_NOT_GRANTED"
     },
     {
@@ -12740,7 +12752,7 @@
     },
     {
       "url": "https://plaid.com/docs/errors/institution/#institution_not_responding",
-      "checkedAt": "2026-12-03",
+      "checkedAt": "2026-12-14",
       "quote": "INSTITUTION_NOT_RESPONDING"
     },
     {
@@ -12755,7 +12767,7 @@
     },
     {
       "url": "https://plaid.com/docs/errors/institution/#institution_down",
-      "checkedAt": "2026-12-03",
+      "checkedAt": "2026-12-14",
       "quote": "INSTITUTION_DOWN"
     },
     {
@@ -21392,6 +21404,81 @@
       "url": "https://developers.dwolla.com/docs/webhook-events#customer_bank_transfer_cancelled",
       "checkedAt": "2026-12-05",
       "quote": "will not process further"
+    },
+    {
+      "url": "https://plaid.com/docs/api/products/auth/#automatically_verified",
+      "checkedAt": "2026-12-14",
+      "quote": "Fired when an Item is verified via automated micro-deposits."
+    },
+    {
+      "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/AutomaticallyVerifiedWebhook.ts#L11",
+      "checkedAt": "2026-12-14",
+      "quote": "`AUTOMATICALLY_VERIFIED`"
+    },
+    {
+      "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/AutomaticallyVerifiedWebhook.ts#L9",
+      "checkedAt": "2026-12-14",
+      "quote": "`AUTH`"
+    },
+    {
+      "url": "https://plaid.com/docs/api/products/auth/#verification_expired",
+      "checkedAt": "2026-12-14",
+      "quote": "was not verified via automated micro-deposits after seven days"
+    },
+    {
+      "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/VerificationExpiredWebhook.ts#L11",
+      "checkedAt": "2026-12-14",
+      "quote": "`VERIFICATION_EXPIRED`"
+    },
+    {
+      "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/VerificationExpiredWebhook.ts#L9",
+      "checkedAt": "2026-12-14",
+      "quote": "`AUTH`"
+    },
+    {
+      "url": "https://plaid.com/docs/api/products/auth/#default_update",
+      "checkedAt": "2026-12-14",
+      "quote": "for Items that undergo a change in Auth data"
+    },
+    {
+      "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/AuthDefaultUpdateWebhook.ts#L11",
+      "checkedAt": "2026-12-14",
+      "quote": "`DEFAULT_UPDATE`"
+    },
+    {
+      "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/AuthDefaultUpdateWebhook.ts#L9",
+      "checkedAt": "2026-12-14",
+      "quote": "`AUTH`"
+    },
+    {
+      "url": "https://plaid.com/docs/api/products/auth/#sms_microdeposits_verification",
+      "checkedAt": "2026-12-14",
+      "quote": "Contains the state of an SMS Same-Day Micro-deposits verification session."
+    },
+    {
+      "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/HostedMmdVerificationWebhook.ts#L11",
+      "checkedAt": "2026-12-14",
+      "quote": "`SMS_MICRODEPOSITS_VERIFICATION`"
+    },
+    {
+      "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/HostedMmdVerificationWebhook.ts#L9",
+      "checkedAt": "2026-12-14",
+      "quote": "`AUTH`"
+    },
+    {
+      "url": "https://plaid.com/docs/api/products/auth/#HostedMMDVerificationWebhook-status",
+      "checkedAt": "2026-12-14",
+      "quote": "Will always be `MANUALLY_VERIFIED` or `VERIFICATION_FAILED`."
+    },
+    {
+      "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/HostedMmdVerificationWebhook.ts#L13",
+      "checkedAt": "2026-12-14",
+      "quote": "`MANUALLY_VERIFIED`"
+    },
+    {
+      "url": "https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/api/types/HostedMmdVerificationWebhook.ts#L13",
+      "checkedAt": "2026-12-14",
+      "quote": "`VERIFICATION_FAILED`"
     }
   ],
   "entriesByScope": {
@@ -66219,6 +66306,124 @@
           "sourceIds": [
             4144,
             75
+          ]
+        }
+      },
+      "ranges": []
+    },
+    "plaid|auth-webhooks-2020-09-14|webhook_code": {
+      "exact": {
+        "AUTOMATICALLY_VERIFIED": {
+          "processor": "plaid",
+          "api": "auth-webhooks-2020-09-14",
+          "field": "webhook_code",
+          "code": "AUTOMATICALLY_VERIFIED",
+          "processorText": "Plaid verified the account with automated microdeposits. Request Auth data when you need the account and routing numbers. This verification does not show that a transfer settled.",
+          "reason": "processing_complete",
+          "errorKind": "gateway_state",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "no_action",
+          "rules": [],
+          "sourceIds": [
+            4151,
+            4152,
+            4153
+          ]
+        },
+        "VERIFICATION_EXPIRED": {
+          "processor": "plaid",
+          "api": "auth-webhooks-2020-09-14",
+          "field": "webhook_code",
+          "code": "VERIFICATION_EXPIRED",
+          "processorText": "The account was not verified within seven days of the automated microdeposit. Ask the account holder to verify a bank account again.",
+          "reason": "verification_failed",
+          "errorKind": "gateway_state",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "contact_customer",
+          "rules": [],
+          "sourceIds": [
+            4154,
+            4155,
+            4156
+          ]
+        },
+        "DEFAULT_UPDATE": {
+          "processor": "plaid",
+          "api": "auth-webhooks-2020-09-14",
+          "field": "webhook_code",
+          "code": "DEFAULT_UPDATE",
+          "processorText": "Auth data changed for this connection. When the webhook lists accounts with updated Auth data, stop using their stored numbers and request Auth data again before the next transfer.",
+          "reason": "api_information",
+          "errorKind": "gateway_state",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "inspect_response",
+          "rules": [],
+          "sourceIds": [
+            4157,
+            4158,
+            4159
+          ]
+        },
+        "SMS_MICRODEPOSITS_VERIFICATION": {
+          "processor": "plaid",
+          "api": "auth-webhooks-2020-09-14",
+          "field": "webhook_code",
+          "code": "SMS_MICRODEPOSITS_VERIFICATION",
+          "processorText": "This webhook reports the final state of an SMS same-day microdeposit verification. Read its status field for the result.",
+          "reason": "verification_result_unavailable",
+          "errorKind": "gateway_state",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "inspect_response",
+          "rules": [],
+          "sourceIds": [
+            4160,
+            4161,
+            4162
+          ]
+        }
+      },
+      "ranges": []
+    },
+    "plaid|auth-webhooks-2020-09-14|status": {
+      "exact": {
+        "MANUALLY_VERIFIED": {
+          "processor": "plaid",
+          "api": "auth-webhooks-2020-09-14",
+          "field": "status",
+          "code": "MANUALLY_VERIFIED",
+          "processorText": "The account holder completed SMS same-day microdeposit verification. Request Auth data when you need the account and routing numbers. This verification does not show that a transfer settled.",
+          "reason": "processing_complete",
+          "errorKind": "gateway_state",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "no_action",
+          "rules": [],
+          "sourceIds": [
+            4163,
+            4164,
+            4161
+          ]
+        },
+        "VERIFICATION_FAILED": {
+          "processor": "plaid",
+          "api": "auth-webhooks-2020-09-14",
+          "field": "status",
+          "code": "VERIFICATION_FAILED",
+          "processorText": "SMS same-day microdeposit verification failed. Ask the account holder to verify a bank account again.",
+          "reason": "verification_failed",
+          "errorKind": "gateway_state",
+          "audience": "merchant",
+          "cardStatus": "unknown",
+          "baseAction": "contact_customer",
+          "rules": [],
+          "sourceIds": [
+            4163,
+            4165,
+            4161
           ]
         }
       },

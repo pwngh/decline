@@ -264,7 +264,27 @@
     ],
     "processor": "plaid",
     "api": "auth-get-2020-09-14",
-    "primary": ["error_code"]
+    "defaultOperation": true,
+    "primary": ["error_code"],
+    "inspectNestedErrors": [
+      {"path": "item.error"},
+      {"path": "error", "when": {"webhook_type": "ITEM", "webhook_code": "ERROR"}}
+    ]
+  },
+  "plaid.authWebhook": {
+    "detect": [
+      {"webhook_type": "AUTH", "webhook_code": true}
+    ],
+    "processor": "plaid",
+    "api": "auth-webhooks-2020-09-14",
+    "require": {"webhook_type": "AUTH"},
+    "primary": ["webhook_code"],
+    "stageDetails": {
+      "webhook_code": {
+        "SMS_MICRODEPOSITS_VERIFICATION": {"field": "status"}
+      }
+    },
+    "extra": ["status"]
   },
   "quickbooks.error": {
     "processor": "quickbooks",
