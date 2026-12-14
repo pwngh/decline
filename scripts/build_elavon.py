@@ -28,12 +28,20 @@ INPUTS = {
     "converge_19.yaml": (SPEC, "32710df34dd296fd9989aa26492afef399c7b5c34bb5bd8d4d6bdde9be563f20"),
     "ccsale.html": (SALE, "810202aaf1254bba5c06136e3db75270731f94a0bd19f914235f6b1a4ea12574"),
     "credit-card-codes.html": (CARD_MESSAGES, "b6dae1465c72cfb272626e61c07368a776ba972238e5c31aa890c474c781f2eb"),
-    "response-codes.json": (CMS + "response-codes.cfdata.json", "d14efd30ab70537e1b634dca61412152a54b3d4b329a58c254adb4c07668d610"),
-    "error-codes.json": (CMS + "error-codes.cfdata.json", "31e209d7e56f2c5176b95735cef62f41d24ed2f0dd94e238db69d0e551bbdfc9"),
-    "3d-secure-2.json": (CMS + "3d-secure-2.cfdata.json", "212197d3bd9434f19a805f5a96815fe0e80940162af6a8d6d7ae6c30e9c87bb8"),
+    "response-codes.json": (CMS + "response-codes.cfdata.json", "af0666c279b85fcfe5a5775caf8e4b2e71cb48c582b40ecf1a4844decd29b0af"),
+    "error-codes.json": (CMS + "error-codes.cfdata.json", "ff2701d7ab4ce7dc438d660434da5ecc69ed12763d1e5bc77376bb1103d225b5"),
+    "3d-secure-2.json": (CMS + "3d-secure-2.cfdata.json", "6c134bbc2265e691726ec1e84bead6f2b43fb3597ece7c61d3f135672f48d63f"),
     "elavon_test.rb": (RAW + f"{AM}/{AM_REV}/{AM_PATH}", "9a727d710fbd770eeee8f9396fb4e533492d2910057c4b453dfbb9bed72af798"),
     "ConvergePurchaseDeclinedResponse.txt": (RAW + f"{OMNI}/{OMNI_REV}/{OMNI_PATH}", "863ca3211a1e848534d7c3a08b6f6a3b16debb9e638cc936728fe2202ca9909f"),
 }
+# Captures of the same two pages on the production portal. Their documentation bodies match the digests above, so
+# they stand in when the UAT host does not answer.
+ARCHIVE = "https://web.archive.org/web/{}id_/https://developer.elavon.com/products/converge/v1/{}"
+ARCHIVED = {
+    "ccsale.html": ARCHIVE.format("20250117023122", "ccsale"),
+    "credit-card-codes.html": ARCHIVE.format("20241110110729", "credit-card-codes"),
+}
+archived = []
 # Definitions in the shared Credit card table that describe a different operation.
 NON_SALE_MESSAGES = {
     "CANNOT CONVERT", "DECLINED T4", "DUP CHECK NBR", "INVLD R/T NBR", "MICR ERROR", "TOO MANY CHECKS",
@@ -53,8 +61,15 @@ def read_sources(directory):
         if directory:
             data = (directory / name).read_bytes()
         else:
-            with urlopen(url, timeout=30) as response:
-                data = response.read()
+            try:
+                with urlopen(url, timeout=30) as response:
+                    data = response.read()
+            except OSError:
+                if name not in ARCHIVED:
+                    raise
+                with urlopen(ARCHIVED[name], timeout=60) as response:
+                    data = response.read()
+                archived.append(name)
         if name.endswith(".html"):
             # The public page wrapper changes with each portal build. Pin the documentation body.
             payload = re.search(rb'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', data, re.S)
@@ -64,10 +79,12 @@ def read_sources(directory):
             if not page:
                 raise ValueError(f"Converge documentation is unavailable in {name}")
             data = page["genericSection"]["body"].encode()
+        elif name.endswith(".json"):
+            # The content service wraps each page in metadata that this profile does not read.
+            data = json.loads(data)["genericSection"]["body"].encode()
         if hashlib.sha256(data).hexdigest() != digest:
             raise ValueError(f"Source digest changed for {name}")
-        text = data.decode()
-        files[name] = json.loads(text)["genericSection"]["body"] if name.endswith(".json") else text
+        files[name] = data.decode()
     return files
 
 
@@ -201,7 +218,8 @@ if __name__ == "__main__":
                     actual.sort(key=lambda row: (row["field"], row["code"]))
                 if actual != values:
                     raise ValueError(f"Bundled Elavon {key} differ from the reviewed assignments")
-            print("Verified 54 Elavon Converge XML card-sale assignments.")
+            note = f" Elavon’s UAT portal did not answer: {' and '.join(archived)} came from the Internet Archive." if archived else ""
+            print("Verified 54 Elavon Converge XML card-sale assignments." + note)
         else:
             print(json.dumps(expected, ensure_ascii=False, indent=2))
     except (OSError, ValueError, KeyError, IndexError) as exc:

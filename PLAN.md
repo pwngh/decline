@@ -21,4 +21,4 @@ No version has been tagged or published. The repository has no tags and no GitHu
 
 The [weekly source audit](https://github.com/pwngh/decline/actions/workflows/source-audit.yml) reproduces every provider profile from its publisher’s current pages. One finding from 14 December 2026 is unresolved.
 
-- **Elavon.** The checker reads two pages on `developer-uat.elavon.com`, which answers 503. The production portal answers the same paths with a script-rendered shell. If the UAT host stays down, the Elavon profile needs another machine-readable source or a reviewed offline copy.
+- **Elavon.** `developer-uat.elavon.com` answers 503 and the production portal shows a maintenance page. The checker falls back to Internet Archive captures of the same two pages, whose documentation matches the reviewed digests, and says so in its result. The catalog still cites the UAT addresses. If the host stays down, cite the archived captures instead.
