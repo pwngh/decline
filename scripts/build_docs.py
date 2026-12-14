@@ -313,6 +313,15 @@ def code_table(rows, title):
             + "\n".join(rows) + "\n</tbody></table></div>")
 
 
+def official_links(links):
+    """Link a page to its publisher's own pages. scripts/site_links.json holds the reviewed addresses."""
+    if not links:
+        return ""
+    return '<p class="official-links"><strong>Official resources</strong> ' + " · ".join(
+        f'<a href="{escape(url)}" target="_blank" rel="noopener noreferrer" aria-describedby="external">{escape(text)}</a>'
+        for text, url in links) + "</p>"
+
+
 def provider_body(sections):
     by_api = groupby(sections, key=lambda section: section[0])
     parts = []
@@ -866,6 +875,7 @@ def pages(catalog, schema, decision_schema, bindings, context, readme, fields, r
     category_parts = defaultdict(lambda: defaultdict(list))
     bodies = {}
     examples = json.loads((ROOT / "examples/providers.json").read_bytes())
+    links = json.loads((ROOT / "scripts/site_links.json").read_bytes())
     for provider, name in names.items():
         sections = []
         for unit in profiles[provider]:
@@ -899,7 +909,8 @@ def pages(catalog, schema, decision_schema, bindings, context, readme, fields, r
             language = {"js": "JavaScript", "php": "PHP", "python": "Python"}[file.split("/")[0]]
             path = href(paths[provider], f"examples/source/{file}.txt")
             example = f'<p><a href="{escape(path)}">View the standalone {language} example for {escape(name)}</a></p>'
-        bodies[paths[provider]] = (name, "Providers & Standards", description, example + provider_body(sections))
+        bodies[paths[provider]] = (name, "Providers & Standards", description,
+                                   example + official_links(links["providers"].get(provider)) + provider_body(sections))
 
     for slug, (title, field, value, guidance) in CATEGORIES.items():
         providers = category_parts[slug]
@@ -918,7 +929,7 @@ def pages(catalog, schema, decision_schema, bindings, context, readme, fields, r
                             '<a href="#providers" aria-label="Top of provider list">↑ Top</a></div>')
             sections.extend(html for _, html in matches)
             sections.append("</section>")
-        body = [f'<p class="lead">{escape(guidance)}</p>',
+        body = [f'<p class="lead">{escape(guidance)}</p>', official_links(links["categories"].get(slug)),
                 f'<p class="meta">{total:,} matching codes · <code>{escape(field)} = {escape(value)}</code></p>']
         if jumps:
             body.append('<nav class="profile-links" id="providers" tabindex="-1" '

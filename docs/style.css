@@ -169,6 +169,8 @@ main p, main ul, main ol { max-width: 74ch; }
 main p { margin: .65rem 0 1rem; }
 .lead { max-width: 64ch; font-size: 1.13rem; }
 .meta { color: var(--muted); font-size: .85rem; }
+.official-links { font-size: .92rem; }
+.official-links strong { margin-inline-end: .4rem; }
 .profile-links ul {
   display: flex;
   flex-wrap: wrap;
