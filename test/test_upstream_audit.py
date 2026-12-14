@@ -16,6 +16,7 @@ import audit_square
 import audit_stripe
 import build_braintree
 import build_square
+import upstream_audit
 from upstream_audit import report_cli
 
 
@@ -325,6 +326,52 @@ class BraintreeFeed(unittest.TestCase):
                 report = audit_braintree.audit("a" * 40)
                 self.assertEqual(report["status"], "incomplete")
                 self.assertNotIn("fields", report)
+
+
+class PublisherRevision(unittest.TestCase):
+    def resolve(self, environment):
+        sent = []
+
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *error):
+                return False
+
+            def read(self, limit):
+                return b"a" * 40 + b"\n"
+
+        class Opener:
+            def open(self, request, timeout):
+                sent.append(request)
+                return Response()
+
+        with patch.dict(upstream_audit.os.environ, environment, clear=True), \
+             patch.object(upstream_audit, "build_opener", return_value=Opener()) as opener:
+            self.assertEqual(upstream_audit.publisher_revision("publisher/specification"), "a" * 40)
+        opener.assert_called_once_with(upstream_audit.GitHubApiRedirects)
+        self.assertEqual(sent[0].full_url, "https://api.github.com/repos/publisher/specification/commits/HEAD")
+        return sent[0].get_header("Authorization")
+
+    def test_workflow_token_authenticates_the_revision_request(self):
+        self.assertEqual(self.resolve({"GH_TOKEN": "workflow-token"}), "Bearer workflow-token")
+        self.assertEqual(self.resolve({"GITHUB_TOKEN": "runner-token"}), "Bearer runner-token")
+        self.assertIsNone(self.resolve({}))
+        self.assertIsNone(self.resolve({"GH_TOKEN": ""}))
+
+    def test_token_follows_a_rename_on_the_api_host_only(self):
+        request = upstream_audit.Request("https://api.github.com/repos/publisher/specification/commits/HEAD",
+                                         headers={"Authorization": "Bearer workflow-token"})
+        handler = upstream_audit.GitHubApiRedirects()
+        renamed = handler.redirect_request(request, None, 301, "Moved Permanently", {},
+                                           "https://api.github.com/repositories/1/commits/HEAD")
+        self.assertEqual(renamed.get_header("Authorization"), "Bearer workflow-token")
+        for target in ("https://example.com/repositories/1/commits/HEAD",
+                       "http://api.github.com/repositories/1/commits/HEAD",
+                       "https://api.github.com.example.com/repositories/1/commits/HEAD"):
+            with self.subTest(target=target), self.assertRaises(upstream_audit.HTTPError):
+                handler.redirect_request(request, None, 302, "Found", {}, target)
 
 
 if __name__ == "__main__":

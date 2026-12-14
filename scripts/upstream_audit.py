@@ -4,17 +4,34 @@ from catalog_format import catalog_entries
 from datetime import datetime, timezone
 from http.client import HTTPException
 import json
+import os
 from pathlib import Path
 import re
-from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class GitHubApiRedirects(HTTPRedirectHandler):
+    """Follow a renamed repository on the API host. A redirect elsewhere would receive the token."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urlsplit(newurl)
+        if (target.scheme, target.netloc) != ("https", "api.github.com"):
+            raise HTTPError(newurl, code, "GitHub redirected the revision request to another host", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def publisher_revision(repo):
+    """Resolve the publisher's HEAD. Anonymous requests share a per-address limit on hosted runners."""
     url = f"https://api.github.com/repos/{repo}/commits/HEAD"
-    request = Request(url, headers={"Accept": "application/vnd.github.sha", "User-Agent": "decline-audit"})
-    with urlopen(request, timeout=20) as response:
+    headers = {"Accept": "application/vnd.github.sha", "User-Agent": "decline-audit"}
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    with build_opener(GitHubApiRedirects).open(Request(url, headers=headers), timeout=20) as response:
         revision = response.read(128).decode("ascii").strip()
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError(f"GitHub did not return a full commit ID for {repo}")
