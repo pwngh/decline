@@ -6,7 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
 from build_paypal import BLOB, ROOT, binding, cite, read_source
@@ -82,7 +82,9 @@ def build(directory):
     if directory:
         html = (directory / "orders-errors.html").read_text(encoding="utf-8")
     else:
-        with urlopen(REFERENCE, timeout=30) as response:
+        # PayPal's site refuses a request that names no client.
+        request = Request(REFERENCE, headers={"User-Agent": "decline-catalog (+https://github.com/pwngh/decline)"})
+        with urlopen(request, timeout=30) as response:
             html = response.read().decode("utf-8")
     table = capture_table(html)
     spec = json.loads(read_source(directory / "checkout_orders_v2.json" if directory else None))
