@@ -16,7 +16,7 @@ const identity = {name: 'decline-interop-test', version: '1'};
 const hold = {processor: 'authorize.net', api: 'json', field: 'transactionResponse.responseCode', code: '4'};
 const response = {
   processor: 'authorize.net', operation: 'transaction',
-  response: {transactionResponse: {responseCode: '4'}, unused: 'private-test-marker'},
+  response: {transactionResponse: {responseCode: '4', avsResultCode: 'N'}, unused: 'private-test-marker'},
 };
 
 const peers = [
@@ -74,6 +74,7 @@ for (const {version, client, transport} of peers) {
       ['lookup', {processor: 'stripe', field: 'decline_code', code: 'lost_card'}, {
         error: 'invalid_input', choices: [{api: 'v1', fields: ['error.decline_code', 'error.type', 'error.code']}],
       }],
+      ['lookup', {processor: 'braintree', field: 'processorResponseCode', code: '2001'}],
       ['inspect', {processor: 'braintree', response: {processorResponseCode: '2001', merchantAdviceCode: '21'}}],
       ['lookup', {...hold, code: '04'}, {reason: 'unknown', dataVersion: lookup(hold).dataVersion}],
       ['inspect_batch', {items: [response]}],
@@ -94,10 +95,27 @@ for (const {version, client, transport} of peers) {
       assert.deepEqual(result.structuredContent, expected);
       assert.deepEqual(JSON.parse(result.content[0].text), expected);
       assert.equal(result.isError, Boolean(expected.error));
-      if (args.processor === 'braintree') {
-        assert.equal(result.structuredContent.primary.baseAction, 'contact_customer');
-        const advice = result.structuredContent.signals.find(signal => signal.field === 'merchantAdviceCode');
+      const value = result.structuredContent;
+      if (args.processor === 'braintree' && name === 'lookup') {
+        assert.equal(value.reason, 'insufficient_funds');
+        assert.equal(value.baseAction, 'contact_customer');
+        assert.ok(value.sources.length);
+      }
+      if (args.processor === 'braintree' && name === 'inspect') {
+        assert.equal(value.primary.baseAction, 'contact_customer');
+        const advice = value.signals.find(signal => signal.field === 'merchantAdviceCode');
         assert.equal(advice.result.baseAction, 'stop_recurring');
+      }
+      if (args === response) {
+        assert.equal(value.primary.reason, 'held_for_review');
+        assert.equal(value.primary.baseAction, 'check_status_first');
+        assert.ok(value.signals.some(signal => signal.result.reason === 'avs_mismatch'));
+      }
+      if (args === response || (args.processor === 'braintree' && name === 'inspect')) {
+        for (const signal of value.signals) {
+          assert.ok(signal.result.sources.length);
+          assert.equal(signal.result.dataVersion, client.getServerVersion().version);
+        }
       }
       if (args.processor === 'elavon') {
         if (typeof args.response === 'string') assert.equal(result.structuredContent.primary.reason, 'partial_approval');

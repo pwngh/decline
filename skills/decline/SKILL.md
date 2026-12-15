@@ -1,13 +1,13 @@
 ---
 name: decline
-description: Diagnose payment declines, holds, gateway responses and ACH returns. Set up Decline MCP in Codex or Claude Code.
+description: Diagnose payment declines, holds, gateway responses and ACH returns. Set up Decline MCP in Codex, Claude Code, Cursor or Claude Desktop.
 ---
 
 # Decline
 
 Use Decline MCP directly. For setup requests, follow the [registration guide](references/registration.md). If the tools are unavailable during diagnosis, say so and stop.
 
-Send only the fields needed for diagnosis. Omit credentials, card numbers, customer details and unrelated payment data.
+Send only the fields needed for diagnosis. Never send an entire SDK object. Omit credentials, card numbers, customer details and unrelated payment data.
 
 ## Look up one code
 
@@ -24,7 +24,7 @@ Call `lookup` with the exact field and a string code. Keep leading zeros. If a f
 
 ## Inspect a response
 
-Call `inspect` once. Preserve the response structure and wire format. For `operation_required`, choose from the returned operations or ask which call produced the response.
+Call `inspect` for the response. If the user adds evidence about the same attempt, inspect the relevant fields together. Preserve the response structure and wire format. For `operation_required`, choose from the returned operations or ask which call produced the response.
 
 ```json
 {
@@ -39,7 +39,9 @@ Call `inspect` once. Preserve the response structure and wire format. For `opera
 
 **Read every `signals[].result.baseAction` before recommending a next step**, even when `primary` is null. State each `stop` or `stop_recurring` with its scope and evidence. Here `2001` says to contact the customer and `21` says to **stop the affected recurring payment**. A soft decline or an absent stop never grants permission to retry.
 
-Report the matched `reason` and `baseAction` from the lookup or the inspection’s `primary`. Cite the returned `sources`. If `primary` is null, leave the outcome open. MCP omits the submitted code on an unknown result. Identify that signal by field and index. Never guess or repeat a private value.
+Check `cardStatus` and `pause_customer_transfers` independently. Retiring a credential and pausing customer transfers carry separate instructions. A stop applies only to the payment or agreement it covers. Do not cancel a subscription based on an unlinked code.
+
+Report the matched `reason` and `baseAction` from the lookup or the inspection’s `primary`. Cite the returned `sources` for each recommendation and check `dataVersion`. If `primary` is null, leave the outcome open. MCP omits the submitted code on an unknown result. Identify that signal by field and index. Never guess or repeat a private value.
 
 ## Identify an unknown operation
 
@@ -48,12 +50,12 @@ Call `detect_and_inspect` with the parsed response.
 ```json
 {
   "response": {
-    "transactionResponse": { "responseCode": "4" }
+    "transactionResponse": { "responseCode": "4", "avsResultCode": "N" }
   }
 }
 ```
 
-Use `detectedOperation` on a match. For `ambiguous_operation`, ask which candidate produced the response. For `unrecognized_operation`, ask for the processor and operation.
+Use `detectedOperation` on a match. Here Authorize.net reports a hold (`4`). Check transaction status first. The AVS mismatch (`N`) is secondary and does not turn the hold into a decline. For `ambiguous_operation`, ask which candidate produced the response. For `unrecognized_operation`, ask for the processor and operation.
 
 The offline clients expose `detectAndInspect` (JavaScript and PHP) and `detect_and_inspect` (Python). Send the parsed object directly to `POST /v1/inspect/detect`.
 

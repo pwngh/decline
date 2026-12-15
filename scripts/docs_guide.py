@@ -332,7 +332,17 @@ def usage(readme, schema, decision_schema, catalog, responses):
     handler = (examples / "route-payment.mjs").read_text(encoding="utf-8").rstrip("\n")
     webhook = (examples / "stripe-webhook.mjs").read_text(encoding="utf-8").rstrip("\n")
     registration = root / "skills/decline/references/registration.md"
-    mcp_config, = fences(readme_sections(registration.read_text(encoding="utf-8"))["Cursor and Claude Desktop"])
+    published = registration.read_text(encoding="utf-8").split("## Use a local installation")[0]
+    setup = readme_sections(published)
+    codex, = fences(setup["Codex"])
+    claude, = fences(setup["Claude Code"])
+    mcp_config, = fences(setup["Cursor and Claude Desktop"])
+    launch, = fences(parts["MCP"])
+    server = json.loads(mcp_config)["mcpServers"]["decline"]
+    if launch != " ".join([server["command"], *server["args"]]) or not all(
+        command.splitlines()[0].endswith(" -- " + launch) for command in (codex, claude)
+    ):
+        raise ValueError("MCP registrations must launch the server pinned in README.md")
     path = urlsplit(command.removeprefix("curl ")).path.lstrip("/") + "/index.json"
     published = (f'<p><a href="{escape(path)}">Open this response as JSON</a></p>'
                  if path in responses else "")
@@ -515,14 +525,22 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">type-checking guide</a> '
         'for narrowing matched, unknown and invalid results.</p></section>',
         '<section id="mcp"><h2>Use Decline with an MCP client</h2>',
-        '<p>Follow the <a href="https://github.com/pwngh/decline/blob/main/skills/decline/references/registration.md" '
-        'target="_blank" rel="noopener noreferrer" aria-describedby="external">registration guide for Codex and Claude Code</a> '
-        'to connect the server and enable the skill. The server implements the '
-        '<a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer" '
-        'aria-describedby="external">Model Context Protocol</a>.</p>',
-        '<p>For a client that uses <code>mcpServers</code>, pin the npm package version. '
-        'The first run may download the package.</p>',
-        code_example(mcp_config, "json", "Client configuration"),
+        '<p>Use Node 22.12 or later. Choose one client. The first <code>npx</code> run may download the package. '
+        'The server handles requests locally over stdio. Send only the response fields needed for diagnosis.</p>',
+        code_example(codex, "shell", "Codex"),
+        code_example(claude, "shell", "Claude Code"),
+        '<p>For Cursor or Claude Desktop, merge this entry into your existing <code>mcpServers</code> '
+        'configuration. Keep other servers in place.</p>',
+        code_example(mcp_config, "json", "Cursor and Claude Desktop"),
+        '<p>For a local install or the optional agent skill, follow the '
+        '<a href="https://github.com/pwngh/decline/blob/main/skills/decline/references/registration.md" '
+        'target="_blank" rel="noopener noreferrer" aria-describedby="external">registration guide</a>.</p>',
+        '<h3>Try two questions</h3>',
+        '<ol><li>“What does Braintree processor response code <code>2001</code> mean?”</li>'
+        '<li>“The same transaction has merchant advice <code>21</code>. Inspect both fields and cite both sources.”</li></ol>',
+        '<p>Expect insufficient funds and advice to contact the customer. The second answer must also say to '
+        '<strong>stop the affected recurring payment</strong>. Check <code>dataVersion</code> against your pin.</p>',
+        '<h3>Read all the signals</h3>',
         '<p><code>lookup</code> takes an exact field and string code. <code>inspect</code> takes a processor, '
         'its response, and an operation when required. <code>inspect_batch</code> takes <code>{items}</code> '
         'and returns <code>{results}</code> in the same order. <code>detect_and_inspect</code> takes <code>{response}</code> '
@@ -531,13 +549,42 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         'Unmapped results omit the code in both text and structured content. '
         'On a field error, use the returned <code>choices</code> to select a field and API for that processor.</p>',
         '<p>Check every signal’s <code>result.baseAction</code>, even when <code>primary</code> is null. '
-        'A secondary instruction can stop a payment or recurring agreement independently of the primary result.</p>',
+        'Report each <code>stop</code> and <code>stop_recurring</code> with its scope and source. '
+        'Neither a missing stop nor a soft decline authorizes a retry. Check <code>cardStatus</code> and '
+        '<code>pause_customer_transfers</code> separately.</p>',
         '<p>Send at most 1,000 items per batch. Each complete JSON-RPC request fits on one line of up to '
         '65,536 UTF-8 bytes. The limit excludes the terminating LF and counts any preceding CR. '
         'For larger requests, the server returns <code>-32600</code> '
         'with the request ID when it can read the outer envelope. Malformed or excessively large envelopes '
         'may prevent identification. Split large batches and omit unrelated data.</p></section>',
         '<section id="official-sdks"><h2>Using with official provider SDKs</h2>',
+        '<h3 id="sdk-replies">Choose the right Node SDK input</h3>',
+        '<p>Save <a href="examples/sdk-replies.mjs" download>sdk-replies.mjs</a> beside your handler. '
+        'With <code>@pwngh/decline</code> installed, use <code>import * as sdk from "./sdk-replies.mjs";</code> '
+        'and call the recipe for the request you made. CI runs each official SDK against offline replies.</p>',
+        '<div class="table-scroll decision-fields sdk-inputs"><table><thead><tr><th scope="col">SDK and version</th>'
+        '<th scope="col">Call in your handler</th></tr></thead><tbody>',
+        '<tr><th scope="row">Stripe 23.3.0</th><td><code>sdk.stripeCard(err, Stripe)</code><br>'
+        'Pass your Stripe import with the caught card error. The recipe reads <code>err.raw</code>. '
+        'The exception alone produces no signals. Review any additional issuer advice.</td></tr>',
+        '<tr><th scope="row">Braintree 3.41.1</th><td><code>sdk.braintreeSale(sale)</code><br>'
+        'Pass the failed sale result. For local batch inspection or detection use <code>sdk.braintreeFields(sale)</code>. '
+        'A spread can carry a reference to the gateway.</td></tr>',
+        '<tr><th scope="row">Adyen 32.3.0</th><td><code>sdk.adyenPayment(payment)</code><br>'
+        'Pass the Checkout <code>PaymentResponse</code>. A refusal reason can stop a recurring payment.</td></tr>',
+        '<tr><th scope="row">Square 47.0.0</th><td><code>sdk.squareError(err)</code><br>'
+        'Pass the caught <code>SquareError</code>. The recipe reads its <code>body</code>.</td></tr>',
+        '<tr><th scope="row">PayPal 2.5.0</th><td><code>sdk.paypalOrder(reply)</code> or '
+        '<code>sdk.paypalCaptureError(err)</code><br>Keep the original <code>getOrder()</code> reply or '
+        'caught capture error. The typed <code>result</code> renames fields and can hide payment advice '
+        '<code>21</code> even on a completed order.</td></tr>',
+        '<tr><th scope="row">Authorize.net 1.0.10</th><td><code>sdk.authorizeTransaction(reply)</code><br>'
+        'Pass the <code>CreateTransactionResponse</code>. Transaction status <code>4</code> is a hold, '
+        'even with an AVS mismatch.</td></tr></tbody></table></div>',
+        '<p>The summaries omit raw codes. Keep SDK objects, projected fields and offline unknowns out of logs and prompts. '
+        'If <code>incomplete</code> is true, review the original locally. Always check <code>signals</code> and '
+        '<code>stops</code>, even with no primary result. An empty list never authorizes retry.</p>',
+        '<h3 id="stripe-snapshot">Inspect a Stripe snapshot event</h3>',
         '<p>After your Stripe SDK verifies a '
         '<a href="https://docs.stripe.com/api/events/types#event_types-payment_intent.payment_failed" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">snapshot event</a>, '

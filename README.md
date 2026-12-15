@@ -140,6 +140,8 @@ if ("error" in payment) {
 }
 ```
 
+Using an official Node SDK? The [six SDK recipes](https://pwngh.github.io/decline/usage.html#sdk-replies) show which part of each reply to inspect, including Stripe card errors and PayPal orders.
+
 ## Command line
 
 Pass a response on standard input. The [offline command](https://github.com/pwngh/decline/blob/main/docs/javascript.md#terminal) reads JSON or NDJSON.
@@ -155,7 +157,7 @@ JSON
 
 ## MCP
 
-Agents can use the [Decline skill](https://github.com/pwngh/decline/blob/main/skills/decline/SKILL.md) with the [local MCP server](https://pwngh.github.io/decline/usage.html#mcp).
+Connect [Codex, Claude Code, Cursor or Claude Desktop](https://pwngh.github.io/decline/usage.html#mcp) to the local server. The optional [Decline skill](https://github.com/pwngh/decline/blob/main/skills/decline/SKILL.md) guides the agent through each signal.
 
 ```sh
 npx -y @pwngh/decline@0.73.0 --mcp

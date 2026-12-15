@@ -130,6 +130,8 @@ def check_skill(examples):
     assert (
         hold["detectedOperation"] == "authorizeNet.transaction"
         and hold["primary"]["reason"] == "held_for_review"
+        and hold["primary"]["baseAction"] == "check_status_first"
+        and any(signal["result"]["reason"] == "avs_mismatch" for signal in hold["signals"])
     )
     assert [r["primary"]["reason"] for r in batch["results"]] == [
         "unauthorized",

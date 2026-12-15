@@ -63,6 +63,7 @@ jobs:
             --slh-key "$keys/SLH-DSA-SHA2-128s.pub.pem" --ml-key "$keys/ML-DSA-65.pub.pem"
       - run: sh test/braintree-php.sh
       - run: sh test/mcp-sdk.sh
+      - run: sh test/sdk-recipes.sh
       - run: bash test/container.sh
       - name: Verify retained HTTP responses across deployment upgrades
         run: python3 -B test/http-pins.py

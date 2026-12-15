@@ -307,7 +307,9 @@ if [[ $types == true ]]; then
         "$tsc" --strict --exactOptionalPropertyTypes "$exact" --noEmit --module NodeNext --moduleResolution NodeNext \
             --allowJs --typeRoots "$type_roots" --types node consumer.mts readme-*.mts guide_*.mts
     done
-    "$tsc" --strict --noEmit --module NodeNext --allowJs --checkJs guide_*.mjs braintree-advice.mjs
+    cp "$root/docs/examples/sdk-replies.mjs" .
+    "$tsc" --strict --noEmit --module NodeNext --allowJs --checkJs --typeRoots "$type_roots" --types node \
+        guide_*.mjs braintree-advice.mjs sdk-replies.mjs
     cp "$root/test/types/python/"*.py "$root/test/types/python/pyrightconfig.json" .
     venv/bin/python -I positive.py
     "${MYPY:-mypy}" --strict --warn-unused-ignores --python-executable "$PWD/venv/bin/python" positive.py negative.py readme.py guide_*.py

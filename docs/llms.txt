@@ -2,12 +2,20 @@
 
 > Offline payment response lookup. Catalog 0.73.0 uses the processor, API, field, and exact code string to identify each result.
 
+## Agent use
+
+Launch `npx -y @pwngh/decline@0.73.0 --mcp` over stdio with Node 22.12+. The first run may download the package. Check `dataVersion` in results. Send only the relevant fields. The complete JSON-RPC request must fit on one line of at most 65,536 UTF-8 bytes excluding the final LF. Limit each batch to 1,000 items within that size.
+
+Use `lookup` for an exact field and string code. Use `inspect` for related fields from one response, `inspect_batch` for independent responses and `detect_and_inspect` for an unknown operation. MCP, HTTP and CLI omit unmapped codes. Identify unknown signals by field and index. Leave a null primary unresolved.
+
+Read every `signals[].result.baseAction` and cite its sources. Report each `stop` or `stop_recurring` even on a secondary signal. Braintree `2001` means contact the customer. Advice `21` also stops the affected recurring payment. Offline response decisions include `stops`. An empty list never permits a retry. Check `cardStatus` and `pause_customer_transfers` separately.
+
 ## Guides
 
 - [Install and run](https://raw.githubusercontent.com/pwngh/decline/main/README.md): Offline clients and the self-hosted HTTP API.
 - [Decline agent skill](https://raw.githubusercontent.com/pwngh/decline/main/skills/decline/SKILL.md): Look up a code or inspect a response.
-- [Local MCP setup](https://pwngh.github.io/decline/usage.html#mcp): Connect the lookup and inspection tools over stdio.
-- [API and SDK examples](https://pwngh.github.io/decline/usage.html): Requests and examples with official SDKs.
+- [Local MCP setup](https://pwngh.github.io/decline/usage.html#mcp): Connect Codex, Claude Code, Cursor or Claude Desktop.
+- [Node SDK recipes](https://pwngh.github.io/decline/usage.html#sdk-replies): Stripe, Braintree, Adyen, Square, PayPal and Authorize.net.
 - [API Reference](https://pwngh.github.io/decline/reference.html): SDK signatures, input options, output fields, enums and errors.
 - [Provider operations](https://raw.githubusercontent.com/pwngh/decline/main/docs/javascript.md): Response helpers and inspection in JavaScript, Python and PHP.
 - [Batch inspection](https://pwngh.github.io/decline/usage.html#inspect-batch): `inspectBatch` or `inspect_many`, and `POST /v1/inspect/batch`.
