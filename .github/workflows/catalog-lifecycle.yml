@@ -8,6 +8,10 @@ on:
         description: Replay the four read-only Authorize.net sandbox fixtures
         type: boolean
         default: false
+      replay_sandbox_payments:
+        description: Authorize two test payments as the sandbox merchant in the repository secrets
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -101,4 +105,24 @@ jobs:
           name: authorizenet-sandbox-report
           path: sandbox-report.json
           if-no-files-found: error
+          retention-days: 30
+
+  sandbox-payments:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.replay_sandbox_payments }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Replay sandbox payments
+        env:
+          AUTHORIZENET_API_LOGIN_ID: ${{ secrets.AUTHORIZENET_API_LOGIN_ID }}
+          AUTHORIZENET_TRANSACTION_KEY: ${{ secrets.AUTHORIZENET_TRANSACTION_KEY }}
+        run: python3 -B scripts/check_authorizenet_sandbox.py --payments --json > sandbox-payments-report.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: authorizenet-sandbox-payments-report
+          path: sandbox-payments-report.json
           retention-days: 30

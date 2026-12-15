@@ -106,6 +106,41 @@ class SandboxEvidenceTest(unittest.TestCase):
                     for case in cases
                 ])
 
+    def test_payments_send_the_merchant_credentials_and_report_none_of_them(self):
+        secret = {"AUTHORIZENET_API_LOGIN_ID": "login-not-for-reports", "AUTHORIZENET_TRANSACTION_KEY": "key-not-for-reports"}
+        replies = [wire({"transactionResponse": {"responseCode": case.code}, "messages": {"resultCode": "Ok"}})
+                   for case in sandbox.PAYMENTS]
+        with patch.dict(sandbox.os.environ, secret):
+            status, text, calls = self.run_replay(["--payments", "--json"], replies)
+        self.assertEqual(status, 0)
+        self.assertNotIn("not-for-reports", text)
+        approved, declined = json.loads(text)["cases"]
+        self.assertEqual([approved["expected"], declined["expected"]], [
+            {"field": "transactionResponse.responseCode", "code": "1"},
+            {"field": "transactionResponse.responseCode", "code": "2"}])
+        self.assertEqual([approved["status"], declined["status"]], ["verified", "verified"])
+        for call, report in zip(calls, (approved, declined)):
+            sent = json.loads(call.args[0].data)["createTransactionRequest"]
+            self.assertEqual(list(sent), ["merchantAuthentication", "transactionRequest"])
+            self.assertEqual(sent["merchantAuthentication"],
+                             {"name": "login-not-for-reports", "transactionKey": "key-not-for-reports"})
+            self.assertEqual(report["requestFixture"], {"createTransactionRequest": {"transactionRequest": sent["transactionRequest"]}})
+        self.assertNotIn("billTo", json.loads(calls[0].args[0].data)["createTransactionRequest"]["transactionRequest"])
+        self.assertEqual(json.loads(calls[1].args[0].data)["createTransactionRequest"]["transactionRequest"]["billTo"],
+                         {"zip": "46282"})
+
+    def test_payments_need_both_credentials_and_a_matching_response_code(self):
+        with patch.dict(sandbox.os.environ, {"AUTHORIZENET_API_LOGIN_ID": "login"}, clear=True), \
+                patch.object(sandbox, "urlopen") as post, self.assertRaises(SystemExit) as stopped:
+            sandbox.main(["--payments"])
+        self.assertEqual(stopped.exception.code, 2)
+        post.assert_not_called()
+        declined = sandbox.PAYMENTS[1]
+        for value in ({"transactionResponse": {"responseCode": "1"}}, {"transactionResponse": None},
+                      {"messages": {"resultCode": "Error"}}):
+            with self.subTest(value=value):
+                self.assertFalse(sandbox.matches_response(declined, value))
+
     def test_catalog_lookup_requires_one_full_tuple_and_compatible_sandbox_evidence(self):
         case = sandbox.AUTHENTICATE
         row = {"processor": "authorize.net", "api": "json", "field": sandbox.FIELD, "code": case.code}
