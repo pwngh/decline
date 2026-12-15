@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from catalog_fixture import fixture_catalog
-from audit_citations import DIRECTORY, MAX_BYTES, audit, fetch_stripe_directory
+from audit_citations import DIRECTORY, DWOLLA_GUIDE, MAX_BYTES, audit, audit_status, fetch_stripe_directory
 
 
 PIN = "a" * 40
@@ -26,6 +26,48 @@ def entry(code, *sources):
 
 def run(fetch, *entries):
     return audit(fixture_catalog(list(entries), (), "fixture"), fetch)
+
+
+class CitationWorkflow(unittest.TestCase):
+    def report(self, anchor="L1", quote="held"):
+        rows = [
+            entry("4", (BLOB + "#" + anchor, quote), ("https://gateway.example/guide.pdf", "held")),
+            entry("expired_card", (DIRECTORY + "#expired-card", "expired_card")),
+            {"processor": "dwolla", "api": "ach-transfers", "field": "code", "code": "R01",
+             "sources": [{"url": DWOLLA_GUIDE + "#administrative-returns", "quote": "R01"}]},
+        ]
+        dwolla = b"""<h4 id="administrative-returns">Returns</h4><table>
+        <thead><tr><th>Code</th><th>Reason &amp; Description</th><th>Return Time Frame</th><th>Triggered Action(s)</th></tr></thead>
+        <tbody><tr><td>R01</td><td>Low funds</td><td>2 days</td><td>Review</td></tr></tbody></table>"""
+        return audit(fixture_catalog(rows), lambda _: b"held\napproved\n", lambda: STRIPE_ROWS, lambda: dwolla)
+
+    def test_each_contradiction_blocks_an_otherwise_complete_report(self):
+        clean = self.report()
+        self.assertEqual(clean["summary"]["statuses"]["unsupported"], 1)  # Out-of-scope PDF.
+        self.assertEqual(clean["status"], "passed")
+        for anchor, quote, issue in [("L1", "missing", "missing_quote"), ("L3", "held", "invalid_anchor"),
+                                     ("L2", "held", "outside_anchor")]:
+            with self.subTest(issue=issue):
+                report = self.report(anchor, quote)
+                self.assertEqual(report["status"], "contradicted")
+                self.assertEqual([finding["status"] for finding in report["findings"]], [issue])
+
+    def test_failed_checks_keep_distinct_results(self):
+        summary = self.report()["summary"]
+        for field in ("pinnedLinePairs", "stripeAnchorPairs", "dwollaAnchorPairs"):
+            self.assertEqual(audit_status({**summary, field: 0}), "incomplete")
+        for field in ("stripeUnsupportedPairs", "dwollaUnsupportedPairs"):
+            self.assertEqual(audit_status({**summary, field: 1}), "unsupported")
+        summary["statuses"]["unavailable"] = 1
+        self.assertEqual(audit_status(summary), "unavailable")
+        summary["statuses"]["missing_quote"] = 1
+        self.assertEqual(audit_status(summary), "contradicted")
+
+    def test_weekly_workflow_checks_the_verdict_after_saving_the_report(self):
+        workflow = Path(__file__).resolve().parents[1] / ".github/workflows/citation-audit.yml"
+        after_upload = workflow.read_text(encoding="utf-8").split("uses: actions/upload-artifact@", 1)[1]
+        self.assertEqual(after_upload.rsplit("run:", 1)[-1].strip(),
+                         """jq -e '.status == "passed"' citation-report.json > /dev/null""")
 
 
 class CitationAudit(unittest.TestCase):
