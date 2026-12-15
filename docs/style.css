@@ -385,19 +385,67 @@ a[target="_blank"]:active { color: #12386e; }
   }
 }
 
-@media (max-width: 52rem) {
-  :root { --sidebar-width: 12rem; --gutter: 1.25rem; }
-  .sidebar { padding: 1.5rem .6rem 2rem .8rem; }
+/* Reserve the header before deferred scripts load, including on long reference pages. */
+.menu-fallback { display: none; }
+@media screen and (max-width: 52rem) and (scripting: enabled) {
+  .sidebar { min-height: 4rem; }
+  .menu-toggle[hidden] + nav:not(:target):not(:focus-within) { display: none; }
+  .menu-fallback:has(+ .menu-toggle[hidden]) { display: block; }
+}
+@media screen and (max-width: 52rem) {
+  :root { --gutter: 1.25rem; }
+  .layout { display: block; }
+  .sidebar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: .6rem;
+    position: static;
+    height: auto;
+    overflow: visible;
+    padding: .62rem var(--gutter);
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    background: #faf9f5;
+  }
+  .brand-row { justify-content: start; gap: .65rem; }
+  .brand img { width: 6.1rem; }
+  .sidebar .search-trigger:not([hidden]), .menu-toggle {
+    position: static;
+    width: auto;
+    min-height: 2.65rem;
+    margin: 0;
+    padding: .6rem .65rem;
+    font: 650 .8125rem/1.2 system-ui, sans-serif;
+  }
+  .search-trigger kbd { display: none; }
+  .menu-toggle {
+    background: var(--ink);
+    color: white;
+    border: 1px solid var(--ink);
+    border-radius: .35rem;
+    cursor: pointer;
+  }
+  .menu-toggle::after { content: " +" / ""; }
+  .menu-toggle[aria-expanded="true"]::after { content: " −" / ""; }
+  .menu-toggle:not([hidden])[aria-expanded="false"] + nav { display: none; }
+  .sidebar nav {
+    position: relative;
+    grid-column: 1 / -1;
+    margin: .6rem 0;
+    max-height: 64dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .sidebar nav a { padding: .65rem .55rem; }
+  .sidebar nav a:focus-visible { outline-offset: -3px; }
   main { padding-top: 1.75rem; }
+  .page-header { margin-bottom: 1.15rem; padding-bottom: .9rem; }
+  h1 { letter-spacing: -.04em; }
 }
 @media (max-width: 37rem) {
-  :root { --sidebar-width: clamp(7rem, 29.5vw, 10rem); --gutter: .85rem; }
-  .sidebar { padding: 1.35rem .3rem 1rem .45rem; }
-  .brand-row { flex-direction: column; align-items: flex-start; gap: .35rem; }
-  .sidebar nav { margin-top: 1.25rem; }
-  .sidebar nav a { padding: .4rem .3rem; font-size: .81rem; }
-  .sidebar h2, .eyebrow { font-size: .7rem; letter-spacing: .045em; }
-  .sidebar h3 { font-size: .76rem; }
+  :root { --gutter: .75rem; }
+  .sidebar h2, .eyebrow { font-size: .75rem; letter-spacing: .045em; }
   h1 { font-size: 1.95rem; }
   main h2 { font-size: 1.25rem; }
   main { padding-block: 1.45rem 3rem; }

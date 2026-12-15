@@ -10,8 +10,9 @@ from collections import defaultdict
 from html import escape
 from itertools import groupby
 from pathlib import Path
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import urlencode, urlsplit
 
+from docs_compare import row_anchor
 from docs_guide import code_example, inline, overview, usage
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -158,15 +159,17 @@ def sidebar(page, groups, paths):
     )
     return (
         '<aside class="sidebar">'
-        f'<div class="brand-row"><span class="brand"><img src="{href(page, "wordmark.webp")}" '
-        'width="420" height="102" alt="Decline"></span>'
+        f'<div class="brand-row"><a class="brand" href="{href(page, "index.html")}"><img src="{href(page, "wordmark.webp")}" '
+        'width="420" height="102" alt="Decline"></a>'
         f'<a class="repo-link" href="{REPOSITORY_URL}" target="_blank" rel="noopener noreferrer" '
         'aria-label="Decline on GitHub" aria-describedby="external" title="Decline on GitHub">'
         f'<svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path d="{GITHUB_MARK}"/></svg>'
         '</a></div>'
         '<button type="button" class="search-trigger" aria-haspopup="dialog" hidden>'
         'Search codes <kbd aria-hidden="true">/</kbd></button>'
-        '<nav aria-label="Documentation">'
+        '<a class="menu-fallback" href="#sections">Menu</a>'
+        '<button type="button" class="menu-toggle" aria-controls="sections" aria-expanded="false" hidden>Menu</button>'
+        '<nav id="sections" aria-label="Documentation">'
         + section("Getting Started", guides) + section("Decline Categories", categories)
         + section("Providers &amp; Standards", providers) + "</nav></aside>"
     )
@@ -196,7 +199,7 @@ def document(page, title, section, description, body, menu, version):
         menu = (f'<header class="mast"><div class="wrap">'
                 '<a class="brand" href="./"><img src="wordmark.webp" width="135" height="33" alt="Decline"></a>'
                 f'<span class="version">v{escape(version)}</span>'
-                '<nav aria-label="Main"><a href="usage.html">Docs</a><a href="#install">Install</a>'
+                '<nav aria-label="Main"><a href="usage.html">Docs</a><a href="#compare">Compare</a><a href="#install">Install</a>'
                 f'<a href="{REPOSITORY_URL}">GitHub ↗</a></nav></div></header>')
         main_class = ' class="wrap"'
         heading = ""
@@ -283,12 +286,6 @@ def source_links(sources):
                      f'aria-describedby="external" title="{escape(source["quote"])}">'
                      f'{escape(parts.hostname)}</a> <time>{escape(source["checkedAt"])}</time></li>')
     return '<ul class="source-list">' + "".join(items) + "</ul>"
-
-
-def row_anchor(scope, code):
-    """Use a colon-delimited tuple, escaping component bytes with ~HH instead of URL percent escapes."""
-    parts = [quote(value, safe="").replace("~", "%7E").replace("%", "~") for value in (*scope, code)]
-    return "code:" + ":".join(parts)
 
 
 def row_scope(name, row, code, varies):
@@ -973,7 +970,7 @@ def pages(catalog, schema, decision_schema, bindings, context, readme, fields, r
 
     guides = (
         ("Debug payment failures locally. Look up an exact code or inspect a redacted gateway response for cited next steps.",
-         overview(readme, catalog)),
+         overview(readme, catalog, paths)),
         ("Look up an exact processor field, inspect a response and use its cited result in your application.",
          usage(readme, schema, decision_schema, catalog, responses)),
         ("SDK signatures, parameters, outputs, enums and deterministic errors.",

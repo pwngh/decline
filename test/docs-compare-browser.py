@@ -1,6 +1,7 @@
 """Run against a served docs URL with Python Playwright and Chromium installed."""
 
 import json
+import re
 import sys
 
 from pathlib import Path
@@ -183,9 +184,57 @@ def check(browser, url, width=1280):
         context.close()
 
 
+def check_examples(browser, url):
+    for width, js in ((320, False), (390, True), (1440, True)):
+        page = browser.new_page(viewport={"width": width, "height": 844}, java_script_enabled=js)
+        page.goto(urljoin(url, "index.html#compare"))
+        section = page.locator("#compare")
+        radio = section.get_by_role("radio", name="Held for review")
+        expect(radio).to_be_checked()
+        radio.focus()
+        for i, (label, action) in enumerate((
+            ("Held for review", "check_status_first"),
+            ("Recurring stop", "stop_recurring"),
+            ("Lost or stolen", "stop"),
+            ("Unauthorized ACH", "treat_as_dispute"),
+        )):
+            if i:
+                page.keyboard.press("ArrowRight")
+            expect(section.get_by_role("radio", name=label)).to_be_checked()
+            pair = section.locator(".compare-pair:visible")
+            cards = pair.get_by_role("article")
+            expect(cards).to_have_count(2)
+            anchors = []
+            for card in cards.all():
+                expect(card.locator("strong")).to_have_text(re.compile(f" → {action}$"))
+                expect(card.locator(".pair-source a")).to_have_attribute("href", re.compile("^https://"))
+                anchors.append(urlsplit(card.locator("a").first.get_attribute("href")).fragment)
+            detail = pair.locator(":scope > a")
+            assert parse_qsl(urlsplit(detail.get_attribute("href")).query) == [("compare", a) for a in anchors]
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            if label == "Lost or stolen":
+                expect(cards).to_contain_text(["cardStatus unknown", "cardStatus retire"])
+        if js:
+            section.get_by_role("button", name="Compare any codes").click()
+            expect(page.get_by_role("dialog", name="Search codes")).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(section.locator("#more")).to_be_focused()
+            section.get_by_text("Recurring stop", exact=True).click()
+            section.get_by_role("link", name="Compare full entries").click()
+            check_table(page, [
+                ("braintree", "node", "merchantAdviceCode", "21"),
+                ("worldpay", "access-card-payments-v7", "advice.code", "21"),
+            ])
+        else:
+            expect(detail).to_be_hidden()
+            expect(section.locator("#more")).to_be_hidden()
+        page.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as driver:
         browser = driver.chromium.launch()
+        check_examples(browser, sys.argv[1])
         for width in (390, 1280):
             check(browser, sys.argv[1], width)
         browser.close()

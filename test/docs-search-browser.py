@@ -97,13 +97,69 @@ def check_linked_codes(browser, url):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         if js:
             current = page.locator('.sidebar [aria-current="page"]')
+            if width == 390:
+                expect(current).to_be_hidden()
+                page.get_by_role("button", name="Menu").click()
             expect(current).to_be_in_viewport(ratio=1)
             search = page.locator(".search-trigger").bounding_box()
             assert current.bounding_box()["y"] >= search["y"] + search["height"]
+            if width == 390:
+                page.keyboard.press("Escape")
+                expect(current).to_be_hidden()
             row.locator(".same-code").click()
             expect(page.get_by_role("dialog").get_by_role("combobox")).to_have_value("processor:authorize.net 4")
             expect(page.get_by_role("dialog").get_by_role("option")).to_have_count(8)
             expect(page.locator(".search-warning")).to_be_visible()
+        page.close()
+
+
+def check_mobile_navigation(browser, url):
+    usage = urljoin(url, "usage.html")
+    unavailable = browser.new_page(viewport={"width": 390, "height": 844})
+    unavailable.route("**/search.js", lambda route: route.abort())
+    unavailable.goto(usage)
+    unavailable.get_by_role("link", name="Menu", exact=True).click()
+    expect(unavailable.locator("#sections")).to_be_visible()
+    unavailable.close()
+    for width, js in ((320, False), (390, True)):
+        page = browser.new_page(viewport={"width": width, "height": 844}, java_script_enabled=js)
+        page.goto(usage)
+        menu = page.locator(".menu-toggle")
+        nav = page.locator("#sections")
+        expect(page.get_by_role("link", name="Decline on GitHub")).to_be_in_viewport(ratio=1)
+        assert page.locator('[data-run="hold-status"]').last.bounding_box()["width"] >= width - 40
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if js:
+            expect(nav).to_be_hidden()
+            menu.press("Enter")
+            expect(nav).to_be_visible()
+            expect(menu).to_have_attribute("aria-expanded", "true")
+            page.keyboard.press("/")
+            expect(page.get_by_role("dialog")).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(page.get_by_role("dialog")).to_have_count(0)
+            expect(nav).to_be_visible()
+            page.keyboard.press("Tab")
+            expect(nav.get_by_role("link").first).to_be_focused()
+            page.keyboard.press("Escape")
+            expect(nav).to_be_hidden()
+            expect(menu).to_be_focused()
+            menu.click()
+        else:
+            expect(menu).to_be_hidden()
+            expect(nav).to_be_visible()
+        nav.get_by_role("link", name="MCP setup").click()
+        expect(page).to_have_url(usage + "#mcp")
+        expect(page.locator("#mcp")).to_be_in_viewport()
+        if js:
+            expect(nav).to_be_hidden()
+            page.set_viewport_size({"width": 1440, "height": 900})
+            expect(menu).to_be_hidden()
+            expect(nav).to_be_visible()
+            nav.get_by_role("link").first.focus()
+            page.set_viewport_size({"width": width, "height": 844})
+            expect(menu).to_be_focused()
+            expect(nav).to_be_hidden()
         page.close()
 
 
@@ -113,4 +169,5 @@ if __name__ == "__main__":
         context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
         check(context.new_page(), sys.argv[1])
         check_linked_codes(browser, sys.argv[1])
+        check_mobile_navigation(browser, sys.argv[1])
         browser.close()
