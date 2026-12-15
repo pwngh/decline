@@ -86,7 +86,7 @@ interface BraintreeOperations
 interface CheckoutOperations
 {
     /** @param DeclineBody $body
-     *  @param array{field?: 'response_code'|'status', index?: int<0, max>}|\stdClass $options
+     *  @param array{field?: 'response_code'|'status'|'processing.recommendation_code'|'processing.partner_merchant_advice_code', index?: int<0, max>}|\stdClass $options
      *  @return DeclineLookup */
     public function payment($body, $options = []): array ;
 }
@@ -214,7 +214,7 @@ interface StaxOperations
 interface StripeOperations
 {
     /** @param DeclineBody $body
-     *  @param array{field?: 'error.decline_code'|'error.code'|'error.type', index?: int<0, max>}|\stdClass $options
+     *  @param array{field?: 'error.decline_code'|'error.code'|'error.type'|'error.advice_code', index?: int<0, max>}|\stdClass $options
      *  @return DeclineLookup */
     public function error($body, $options = []): array ;
 }

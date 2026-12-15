@@ -1,6 +1,7 @@
 """Reproduce Square v2 errors[].code and errors[].category from its pinned OpenAPI specification."""
 import argparse
 from catalog_format import catalog_entries
+from citation_excerpts import with_excerpts
 import csv
 import hashlib
 import json
@@ -111,7 +112,7 @@ def generate(upstream):
         counts[field] = len(elements)
     if copy:
         raise ValueError(f"Square editorial rows outside the reviewed inventory: {list(copy)}")
-    return {"processors": [{**NS, "fields": counts, "codePatterns": patterns}], "entries": entries}
+    return {"processors": [{**NS, "fields": counts, "codePatterns": patterns}], "entries": with_excerpts(entries)}
 
 
 def belongs(row):

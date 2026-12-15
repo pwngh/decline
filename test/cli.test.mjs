@@ -5,7 +5,7 @@ import {createInterface} from 'node:readline';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
-import {detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
+import {adviceReports, detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
 
 const cli = fileURLToPath(new URL('../bin/decline.mjs', import.meta.url));
 const scope = {processor: 'authorize.net', api: 'json', field: 'transactionResponse.responseCode'};
@@ -56,8 +56,14 @@ test('response routing errors survive CLI detection and inspection', () => {
   }
 });
 
-test('unknown codes stay out of stdout and stderr', () => {
+test('advice keeps its field order and unknown codes stay out of stdout and stderr', () => {
   for (const [args, input, expected] of [
+    ...adviceReports.flatMap(({input, query, answer, report, detected}) => [
+      [['lookup'], query, answer],
+      [['inspect', '--processor', input.processor], input.response, report],
+      [['detect-and-inspect'], input.response, detected],
+    ]),
+    [['inspect-batch'], adviceReports.map(item => item.input), adviceReports.map(item => item.report)],
     [['lookup'], unlisted, unknown],
     [['inspect', '--processor', 'stripe'], payload.response, report],
     [['inspect-batch'], [payload], [report]],

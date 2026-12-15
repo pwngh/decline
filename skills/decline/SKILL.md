@@ -43,6 +43,8 @@ Check `cardStatus` and `pause_customer_transfers` independently. Retiring a cred
 
 Report the matched `reason` and `baseAction` from the lookup or the inspection’s `primary`. Cite the returned `sources` for each recommendation and check `dataVersion`. If `primary` is null, leave the outcome open. MCP omits the submitted code on an unknown result. Identify that signal by field and index. Never guess or repeat a private value.
 
+Check the installed catalog before diagnosing advice. From `0.74.0`, include Stripe’s `error.advice_code` with the card error, and keep Checkout.com’s `approved` and `status` with both `processing` advice fields. The published `0.73.0` server cannot interpret these fields. Review missing advice against the provider’s guidance before acting.
+
 ## Identify an unknown operation
 
 Call `detect_and_inspect` with the parsed response.

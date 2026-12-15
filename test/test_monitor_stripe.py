@@ -71,7 +71,8 @@ class StripeMonitor(unittest.TestCase):
 
     def test_advice_checks_the_extra_cell_and_rejects_displaced_rows(self):
         heading = "## Declined card retries"
-        rows = [[f"`{code}`", "Meaning", "Instruction"] for code in sorted(stripe.CODES)]
+        rows = sorted([[f"`{row['code']}`", "Meaning " + row["sources"][0]["quote"], "Instruction"]
+                       for row in stripe.advice_entries()])
         body = "\n".join("| " + " | ".join(row) + " |" for row in reversed(rows))
         text = f"{heading} \n\n| Advice code | Next steps |\n| --- | --- |\n{body}\n## Other"
         with patch.object(stripe, "ADVICE", digest(rows)):

@@ -1,6 +1,7 @@
 """Reproduce the Worldpay Access Card Payments v7 authorization profile."""
 import argparse
 from catalog_format import catalog_collection
+from citation_excerpts import with_excerpts
 import csv
 import hashlib
 from html import unescape
@@ -232,7 +233,7 @@ def build(cache):
             counts[field] += 1
     if evidence:
         raise ValueError(f"Missing Worldpay explanations for {list(evidence)}")
-    return {"processors": [{**NS, "fields": counts, "codePatterns": PATTERNS}], "entries": entries}
+    return {"processors": [{**NS, "fields": counts, "codePatterns": PATTERNS}], "entries": with_excerpts(entries)}
 
 
 def main():

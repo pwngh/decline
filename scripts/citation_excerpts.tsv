@@ -1,0 +1,118 @@
+processor	api	field	code	checkedAt	url	quote
+adyen	checkout-v72-payments	refusalReasonCode	16	2026-12-15	https://docs.adyen.com/development-resources/refusal-reasons/	The shopper cancelled the transaction before completing it.
+adyen	checkout-v72-payments	refusalReasonCode	18	2026-12-15	https://docs.adyen.com/development-resources/refusal-reasons/	The shopper specified an incorrect PIN more that three times in a row.
+adyen	checkout-v72-payments	refusalReasonCode	20	2026-12-15	https://docs.adyen.com/development-resources/refusal-reasons/	The pre-authorization risk checks resulted in a fraud score of 100 or more.
+adyen	checkout-v72-payments	refusalReasonCode	22	2026-12-15	https://docs.adyen.com/development-resources/refusal-reasons/	The sum of pre-authorization and post-authorization risk checks resulted in a fraud score of 100 or more.
+adyen	checkout-v72-payments	refusalReasonCode	26	2026-12-15	https://docs.adyen.com/development-resources/refusal-reasons/	Indicates that the shopper requested to stop a subscription.
+adyen	checkout-v72-payments	refusalReasonCode	31	2026-12-15	https://docs.adyen.com/development-resources/refusal-reasons/	Issuer reported the transaction as suspected fraud.
+adyen	checkout-v72-payments	refusalReasonCode	46	2026-12-15	https://docs.adyen.com/development-resources/refusal-reasons/	Adyen's excessive retry prevention service blocked the transaction to make sure that you are not charged penalty fees.
+adyen	checkout-v72-payments	refusalReasonCode	50	2026-12-15	https://docs.adyen.com/development-resources/refusal-reasons/	The token granted to the merchant for recurring charges was disabled by the shopper.
+adyen	checkout-v72-payments	refusalReasonCode	6	2026-12-15	https://docs.adyen.com/development-resources/refusal-reasons/	The card used for the transaction has expired.
+adyen	checkout-v72-payments	refusalReasonCode	9	2026-12-15	https://docs.adyen.com/development-resources/refusal-reasons/	It is not possible to contact the shopper's bank to authorize the transaction.
+affinipay	chargeio-v1	failure_code	ach_authorization_revoked	2026-12-15	https://developers.8am.com/reference/api.html#ach_authorization_revoked	an account holder may revoke authorization for a previously authorized transfer.
+affinipay	chargeio-v1	failure_code	ach_payment_stopped	2026-12-15	https://developers.8am.com/reference/api.html#ach_payment_stopped	An eCheck transaction for which payment has been stopped by the account holder
+affinipay	chargeio-v1	messages[].code	ach_account_frozen	2026-12-15	https://developers.8am.com/reference/api.html#ach_account_frozen	an account that has been frozen due to legal proceedings or other reasons
+affinipay	chargeio-v1	messages[].code	ach_declined_hold	2026-12-15	https://developers.8am.com/reference/api.html#ach_declined_hold	the processor indicating possible fraudulent use of the bank account or account details
+affinipay	chargeio-v1	messages[].code	ach_processor_not_available	2026-12-15	https://developers.8am.com/reference/api.html#ach_processor_not_available	the Gateway cannot communicate with the eCheck processor
+braintree	node	merchantAdviceCode	03	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes	Do not try again
+braintree	node	merchantAdviceCode	21	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes	Stop recurring payment
+braintree	node	processorResponseCode	2004	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	Card is expired.
+braintree	node	processorResponseCode	2012	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	The card used has likely been reported as lost.
+braintree	node	processorResponseCode	2013	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	The card used has likely been reported as stolen.
+braintree	node	processorResponseCode	2014	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	The customer’s bank suspects fraud
+braintree	node	processorResponseCode	2017	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	The customer requested a cancellation of a single transaction
+braintree	node	processorResponseCode	2018	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	The customer requested the cancellation of a recurring transaction or subscription
+braintree	node	processorResponseCode	2021	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	The customer's bank is declining the transaction, possibly due to a fraud concern.
+braintree	node	processorResponseCode	2047	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	The customer’s card has been reported as lost or stolen
+braintree	node	processorResponseCode	2053	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	The card used was reported lost or stolen.
+braintree	node	processorResponseCode	2070	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	The customer revoked authorization for this payment method.
+braintree	node	processorResponseCode	2077	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	PayPal has declined this transaction due to risk limitations.
+braintree	node	processorResponseCode	2103	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	The allowable number of PIN tries has been exceeded.
+braintree	node	processorResponseCode	2108	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	The account is closed.
+braintree	node	processorResponseType	hard_declined	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses	the decline is not temporary and subsequent attempts with the same payment method will likely not be successful.
+braintree	node	processorSettlementResponseCode	4020	2026-12-15	https://developer.paypal.com/braintree/docs/reference/general/processor-responses/settlement-responses	PayPal's maximum number of refund attempts for this transaction has been exceeded.
+checkout.com	payments-201	response_code	200R1	2026-12-15	https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines	The cardholder canceled the subscription.
+checkout.com	payments-201	response_code	200R3	2026-12-15	https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines	The cardholder canceled all subscriptions.
+checkout.com	payments-201	response_code	20182	2026-12-15	https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines	The transaction does not comply with card policies.
+checkout.com	payments-201	response_code	20183	2026-12-15	https://www.checkout.com/docs/developer-resources/codes/api-response-codes#20xxx_Soft_declines	The transaction is suspected to be fraudulent.
+checkout.com	payments-201	response_code	30043	2026-12-15	https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines	The cardholder’s bank declined the payment because the card has been reported stolen.
+checkout.com	payments-201	response_code	30044	2026-12-15	https://www.checkout.com/docs/developer-resources/codes/api-response-codes#30xxx_Hard_declines	initiated from an anonymous, non-reloadable prepaid card and for an amount greater than 50 EUR.
+dwolla	ach-failure-events	topic	customer_deactivated	2026-12-15	https://developers.dwolla.com/docs/webhook-events#customer_deactivated	A Customer was deactivated.
+dwolla	ach-failure-events	topic	customer_suspended	2026-12-15	https://developers.dwolla.com/docs/webhook-events#customer_suspended	A Customer was suspended.
+dwolla	ach-transfers	code	R02	2026-12-15	https://developers.dwolla.com/docs/transfer-failures#administrative-returns	Previously active account has been closed.
+dwolla	ach-transfers	code	R07	2026-12-15	https://developers.dwolla.com/docs/transfer-failures#unauthorized-returns	Consumer who previously authorized entries has revoked authorization with the Originator.
+dwolla	ach-transfers	code	R08	2026-12-15	https://developers.dwolla.com/docs/transfer-failures#administrative-returns	The Receiver has requested the stop payment of a specific ACH debit entry.
+dwolla	ach-transfers	code	R14	2026-12-15	https://developers.dwolla.com/docs/transfer-failures#administrative-returns	The representative payee is a person either deceased or no longer able to continue in original capacity
+dwolla	ach-transfers	code	R15	2026-12-15	https://developers.dwolla.com/docs/transfer-failures#administrative-returns	(1) The beneficiary is deceased, or (2) The account holder is deceased.
+dwolla	ach-transfers	code	R16	2026-12-15	https://developers.dwolla.com/docs/transfer-failures#administrative-returns	Access to the account is restricted
+dwolla	ach-transfers	code	R16	2026-12-15	https://developers.dwolla.com/docs/transfer-failures#administrative-returns	OFAC has instructed the RDFI to return the entry.
+dwolla	ach-transfers	code	R20	2026-12-15	https://developers.dwolla.com/docs/transfer-failures#administrative-returns	ACH entry to a non-transaction account
+dwolla	ach-transfers	code	R38	2026-12-15	https://developers.dwolla.com/docs/transfer-failures#general-returns	The RDFI indicates a stop payment order has been placed on the source document the ARC or BOC entry relates to.
+fiserv	ipg-rest-v2	transactionResult	FRAUD	2026-12-15	https://docs.fiserv.dev/public/docs/moto-restapi#transaction-result-values	The transaction was rejected by fraud controls.
+nacha	ach	returnCode	R02	2026-12-15	https://www.irs.gov/irm/part3/irm_03-017-277	The bank account was active before, but is now closed.
+nacha	ach	returnCode	R07	2026-12-15	https://www.irs.gov/irm/part3/irm_03-017-277	The customer previously approved recurring debits but later canceled that approval with their bank
+nacha	ach	returnCode	R08	2026-12-15	https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=7	may reinitiate an Entry returned due to stop payment (R08) only if it obtains a valid authorization from the Receiver to do so.
+nacha	ach	returnCode	R14	2026-12-15	https://www.irs.gov/irm/part3/irm_03-017-277	the person authorized to receive payments for the beneficiary has died or can no longer serve in that role
+nacha	ach	returnCode	R15	2026-12-15	https://www.irs.gov/irm/part3/irm_03-017-277	The payment was returned because the account holder or the person entitled to receive the payment has died.
+nacha	ach	returnCode	R16	2026-12-15	https://www.nacha.org/rules/new-return-reason-code-sanctions-compliance-obligations	Account Frozen/Entry Returned Per OFAC Instruction.
+nacha	ach	returnCode	R20	2026-12-15	https://www.irs.gov/irm/part3/irm_03-017-277	The payment was returned because the account cannot accept ACH transactions.
+nmi	direct-post	response_code	261	2026-12-15	https://docs.nmi.com/reference/response-codes	Declined-Stop all recurring payments.
+nmi	direct-post	response_code	262	2026-12-15	https://docs.nmi.com/reference/response-codes	Declined-Stop this recurring program.
+paypal	nvp-get-transaction-details	PENDINGREASON	paymentreview	2026-12-15	https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields	The payment is pending while it is being reviewed by PayPal for risk.
+paypal	nvp-get-transaction-details	PENDINGREASON	regulatoryreview	2026-12-15	https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields	The payment is pending while we make sure it meets regulatory requirements.
+paypal	nvp-get-transaction-details	REASONCODE	regulatory_block	2026-12-15	https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields	PayPal blocked the transaction due to a violation of a government regulation.
+paypal	nvp-get-transaction-details	REASONCODE	regulatory_reject	2026-12-15	https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields	PayPal rejected the transaction due to a violation of a government regulation and returned the funds to the buyer.
+paypal	nvp-get-transaction-details	REASONCODE	unauthorized_spoof	2026-12-15	https://developer.paypal.com/api/nvp-soap/get-transaction-details-nvp/#payment-information-fields	The transaction has been reversed due to a dispute in which an unauthorized spoof is suspected.
+paypal	orders-v2	processor_response.payment_advice_code	03	2026-12-15	https://developer.paypal.com/api/orders/v2/definitions/processor_response#payment_advice_code	For Mastercard, account closed as fraudulent.
+paypal	orders-v2	processor_response.payment_advice_code	03	2026-12-15	https://developer.paypal.com/api/orders/v2/definitions/processor_response#payment_advice_code	For Visa, the card holder wants to stop all recurring payment transactions for a specific merchant. Stop recurring payment requests.
+paypal	orders-v2	processor_response.payment_advice_code	21	2026-12-15	https://developer.paypal.com/api/orders/v2/definitions/processor_response#payment_advice_code	For Mastercard, the card holder has been unsuccessful at canceling recurring payment through merchant. Stop recurring payment requests.
+paypal	orders-v2	processor_response.payment_advice_code	21	2026-12-15	https://developer.paypal.com/api/orders/v2/definitions/processor_response#payment_advice_code	For Visa, all recurring payments were canceled for the card number requested. Stop recurring payment requests.
+paypal	orders-v2	processor_response.response_code	5150	2026-12-15	https://developer.paypal.com/api/orders/v2/definitions/processor_response#response_code	Do not retry the same card.
+paypal	orders-v2	processor_response.response_code	9500	2026-12-15	https://developer.paypal.com/api/orders/v2/definitions/processor_response#response_code	Do not retry the same card.
+paypal	orders-v2	processor_response.response_code	9520	2026-12-15	https://developer.paypal.com/api/orders/v2/definitions/processor_response#response_code	Do not retry the same card.
+paypal	payflow-gateway	RESULT	104	2026-12-15	https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text	the processor did not respond in the allotted time.
+paypal	payflow-gateway	RESULT	109	2026-12-15	https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text	Time-out waiting for host response.
+paypal	payflow-gateway	RESULT	126	2026-12-15	https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text	a transaction triggered a fraud filter
+paypal	payflow-gateway	RESULT	126	2026-12-15	https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text	the transaction is in a review status.
+paypal	payflow-gateway	RESULT	150	2026-12-15	https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text	Issuing bank timed out.
+paypal	payflow-gateway	RESULT	170	2026-12-15	https://developer.paypal.com/api/nvp-soap/payflow/integration-guide/transaction-responses/#result-values-and-respmsg-text	Fraudulent activity detected.
+square	v2	errors[].code	CARD_EXPIRED	2026-12-15	https://developer.squareup.com/reference/square/objects/ErrorCode#value-CARD_EXPIRED	The card issuer declined the request because the card is expired.
+square	v2	errors[].code	GATEWAY_TIMEOUT	2026-12-15	https://developer.squareup.com/reference/square/objects/ErrorCode#value-GATEWAY_TIMEOUT	Gateway Timeout - a general error occurred.
+square	v2	errors[].code	REQUEST_TIMEOUT	2026-12-15	https://developer.squareup.com/reference/square/objects/ErrorCode#value-REQUEST_TIMEOUT	Request Timeout - a general error occurred.
+stripe	v1	error.code	action_blocked	2026-12-15	https://docs.stripe.com/error-codes#action-blocked	An approval rule on this account blocks this action.
+stripe	v1	error.code	anomalous_money_movement_request	2026-12-15	https://docs.stripe.com/error-codes#anomalous-money-movement-request	Stripe blocked this request because it detected unusual money movement.
+stripe	v1	error.code	card_decline_rate_limit_exceeded	2026-12-15	https://docs.stripe.com/error-codes#card-decline-rate-limit-exceeded	This card has been declined too many times.
+stripe	v1	error.code	debit_not_authorized	2026-12-15	https://docs.stripe.com/error-codes#debit-not-authorized	The customer has notified their bank that this payment was unauthorized.
+stripe	v1	error.code	forwarding_api_upstream_connection_timeout	2026-12-15	https://docs.stripe.com/error-codes#forwarding-api-upstream-connection-timeout	The request to the destination endpoint timed out.
+stripe	v1	error.code	inactive_api_operation_confirmation_required	2026-12-15	https://docs.stripe.com/error-codes#inactive-api-operation-confirmation-required	Stripe blocked this request because it uses an API operation that has been inactive on your account.
+stripe	v1	error.code	instant_payouts_limit_exceeded	2026-12-15	https://docs.stripe.com/error-codes#instant-payouts-limit-exceeded	You’ve reached your daily processing limits for Instant Payouts.
+stripe	v1	error.code	not_allowed_on_standard_account	2026-12-15	https://docs.stripe.com/error-codes#not-allowed-on-standard-account	Transfers and payouts on behalf of a Standard connected account aren’t allowed.
+stripe	v1	error.code	payment_method_customer_decline	2026-12-15	https://docs.stripe.com/error-codes#payment-method-customer-decline	The customer didn’t approve the payment.
+stripe	v1	error.code	payment_method_microdeposit_verification_attempts_exceeded	2026-12-15	https://docs.stripe.com/error-codes#payment-method-microdeposit-verification-attempts-exceeded	You’ve exceeded the number of allowed verification attempts.
+stripe	v1	error.code	payment_method_microdeposit_verification_timeout	2026-12-15	https://docs.stripe.com/error-codes#payment-method-microdeposit-verification-timeout	Payment method should be verified with microdeposits within the required period.
+stripe	v1	error.code	payment_method_provider_timeout	2026-12-15	https://docs.stripe.com/error-codes#payment-method-provider-timeout	The payment method failed due to a timeout.
+stripe	v1	error.code	payouts_limit_exceeded	2026-12-15	https://docs.stripe.com/error-codes#payouts-limit-exceeded	You’ve reached your daily processing limits for this payout type.
+stripe	v1	error.code	progressive_onboarding_limit_exceeded	2026-12-15	https://docs.stripe.com/error-codes#progressive-onboarding-limit-exceeded	Progressive onboarding limit has been reached for the platform.
+stripe	v1	error.code	terminal_reader_hardware_fault	2026-12-15	https://docs.stripe.com/error-codes#terminal-reader-hardware-fault	Reader can no longer accept payments as an unrecoverable hardware fault has been detected.
+stripe	v1	error.code	terminal_reader_timeout	2026-12-15	https://docs.stripe.com/error-codes#terminal-reader-timeout	There was a timeout when sending this command to the reader.
+stripe	v1	error.code	transfers_not_allowed	2026-12-15	https://docs.stripe.com/error-codes#transfers-not-allowed	The requested transfer can’t be created.
+stripe	v1	error.decline_code	compliance_violation	2026-12-15	https://docs.stripe.com/declines/codes#compliance_violation	The payment violates terms of service, program rules, or applicable laws.
+stripe	v1	error.decline_code	customer_declined	2026-12-15	https://docs.stripe.com/declines/codes#customer-declined	The customer declined the payment.
+stripe	v1	error.decline_code	fraudulent	2026-12-15	https://docs.stripe.com/declines/codes#fraudulent	The payment was declined because Stripe suspects that it’s fraudulent.
+stripe	v1	error.decline_code	invalid_authorization	2026-12-15	https://docs.stripe.com/declines/codes#invalid_authorization	The authorization is invalid or has been revoked.
+stripe	v1	error.decline_code	invalid_billing_agreement	2026-12-15	https://docs.stripe.com/declines/codes#invalid_billing_agreement	The customer’s billing agreement is invalid.
+stripe	v1	error.decline_code	issuer_not_available	2026-12-15	https://docs.stripe.com/declines/codes#issuer_not_available	The card issuer couldn’t be reached, so the payment couldn’t be authorized.
+stripe	v1	error.decline_code	lost_card	2026-12-15	https://docs.stripe.com/declines/codes#lost_card	The payment was declined because the card is reported lost.
+stripe	v1	error.decline_code	lost_or_stolen_card	2026-12-15	https://docs.stripe.com/declines/codes#lost_or_stolen_card	The payment was declined because the card is reported lost or stolen.
+stripe	v1	error.decline_code	merchant_blacklist	2026-12-15	https://docs.stripe.com/declines/codes#merchant_blacklist	The payment was declined because it matches a value on the Stripe user’s block list.
+stripe	v1	error.decline_code	partner_action_not_supported	2026-12-15	https://docs.stripe.com/declines/codes#partner_action_not_supported	The payment provider doesn’t support this action.
+stripe	v1	error.decline_code	partner_high_risk_customer	2026-12-15	https://docs.stripe.com/declines/codes#partner_high_risk_customer	The payment provider labeled this customer as high risk.
+stripe	v1	error.decline_code	pickup_card	2026-12-15	https://docs.stripe.com/declines/codes#pickup_card	The customer can’t use this card to make this payment (it’s possible it was reported lost or stolen).
+stripe	v1	error.decline_code	stolen_card	2026-12-15	https://docs.stripe.com/declines/codes#stolen_card	The payment was declined because the card is reported stolen.
+usaepay	payment-engine-payrequests	status	timeout	2026-12-15	https://help.usaepay.info/api/paymentengine/#get-payrequests-key	"When timeout is exceeded, the payment request status will change to ""timeout""."
+worldpay	access-card-payments-v7	advice.code	03	2026-12-15	https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes	Invalid Account Number / Lost or Stolen Card
+worldpay	access-card-payments-v7	advice.code	03	2026-12-15	https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes	Do not retry (scheme fees may apply)
+worldpay	access-card-payments-v7	advice.code	21	2026-12-15	https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes	Cardholder requested that recurring or installment payment be stopped
+worldpay	access-card-payments-v7	advice.code	21	2026-12-15	https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes	Do not retry (scheme fees may apply)
+worldpay	access-card-payments-v7	advice.code	22	2026-12-15	https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes	Merchant not enrolled in Mastercard instalment program
+worldpay	access-card-payments-v7	advice.code	22	2026-12-15	https://docs.worldpay.com/access/products/reference/refusal-response#refusal-advice-codes	Do not retry

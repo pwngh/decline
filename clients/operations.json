@@ -148,7 +148,13 @@
     ],
     "processor": "checkout.com",
     "api": "payments-201",
-    "primary": ["response_code", "status"]
+    "primary": ["response_code", "status"],
+    "extra": ["processing.recommendation_code", "processing.partner_merchant_advice_code"],
+    "nullable": ["processing.recommendation_code", "processing.partner_merchant_advice_code"],
+    "extraWhen": {
+      "approved": [false],
+      "status": ["Declined"]
+    }
   },
   "clover.chargeError": {
     "processor": "clover",
@@ -308,11 +314,17 @@
   },
   "stripe.error": {
     "detect": [
-      {"error.decline_code": true}
+      {"error.decline_code": true},
+      {"error.advice_code": true}
     ],
     "processor": "stripe",
     "api": "v1",
     "primary": ["error.decline_code", "error.code", "error.type"],
+    "extra": ["error.advice_code"],
+    "extraWhen": {
+      "error.type": ["card_error"],
+      "error.code": [null, "card_declined"]
+    },
     "inspectErrorSources": {
       "payment_intent": {
         "when": {"object": "payment_intent"},
@@ -325,7 +337,7 @@
         "path": "data.object.last_payment_error"
       }
     },
-    "nullable": ["error.decline_code", "error.code"]
+    "nullable": ["error.decline_code", "error.code", "error.advice_code"]
   },
   "usaEpay.transaction": {
     "detect": [

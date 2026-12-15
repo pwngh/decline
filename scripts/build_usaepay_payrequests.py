@@ -1,6 +1,7 @@
 """Reproduce the USAePay GET paymentengine/payrequests/{key} profile."""
 import argparse
 from catalog_format import catalog_collection
+from citation_excerpts import with_excerpts
 import csv
 import json
 from pathlib import Path
@@ -101,7 +102,7 @@ def build(directory=None):
     if evidence:
         raise ValueError(f"Missing assignments {sorted(evidence)}")
     fields = {field: sum(r["field"] == field for r in rows) for field in PATTERNS}
-    return {"processors": [{**SCOPE, "fields": fields, "codePatterns": PATTERNS}], "entries": rows}
+    return {"processors": [{**SCOPE, "fields": fields, "codePatterns": PATTERNS}], "entries": with_excerpts(rows)}
 
 
 if __name__ == "__main__":

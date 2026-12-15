@@ -228,6 +228,62 @@
     "lookup": {"processor":"checkout.com","api":"payments-201","field":"response_code","code":"200N7"}
   },
   {
+    "name": "Checkout.com advice leaves the payment response code primary",
+    "provider": "checkout", "method": "payment",
+    "body": {"approved":false,"status":"Declined","response_code":"20051","processing":{"recommendation_code":"03","partner_merchant_advice_code":"21"}},
+    "inspectCodes": {"processing.recommendation_code":"03","processing.partner_merchant_advice_code":"21"},
+    "lookup": {"processor":"checkout.com","api":"payments-201","field":"response_code","code":"20051"}
+  },
+  {
+    "name": "Checkout.com preserves the recommendation's leading zero",
+    "provider": "checkout", "method": "payment",
+    "body": {"approved":false,"status":"Declined","response_code":"20051","processing":{"recommendation_code":"03","partner_merchant_advice_code":"21"}},
+    "options": {"field":"processing.recommendation_code"},
+    "lookup": {"processor":"checkout.com","api":"payments-201","field":"processing.recommendation_code","code":"03"}
+  },
+  {
+    "name": "Checkout.com selects the partner code independently",
+    "provider": "checkout", "method": "payment",
+    "body": {"approved":false,"status":"Declined","response_code":"20051","processing":{"recommendation_code":"03","partner_merchant_advice_code":"21"}},
+    "options": {"field":"processing.partner_merchant_advice_code"},
+    "lookup": {"processor":"checkout.com","api":"payments-201","field":"processing.partner_merchant_advice_code","code":"21"}
+  },
+  {
+    "name": "Checkout.com numeric advice cannot recover its leading zero",
+    "provider": "checkout", "method": "payment",
+    "body": {"approved":false,"status":"Declined","response_code":"20051","processing":{"recommendation_code":3}},
+    "options": {"field":"processing.recommendation_code"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Checkout.com advice requires explicit rejection",
+    "provider": "checkout", "method": "payment",
+    "body": {"approved":true,"status":"Declined","response_code":"20051","processing":{"recommendation_code":"03","partner_merchant_advice_code":"21"}},
+    "options": {"field":"processing.partner_merchant_advice_code"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Checkout.com a numeric zero is not a rejected payment",
+    "provider": "checkout", "method": "payment",
+    "body": {"approved":0,"status":"Declined","response_code":"20051","processing":{"recommendation_code":"03","partner_merchant_advice_code":"21"}},
+    "options": {"field":"processing.recommendation_code"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Checkout.com advice requires Declined status",
+    "provider": "checkout", "method": "payment",
+    "body": {"approved":false,"status":"Pending","response_code":"20051","processing":{"recommendation_code":"03","partner_merchant_advice_code":"21"}},
+    "options": {"field":"processing.partner_merchant_advice_code"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Checkout.com null advice cannot be selected",
+    "provider": "checkout", "method": "payment",
+    "body": {"approved":false,"status":"Declined","response_code":"20051","processing":{"partner_merchant_advice_code":null}},
+    "options": {"field":"processing.partner_merchant_advice_code"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
     "name": "Checkout.com short number cannot recover zero padding",
     "provider": "checkout", "method": "payment",
     "body": {"response_code":1},
@@ -537,6 +593,62 @@
     "provider": "stripe", "method": "error",
     "body": {"error":{"type":"card_error","code":"card_declined","decline_code":null}},
     "lookup": {"processor":"stripe","api":"v1","field":"error.code","code":"card_declined"}
+  },
+  {
+    "name": "Stripe advice leaves the decline code primary",
+    "provider": "stripe", "method": "error",
+    "body": {"error":{"type":"card_error","code":"card_declined","decline_code":"insufficient_funds","advice_code":"do_not_try_again"}},
+    "inspectCodes": {"error.advice_code":"do_not_try_again"},
+    "lookup": {"processor":"stripe","api":"v1","field":"error.decline_code","code":"insufficient_funds"}
+  },
+  {
+    "name": "Stripe advice can be selected on a card decline",
+    "provider": "stripe", "method": "error",
+    "body": {"error":{"type":"card_error","advice_code":"do_not_try_again","code":"card_declined"}},
+    "options": {"field":"error.advice_code"},
+    "lookup": {"processor":"stripe","api":"v1","field":"error.advice_code","code":"do_not_try_again"}
+  },
+  {
+    "name": "Stripe advice can be selected without an API code",
+    "provider": "stripe", "method": "error",
+    "body": {"error":{"type":"card_error","advice_code":"do_not_try_again"}},
+    "options": {"field":"error.advice_code"},
+    "lookup": {"processor":"stripe","api":"v1","field":"error.advice_code","code":"do_not_try_again"}
+  },
+  {
+    "name": "Stripe advice accepts an explicitly null API code",
+    "provider": "stripe", "method": "error",
+    "body": {"error":{"type":"card_error","advice_code":"confirm_card_data","code":null}},
+    "options": {"field":"error.advice_code"},
+    "lookup": {"processor":"stripe","api":"v1","field":"error.advice_code","code":"confirm_card_data"}
+  },
+  {
+    "name": "Stripe advice requires an explicit type",
+    "provider": "stripe", "method": "error",
+    "body": {"error":{"advice_code":"do_not_try_again"}},
+    "options": {"field":"error.advice_code"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Stripe advice requires a card error",
+    "provider": "stripe", "method": "error",
+    "body": {"error":{"type":"invalid_request_error","advice_code":"do_not_try_again"}},
+    "options": {"field":"error.advice_code"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Stripe advice cannot override another API code",
+    "provider": "stripe", "method": "error",
+    "body": {"error":{"type":"card_error","advice_code":"do_not_try_again","code":"expired_card"}},
+    "options": {"field":"error.advice_code"},
+    "expected": {"error":"invalid_input"}
+  },
+  {
+    "name": "Stripe null advice cannot be selected",
+    "provider": "stripe", "method": "error",
+    "body": {"error":{"type":"card_error","advice_code":null}},
+    "options": {"field":"error.advice_code"},
+    "expected": {"error":"invalid_input"}
   },
   {
     "name": "Stripe selector cannot expose free-form payment data",

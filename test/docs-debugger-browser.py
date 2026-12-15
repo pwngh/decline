@@ -7,6 +7,88 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_copied_tabs(page, marker, codes):
+    tabs = {}
+    for language in ("JavaScript", "Python", "PHP", "curl", "MCP"):
+        page.locator("#lang").get_by_text(language, exact=True).click()
+        page.locator("#copy").click()
+        text = page.evaluate("navigator.clipboard.readText()")
+        assert text == page.locator("#out").text_content()
+        assert all(code in text for code in codes) and marker not in text
+        tabs[language] = text
+    return tabs
+
+
+def check_advice_replays(page, marker):
+    raw = page.locator("#raw")
+    verdict = page.locator("#slip")
+    copy = page.locator("#copy")
+    incident = verdict.get_by_text("Copy incident")
+    stripe = {
+        "type": "card_error",
+        "code": "card_declined",
+        "decline_code": "insufficient_funds",
+        "advice_code": "do_not_try_again",
+    }
+    checkout = {
+        "response_code": "20051",
+        "approved": False,
+        "status": "Declined",
+        "processing": {
+            "recommendation_code": "03",
+            "partner_merchant_advice_code": "21",
+        },
+    }
+
+    def paste(response):
+        raw.fill(json.dumps(response))
+        raw.press("Control+Enter")
+        expect(verdict.locator("h2")).to_have_text("Insufficient funds")
+        expect(verdict).not_to_contain_text(marker)
+
+    # A wrapped Stripe error becomes a minimal, directly replayable error.
+    intent = {
+        "object": "payment_intent",
+        "last_payment_error": {**stripe, "message": marker},
+    }
+    payment = {
+        **checkout,
+        "processing": {**checkout["processing"], "partner_id": marker},
+    }
+    for response, expected, codes in (
+        (intent, {"error": stripe}, ["do_not_try_again"]),
+        (payment, checkout, ["03", "21"]),
+    ):
+        paste(response)
+        alerts = [f"STOP · {code}" for code in codes]
+        expect(verdict.locator(".alert b")).to_have_text(alerts)
+        expect(verdict).to_contain_text("This advice requires decline 0.74.0 or later")
+        incident.click()
+        summary = page.evaluate("navigator.clipboard.readText()")
+        assert marker not in summary and "stop_recurring" not in summary
+        assert summary.count(" / stop") == len(codes)
+        tabs = check_copied_tabs(page, marker, codes)
+        replay = json.loads(tabs["MCP"])["params"]["arguments"]["response"]
+        assert replay == expected
+        paste(replay)
+        expect(verdict.locator(".alert b")).to_have_text(alerts)
+
+    # Unknown advice blocks both copy paths without hiding a separate known stop.
+    for response in (
+        {"error": {**stripe, "advice_code": marker}},
+        {
+            **checkout,
+            "processing": {**checkout["processing"], "recommendation_code": marker},
+        },
+    ):
+        paste(response)
+        expect(verdict).to_contain_text("Values withheld")
+        expect(incident).to_have_count(0)
+        expect(copy).to_be_hidden()
+        expect(page.locator("#out")).to_be_empty()
+    expect(verdict.locator(".alert b")).to_have_text("STOP · 21")
+
+
 def check(browser, url, width, height):
     context = browser.new_context(
         viewport={"width": width, "height": height},
@@ -16,12 +98,16 @@ def check(browser, url, width, height):
         permissions=["clipboard-read", "clipboard-write"],
     )
     page = context.new_page()
+    marker = "PRIVATE_DO_NOT_COPY_123456"
     requests, errors = [], []
     page.on("request", lambda request: requests.append(request))
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on(
-        "console", lambda msg: errors.append(msg.text) if msg.type == "error" else None
-    )
+
+    def record_console(msg):
+        if msg.type == "error" or marker in msg.text:
+            errors.append(msg.text)
+
+    page.on("console", record_console)
     page.goto(url)
     verdict = page.locator("#slip")
     raw = page.locator("#raw")
@@ -94,7 +180,7 @@ def check(browser, url, width, height):
     raw.press("Control+Enter")
     expect(page.locator("#out")).to_contain_text('"39": "05"')
     page.locator("#clear").click()
-    marker = "PRIVATE_DO_NOT_COPY_123456"
+    check_advice_replays(page, marker)
     raw.fill(
         json.dumps(
             {
@@ -113,12 +199,7 @@ def check(browser, url, width, height):
         and "stop_recurring" in incident
         and len(incident.splitlines()) == 3
     )
-    for language in ("JavaScript", "Python", "PHP", "curl", "MCP"):
-        page.locator("#lang").get_by_text(language, exact=True).click()
-        copy.click()
-        text = page.evaluate("navigator.clipboard.readText()")
-        assert text == page.locator("#out").text_content()
-        assert "2001" in text and "21" in text and marker not in text
+    check_copied_tabs(page, marker, ["2001", "21"])
 
     page.locator("#op").select_option("braintree transaction")
     raw.fill(json.dumps({"processorResponseCode": marker, "merchantAdviceCode": "21"}))

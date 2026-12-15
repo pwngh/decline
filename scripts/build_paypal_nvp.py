@@ -1,6 +1,7 @@
 """Rebuild the PayPal Classic NVP GetTransactionDetails inquiry fields."""
 import argparse
 from catalog_format import catalog_collection
+from citation_excerpts import with_excerpts
 import csv
 import hashlib
 from html import unescape
@@ -60,6 +61,9 @@ def cite(url, quote):
 def table_values(section, field, digest):
     cells = [line.split("|")[2].strip() for line in section.splitlines()
              if line.startswith(f"| `{field}`")]
+    if field in {"PENDINGREASON", "PendingReason"}:
+        # PayPal serves both spellings in the intl reason. Keep the reviewed digest for the dotted form.
+        cells = [cell.replace("hold a non-US account", "hold a non-U.S. account", 1) for cell in cells]
     if len(cells) != 1 or hashlib.sha256(cells[0].encode()).hexdigest() != digest:
         raise ValueError(f"The reviewed definition of {field} has changed")
     codes = re.findall(r"`([A-Za-z_-]+)`\s+[—-]", cells[0])
@@ -147,7 +151,7 @@ def build(directory):
             counts[row["field"]] += 1
     if evidence:
         raise ValueError(f"Missing PayPal assignments {list(evidence)}")
-    return {"processors": [{**SCOPE, "fields": counts, "codePatterns": PATTERNS}], "entries": entries}
+    return {"processors": [{**SCOPE, "fields": counts, "codePatterns": PATTERNS}], "entries": with_excerpts(entries)}
 
 
 def main():

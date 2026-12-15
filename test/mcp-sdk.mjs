@@ -72,7 +72,7 @@ for (const {version, client, transport} of peers) {
     const cases = [
       ['lookup', hold], ['lookup', {...hold, code: 4}],
       ['lookup', {processor: 'stripe', field: 'decline_code', code: 'lost_card'}, {
-        error: 'invalid_input', choices: [{api: 'v1', fields: ['error.decline_code', 'error.type', 'error.code']}],
+        error: 'invalid_input', choices: [{api: 'v1', fields: ['error.decline_code', 'error.type', 'error.code', 'error.advice_code']}],
       }],
       ['lookup', {processor: 'braintree', field: 'processorResponseCode', code: '2001'}],
       ['inspect', {processor: 'braintree', response: {processorResponseCode: '2001', merchantAdviceCode: '21'}}],

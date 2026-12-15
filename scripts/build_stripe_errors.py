@@ -1,6 +1,7 @@
 """Generate Stripe v1 API error fields from the pinned contract and public reference."""
 import argparse
 from catalog_format import catalog_entries
+from citation_excerpts import with_excerpts
 import csv
 import hashlib
 import json
@@ -98,7 +99,30 @@ def general_codes(cache, fields, go):
         if code == "lock_timeout":
             sources.append(citation("https://docs.stripe.com/rate-limits#object-lock-timeouts", code))
         entries.append({**NS, "field": CODE, **row, "rules": [], "sources": sources})
-    return entries
+    return with_excerpts(entries)
+
+
+ADVICE_FIELD = "error.advice_code"
+ADVICE_URL = "https://docs.stripe.com/declines/card"
+
+
+def advice_entries():
+    # Stripe's advice_code is separate from network_advice_code and the deprecated decline codes.
+    rows = [
+        ("do_not_try_again", "card_declined", "stop", "unknown",
+         "Stop this transaction. Do not use the same card again for it.",
+         "you shouldn’t use it again for the same transaction."),
+        ("confirm_card_data", "invalid_card", "reverify_card", "reverify",
+         "Ask the customer to verify their card information. Check the decline code for the affected detail.",
+         "some of the provided information is incorrect."),
+        ("try_again_later", "card_declined", "check_status_first", "unknown",
+         "Check the payment status and any stop instructions before asking the customer to try again.",
+         "Ask the customer to attempt the payment again."),
+    ]
+    return [{**NS, "field": ADVICE_FIELD, "code": code, "reason": reason, "errorKind": "issuer_decline",
+             "audience": "merchant", "cardStatus": card, "baseAction": action, "rules": [],
+             "processorText": meaning, "sources": [{"url": ADVICE_URL, "quote": quote, "checkedAt": "2026-12-15"}]}
+            for code, reason, action, card, meaning, quote in rows]
 
 
 def generate(cache):
@@ -121,7 +145,10 @@ def generate(cache):
     codes = general_codes(cache, fields, go)
     profile = {**NS, "fields": {TYPE: len(types), CODE: len(codes)},
                "codePatterns": {TYPE: PATTERN, CODE: "[a-z][a-z0-9]*(?:_[a-z0-9]+)*"}}
-    return {"entries": entries + codes, "processors": [profile]}
+    advice = advice_entries()
+    profile["fields"][ADVICE_FIELD] = len(advice)
+    profile["codePatterns"][ADVICE_FIELD] = PATTERN
+    return {"entries": entries + codes + advice, "processors": [profile]}
 
 
 def check(catalog, generated):

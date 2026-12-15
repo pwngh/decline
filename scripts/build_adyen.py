@@ -1,6 +1,7 @@
 """Rebuild the Adyen Checkout v72 payments profile from the provider's reviewed sources."""
 import argparse
 from catalog_format import catalog_collection
+from citation_excerpts import with_excerpts
 import csv
 import hashlib
 import json
@@ -106,7 +107,7 @@ def build(directory):
     if evidence:
         raise ValueError(f"Missing Adyen explanations for {list(evidence)}")
     counts = {field: sum(row["field"] == field for row in entries) for field in PATTERNS}
-    return {"processors": [{**NS, "fields": counts, "codePatterns": PATTERNS}], "entries": entries}
+    return {"processors": [{**NS, "fields": counts, "codePatterns": PATTERNS}], "entries": with_excerpts(entries)}
 
 
 def main():

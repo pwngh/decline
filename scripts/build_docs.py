@@ -1025,6 +1025,8 @@ Use `lookup` for an exact field and string code. Use `inspect` for related field
 
 Read every `signals[].result.baseAction` and cite its sources. Report each `stop` or `stop_recurring` even on a secondary signal. Braintree `2001` means contact the customer. Advice `21` also stops the affected recurring payment. Offline response decisions include `stops`. An empty list never permits a retry. Check `cardStatus` and `pause_customer_transfers` separately.
 
+Check the installed catalog before diagnosing advice. From `0.74.0`, include Stripe’s `error.advice_code` with the card error, and keep Checkout.com’s `approved` and `status` with both `processing` advice fields. The published `0.73.0` server cannot interpret these fields. Review missing advice against the provider’s guidance before acting.
+
 ## Guides
 
 - [Install and run]({raw}README.md): Offline clients and the self-hosted HTTP API.

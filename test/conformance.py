@@ -539,6 +539,123 @@ class Inspection(DecisionExpectations, unittest.TestCase):
         self.assertEqual(covered, declared)
         self.assert_inspections()
 
+    def test_stripe_card_error_advice_across_envelopes(self):
+        def matched(field, code):
+            return {**PUBLISHED["stripe", "v1", field, code], "dataVersion": VERSION}
+
+        def intent(error):
+            return {"object": "payment_intent", "last_payment_error": error}
+
+        def event(error):
+            previous = {"last_payment_error": {"type": "card_error", "advice_code": "do_not_try_again"}}
+            return {"object": "event", "type": "payment_intent.payment_failed",
+                    "data": {"object": intent(error), "previous_attributes": previous}}
+
+        def add(label, body, signals, primary=None):
+            self.add_case(label, "error", body, signals, primary, processor="stripe", api="v1")
+
+        field = "error.advice_code"
+        kind = matched("error.type", "card_error")
+        card = signal("error.type", kind)
+        code = matched("error.code", "card_declined")
+        wrapper = signal("error.code", code)
+        funds = matched("error.decline_code", "insufficient_funds")
+        leaf = signal("error.decline_code", funds)
+        stop = signal(field, matched(field, "do_not_try_again"))
+        direct = {"type": "card_error", "advice_code": "do_not_try_again"}
+        decline = {**direct, "code": "card_declined", "decline_code": "insufficient_funds"}
+        future = {"code": "private_future", "reason": "unknown", "dataVersion": VERSION}
+
+        add("advice without a code", {"error": direct}, [card, stop], kind)
+        add("explicit decline", {"error": decline}, [leaf, wrapper, card, stop], funds)
+        add("null API code", intent({**direct, "code": None}), [card, stop], kind)
+        add("unmapped primary", event({**decline, "decline_code": future["code"]}),
+            [signal("error.decline_code", future), wrapper, card, stop])
+        add("unmapped advice", {"error": {**direct, "advice_code": future["code"]}},
+            [card, signal(field, future)], kind)
+        for value in ("try_again_later", "confirm_card_data"):
+            add(value, event({**direct, "code": "card_declined", "advice_code": value}),
+                [wrapper, card, signal(field, matched(field, value))], code)
+        self.assert_advice_detection("stripe.error")
+
+        other = matched("error.code", "expired_card")
+        invalid = matched("error.type", "invalid_request_error")
+        add("conflicting code", intent({**direct, "code": "expired_card"}),
+            [signal("error.code", other), card], other)
+        add("different type", {"error": {**direct, "type": "invalid_request_error"}},
+            [signal("error.type", invalid)], invalid)
+        add("missing type", {"error": {"code": "card_declined", "advice_code": "do_not_try_again"}}, [wrapper], code)
+        add("null advice and stale previous error", event({**direct, "advice_code": None}), [card], kind)
+        add("successful webhook", {**event(decline), "type": "payment_intent.succeeded"}, [])
+        self.assert_inspections()
+
+    def test_checkout_payment_advice_requires_a_decline(self):
+        def matched(field, code):
+            return {**PUBLISHED["checkout.com", "payments-201", field, code], "dataVersion": VERSION}
+
+        def add(label, body, signals, primary=None):
+            self.add_case(label, "payment", body, signals, primary, processor="checkout.com", api="payments-201")
+
+        recommendation = "processing.recommendation_code"
+        partner = "processing.partner_merchant_advice_code"
+        advice = {"recommendation_code": "03", "partner_merchant_advice_code": "21"}
+        body = {"response_code": "20051", "approved": False, "status": "Declined", "processing": advice}
+        funds = matched("response_code", "20051")
+        code = signal("response_code", funds)
+        status = signal("status", matched("status", "Declined"))
+        stop = signal(recommendation, matched(recommendation, "03"))
+        partner_stop = signal(partner, matched(partner, "21"))
+        future = {"reason": "unknown", "code": "99999", "dataVersion": VERSION}
+
+        add("two independent stops", body, [code, status, stop, partner_stop], funds)
+        add("unmapped primary", {**body, "response_code": "99999"},
+            [signal("response_code", future), status, stop, partner_stop])
+        add("same code in different fields", {**body, "processing": {
+            "recommendation_code": "21", "partner_merchant_advice_code": "03"}},
+            [code, status, signal(recommendation, {**future, "code": "21"}),
+             signal(partner, matched(partner, "03"))], funds)
+        # PHP associative decoding represents both empty JSON containers as [].
+        for value in (None, {}, []):
+            add(f"empty processing {value!r}", {**body, "processing": value}, [code, status], funds)
+        add("malformed recommendation", {**body, "processing": {**advice, "recommendation_code": 3}},
+            [code, status, signal(recommendation, {"error": "invalid_input"}), partner_stop], funds)
+        self.assert_advice_detection("checkout.payment")
+
+        for value in (0, "false", True, None):
+            add(f"approved={value!r}", {**body, "approved": value}, [code, status], funds)
+        add("missing approval", {"response_code": "20051", "status": "Declined", "processing": advice},
+            [code, status], funds)
+        add("missing status", {"response_code": "20051", "approved": False, "processing": advice}, [code], funds)
+        add("wrong status", {**body, "status": "Authorized"},
+            [code, signal("status", matched("status", "Authorized"))], funds)
+        add("null recommendation", {**body, "processing": {**advice, "recommendation_code": None}},
+            [code, status, partner_stop], funds)
+        add("null advice", {**body, "processing": dict.fromkeys(advice)}, [code, status], funds)
+        self.assert_inspections()
+
+    def assert_advice_detection(self, operation):
+        inputs = [request["response"] for _, request, _ in self.cases]
+        expected = [{**report, "detectedOperation": operation} for _, _, report in self.cases]
+        for language, command in client_commands("detectAndInspect").items():
+            with self.subTest(language=language, operation=operation):
+                self.assertEqual(client_results(command, inputs, ROOT), expected)
+
+    def test_advice_detection_requires_scope_and_preserves_ambiguity(self):
+        untyped = {"advice_code": "do_not_try_again"}
+        replies = [
+            {"error": untyped},
+            {"error": {**untyped, "type": "invalid_request_error"}},
+            {"error": {"type": "card_error", "advice_code": None}},
+            {"object": "payment_intent", "last_payment_error": untyped},
+            {"processing": {"recommendation_code": "03", "partner_merchant_advice_code": "21"}},
+        ]
+        expected = [{"error": "unrecognized_operation"}] * len(replies)
+        replies.append({"error": {**untyped, "type": "card_error"}, "approved": False, "response_code": "20051"})
+        expected.append({"error": "ambiguous_operation", "candidates": ["checkout.payment", "stripe.error"]})
+        for language, command in client_commands("detectAndInspect").items():
+            with self.subTest(language=language):
+                self.assertEqual(client_results(command, replies, ROOT), expected)
+
     def test_stripe_payment_intent_errors(self):
         def matched(field, code):
             return {**PUBLISHED["stripe", "v1", field, code], "dataVersion": VERSION}
@@ -1131,6 +1248,31 @@ assert matches[2]["primary"]["sources"][0]["quote"] != "changed"
 
 
 class InspectionBoundary(unittest.TestCase):
+    def test_python_advice_uses_the_same_item_access_as_the_primary_code(self):
+        script = """import sys
+sys.path.insert(0, 'clients/python')
+from decline import decide, decline
+
+class CardError(dict):
+    def __getitem__(self, key):
+        return self.projected if key == "code" else super().__getitem__(key)
+
+for stored, projected in [("expired_card", "card_declined"), ("card_declined", "expired_card")]:
+    error = CardError(type="card_error", code=stored, advice_code="do_not_try_again")
+    error.projected = projected
+    body = {"error": error}
+    decision = decide({"processor": "stripe", "response": body})
+    advice = decline.stripe.error(body, field="error.advice_code")
+    assert decision["report"]["primary"]["code"] == projected
+    if projected == "card_declined":
+        assert decision["stops"] == [{"signalIndex": 2, "action": "stop"}]
+        assert advice["baseAction"] == "stop"
+    else:
+        assert decision["stops"] == []
+        assert advice == {"error": "invalid_input"}
+"""
+        subprocess.run([sys.executable, "-B", "-c", script], cwd=ROOT, timeout=10, check=True)
+
     def test_batch_limit_and_hostile_keys(self):
         for language, command in client_commands("inspectBatch").items():
             with self.subTest(language=language):

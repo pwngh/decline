@@ -1,6 +1,7 @@
 """Verify the Fiserv EMEA IPG REST v2 primary payment and inquiry response fields."""
 import argparse
 from catalog_format import catalog_collection
+from citation_excerpts import with_excerpts
 import csv
 import hashlib
 import json
@@ -116,7 +117,7 @@ def build(cache):
     if evidence:
         raise ValueError(f"Missing Fiserv explanations for {list(evidence)}")
     return {"processors": [{**SCOPE, "fields": {key: len(codes) for key, codes in primary.items()},
-                            "codePatterns": {key: PATTERN for key in primary}}], "entries": entries}
+                            "codePatterns": {key: PATTERN for key in primary}}], "entries": with_excerpts(entries)}
 
 
 def main():

@@ -1,6 +1,7 @@
 """Generate the field-qualified NMI Direct Post reference from pinned client source."""
 import argparse
 from catalog_format import catalog_collection
+from citation_excerpts import with_excerpts
 from collections import Counter
 import csv
 import hashlib
@@ -82,7 +83,7 @@ def generate(cache):
     counts = Counter(row["field"] for row in entries)
     profile = {**NAMESPACE, "fields": {field: counts[field] for field in FIELDS},
                "codePatterns": {field: spec[2] for field, spec in FIELDS.items()}}
-    return {"processors": [profile], "entries": entries}
+    return {"processors": [profile], "entries": with_excerpts(entries)}
 
 
 def main():

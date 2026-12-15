@@ -70,33 +70,51 @@ export function stripeCard(error, Stripe) {
   const type = own(raw, "type");
   const code = own(raw, "code");
   const declineCode = own(raw, "decline_code");
-  if (
-    !record(raw) ||
-    type !== "card_error" ||
-    typeof code !== "string" ||
-    !code
-  ) {
+  if (!record(raw) || type !== "card_error") {
     return review();
   }
 
-  const details = { type, code };
-  if (Object.hasOwn(raw, "decline_code") && declineCode !== null) {
-    if (typeof declineCode !== "string" || !declineCode) {
+  const details = { type };
+  const hasCode = Object.hasOwn(raw, "code") && code !== null;
+  if (hasCode) {
+    if (typeof code !== "string" || !code) {
       return review();
     }
-    Object.assign(details, { decline_code: declineCode });
+    Object.assign(details, { code });
+  }
+  let incomplete = false;
+  if (Object.hasOwn(raw, "decline_code") && declineCode !== null) {
+    if (typeof declineCode === "string" && declineCode) {
+      Object.assign(details, { decline_code: declineCode });
+    } else {
+      incomplete = true;
+    }
   }
 
-  // Decline 0.73.0 doesn't interpret these fields. Review them separately.
-  const advice = ["advice_code", "network_advice_code", "network_decline_code"];
-  return summarize(
-    {
-      processor: "stripe",
-      operation: "error",
-      response: { error: details },
-    },
-    advice.some((key) => Object.hasOwn(raw, key) && own(raw, key) !== null),
+  const advice = own(raw, "advice_code");
+  const hasAdvice = Object.hasOwn(raw, "advice_code") && advice !== null;
+  if (!hasCode && !hasAdvice) {
+    return review();
+  }
+  if (hasAdvice && typeof advice === "string") {
+    Object.assign(details, { advice_code: advice });
+  }
+
+  // Raw network codes use a different vocabulary.
+  const network = ["network_advice_code", "network_decline_code"];
+  const summary = summarize(
+    { processor: "stripe", operation: "error", response: { error: details } },
+    incomplete ||
+      network.some((key) => Object.hasOwn(raw, key) && own(raw, key) !== null),
   );
+  // Earlier clients ignore advice. A conflicting error code can also leave it unclassified.
+  if (
+    hasAdvice &&
+    !summary.signals.some((s) => s.field === "error.advice_code")
+  ) {
+    summary.incomplete = true;
+  }
+  return summary;
 }
 
 /**

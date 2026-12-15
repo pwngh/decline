@@ -81,21 +81,26 @@ export function normalize(body, status = 200) {
   let report;
   let state;
   let stateAction;
+  let currentAttempt = false;
   try {
     if (body && typeof body === "object" && !Array.isArray(body)) {
-      const intent =
-        body.type === "payment_intent.payment_failed"
-          ? body.data?.object
-          : body;
-      const error =
-        intent?.object === "payment_intent"
-          ? intent.last_payment_error
-          : body.error;
-      if (error) {
+      const failedEvent = body.type === "payment_intent.payment_failed";
+      const intent = failedEvent ? body.data?.object : body;
+      if (intent?.object === "payment_intent" || body.error) {
+        currentAttempt =
+          intent?.object !== "payment_intent" ||
+          intent.status === "requires_payment_method" ||
+          (failedEvent && intent.status == null);
+        // Some event handlers supply only the event type and the decoded intent.
+        const intentOnly =
+          failedEvent &&
+          !Object.hasOwn(body, "object") &&
+          !Object.hasOwn(body, "error") &&
+          !Object.hasOwn(body, "last_payment_error");
         report = decline.inspect({
           processor: "stripe",
           operation: "error",
-          response: { error },
+          response: intentOnly ? intent : body,
         });
       }
       if (
@@ -172,12 +177,19 @@ export function normalize(body, status = 200) {
     ? (stateAction ?? null)
     : (row?.baseAction ?? null);
   const sources = hasCurrentState ? [] : (row?.sources ?? []);
+  const stopPayment =
+    currentAttempt &&
+    currentError &&
+    signals.some(
+      ({ field, result }) =>
+        field === "error.advice_code" && result?.baseAction === "stop",
+    );
 
   return {
     ok: outcome === "approved",
     outcome,
     reason,
-    nextStep,
+    nextStep: stopPayment ? "stop" : nextStep,
     retireCard: currentError && row?.cardStatus === "retire",
     reverifyCard: currentError && row?.cardStatus === "reverify",
     stopRecurring:

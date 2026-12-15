@@ -42,4 +42,6 @@ console.log(payment.reason, payment.nextStep);
 J.P. Morgan’s [Online Payments v2 schema](https://developer.payments.jpmorgan.com/api/oas/commerce/online-payments/online-payments/online-payments/v2/openapi.json#/components/schemas/additionalData/properties/merchantAdviceCode) places merchant advice under `paymentMethodType.card.networkResponse.additionalData`. On a matched decline, `merchantAdvice` distinguishes a stop on this payment (`03`) from a recurring block (`21`).
 Stax `success: false` can describe a waiting terminal. Check `nextStep` before treating it as final. To [capture a preauthorization](https://docs.staxpayments.com/reference/capture-a-pre-auth-transaction), call `client.capture(transactionId, payload)`.
 
+Stripe issuer advice and Checkout.com processing advice can set `nextStep` to `"stop"` even when the primary reason is unknown. Do not retry that payment. Read the advice in `signals` for its source. Check `stopRecurring` separately.
+
 `sources` belongs to the selected catalog result. Each additional signal retains its evidence. A missing primary, malformed reply or transport error requires reconciliation before another payment submission. These examples make one request per call.

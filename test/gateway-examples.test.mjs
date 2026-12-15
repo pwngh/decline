@@ -197,6 +197,57 @@ test("Stripe card decline advice survives HTTP 402 and current intent state wins
   assert.equal(normalize({object: "payment_intent", status: "requires_payment_method"}).outcome, "unresolved");
 });
 
+test("Stripe advice stops this attempt without changing the decline or acting on stale errors", async () => {
+  const { normalize } = await import("../examples/js/stripe.mjs");
+  const error = {
+    type: "card_error",
+    code: "card_declined",
+    decline_code: "insufficient_funds",
+    advice_code: "do_not_try_again",
+  };
+  const intent = { object: "payment_intent", status: "requires_payment_method", last_payment_error: error };
+  const event = { object: "event", type: "payment_intent.payment_failed", data: { object: intent } };
+  for (const result of [normalize({ error }, 402), normalize(intent), normalize(event)]) {
+    assert.equal(result.reason, "insufficient_funds");
+    assert.equal(result.nextStep, "stop");
+    assert.equal(result.stopRecurring, false);
+    const advice = result.signals.find(signal => signal.field === "error.advice_code");
+    assert.equal(advice.result.baseAction, "stop");
+    assert.ok(advice.result.sources.length);
+  }
+  assert.equal(normalize({ error: { ...error, decline_code: "future" } }, 402).nextStep, "stop");
+  assert.equal(normalize({ error: { ...error, decline_code: "lost_card" } }, 402).retireCard, true);
+  assert.notEqual(normalize({ error }, 500).nextStep, "stop");
+  assert.notEqual(normalize({ ...intent, error }).nextStep, "stop");
+  assert.notEqual(normalize({ type: event.type, data: event.data, error }).nextStep, "stop");
+  for (const status of ["succeeded", "processing", "requires_action", "requires_capture", "canceled"]) {
+    assert.notEqual(normalize({ ...intent, status }).nextStep, "stop");
+  }
+});
+
+test("Checkout.com distinguishes a stop on the payment from a recurring block", async () => {
+  const { normalize } = await import("../examples/js/checkout.mjs");
+  const declined = { approved: false, status: "Declined", response_code: "20051" };
+  for (const processing of [
+    { recommendation_code: "03" },
+    { partner_merchant_advice_code: "03" },
+    { partner_merchant_advice_code: "21" },
+  ]) {
+    const reply = { ...declined, processing };
+    const payment = normalize(reply, 201);
+    assert.equal(payment.nextStep, "stop");
+    assert.equal(payment.reason, "insufficient_funds");
+    assert.equal(payment.stopRecurring, false);
+    assert.ok(payment.signals.find(signal => signal.result.baseAction === "stop").result.sources.length);
+    const unmapped = normalize({ ...reply, response_code: "29998" }, 201);
+    assert.equal(unmapped.reason, null);
+    assert.equal(unmapped.nextStep, "stop");
+    assert.notEqual(normalize(reply, 500).nextStep, "stop");
+    assert.notEqual(normalize(reply, 202, true).nextStep, "stop");
+    assert.notEqual(normalize({ ...reply, approved: true }, 201).nextStep, "stop");
+  }
+});
+
 test("Adyen refusal details and webhook evidence stay scoped to the failed authorisation", async () => {
   const {normalize, authorisations} = await import("../examples/js/adyen.mjs");
   const item = (success, reason, raw) => ({NotificationRequestItem: {

@@ -18,10 +18,37 @@ function detectionValue(mixed $input, string $path): mixed
     return $input ;
 }
 
-function detectionMatches(mixed $input, array $conditions): bool
+// A null alternative also allows an absent property. Check types so 0 never stands in for false.
+function fieldApplies(mixed $body, array $binding, string $field): bool
+{
+    if (!isset($binding['extraWhen']) || !in_array($field, $binding['extra'], true))
+    {
+        return true;
+    }
+    foreach ($binding['extraWhen'] as $path => $allowed)
+    {
+        $value = inspectionProperty($body, $path);
+        if (!in_array($value === ResponseSlot::Missing ? null : $value, $allowed, true))
+        {
+            return false;
+        }
+    }
+    if (str_starts_with($field, 'processing.'))
+    {
+        $processing = property($body, 'processing');
+        return $processing !== null && $processing !== [];
+    }
+    return true;
+}
+
+function detectionMatches(mixed $input, array $conditions, array $binding = []): bool
 {
     foreach ($conditions as $path => $expected)
     {
+        if (!fieldApplies($input, $binding, (string) $path))
+        {
+            return false;
+        }
         $value = detectionValue($input, (string) $path) ;
         if ($expected === true ? $value === ResponseSlot::Missing || $value === null : $value !== $expected)
         {
@@ -35,7 +62,7 @@ function detectsOperation(mixed $input, array $binding): bool
 {
     foreach ($binding['detect'] ?? [] as $rule)
     {
-        if (detectionMatches($input, $rule))
+        if (detectionMatches($input, $rule, $binding))
         {
             return true ;
         }
@@ -246,6 +273,10 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
     $detailRule = null ;
     foreach ($fields as $field)
     {
+        if (!fieldApplies($body, $binding, $field))
+        {
+            continue;
+        }
         $start = count($signals) ;
         $indexed = str_contains($field, '[]') || ($name === 'paypal.order' && $field !== 'status') ;
         $values = responseValues($name, $body, $field, $nativeArrays,

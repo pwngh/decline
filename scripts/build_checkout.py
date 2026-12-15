@@ -1,6 +1,7 @@
 """Build the reviewed Checkout.com POST /payments 201 response fields."""
 import argparse
 from catalog_format import catalog_collection
+from citation_excerpts import with_excerpts
 import csv
 import hashlib
 from html.parser import HTMLParser
@@ -215,6 +216,23 @@ def check_card_tests(html, declines):
             raise ValueError(f"The reviewed Checkout.com card test for {code} has changed")
 
 
+RECOMMENDATION = "processing.recommendation_code"
+MASTERCARD_ADVICE = "processing.partner_merchant_advice_code"
+ADVICE_URL = "https://www.checkout.com/docs/developer-resources/codes/recommendation-codes"
+
+
+def advice_entries():
+    # These two tables share a code but have different scopes. Neither identifies a billing agreement.
+    rows = [
+        (RECOMMENDATION, "03", "Checkout.com recommends stopping this payment. Do not try it again."),
+        (MASTERCARD_ADVICE, "03", "Mastercard advises against another attempt. Do not infer a specific cause."),
+        (MASTERCARD_ADVICE, "21", "Stop this payment. Confirm the scope of the cancellation before changing future billing."),
+    ]
+    source = {"url": ADVICE_URL, "quote": "Do not try again", "checkedAt": "2026-12-15"}
+    return [entry(field, code, ("payment_stopped", "network_advice", "unknown", "stop", meaning), [source])
+            for field, code, meaning in rows]
+
+
 def generate(directory):
     schema = payment_schema(json.loads(read_source("swagger.json", directory)))
     if digest(schema) != SCHEMA_DIGEST:
@@ -289,7 +307,12 @@ def generate(directory):
 
     scope = {**NS, "fields": {"response_code": len(RESPONSE_CODES) + len(declines), "status": len(STATUSES)},
              "codePatterns": {"response_code": "[0-9][0-9A-Z]{4}", "status": "[A-Z][a-z]+(?: [A-Z][a-z]+)*"}}
-    return {"processors": [scope], "entries": entries}
+    advice = advice_entries()
+    for field in (RECOMMENDATION, MASTERCARD_ADVICE):
+        scope["fields"][field] = sum(row["field"] == field for row in advice)
+        scope["codePatterns"][field] = "[0-9]{2}"
+    entries.extend(advice)
+    return {"processors": [scope], "entries": with_excerpts(entries)}
 
 
 def main():

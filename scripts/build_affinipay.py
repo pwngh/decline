@@ -1,6 +1,7 @@
 """Reproduce AffiniPay gateway fields from pinned code and reviewed API documentation."""
 import argparse
 from catalog_format import catalog_collection
+from citation_excerpts import with_excerpts
 import csv
 import hashlib
 from html import unescape
@@ -210,7 +211,7 @@ def build(cache):
         field, code = row["field"], row["code"]
         entries.append({**SCOPE, **row, "rules": [], "sources": keys[field, code]})
         counts[field] += 1
-    return {"processors": [{**SCOPE, "fields": counts, "codePatterns": FORMATS}], "entries": entries}
+    return {"processors": [{**SCOPE, "fields": counts, "codePatterns": FORMATS}], "entries": with_excerpts(entries)}
 
 
 EVENT_SCOPE = {"processor": "affinipay", "api": "chargeio-events-v1"}

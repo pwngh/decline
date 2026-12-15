@@ -261,9 +261,27 @@ function unwrapInspection(body, wrappers, snapshot) {
 }
 
 // Inspect only decoded data properties along the paths named in the manifest.
-function dataAt(body, path) {
-  return path.split('.').reduce((node, key) =>
-    isRecord(node) ? Object.getOwnPropertyDescriptor(node, key)?.value : undefined, body);
+function dataAt(body, path, absent) {
+  for (const key of path.split('.')) {
+    if (!isRecord(body)) return;
+    const descriptor = Object.getOwnPropertyDescriptor(body, key);
+    if (!descriptor) return absent;
+    if (!Object.hasOwn(descriptor, 'value')) return;
+    body = descriptor.value;
+  }
+  return body;
+}
+
+// A null alternative also allows an absent property. Never coerce a number to a boolean.
+export function fieldApplies(body, binding, field) {
+  if (!binding.extraWhen || !binding.extra.includes(field)) return true;
+  if (!Object.entries(binding.extraWhen).every(([path, allowed]) =>
+    allowed.includes(dataAt(body, path, null)))) return false;
+  if (field.startsWith('processing.')) {
+    const processing = dataAt(body, 'processing');
+    if (processing === null || (Array.isArray(processing) && !processing.length)) return false;
+  }
+  return true;
 }
 
 // An event and a direct charge must never supply competing outcomes.
@@ -414,8 +432,11 @@ export function responseFields(name, binding, input, inspecting = false) {
       }
       return fields;
     },
-    values: (field, strict = false) => read ? read(body, field, strict) :
-        valuesAt(body, field, strict ? binding.singletonLists : undefined),
+    values(field, strict = false) {
+      if (!fieldApplies(body, binding, field)) return [];
+      if (binding.extraWhen && binding.extra.includes(field)) return [dataAt(body, field, missing)];
+      return read ? read(body, field, strict) : valuesAt(body, field, strict ? binding.singletonLists : undefined);
+    },
     code: (field, value) => normalize ? normalize(field, value, body) : value,
   };
 }
@@ -437,14 +458,16 @@ function operation(lookup, name, binding) {
     if (!validOptions(options)) {
       return invalidInput();
     }
-    const response = responseFields(name, binding, input);
+    const explicit = Object.hasOwn(options, 'field');
+    const selected = explicit ? options.field : undefined;
+    const scoped = binding.extraWhen && extra.includes(selected);
+    const response = responseFields(name, binding, input, scoped);
     if (!response) {
       return invalidInput();
     }
 
-    const explicit = Object.hasOwn(options, 'field');
     const indexed = Object.hasOwn(options, 'index');
-    const fields = explicit ? [options.field] : response.priority();
+    const fields = explicit ? [selected] : response.priority();
     for (const field of fields) {
       if (!allowedFields.has(field)) {
         return invalidInput();

@@ -1,6 +1,7 @@
 """Generate the US ACH return-code inventory as reviewed on 2026-12-03."""
 import argparse
 from catalog_format import build_catalog, catalog_entries
+from citation_excerpts import with_excerpts
 import csv
 import hashlib
 import json
@@ -84,7 +85,7 @@ def generate(upstream):
         if code in EFFECTIVE:
             entry["effectiveFrom"] = EFFECTIVE[code]
         entries.append(entry)
-    return entries
+    return with_excerpts(entries)
 
 
 def is_ach(row):

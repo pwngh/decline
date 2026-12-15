@@ -20,6 +20,12 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: git diff --exit-code --no-renames --diff-filter=MDT "$BASE_SHA"...HEAD -- api/changelogs/
+      - name: Require descriptive citations on new and edited catalog entries
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: git show "$BASE_SHA:data/catalog.json" | python3 -B scripts/check_citation_floor.py
       - run: npm run docs:check
       - name: Install downstream type checkers
         run: |

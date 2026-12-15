@@ -1,6 +1,7 @@
 """Rebuild PayPal Orders v2 assignments from the reviewed REST OpenAPI specification."""
 import argparse
 from catalog_format import catalog_entries
+from citation_excerpts import with_excerpts
 import csv
 import hashlib
 import json
@@ -111,7 +112,7 @@ def build(path):
             sources.append(cite(CHECKS, code))
         entries.append({**NS, **row, "rules": [], "sources": sources})
     counts = {field: len(codes) for field, codes in source_lines.items()}
-    return {"processors": [{**NS, "fields": counts, "codePatterns": PATTERNS}], "entries": entries}
+    return {"processors": [{**NS, "fields": counts, "codePatterns": PATTERNS}], "entries": with_excerpts(entries)}
 
 
 def identity(row):

@@ -1,6 +1,7 @@
 """Reproduce ACH transfer, return-code and event assignments from Dwolla's public sources."""
 import argparse
 from catalog_format import catalog_collection
+from citation_excerpts import with_excerpts
 import hashlib
 import json
 from pathlib import Path
@@ -133,7 +134,7 @@ def generate(directory):
                              "sources": [cite(FAIL + "#" + category, code), binding, *row["sources"]]}
     entries.extend(returns.values())
     profile = {**SCOPE, "fields": {"status": len(states), "code": len(returns)}, "codePatterns": {"status": "[a-z]+", "code": "R[0-9]{2}"}}
-    return {"processors": [profile], "entries": entries}
+    return {"processors": [profile], "entries": with_excerpts(entries)}
 
 
 def event_section(page, heading):
@@ -180,7 +181,7 @@ def generate_events(directory):
                         "audience": "merchant", "cardStatus": "unknown", "baseAction": "inspect_response",
                         "rules": [], "sources": [dict(cite(HOOKS + "#" + code, passage), checkedAt="2026-12-05"), binding]})
     profile = {**EVENT_SCOPE, "fields": {"topic": len(entries)}, "codePatterns": {"topic": "[a-z]+(?:_[a-z]+)+"}}
-    return {"processors": [profile], "entries": entries}
+    return {"processors": [profile], "entries": with_excerpts(entries)}
 
 
 if __name__ == "__main__":

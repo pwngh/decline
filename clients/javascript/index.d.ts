@@ -252,7 +252,7 @@ export const decline: {
     transaction(response: unknown, options?: { field?: "status" | "processorResponseCode" | "processorResponseType" | "gatewayRejectionReason" | "processorSettlementResponseCode" | "avsPostalCodeResponseCode" | "avsStreetAddressResponseCode" | "avsErrorResponseCode" | "cvvResponseCode" | "merchantAdviceCode" | "achReturnCode"; index?: number }): LookupResult;
   };
   checkout: {
-    payment(response: unknown, options?: { field?: "response_code" | "status"; index?: number }): LookupResult;
+    payment(response: unknown, options?: { field?: "response_code" | "status" | "processing.recommendation_code" | "processing.partner_merchant_advice_code"; index?: number }): LookupResult;
   };
   clover: {
     chargeError(response: unknown, options?: { field?: "error.code" | "error.type"; index?: number }): LookupResult;
@@ -298,7 +298,7 @@ export const decline: {
     transaction(response: unknown, options?: { field?: "status" | "success" | "message"; index?: number }): LookupResult;
   };
   stripe: {
-    error(response: unknown, options?: { field?: "error.decline_code" | "error.code" | "error.type"; index?: number }): LookupResult;
+    error(response: unknown, options?: { field?: "error.decline_code" | "error.code" | "error.type" | "error.advice_code"; index?: number }): LookupResult;
   };
   usaEpay: {
     transaction(response: unknown, options?: { field?: "result_code" | "errorcode" | "error_code" | "status_code" | "avs.result_code" | "cvc.result_code"; index?: number }): LookupResult;
