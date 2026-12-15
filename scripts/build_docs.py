@@ -276,7 +276,18 @@ def row_anchor(scope, code):
     return "code:" + ":".join(parts)
 
 
-def table_row(code, row, categories, anchor, provider_path, version):
+def row_scope(name, row, code, varies):
+    compare = ""
+    if varies:
+        query = urlencode({"q": f'processor:{row["processor"]} {code}'})
+        compare = (f'<a class="same-code" href="../index.html?{escape(query)}">'
+                   'Compare next steps by field</a>')
+    field = escape(row["field"]).replace(".", ".<wbr>")
+    return (f'<span class="row-scope">{escape(name)} · {escape(row["api"])}<br>'
+            f'<code>{field}</code>{compare}</span>')
+
+
+def table_row(code, row, categories, anchor, provider_path, version, scope_label):
     classification = ""
     reason = escape(label(row["reason"]))
     for slug in categories:
@@ -297,7 +308,7 @@ def table_row(code, row, categories, anchor, provider_path, version):
             'title="Copy row link">#</button>')
     report = (f'<a class="row-report" href="https://github.com/pwngh/decline/issues/new?{escape(issue)}" '
               'target="_blank" rel="noopener noreferrer" aria-describedby="external">Report outdated code</a>')
-    return (f'<tr id="{anchor}"><th scope="row" data-label="Code">{permalink} {copy}</th>'
+    return (f'<tr id="{anchor}"><th scope="row" data-label="Code">{permalink} {copy}{scope_label}</th>'
             f'<td data-label="Meaning">{escape(row["processorText"])}</td>'
             f'<td data-label="Category"><div class="category-list">{classification}'
             f'<span class="normalized-reason">{reason}</span></div></td>'
@@ -874,6 +885,10 @@ def pages(catalog, schema, decision_schema, bindings, context, readme, fields, r
         profiles[profile["processor"]].append(profile)
     groups, paths = provider_directory(set(profiles))
     names = {key: name for members in groups.values() for key, name in members.items()}
+    actions = defaultdict(set)
+    for (provider, _, _), rows in fields.items():
+        for code, row in rows.items():
+            actions[provider, code].add(row["baseAction"])
     category_parts = defaultdict(lambda: defaultdict(list))
     bodies = {}
     examples = json.loads((ROOT / "examples/providers.json").read_bytes())
@@ -893,7 +908,9 @@ def pages(catalog, schema, decision_schema, bindings, context, readme, fields, r
                 for code, row in sorted(fields[scope].items(), key=code_order):
                     categories = categories_for(row)
                     row_id = row_anchor(scope, code)
-                    rendered = table_row(code, row, categories, row_id, paths[provider], catalog["dataVersion"])
+                    scope_label = row_scope(name, row, code, len(actions[provider, code]) > 1)
+                    rendered = table_row(code, row, categories, row_id, paths[provider],
+                                         catalog["dataVersion"], scope_label)
                     search_rows.append([code, row["reason"], row["processorText"], row["baseAction"],
                                         row["audience"], row["errorKind"], row["cardStatus"], row_id])
                     rows.append(rendered)

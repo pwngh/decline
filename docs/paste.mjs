@@ -26,6 +26,12 @@ function signalLabel({field, index, result}) {
   return field + position + (result.code === undefined ? "" : " = " + JSON.stringify(result.code));
 }
 
+function summarizeStops(status, matched) {
+  const stops = ["stop", "stop_recurring"].filter(action =>
+    matched.some(signal => signal.result.baseAction === action));
+  if (stops.length) status.append(" ", element("strong", "Review " + stops.join(" and ") + " below."));
+}
+
 // Label submitted paths independently of interpretation. Values come only from inspectResponse.
 function inputPaths(response, binding, resolveField) {
   const paths = new Set();
@@ -212,6 +218,7 @@ function renderResponse(container, status, data, name, raw) {
     suggested.length ? "Possible fields. Confirm the full response path." :
     inspected?.error ? "This response does not match the selected operation." : "No catalog match.";
   if (matched.length && !inspected.primary) status.textContent += " No primary outcome was selected.";
+  summarizeStops(status, matched);
   if ((errorPath || nestedPath) && signals.length) {
     container.append(element("p", "Catalog error fields read from " + (errorPath || nestedPath) + "."));
   }
@@ -237,15 +244,17 @@ function renderResponse(container, status, data, name, raw) {
     element("code", url.href));
   const copy = element("button", "Copy sanitized example link");
   copy.type = "button";
+  const feedback = document.createElement("p");
+  feedback.setAttribute("aria-live", "polite");
   copy.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(url.href);
-      status.textContent = "Sanitized example link copied.";
+      feedback.textContent = "Sanitized example link copied.";
     } catch {
-      status.textContent = "Select the preview URL to copy it.";
+      feedback.textContent = "Select the preview URL to copy it.";
     }
   });
-  preview.append(copy);
+  preview.append(copy, feedback);
   container.append(preview);
 }
 
@@ -284,8 +293,11 @@ export function createPasteView(dialog, back, close) {
       pendingHash = null;
       status.textContent = signals ? "Partial shared example. Catalog references only." :
         "This example link is invalid or belongs to a different catalog version.";
-      if (signals) group(results, "Shared catalog fields", signals.map(signal => [
-        signalLabel(signal), signal.result.processor + " / " + signal.result.api + " · " + signal.result.reason,
+      if (!signals) return;
+      summarizeStops(status, signals);
+      group(results, "Shared catalog fields", signals.map(signal => [
+        signalLabel(signal),
+        signal.result.processor + " / " + signal.result.api + " · " + signal.result.reason + " · " + signal.result.baseAction,
       ]));
   }
 

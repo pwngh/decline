@@ -58,7 +58,7 @@
   let compareView;
   let compareNeedsReload = false;
   let toolRequest = 0;
-  let incomingIds;
+  let incomingComparison;
   let dataVersion;
 
   function showSearchLayout() {
@@ -93,13 +93,13 @@
     return url;
   }
 
-  async function openTool(name, hash) {
+  async function openTool(name, { hash, catalog } = {}) {
     if (name === "compare" && compareNeedsReload) {
       location.assign(comparisonUrl(picks, root));
       return;
     }
     const request = ++toolRequest;
-    incomingIds = null;
+    incomingComparison = null;
     pasteButton.disabled = compare.disabled = true;
     feedback.textContent = name === "paste" ? "Loading response inspector…" : "Loading comparison…";
     try {
@@ -121,7 +121,7 @@
         });
         layout.hidden = true;
         dialog.setAttribute("aria-labelledby", "compare-title");
-        compareView.open([...picks], dataVersion);
+        compareView.open([...picks], dataVersion, catalog);
       }
     } catch {
       if (request !== toolRequest) return;
@@ -307,7 +307,7 @@
   }
 
   function clearSearch() {
-    incomingIds = null;
+    incomingComparison = null;
     picks.length = 0;
     updatePicks();
     showSearchLayout();
@@ -400,14 +400,14 @@
       loading = null;
       if (dialog.open) {
         render();
-        if (records && incomingIds) restoreComparison();
+        if (records && incomingComparison) restoreComparison();
       }
     }
   }
 
   function restoreComparison() {
-    const ids = incomingIds;
-    incomingIds = null;
+    const { ids, catalog } = incomingComparison;
+    incomingComparison = null;
     const byId = new Map(records.map(row => [row.anchor, row]));
     let missing = false;
     for (const id of ids) {
@@ -417,7 +417,7 @@
     }
     updatePicks();
     if (picks.length >= 2 && picks.length === ids.length) {
-      openTool("compare");
+      openTool("compare", { catalog });
     } else {
       feedback.textContent = missing
         ? "A linked code is missing from this catalog. Select two or three available codes to compare."
@@ -490,7 +490,7 @@
   });
   window.addEventListener("pagehide", () => { if (dialog.open) dialog.close(); clearSearch(); });
   input.addEventListener("input", () => {
-    incomingIds = null;
+    incomingComparison = null;
     render();
   });
   add.addEventListener("click", () => {
@@ -566,13 +566,21 @@
     if (!location.hash.startsWith("#inspect=")) return false;
     clearSearch();
     openSearch();
-    openTool("paste", location.hash);
+    openTool("paste", { hash: location.hash });
     return true;
   }
   window.addEventListener("hashchange", sharedInspection);
   if (sharedInspection()) return;
   if (params.has("compare")) {
-    incomingIds = params.getAll("compare");
+    const ids = params.getAll("compare");
+    incomingComparison = { ids };
+    // Start the catalog alongside the index for plausible links. Only the index
+    // can confirm row membership. Keep even a failed load until an explicit retry.
+    const anchor = /^code(?::(?:[\w.-]|~[\dA-F]{2})+){4}$/;
+    if ([2, 3].includes(ids.length) && new Set(ids).size === ids.length && ids.every(id => anchor.test(id))) {
+      incomingComparison.catalog = import(new URL("load-catalog.mjs", root)).then(module => module.loadCatalog());
+      incomingComparison.catalog.catch(() => {}); // The user may leave before the index arrives.
+    }
     openSearch();
   } else if (params.get("q")) {
     openSearch(params.get("q").slice(0, input.maxLength));
