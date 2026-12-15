@@ -30,7 +30,7 @@ def render(schema, operations, decisions):
             definition = node["$ref"].rsplit("/", 1)[1]
             return schema_type(definition, schema["$defs"][definition])
         if "enum" in node:
-            alias = type_name(name)
+            alias = node.get("title", type_name(name))
             members = " | ".join(map(literal, node["enum"]))
             lines = wrap(members, width=94, break_long_words=False, break_on_hyphens=False)
             # Wrap between literals, keeping the union operator with its next member.
@@ -41,6 +41,8 @@ def render(schema, operations, decisions):
                     "  | " + line.strip(" |") for line in lines) + ";")
             return alias
         kind = node["type"]
+        if kind == "integer":
+            return "number"
         if kind in ("string", "null"):
             return kind
         if kind == "array":
@@ -93,6 +95,7 @@ export type DetectionResult = ((Inspection | InvalidInput) & { detectedOperation
 export interface ResponseDecision {
   report: Inspection;
   primaryDecision: Decision | DecisionUnavailable | null;
+  stops: DecisionStop[];
 }
 export type ResponseDecisionResult = ResponseDecision | OperationRequired | CatalogIntegrityFailed | (InvalidInput & { issue?: "invalid_parameters" });
 export type FieldDecisionInput = DecisionInput & { operation?: never; response?: never };

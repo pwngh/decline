@@ -88,8 +88,10 @@ function expected(row) {
   const {processor, api, field, code, reason, errorKind, audience, cardStatus, sources} = row;
   return {
     processor, api, field, code, reason, errorKind, audience, cardStatus, sources,
-    action: row.baseAction, appliedRules: [], usedContext: [], wouldChangeWith: [],
-    staffText: row.processorText, customerText: null, dataVersion: catalog.dataVersion,
+    action: row.baseAction, usedContext: [], wouldChangeWith: [],
+    staffText: row.processorText, dataVersion: catalog.dataVersion,
+    ...(row.processorDeclineType ? {processorDeclineType: row.processorDeclineType} : {}),
+    ...(row.networkDeclineCategory ? {networkDeclineCategory: row.networkDeclineCategory} : {}),
     ...(row.tested ? {tested: row.tested} : {}),
   };
 }
@@ -118,6 +120,39 @@ test('decisions preserve field-level advice and citations across every processor
     assert.equal(res.headers.get('access-control-allow-origin'), '*');
     assert.deepEqual(await res.json(), expected(row));
   }
+});
+
+test('response decisions expose every explicit stop without changing the primary action', () => {
+  const braintree = response => decide({processor: 'braintree', response});
+  const result = braintree({status: 'processor_declined', processorResponseCode: '2001',
+    processorResponseType: 'hard_declined', merchantAdviceCode: '21'});
+  assert.equal(result.primaryDecision.action, 'contact_customer');
+  assert.equal(result.primaryDecision.processorDeclineType, 'soft');
+  assert.deepEqual(result.stops, [{signalIndex: 2, action: 'stop'}, {signalIndex: 3, action: 'stop_recurring'}]);
+  assert.deepEqual(result.stops.map(stop => result.report.signals[stop.signalIndex].field),
+      ['processorResponseType', 'merchantAdviceCode']);
+
+  const alone = braintree({merchantAdviceCode: '03'});
+  assert.equal(alone.primaryDecision, null);
+  assert.deepEqual(alone.stops, [{signalIndex: 0, action: 'stop'}]);
+  assert.deepEqual(braintree({processorResponseCode: '2001', merchantAdviceCode: '99'}).stops, []);
+});
+
+test('customer pauses and card retirement retain their separate scopes', () => {
+  const suspended = decide({processor: 'dwolla', operation: 'event', response: {topic: 'customer_suspended'}});
+  assert.equal(suspended.primaryDecision.action, 'pause_customer_transfers');
+  assert.deepEqual(suspended.stops, []);
+
+  const lost = decide({processor: 'stripe', response: {error: {decline_code: 'lost_card'}}});
+  assert.equal(lost.primaryDecision.action, 'ask_new_card');
+  assert.equal(lost.primaryDecision.cardStatus, 'retire');
+  assert.deepEqual(lost.stops, []);
+});
+
+test('an inherited action on an unknown result cannot create a stop', () => {
+  const unknown = Object.assign(Object.create({baseAction: 'stop'}), {reason: 'unknown', code: '99'});
+  const report = {primary: null, signals: [{field: 'merchantAdviceCode', result: unknown}]};
+  assert.deepEqual(decideIn(catalog, {processor: 'braintree', response: {}}, () => report).stops, []);
 });
 
 test('only a single-field processor can omit field, even when an API or code narrows the answer', async () => {

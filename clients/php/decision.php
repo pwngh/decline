@@ -156,10 +156,19 @@ function responseDecision(array $report): array
     {
         return $report ;
     }
+    $stops = [] ;
+    foreach ($report['signals'] as $index => $signal)
+    {
+        $action = $signal['result']['baseAction'] ?? null ;
+        if ($action === 'stop' || $action === 'stop_recurring')
+        {
+            $stops[] = ['signalIndex' => $index, 'action' => $action] ;
+        }
+    }
     $entry = $report['primary'] ;
     if ($entry === null)
     {
-        return ['report' => $report, 'primaryDecision' => null] ;
+        return ['report' => $report, 'primaryDecision' => null, 'stops' => $stops] ;
     }
 
     $policy = decisionContext()['avs'] ;
@@ -174,7 +183,7 @@ function responseDecision(array $report): array
             $decision = applyDecisionAvs($decision, $observations[0]['result'], $policy) ;
         }
     }
-    return ['report' => $report, 'primaryDecision' => $decision] ;
+    return ['report' => $report, 'primaryDecision' => $decision, 'stops' => $stops] ;
 }
 
 function supportsDecisionAvs(array $entry, array $policy): bool
@@ -196,13 +205,16 @@ function baseDecision(array $entry, array $policy): array
         $decision[$key] = $entry[$key] ;
     }
     $decision += [
-        'action' => $entry['baseAction'], 'appliedRules' => [], 'usedContext' => [], 'wouldChangeWith' => [],
-        'staffText' => $entry['processorText'], 'customerText' => null, 'sources' => $entry['sources'],
+        'action' => $entry['baseAction'], 'usedContext' => [], 'wouldChangeWith' => [],
+        'staffText' => $entry['processorText'], 'sources' => $entry['sources'],
         'dataVersion' => $entry['dataVersion'],
     ] ;
-    if (isset($entry['tested']))
+    foreach (['processorDeclineType', 'networkDeclineCategory', 'tested'] as $key)
     {
-        $decision['tested'] = catalogValue($entry['tested']) ;
+        if (isset($entry[$key]))
+        {
+            $decision[$key] = catalogValue($entry[$key]) ;
+        }
     }
     if (supportsDecisionAvs($entry, $policy))
     {

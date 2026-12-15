@@ -25,7 +25,7 @@
       "additionalProperties": false,
       "required": [
         "processor", "api", "field", "code", "reason", "errorKind", "audience", "cardStatus", "action",
-        "appliedRules", "usedContext", "wouldChangeWith", "staffText", "customerText", "sources", "dataVersion"
+        "usedContext", "wouldChangeWith", "staffText", "sources", "dataVersion"
       ],
       "properties": {
         "processor": { "$ref": "entry.schema.json#/properties/processor" },
@@ -37,17 +37,25 @@
         "audience": { "$ref": "entry.schema.json#/properties/audience" },
         "cardStatus": { "$ref": "entry.schema.json#/properties/cardStatus" },
         "action": { "$ref": "entry.schema.json#/properties/baseAction" },
-        "appliedRules": { "const": [] },
+        "processorDeclineType": { "$ref": "entry.schema.json#/properties/processorDeclineType" },
+        "networkDeclineCategory": { "$ref": "entry.schema.json#/properties/networkDeclineCategory" },
         "usedContext": { "type": "array", "maxItems": 1, "items": { "const": "avs" } },
         "wouldChangeWith": {
           "type": "array", "maxItems": 1,
           "items": { "const": { "field": "avs", "changes": ["staffText", "sources"] } }
         },
         "staffText": { "type": "string", "minLength": 1 },
-        "customerText": { "type": "null" },
         "sources": { "$ref": "entry.schema.json#/properties/sources" },
         "tested": { "$ref": "entry.schema.json#/properties/tested" },
         "dataVersion": { "type": "string", "minLength": 1 }
+      }
+    },
+    "DecisionStop": {
+      "description": "One item in an offline response decision's stops array. An empty array never authorizes a retry.",
+      "type": "object", "additionalProperties": false, "required": ["signalIndex", "action"],
+      "properties": {
+        "signalIndex": { "type": "integer", "minimum": 0, "description": "Zero-based position in report.signals." },
+        "action": { "title": "DecisionStopAction", "enum": ["stop", "stop_recurring"] }
       }
     },
     "DecisionUnknown": {

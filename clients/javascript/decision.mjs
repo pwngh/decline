@@ -75,14 +75,20 @@ function responseDecision(inspect, input) {
     return { error: "invalid_input" };
   }
   if (report.error) return report;
+  const stops = [];
+  for (const [signalIndex, { result }] of report.signals.entries()) {
+    if (!Object.hasOwn(result, "baseAction")) continue;
+    const action = result.baseAction;
+    if (action === "stop" || action === "stop_recurring") stops.push({ signalIndex, action });
+  }
   const entry = report.primary;
-  if (!entry) return { report, primaryDecision: null };
+  if (!entry) return { report, primaryDecision: null, stops };
 
   const observations = supportsAvs(entry) ?
       report.signals.filter(signal => signal.field === avsPolicy.field) : [];
   const avs = observations.length === 1 ? observations[0].result : null;
   const decision = decisionFor(entry, avs?.sources ? avs : undefined);
-  return { report, primaryDecision: structuredClone(decision) };
+  return { report, primaryDecision: structuredClone(decision), stops };
 }
 
 function decisionFor(entry, avs) {
@@ -90,10 +96,12 @@ function decisionFor(entry, avs) {
   const { processor, api, field, code, reason, errorKind, audience, cardStatus, dataVersion } = entry;
   const decision = {
     processor, api, field, code, reason, errorKind, audience, cardStatus,
-    action: entry.baseAction, appliedRules: [], usedContext: [], wouldChangeWith: [],
-    staffText: entry.processorText, customerText: null, sources: [...entry.sources], dataVersion,
+    action: entry.baseAction, usedContext: [], wouldChangeWith: [],
+    staffText: entry.processorText, sources: [...entry.sources], dataVersion,
   };
-  if (entry.tested) decision.tested = entry.tested;
+  for (const key of ["processorDeclineType", "networkDeclineCategory", "tested"]) {
+    if (Object.hasOwn(entry, key)) decision[key] = entry[key];
+  }
 
   if (!avs) {
     if (supportsAvs(entry)) decision.wouldChangeWith.push({ field: "avs", changes: ["staffText", "sources"] });

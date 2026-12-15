@@ -46,7 +46,8 @@ const decision = decide({processor: "nacha", code: "R24"});
 decline.decide({processor: "authorize.net", api: "json", field: "transactionResponse.responseCode", code: "4", avs: "A"});
 if ("action" in decision) {
   const action: BaseAction = decision.action;
-  const customer: null = decision.customerText;
+  const classification: "hard" | "soft" | undefined = decision.processorDeclineType;
+  const category: 1 | 2 | 3 | undefined = decision.networkDeclineCategory;
   const source: string = decision.sources[0].checkedAt;
   const changes: ["staffText", "sources"] | undefined = decision.wouldChangeWith[0]?.changes;
 } else if ("error" in decision) {
@@ -102,6 +103,10 @@ raw.action;
 if ("report" in raw) {
   raw.report.primary?.baseAction;
   raw.report.signals.map(signal => signal.result);
+  for (const stop of raw.stops) {
+    const action: "stop" | "stop_recurring" = stop.action;
+    const field: string = raw.report.signals[stop.signalIndex].field;
+  }
   const primary = raw.primaryDecision;
   if (primary && "action" in primary) {
     const action: BaseAction = primary.action;

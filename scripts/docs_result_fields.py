@@ -82,7 +82,9 @@ def preview_templates(schema, hold_case, example_entry, decision_schema):
         + code('{error: "operation_required", operations}') + " lists the available operations.</p>"
     )
     decision_fields = ("<p>A matched decision contains " + field_list(decision_schema["required"]) + ". "
-                       + code("tested") + " is present when the entry has a sandbox observation.</p>")
+                       + "Optional fields are " + field_list(
+                           key for key in decision_schema["properties"] if key not in decision_schema["required"]
+                       ) + ".</p>")
     decision_fields += definitions([
         (code("sources[]"), field_list(schema["$defs"]["source"]["properties"])),
         (code("tested") + " (optional)", field_list(schema["properties"]["tested"]["properties"])),

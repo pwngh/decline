@@ -23,4 +23,4 @@ def decision_types(contract):
             return {**node, "items": expand(node["items"])}
         return node
 
-    return {name: expand(contract["$defs"][name]) for name in ("DecisionInput", *RESULT)}
+    return {name: expand(contract["$defs"][name]) for name in ("DecisionInput", "DecisionStop", *RESULT)}

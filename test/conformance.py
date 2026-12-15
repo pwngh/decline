@@ -139,10 +139,11 @@ class DecisionExpectations:
         processor, api, field, code = key
         row = PUBLISHED[key]
         result = {name: row[name] for name in ("processor", "api", "field", "reason", "errorKind", "audience", "cardStatus")}
-        result.update(code=code, action=row["baseAction"], staffText=row["processorText"], customerText=None,
-                      usedContext=[], wouldChangeWith=[], appliedRules=[], sources=list(row["sources"]), dataVersion=VERSION)
-        if "tested" in row:
-            result["tested"] = row["tested"]
+        result.update(code=code, action=row["baseAction"], staffText=row["processorText"],
+                      usedContext=[], wouldChangeWith=[], sources=list(row["sources"]), dataVersion=VERSION)
+        for name in ("tested", "processorDeclineType", "networkDeclineCategory"):
+            if name in row:
+                result[name] = row[name]
         if (processor, api) == self.scope and (field, code) in self.eligible:
             if avs is None:
                 result["wouldChangeWith"] = [{"field": "avs", "changes": ["staffText", "sources"]}]
@@ -173,7 +174,10 @@ class DecisionExpectations:
                 if len(observed) == 1 and "sources" in observed[0]:
                     avs = observed[0]["code"]
             decision = self.matched(key, avs)
-        return {"report": report, "primaryDecision": decision}
+        stops = [{"signalIndex": i, "action": s["result"]["baseAction"]}
+                 for i, s in enumerate(report["signals"])
+                 if s["result"].get("baseAction") in {"stop", "stop_recurring"}]
+        return {"report": report, "primaryDecision": decision, "stops": stops}
 
 
 class Decisions(DecisionExpectations, unittest.TestCase):
@@ -192,7 +196,8 @@ class Decisions(DecisionExpectations, unittest.TestCase):
         for key in PUBLISHED:
             fields.setdefault(key[:3], key)
         keys = set(fields.values())
-        keys.update(key for key, row in INDEX.items() if "tested" in row)
+        keys.update(key for key, row in INDEX.items()
+                    if {"tested", "processorDeclineType", "networkDeclineCategory"} & row.keys())
         keys.update(("braintree", "node", "processorResponseCode", code)
                     for code in ("2108", "2109", "2500", "2999", "3000"))
         cases = [(dict(zip(names, key)), self.matched(key)) for key in sorted(keys)]
@@ -277,7 +282,7 @@ class Decisions(DecisionExpectations, unittest.TestCase):
                            "response": {"transactionResponse": transaction}}
                 report = {"processor": "authorize.net", "api": "json", "operation": "transaction",
                           "primary": primary, "signals": signals}
-                cases.append((request, {"report": report, "primaryDecision": {"error": "decision_unavailable"}}))
+                cases.append((request, {"report": report, "primaryDecision": {"error": "decision_unavailable"}, "stops": []}))
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             shutil.copytree(ROOT / "clients", root / "clients")

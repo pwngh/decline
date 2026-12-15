@@ -24,6 +24,8 @@ def schema_type(node, definitions, entry_fields=None):
     if "enum" in node:
         return literals(node["enum"])
     kind = node["type"]
+    if kind == "integer":
+        return "int"
     if kind in ("string", "null"):
         return kind
     if kind == "array":
@@ -89,7 +91,8 @@ def render(schema, operations, decisions):
     # PHPStan permits wider shapes. An array typed with code may also carry response,
     # which the raw inspector rejects as a bare invalid_input.
     aliases["DeclineFieldDecision"] = "DeclineDecisionResult|DeclineInvalid"
-    aliases["DeclineInspectedDecision"] = "array{report: DeclineReport, primaryDecision: DeclineDecision|DeclineDecisionUnavailable|null}"
+    aliases["DeclineInspectedDecision"] = ("array{report: DeclineReport, primaryDecision: DeclineDecision|DeclineDecisionUnavailable|null, "
+                                          "stops: list<DeclineDecisionStop>}")
     aliases["DeclineResponseDecision"] = "DeclineInspectedDecision|DeclineInvalid|DeclineOperationRequired|DeclineCatalogIntegrityFailed"
     inputs = []
     for (provider, body), names in methods.items():

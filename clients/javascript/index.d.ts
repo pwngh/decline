@@ -101,6 +101,13 @@ export interface DecisionInput {
   avs?: string;
 }
 
+export type DecisionStopAction = "stop" | "stop_recurring";
+
+export interface DecisionStop {
+  signalIndex: number;
+  action: DecisionStopAction;
+}
+
 export interface WouldChangeWithItem {
   field: "avs";
   changes: ["staffText", "sources"];
@@ -116,11 +123,11 @@ export interface Decision {
   audience: CatalogEntry["audience"];
   cardStatus: CatalogEntry["cardStatus"];
   action: CatalogEntry["baseAction"];
-  appliedRules: [];
+  processorDeclineType?: Required<CatalogEntry>["processorDeclineType"];
+  networkDeclineCategory?: Required<CatalogEntry>["networkDeclineCategory"];
   usedContext: [] | ["avs"];
   wouldChangeWith: [] | [WouldChangeWithItem];
   staffText: string;
-  customerText: null;
   sources: CatalogEntry["sources"];
   tested?: Required<CatalogEntry>["tested"];
   dataVersion: string;
@@ -171,6 +178,7 @@ export type DetectionResult = ((Inspection | InvalidInput) & { detectedOperation
 export interface ResponseDecision {
   report: Inspection;
   primaryDecision: Decision | DecisionUnavailable | null;
+  stops: DecisionStop[];
 }
 export type ResponseDecisionResult = ResponseDecision | OperationRequired | CatalogIntegrityFailed | (InvalidInput & { issue?: "invalid_parameters" });
 export type FieldDecisionInput = DecisionInput & { operation?: never; response?: never };
