@@ -300,6 +300,8 @@ venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/data/merchant-
 if [[ $types == true ]]; then
     python3 -I "$root/test/readme-examples.py"
     python3 -I "$root/test/guide-examples.py"
+    cp -R "$root/examples/safety" .
+    node safety/check.mjs ./safety/merchant.mjs
     cp "$root/test/types/javascript/consumer.mts" .
     tsc=$(command -v "${TSC:-tsc}")
     type_roots=$(dirname "$tsc")/../@types
@@ -309,7 +311,7 @@ if [[ $types == true ]]; then
     done
     cp "$root/docs/examples/sdk-replies.mjs" .
     "$tsc" --strict --noEmit --module NodeNext --allowJs --checkJs --typeRoots "$type_roots" --types node \
-        guide_*.mjs braintree-advice.mjs sdk-replies.mjs
+        guide_*.mjs braintree-advice.mjs sdk-replies.mjs safety/*.mjs
     cp "$root/test/types/python/"*.py "$root/test/types/python/pyrightconfig.json" .
     venv/bin/python -I positive.py
     "${MYPY:-mypy}" --strict --warn-unused-ignores --python-executable "$PWD/venv/bin/python" positive.py negative.py readme.py guide_*.py
