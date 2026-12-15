@@ -4,7 +4,7 @@ JavaScript, [Python](#python), and [PHP](#php) share the provider operations and
 
 ## JavaScript
 
-With Node.js 22.12 or later, run `npm install github:pwngh/decline`. For an offline install, run `npm pack` in a local checkout, then install the resulting `.tgz` in your app with `npm install --offline /path/to/package.tgz`. Node uses the [bundled XML parser](../clients/javascript/vendor/README.md) for raw Elavon and Heartland responses. Browsers use their native XML parser.
+With Node.js 22.12 or later, run `npm install @pwngh/decline`. For an offline install, run `npm pack` in a local checkout, then install the resulting `.tgz` in your app with `npm install --offline /path/to/package.tgz`. Node uses the [bundled XML parser](../clients/javascript/vendor/README.md) for raw Elavon and Heartland responses. Browsers use their native XML parser.
 
 With Fetch, pass `await response.json()` for JSON or `await response.text()` for XML or form data.
 
@@ -77,7 +77,7 @@ For an MCP client, launch the same installed executable with `--mcp`. See the [s
 
 ## Python
 
-In your app’s virtual environment, run `python -m pip install git+https://github.com/pwngh/decline.git`. With a local checkout, `python -m pip install --no-index /path/to/decline` also builds and installs offline. The package includes its catalog and provider definitions. To run straight from source, add the checkout’s `clients/python` directory to `PYTHONPATH`.
+In your app’s virtual environment, run `python -m pip install decline`. With a local checkout, `python -m pip install --no-index /path/to/decline` also builds and installs offline. The package includes its catalog and provider definitions. To run straight from source, add the checkout’s `clients/python` directory to `PYTHONPATH`.
 
 ```python
 from decline import decline, lookup
@@ -118,11 +118,10 @@ assert nacha["baseAction"] == "check_status_first"
 
 ## PHP
 
-Use PHP 8.1 or later. In an app with a `composer.json`, register the GitHub repository once and require the package. For a new Composer project, run `composer init` first.
+Use PHP 8.1 or later. In an app with a `composer.json`, require the package. For a new Composer project, run `composer init` first.
 
 ```sh
-composer config repositories.decline '{"type":"vcs","url":"https://github.com/pwngh/decline.git","no-api":true}'
-composer require --prefer-dist pwngh/decline:dev-main
+composer require pwngh/decline
 ```
 
 ```php
