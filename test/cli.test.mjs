@@ -5,6 +5,7 @@ import {createInterface} from 'node:readline';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
+import {detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
 
 const cli = fileURLToPath(new URL('../bin/decline.mjs', import.meta.url));
 const scope = {processor: 'authorize.net', api: 'json', field: 'transactionResponse.responseCode'};
@@ -16,11 +17,11 @@ function run(args, input = '') {
   return result;
 }
 
-test('lookup preserves leading zeros and raw numeric input', () => {
+test('lookup distinguishes leading zeros from numeric input', () => {
   for (const code of ['4', '04', 4]) {
     const request = {...scope, code};
     const result = run(['lookup'], JSON.stringify(request, null, 2));
-    assert.deepEqual(JSON.parse(result.stdout), lookup(request));
+    assert.deepEqual(JSON.parse(result.stdout), code === '04' ? unknown : lookup(request));
     assert.equal(result.status, code === 4 ? 1 : 0);
     assert.equal(result.stderr, code === 4 ? 'input: invalid_input\n' : '');
   }
@@ -29,13 +30,30 @@ test('lookup preserves leading zeros and raw numeric input', () => {
 test('scoped inspect retains matched and unmapped signals and operation errors', () => {
   const response = {transactionResponse: {responseCode: '4', errors: [{errorCode: '9999'}]}};
   const result = run(inspectArgs, JSON.stringify(response));
-  assert.deepEqual(JSON.parse(result.stdout), inspect({processor: scope.processor, operation: 'transaction', response}));
+  const expected = inspect({processor: scope.processor, operation: 'transaction', response});
+  assert.equal(expected.signals[1].result.code, '9999');
+  expected.signals[1].result = unknown;
+  assert.deepEqual(JSON.parse(result.stdout), expected);
   assert.equal(result.status, 0);
   assert.equal(result.stderr, '');
   const unspecified = run(['inspect', '--processor', scope.processor], JSON.stringify(response));
   assert.deepEqual(JSON.parse(unspecified.stdout), inspect({processor: scope.processor, response}));
   assert.equal(unspecified.status, 1);
   assert.equal(unspecified.stderr, 'input: operation_required\n');
+});
+
+test('unknown codes stay out of stdout and stderr', () => {
+  for (const [args, input, expected] of [
+    [['lookup'], unlisted, unknown],
+    [['inspect', '--processor', 'stripe'], payload.response, report],
+    [['inspect-batch'], [payload], [report]],
+    [['detect-and-inspect', '--ndjson'], payload.response, detected],
+  ]) {
+    const result = run(args, JSON.stringify(input));
+    assert.equal(result.status, 0);
+    assert.equal(result.stderr, '');
+    assert.deepEqual(JSON.parse(result.stdout), expected);
+  }
 });
 
 test('NDJSON continues past bad records and counts physical input lines', () => {
@@ -45,7 +63,7 @@ test('NDJSON continues past bad records and counts physical input lines', () => 
   assert.equal(runBatch.status, 1);
   assert.equal(runBatch.stderr, 'line 3: invalid JSON\nline 4: invalid_input\n');
   assert.deepEqual(runBatch.stdout.trimEnd().split('\n').map(line => JSON.parse(line)), [
-    lookup({...scope, code: '4'}), {error: 'invalid_json'}, {error: 'invalid_input'}, lookup({...scope, code: '04'}),
+    lookup({...scope, code: '4'}), {error: 'invalid_json'}, {error: 'invalid_input'}, unknown,
   ]);
   const malformed = run(inspectArgs, '{"private":"DO_NOT_ECHO",');
   assert.equal(malformed.status, 1);

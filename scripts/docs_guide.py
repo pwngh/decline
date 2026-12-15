@@ -152,6 +152,7 @@ def merchant_vectors(catalog, schema, decision_schema, example_entry):
         '<p>Download the <a href="merchant-test-vectors.json" download>merchant test vectors (JSON)</a>. '
         'Pin the fixture file and the client to the same Git commit in CI. Each case gives the method, '
         'input, expected fields and origin. Compare error objects and unknown-code results in full. '
+        'For HTTP, CLI and MCP, remove <code>code</code> from expected unmapped results, including those in signals. '
         'For other objects, match the listed fields recursively. Arrays must match in order and length. '
         'For lookups, <code>codeRange</code> appears only on range matches. Cases with <code>httpStatus</code> '
         'also run through GET lookup. Inspection cases run through POST on the self-hosted API.</p>',
@@ -404,6 +405,7 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         'and returns <code>{results}</code> in the same order. <code>detect_and_inspect</code> takes <code>{response}</code> '
         'and reports an explicit diagnostic when the parsed response does not identify a single operation. '
         'The tools read the installed catalog and reply over stdio. '
+        'Unmapped results omit the code in both text and structured content. '
         'Each UTF-8 request fits on one line of up to 64 KiB. Send only the fields your client needs.</p></section>',
         '<section id="official-sdks"><h2>Using with official provider SDKs</h2>',
         '<p>After your Stripe SDK verifies a '

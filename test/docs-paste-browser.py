@@ -197,6 +197,15 @@ def check(browser, url):
     pane_open = pane.is_visible()
     if not pane_open:
         page.get_by_role("button", name="Paste response").click()
+    # A valid unknown code can contain an identifier even in a recognized response field.
+    token = "tok_private_test"
+    run("stripe.error", json.dumps({"error": {"decline_code": "lost_card", "code": token}}))
+    expect(section("Unresolved codes")).to_contain_text(token)
+    pane.get_by_text("Preview sanitized example link").click()
+    pane.get_by_role("button", name="Copy sanitized example link").click()
+    copied = page.evaluate("window.clipboardWrites.at(-1)")
+    assert "#inspect=" in copied and token not in copied
+    assert all(token not in (path + (posted or "")) for path, posted in requests)
     run("braintree.transaction", json.dumps({"processorResponseCode": "2500", "merchantAdviceCode": "03",
                                              "cvvResponseCode": marker, "id": marker}))
     pane.get_by_text("Preview sanitized example link").click()

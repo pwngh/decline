@@ -4,6 +4,7 @@ import {text} from 'node:stream/consumers';
 import {pipeline} from 'node:stream/promises';
 import {parseArgs} from 'node:util';
 import {detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
+import {transportResult} from '../clients/javascript/transport-result.mjs';
 import bindings from '../clients/operations.json' with {type: 'json'};
 
 const commands = new Map([
@@ -83,7 +84,7 @@ async function* results({command, ndjson, processor, operation}) {
       process.exitCode = 1;
       process.stderr.write(label + ': ' + result.error + '\n');
     }
-    yield JSON.stringify(result) + '\n';
+    yield JSON.stringify(transportResult(result)) + '\n';
   }
 }
 

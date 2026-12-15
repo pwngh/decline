@@ -29,7 +29,7 @@ const address = decline.authorizeNet.transaction(body, { field: "transactionResp
 
 ### Keep the field with an unknown code
 
-A valid unmapped lookup returns `reason`, `code`, and `dataVersion`. For a fully qualified incident record, supply the API and keep the original lookup fields alongside the result.
+An unmapped offline lookup returns `reason`, `code`, and `dataVersion`. For a fully qualified incident record, supply the API and keep the original lookup fields alongside the result.
 
 ```js
 import { lookup } from "@pwngh/decline";
@@ -60,6 +60,8 @@ After installing the npm package locally, pipe an exact lookup request or gatewa
 echo '{"processor":"iso8583","api":"iso8583tool-spec87ascii","field":"39","code":"05"}' | ./node_modules/.bin/decline lookup
 echo '{"transactionResponse":{"responseCode":"4"}}' | ./node_modules/.bin/decline inspect --processor authorize.net --operation transaction
 ```
+
+In updated builds, HTTP, CLI and MCP return only `reason: "unknown"` and `dataVersion` for an unmapped code. Inspection signals keep the field and any item index. Use the offline clients if you need the original value. Retained HTTP images at `/v1@…/` keep their original response format and may return the submitted code.
 
 Add `--ndjson` to process one JSON value per nonblank line. Results go to stdout in input order. Unknown codes are valid results. A malformed JSON record produces `{"error":"invalid_json"}`. Record errors go to stderr and produce exit status 1 after processing. Invalid command options exit with status 2.
 

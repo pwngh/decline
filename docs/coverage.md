@@ -2,7 +2,7 @@
 
 A lookup identifies one processor, API, response field and code. Use the spelling, case and leading zeros from that field. When two APIs share a field name, specify the API. The [coverage endpoint](http://127.0.0.1:3000/v1/processors) lists each profile and its counts by field.
 
-A valid unlisted code returns `reason: "unknown"` and the original value. An invalid field or a code in the wrong format returns `invalid_input`.
+A valid unlisted code returns `reason: "unknown"`. Offline lookups keep the original code. HTTP, CLI and MCP results omit it. An invalid field or a code in the wrong format returns `invalid_input`.
 
 ## Authorize.net JSON
 

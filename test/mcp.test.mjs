@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {PassThrough, Readable, Writable} from 'node:stream';
 import test from 'node:test';
 import {detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
+import {detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
 import {openApi} from '../api/openapi.mjs';
 import {serveMcp} from '../clients/javascript/mcp.mjs';
 
@@ -34,7 +35,7 @@ test('modern requests are independent and return the full public lookup and insp
   };
   const cases = [
     ['lookup', exact, lookup(exact)],
-    ['lookup', {...exact, code: '04'}, lookup({...exact, code: '04'})],
+    ['lookup', {...exact, code: '04'}, unknown],
     ['lookup', {...exact, code: 4}, {error: 'invalid_input'}],
     ['inspect', payload, inspect(payload)],
     ['inspect_batch', {items: [payload, null]}, {results: inspectBatch([payload, null])}],
@@ -55,6 +56,23 @@ test('modern requests are independent and return the full public lookup and insp
     assert.equal(result.isError, Boolean(expected.error));
     assert.equal(result.cacheScope, undefined);
     assert.ok(!JSON.stringify(result).includes('receipt-private-marker'));
+  });
+});
+
+test('unknown codes stay out of MCP text and structured content', async () => {
+  const cases = [
+    ['lookup', unlisted, unknown],
+    ['inspect', payload, report],
+    ['inspect_batch', {items: [payload]}, {results: [report]}],
+    ['detect_and_inspect', {response: payload.response}, detected],
+  ];
+  const replies = await exchange(cases.map(([name, args], id) =>
+    request(id, 'tools/call', {_meta: meta, name, arguments: args})));
+  assert.equal(replies.length, cases.length);
+  replies.forEach(({result}, index) => {
+    assert.deepEqual(result.structuredContent, cases[index][2]);
+    assert.deepEqual(JSON.parse(result.content[0].text), cases[index][2]);
+    assert.doesNotMatch(JSON.stringify(result), /4242424242424242|tok_private_test/u);
   });
 });
 
