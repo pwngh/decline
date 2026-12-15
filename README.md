@@ -61,7 +61,7 @@ Use the exact code the gateway sent. `"04"` is unknown and numeric `4` is invali
 
 ## Install
 
-The packages include [TypeScript, Python and PHPStan types](docs/javascript.md#type-checking).
+The packages include [TypeScript, Python and PHPStan types](https://github.com/pwngh/decline/blob/main/docs/javascript.md#type-checking).
 
 | Client | Install from GitHub |
 | --- | --- |
@@ -98,9 +98,9 @@ lookup({
 });
 ```
 
-The npm package also includes an [offline command for JSON and NDJSON input](docs/javascript.md#terminal).
+The npm package also includes an [offline command for JSON and NDJSON input](https://github.com/pwngh/decline/blob/main/docs/javascript.md#terminal).
 
-Agents can use the [Decline skill](skills/decline/SKILL.md) with the [local MCP server](https://pwngh.github.io/decline/usage.html#mcp).
+Agents can use the [Decline skill](https://github.com/pwngh/decline/blob/main/skills/decline/SKILL.md) with the [local MCP server](https://pwngh.github.io/decline/usage.html#mcp).
 
 ## Local HTTP API
 
@@ -132,3 +132,13 @@ The API returns `200` for a match, `404` for an unknown code, and `400` for inva
 See the [field reference](https://github.com/pwngh/decline/blob/main/docs/coverage.md) for supported operations. Test your integration with the [merchant fixtures](https://pwngh.github.io/decline/usage.html#merchant-test-vectors). Found a missing code? [Open an issue](https://github.com/pwngh/decline/issues/new) with the processor, response field, code, and a public source.
 
 The 0.73.0 client packages bundle catalog 0.73.0. The JavaScript package name is `@pwngh/decline`. Existing projects importing `"decline"` can install the Git repository under that alias with `npm install decline@github:pwngh/decline`.
+
+## How it stays accurate
+
+Every entry cites the public source it was read from, with the date and the quoted text. A [weekly audit](https://github.com/pwngh/decline/actions/workflows/source-audit.yml) reads each provider’s pages again and flags any that changed.
+
+## What it does not do
+
+- It calls no gateway. The clients read the catalog on your machine and make no network requests.
+- The next step is a suggestion drawn from the published meaning of the code. It knows nothing about your account, your customer or your agreement with the provider.
+- It is not affiliated with or endorsed by the providers it describes. Their names identify the codes they publish.

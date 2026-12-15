@@ -33,12 +33,17 @@ def _metadata():
         "License-Expression: MIT",
         "Name: decline",
         f"Version: {VERSION}",
-        "Summary: Look up payment processor responses locally",
+        f"Summary: {RELEASE['description']}",
+        f"Keywords: {','.join(RELEASE['keywords'])}",
         "Requires-Python: >=3.8",
+        f"Project-URL: Documentation, {RELEASE['homepage']}",
         "Project-URL: Source, https://github.com/pwngh/decline",
+        f"Project-URL: Issues, {RELEASE['bugs']}",
+        "Description-Content-Type: text/markdown",
     ]
     headers.extend(f"License-File: {path.as_posix()}" for path in _licenses())
-    return ("\n".join(headers) + "\n\n").encode()
+    # The README after the headers is the project page on PyPI.
+    return ("\n".join(headers) + "\n\n").encode() + (ROOT / "README.md").read_bytes()
 
 
 def _client_files():
@@ -106,6 +111,7 @@ def build_sdist(sdist_directory, config_settings=None):
     sources = [path for path, _ in _client_files()]
     sources.extend(_licenses())
     sources.extend([
+        Path("README.md"),
         Path("package.json"),
         Path("pyproject.toml"),
         Path("scripts/build_python.py"),
