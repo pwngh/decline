@@ -61,6 +61,34 @@ jobs:
       - run: bash test/container.sh
       - name: Verify retained HTTP responses across deployment upgrades
         run: python3 -B test/http-pins.py
+  python-compatibility:
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python: ["3.8", "3.9"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Test the installed wheel and source distribution independently
+        run: |
+          dist="$RUNNER_TEMP/dist"
+          mkdir "$dist"
+          python - "$dist" <<'PY'
+          import sys
+          from scripts.build_python import build_sdist, build_wheel
+          build_wheel(sys.argv[1])
+          build_sdist(sys.argv[1])
+          PY
+          for package in "$dist"/*.whl "$dist"/*.tar.gz; do
+            python -m venv --clear "$RUNNER_TEMP/client"
+            client="$RUNNER_TEMP/client/bin/python"
+            "$client" -m pip install --no-index --no-deps --no-cache-dir "$package"
+            "$client" -I test/replay-merchant-vectors.py data/merchant-test-vectors.json --python-only
+          done
   python-ach-examples:
     runs-on: ubuntu-latest
     strategy:
