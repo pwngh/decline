@@ -22,6 +22,7 @@ VARIANTS = {
 MONITORS = {
     "stripe": ("fields", "advice", "declines"),
     "adyen": ("fields", "advice"),
+    "checkout": ("fields", "advice"),
 }
 # These scripts assemble packages, pages or reports. They reproduce no provider profile.
 TOOLING = {"build_changelog.py", "build_docs.py", "build_python.py", "build_release.py", "build_types.py"}
