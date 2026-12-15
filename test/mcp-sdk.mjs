@@ -63,8 +63,18 @@ for (const {version, client, transport} of peers) {
     assert.deepEqual(body.type, ['object', 'string']);
     assert.match(body.description, /Elavon requires original Converge XML/u);
     assert.match(body.description, /"returnCode":"R01"/u);
+    // Both SDKs put the id after params. An uncorrelated error would leave callTool waiting.
+    const oversized = {name: 'inspect_batch', arguments: {items: Array(600).fill(response)}};
+    const options = {timeout: 5000};
+    const rejected = client instanceof LegacyClient ?
+        client.callTool(oversized, undefined, options) : client.callTool(oversized, options);
+    await assert.rejects(rejected, {code: -32600, message: /65536 UTF-8 bytes/u});
     const cases = [
       ['lookup', hold], ['lookup', {...hold, code: 4}],
+      ['lookup', {processor: 'stripe', field: 'decline_code', code: 'lost_card'}, {
+        error: 'invalid_input', choices: [{api: 'v1', fields: ['error.decline_code', 'error.type', 'error.code']}],
+      }],
+      ['inspect', {processor: 'braintree', response: {processorResponseCode: '2001', merchantAdviceCode: '21'}}],
       ['lookup', {...hold, code: '04'}, {reason: 'unknown', dataVersion: lookup(hold).dataVersion}],
       ['inspect_batch', {items: [response]}],
       ['detect_and_inspect', {response: {transactionResponse: {responseCode: '4'}}}],
@@ -84,6 +94,11 @@ for (const {version, client, transport} of peers) {
       assert.deepEqual(result.structuredContent, expected);
       assert.deepEqual(JSON.parse(result.content[0].text), expected);
       assert.equal(result.isError, Boolean(expected.error));
+      if (args.processor === 'braintree') {
+        assert.equal(result.structuredContent.primary.baseAction, 'contact_customer');
+        const advice = result.structuredContent.signals.find(signal => signal.field === 'merchantAdviceCode');
+        assert.equal(advice.result.baseAction, 'stop_recurring');
+      }
       if (args.processor === 'elavon') {
         if (typeof args.response === 'string') assert.equal(result.structuredContent.primary.reason, 'partial_approval');
         else assert.deepEqual(result.structuredContent, {error: 'invalid_input'});
