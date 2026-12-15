@@ -146,11 +146,28 @@ export function braintreeSale(sale) {
 
 /** @param {unknown} payment */
 export function adyenPayment(payment) {
-  return summarize({
-    processor: "adyen",
-    operation: "payment",
-    response: payment,
-  });
+  // Review the raw MAC separately until the provider confirms its wire format.
+  if (typeof payment === "string") {
+    try {
+      payment = JSON.parse(payment.replace(/^\uFEFF/u, ""));
+    } catch {
+      return review();
+    }
+  }
+  if (!record(payment)) {
+    return review();
+  }
+
+  const data = own(payment, "additionalData");
+  const needsReview =
+    Object.hasOwn(payment, "additionalData") &&
+    (!record(data) ||
+      Array.isArray(data) ||
+      Object.hasOwn(data, "merchantAdviceCode"));
+  return summarize(
+    { processor: "adyen", operation: "payment", response: payment },
+    needsReview,
+  );
 }
 
 /** @param {unknown} error */

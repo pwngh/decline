@@ -21,6 +21,7 @@ VARIANTS = {
 # Each monitor runs separately so a changed table cannot hide an unavailable specification.
 MONITORS = {
     "stripe": ("fields", "advice", "declines"),
+    "adyen": ("fields", "advice"),
 }
 # These scripts assemble packages, pages or reports. They reproduce no provider profile.
 TOOLING = {"build_changelog.py", "build_docs.py", "build_python.py", "build_release.py", "build_types.py"}

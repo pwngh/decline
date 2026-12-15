@@ -76,6 +76,43 @@ check(
   2,
   1,
 );
+for (const merchantAdviceCode of [
+  "03",
+  "21 : Payment Cancellation",
+  f.privateText,
+]) {
+  const payment = {
+    ...f.payment,
+    additionalData: { merchantAdviceCode },
+  };
+  const result = sdk.adyenPayment(payment);
+  for (const prefix of ["", "\uFEFF"]) {
+    assert.deepEqual(
+      sdk.adyenPayment(prefix + JSON.stringify(payment)),
+      result,
+    );
+  }
+  assert.equal(result.incomplete, true);
+  assert.deepEqual(result.stops, [
+    { signalIndex: 1, action: "stop_recurring" },
+  ]);
+  assert.ok(!JSON.stringify(result).includes("Payment Cancellation"));
+  checkSafe(result);
+}
+
+const unreadable = Object.defineProperty({ ...f.payment }, "additionalData", {
+  get() {
+    throw new Error("Unexpected access");
+  },
+});
+assert.equal(sdk.adyenPayment(unreadable).incomplete, true);
+assert.equal(sdk.adyenPayment("{").incomplete, true);
+const malformed = {
+  ...f.payment,
+  additionalData: [{ merchantAdviceCode: "21" }],
+};
+assert.equal(sdk.adyenPayment(malformed).incomplete, true);
+
 check(sdk.squareError(f.squareError), "card_declined", "contact_customer", 2);
 const hold = sdk.authorizeTransaction(f.authorizeResponse);
 check(hold, "held_for_review", "check_status_first", 4);

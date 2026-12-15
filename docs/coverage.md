@@ -223,6 +223,8 @@ For lookup, convert JSON booleans to `true` or `false` strings. The message fiel
 
 For partial authorization, compare the approved amount. Manual capture still requires a separate capture. Reconcile the payment record or webhook before fulfillment.
 
+If `additionalData.merchantAdviceCode` is present, check [Adyen’s Mastercard guidance](https://docs.adyen.com/development-resources/raw-acquirer-responses/#mastercard-merchant-advice-codes) separately. Both `03` and `21` prohibit retrying the payment. Code `21` concerns a canceled recurring agreement. The v72 schema specifies a string, but the published payment examples do not establish whether that string includes the label. The SDK recipe marks the result incomplete and retains any independently mapped refusal instructions. The source audit flags new response examples for review.
+
 An Adyen [refusal reason](https://docs.adyen.com/development-resources/refusal-reasons/#refusal-responses) can represent several network responses. [Simulator inputs](https://docs.adyen.com/development-resources/testing/result-codes/) such as `1` and `13` trigger test scenarios. Use the code actually returned in the named field.
 
 ## Braintree Node transactions
