@@ -527,7 +527,6 @@
     clearSearch();
     input.value = "";
     render();
-    returnFocus?.focus({ preventScroll: true });
   });
   window.addEventListener("pagehide", () => { if (dialog.open) dialog.close(); clearSearch(); });
   input.addEventListener("input", () => {
