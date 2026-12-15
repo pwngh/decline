@@ -467,7 +467,11 @@ The weekly citation report checks excerpts in commit-pinned GitHub line ranges, 
 
 Dwolla return codes must appear in the Code column under the cited Administrative, Unauthorized or General Returns heading. The weekly check follows the visible HTML table on the [transfer-failure guide](https://developers.dwolla.com/docs/transfer-failures).
 
-Run `python3 -B scripts/audit_citations.py` locally, or add `--json` for the full report. A quote found outside its cited lines or in another supported provider table or Stripe identifier cell is reported as `outside_anchor`. Missing or ambiguous targets are reported as `invalid_anchor`, and a changed excerpt at a valid target as `missing_quote`. The workflow saves the report, then flags failed source retrieval or an unsupported Stripe or Dwolla table format. Unsupported pinned GitHub file formats appear in the report for review. A reviewer updates `checkedAt` after confirming the passage supports the mapping.
+Run `python3 -B scripts/audit_citations.py` locally, or add `--json` for the full report. A quote found outside its cited lines or in another supported provider table or Stripe identifier cell is reported as `outside_anchor`. Missing or ambiguous targets are reported as `invalid_anchor`, and a changed excerpt at a valid target as `missing_quote`. Any of these findings sets the audit status to `contradicted`.
+
+The workflow saves the report, then fails unless the status is `passed`. If a source cannot be read, the status is `unavailable`. An unrecognized Stripe or Dwolla table gives `unsupported`. If any of the three groups has no citations to check, the status is `incomplete`. When issues overlap, the report keeps all counts and gives priority to `contradicted`, then `unavailable`, `unsupported` and `incomplete`.
+
+Unsupported pinned GitHub formats and out-of-scope URLs count toward the unsupported pair total without failing the workflow. A reviewer updates `checkedAt` after confirming the passage supports the mapping.
 
 ### Rebuild a processor dataset
 

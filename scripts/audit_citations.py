@@ -146,6 +146,20 @@ def check_directory(pairs, fetch, parser_type):
     return results
 
 
+def audit_status(summary):
+    """Distinguish contradicted evidence from checks that could not be completed."""
+    counts = summary["statuses"]
+    if counts["missing_quote"] or counts["invalid_anchor"] or counts["outside_anchor"]:
+        return "contradicted"
+    if counts["unavailable"]:
+        return "unavailable"
+    if summary["stripeUnsupportedPairs"] or summary["dwollaUnsupportedPairs"]:
+        return "unsupported"
+    if not (summary["pinnedLinePairs"] and summary["stripeAnchorPairs"] and summary["dwollaAnchorPairs"]):
+        return "incomplete"
+    return "passed"
+
+
 def audit(catalog, fetch=fetch_document, stripe_fetch=fetch_stripe_directory, dwolla_fetch=fetch_dwolla_guide):
     references = defaultdict(set)
     occurrences = 0
@@ -188,14 +202,18 @@ def audit(catalog, fetch=fetch_document, stripe_fetch=fetch_stripe_directory, dw
                                      "entries": [dict(zip(KEY, key)) for key in sorted(references[pair])]})
     pinned_pairs = sum(map(len, groups.values()))
     unsupported = {(item["url"], item["quote"]) for item in findings if item["status"] == "unsupported"}
+    summary = {
+        "occurrences": occurrences, "pairs": len(references), "pinnedDocuments": len(groups),
+        "pinnedLinePairs": pinned_pairs, "stripeAnchorPairs": len(stripe_pairs),
+        "stripeUnsupportedPairs": len(unsupported.intersection(stripe_pairs)),
+        "dwollaAnchorPairs": len(dwolla_pairs), "dwollaUnsupportedPairs": len(unsupported.intersection(dwolla_pairs)),
+        "inScopePairs": pinned_pairs + len(stripe_pairs) + len(dwolla_pairs), "statuses": dict(counts),
+    }
     return {
         "dataVersion": catalog["dataVersion"],
         "observedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "summary": {"occurrences": occurrences, "pairs": len(references), "pinnedDocuments": len(groups),
-                    "pinnedLinePairs": pinned_pairs, "stripeAnchorPairs": len(stripe_pairs),
-                    "stripeUnsupportedPairs": len(unsupported.intersection(stripe_pairs)),
-                    "dwollaAnchorPairs": len(dwolla_pairs), "dwollaUnsupportedPairs": len(unsupported.intersection(dwolla_pairs)),
-                    "inScopePairs": pinned_pairs + len(stripe_pairs) + len(dwolla_pairs), "statuses": dict(counts)},
+        "status": audit_status(summary),
+        "summary": summary,
         "findings": findings,
     }
 
@@ -209,7 +227,7 @@ if __name__ == "__main__":
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         summary = report["summary"]
-        print(f"Catalog {report['dataVersion']} at {report['observedAt']}")
+        print(f"Catalog {report['dataVersion']} at {report['observedAt']} · {report['status']}")
         print(f"{summary['inScopePairs']}/{summary['pairs']} citation pairs in scope, {summary['occurrences']} total citations.")
         print(f"{summary['pinnedLinePairs']} GitHub line pairs in {summary['pinnedDocuments']} pinned files, "
               f"{summary['stripeAnchorPairs']} Stripe error-code and {summary['dwollaAnchorPairs']} Dwolla return-code pairs.")
