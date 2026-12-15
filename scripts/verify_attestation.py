@@ -12,7 +12,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from release_manifest import (
-    ARCHIVE_FORMATS, ATTESTATION_NAME, SIGNATURE_FILES, SOURCE_FILES, attestation_digests,
+    ARCHIVE_FORMATS, ATTESTATION_NAME, BUNDLE_FILES, SIGNATURE_FILES, attestation_digests,
 )
 
 # DER SubjectPublicKeyInfo headers from the standard encodings. This checks the
@@ -52,9 +52,10 @@ def _verify_digests(bundle, payload):
         if (not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]*", name)
                 or not fnmatchcase(name, ARCHIVE_FORMATS[kind][0])):
             raise ValueError(f"Invalid {kind} archive name")
-    expected = {*SOURCE_FILES, *archives.values()}
+    expected = {*BUNDLE_FILES, *archives.values()}
     digests = document["digests"]
-    if len(expected) != 8 or not isinstance(digests, dict) or digests.keys() != expected:
+    if (len(expected) != len(BUNDLE_FILES) + len(ARCHIVE_FORMATS)
+            or not isinstance(digests, dict) or digests.keys() != expected):
         raise ValueError("Unexpected attested file inventory")
     for name, declared in digests.items():
         actual = attestation_digests(bundle / name)

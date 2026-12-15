@@ -56,6 +56,10 @@ jobs:
           keys="$RUNNER_TEMP/decline-keys"
           python3 -B scripts/verify_attestation.py "$RUNNER_TEMP/decline-packages" \
             --slh-key "$keys/SLH-DSA-SHA2-128s.pub.pem" --ml-key "$keys/ML-DSA-65.pub.pem"
+          version=$(node -p 'require("./package.json").version')
+          unzip -q "$RUNNER_TEMP/decline-packages/decline-$version-verification.zip" -d "$RUNNER_TEMP/download"
+          python3 -B scripts/verify_attestation.py "$RUNNER_TEMP/download" \
+            --slh-key "$keys/SLH-DSA-SHA2-128s.pub.pem" --ml-key "$keys/ML-DSA-65.pub.pem"
       - run: sh test/braintree-php.sh
       - run: sh test/mcp-sdk.sh
       - run: bash test/container.sh
@@ -73,6 +77,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+      - run: python -B test/test_build_python.py
       - name: Test the installed wheel and source distribution independently
         run: |
           dist="$RUNNER_TEMP/dist"

@@ -5,9 +5,12 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from release_manifest import ATTESTATION_NAME, SIGNATURE_FILES, SOURCE_FILES, write_attestation
+from release_manifest import (
+    ATTESTATION_NAME, SIGNATURE_FILES, SOURCE_FILES, write_attestation, write_verification_zip,
+)
 from verify_attestation import _verify_digests, sign_attestation, verify_attestation
 
 
@@ -24,9 +27,9 @@ class ReleaseAttestationTest(unittest.TestCase):
             source.write_bytes(name.encode())
         archives = dict(npm="decline.tgz", wheel="decline.whl", sdist="decline.tar.gz",
                         composer="decline-composer.zip")
-        for name in archives.values():
+        for name in (*archives.values(), "manifest.json", "cbom.json"):
             (self.bundle / name).write_bytes(name.encode())
-        write_attestation(self.bundle, self.root, {
+        self.covered_files = write_attestation(self.bundle, self.root, {
             "sourceCommit": "a" * 40,
             "artifacts": {kind: {"file": name} for kind, name in archives.items()},
         })
@@ -37,7 +40,11 @@ class ReleaseAttestationTest(unittest.TestCase):
 
     def test_all_release_files_and_both_digests(self):
         self.verify_digests()
-        self.assertEqual(len(self.document["digests"]), 8)
+        self.assertEqual(set(self.document["digests"]), {
+            "data/catalog.json", "data/merchant-test-vectors.json", "THIRD_PARTY_NOTICES.md",
+            "LICENSE", "decline.tgz", "decline.whl", "decline.tar.gz", "decline-composer.zip",
+            "manifest.json", "cbom.json",
+        })
         for name, digests in self.document["digests"].items():
             for algorithm, digest in digests.items():
                 with self.subTest(file=name, algorithm=algorithm):
@@ -48,6 +55,40 @@ class ReleaseAttestationTest(unittest.TestCase):
         self.document["digests"]["LICENSE"].pop("SHA-384")
         with self.assertRaisesRegex(ValueError, "digest mismatch"):
             self.verify_digests()
+
+    def test_metadata_is_mandatory(self):
+        for name in ("manifest.json", "cbom.json"):
+            with self.subTest(file=name):
+                digest = self.document["digests"].pop(name)
+                with self.assertRaisesRegex(ValueError, "inventory"):
+                    self.verify_digests()
+                self.document["digests"][name] = digest
+
+    def test_download_layout_and_tamper_detection(self):
+        for name in SIGNATURE_FILES.values():
+            (self.bundle / name).write_bytes(b"signature fixture")
+        (self.bundle / "unrelated").write_text("excluded")
+        with self.assertRaisesRegex(ValueError, "Invalid release version"):
+            write_verification_zip(self.bundle, self.covered_files, "1/../../escape")
+        write_verification_zip(self.bundle, self.covered_files, "2.0.0-dev.1")
+        download = self.root / "download"
+        with zipfile.ZipFile(self.bundle / "decline-2.0.0-dev.1-verification.zip") as archive:
+            self.assertCountEqual(archive.namelist(), [
+                *self.document["digests"], ATTESTATION_NAME, *SIGNATURE_FILES.values(),
+            ])
+            archive.extractall(download)
+        for name in SIGNATURE_FILES.values():
+            self.assertEqual((download / name).read_bytes(), b"signature fixture")
+        payload = (download / ATTESTATION_NAME).read_bytes()
+        _verify_digests(download, payload)
+        for name in self.document["digests"]:
+            with self.subTest(file=name):
+                path = download / name
+                original = path.read_bytes()
+                path.write_bytes(original + b"!")
+                with self.assertRaisesRegex(ValueError, "digest mismatch"):
+                    _verify_digests(download, payload)
+                path.write_bytes(original)
 
     def test_reject_algorithm_downgrades(self):
         for algorithm in SIGNATURE_FILES:
