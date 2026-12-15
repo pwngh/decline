@@ -32,13 +32,30 @@ jobs:
           curl -fsSL https://github.com/vimeo/psalm/releases/download/7.29.0/psalm.phar -o "$tools/php/psalm"
           echo '536b4ef04622e7438c678f4fb7931576232c07135015c04dc2571ff86d1e6cc4  psalm' | (cd "$tools/php" && sha256sum -c -)
           chmod +x "$tools/php/psalm"
-      - name: Test the installed clients and their public types
+      # The release keys never reach this workflow. These exist for one run.
+      - name: Create throwaway signing keys
+        run: |
+          keys="$RUNNER_TEMP/decline-keys"
+          mkdir "$keys"
+          for algorithm in SLH-DSA-SHA2-128s ML-DSA-65; do
+            openssl genpkey -algorithm "$algorithm" -out "$keys/$algorithm.pem"
+            openssl pkey -in "$keys/$algorithm.pem" -pubout -out "$keys/$algorithm.pub.pem"
+          done
+      - name: Build, test and sign the release bundle
         env:
           TSC: ${{ runner.temp }}/decline-types/js/node_modules/.bin/tsc
           MYPY: ${{ runner.temp }}/decline-types/python/bin/mypy
           PSALM_BIN: ${{ runner.temp }}/decline-types/php/psalm
           PHPSTAN_BIN: ${{ runner.temp }}/decline-types/php/vendor/bin/phpstan
-        run: python3 -B scripts/build_release.py --types "$RUNNER_TEMP/decline-packages"
+        run: |
+          keys="$RUNNER_TEMP/decline-keys"
+          python3 -B scripts/build_release.py --types "$RUNNER_TEMP/decline-packages" \
+            --slh-key "$keys/SLH-DSA-SHA2-128s.pem" --ml-key "$keys/ML-DSA-65.pem"
+      - name: Verify the signed bundle
+        run: |
+          keys="$RUNNER_TEMP/decline-keys"
+          python3 -B scripts/verify_attestation.py "$RUNNER_TEMP/decline-packages" \
+            --slh-key "$keys/SLH-DSA-SHA2-128s.pub.pem" --ml-key "$keys/ML-DSA-65.pub.pem"
       - run: sh test/braintree-php.sh
       - run: sh test/mcp-sdk.sh
       - run: bash test/container.sh
