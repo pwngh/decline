@@ -122,6 +122,10 @@
         "https://developer.squareup.com/reference/square/enums/ErrorCode"
       ],
       [
+        "Service status",
+        "https://www.issquareup.com/"
+      ],
+      [
         "Test values",
         "https://developer.squareup.com/docs/devtools/sandbox/payments"
       ],
@@ -160,6 +164,10 @@
       [
         "Response codes",
         "https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses"
+      ],
+      [
+        "Service status",
+        "https://www.paypal-status.com/product/production"
       ],
       [
         "Test values",
