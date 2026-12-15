@@ -1,5 +1,7 @@
 """Look up processor codes in the bundled Decline catalog."""
 
+from __future__ import annotations
+
 import hashlib
 import hmac
 import json

@@ -113,8 +113,29 @@ def replay(case, entries, version, port):
         return "POST"
 
 
+def check_installed_python(vectors):
+    """Exercise the minimum runtimes without requiring a Node or PHP installation."""
+    assert vectors["cases"], "empty merchant fixture corpus"
+    for case in vectors["cases"]:
+        method = {"lookup": lookup, "inspect": inspect}[case["method"]]
+        compare(case["expected"], method(case["input"]), case["id"], subset=True)
+
+    # The event envelope has a different field-selection path from a bare charge.
+    report = inspect({
+        "processor": "affinipay",
+        "response": {
+            "type": "transaction.failed",
+            "data": {"type": "CHARGE", "status": "FAILED", "failure_code": "settlement_failed"},
+        },
+    })
+    compare("settlement_failure", report["primary"]["reason"], "AffiniPay failure event")
+    print(f"Passed {len(vectors['cases'])} merchant cases and the AffiniPay event.")
+
+
 def main():
     vectors = json.loads(Path(sys.argv[1]).read_bytes())
+    if sys.argv[2:] == ["--python-only"]:
+        return check_installed_python(vectors)
     compare(1, vectors["formatVersion"], "formatVersion")
     catalog = json.loads(Path("node_modules/@pwngh/decline/data/catalog.json").read_bytes())
     compare(vectors["dataVersion"], catalog["dataVersion"], "bundled catalog version")

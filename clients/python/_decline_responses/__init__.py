@@ -155,7 +155,7 @@ def _event_body(body, spec):
         return None if matched else body
 
     fields = (*spec["primary"], *spec.get("extra", ()))
-    if any(field.partition(".")[0].removesuffix("[]") in body for field in fields):
+    if any(field.partition(".")[0].partition("[]")[0] in body for field in fields):
         return None
     if kind != rule["type"]:
         return body
