@@ -1,3 +1,39 @@
+// Documentation pages keep their navigation visible when scripts are disabled.
+(() => {
+  const toggle = document.querySelector(".menu-toggle");
+  if (!toggle) return;
+
+  const sections = document.getElementById(toggle.getAttribute("aria-controls"));
+  const mobile = matchMedia("(max-width: 52rem)");
+  const collapse = () => toggle.setAttribute("aria-expanded", "false");
+  function syncMenu() {
+    const moveFocus = mobile.matches && sections.contains(document.activeElement);
+    toggle.hidden = !mobile.matches;
+    collapse();
+    if (moveFocus) toggle.focus();
+  }
+  syncMenu();
+  mobile.addEventListener("change", syncMenu);
+  toggle.addEventListener("click", () => {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open) {
+      const current = sections.querySelector('[aria-current="page"]');
+      if (current) sections.scrollTop = current.offsetTop + (current.offsetHeight - sections.clientHeight) / 2;
+    }
+  });
+  sections.addEventListener("click", event => {
+    if (event.target.closest("a")) collapse();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    if (toggle.getAttribute("aria-expanded") === "true" && !document.querySelector("dialog[open]")) {
+      collapse();
+      toggle.focus();
+    }
+  });
+})();
+
 // Typing filters the local index. Users can explicitly share recognized catalog terms in a URL.
 (() => {
   const trigger = document.querySelector(".search-trigger");
@@ -476,6 +512,11 @@
   trigger.setAttribute("aria-keyshortcuts", "Control+k Meta+k /");
   summary.setAttribute("aria-keyshortcuts", "Control+Enter Meta+Enter");
   trigger.addEventListener("click", () => openSearch());
+  const compareCodes = document.getElementById("more");
+  if (compareCodes) {
+    compareCodes.hidden = false;
+    compareCodes.addEventListener("click", () => openSearch());
+  }
   dialog.querySelector("[data-close]").addEventListener("click", closeDialog);
   dialog.addEventListener("cancel", event => {
     event.preventDefault();

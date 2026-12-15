@@ -129,3 +129,9 @@
 }
 
 .example-grid > .code-block[data-run] { align-self: start; }
+
+@media screen and (max-width: 52rem) {
+  .code-block pre { font-size: .8rem; line-height: 1.57; padding: .85rem .7rem; }
+  .code-head { min-height: 2.9rem; }
+  .code-head button { min-height: 2.125rem; }
+}

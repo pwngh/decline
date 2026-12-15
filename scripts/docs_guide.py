@@ -7,6 +7,7 @@ from html import escape
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from docs_compare import comparison_examples
 from docs_highlight import highlight
 from docs_result_fields import preview_templates
 
@@ -49,7 +50,7 @@ def fences(section):
     return re.findall(r"^```\w*\n(.*?)\n```$", section, re.MULTILINE | re.DOTALL)
 
 
-def overview(readme, catalog):
+def overview(readme, catalog, paths):
     count = sum(sum(profile["fields"].values()) for profile in catalog["processors"])
     processors = len({profile["processor"] for profile in catalog["processors"]})
     parts = readme_sections(readme)
@@ -85,6 +86,7 @@ def overview(readme, catalog):
 <div id="codebox" hidden><div class="tabs"><div id="lang" role="group" aria-label="Integration language"></div><button id="copy">Copy code</button></div><code id="out"></code></div>
 """,
         '<button id="offline" class="interactive">Load the catalog for offline use in this tab</button>',
+        comparison_examples(catalog, paths),
         '<section id="install"><h2>Run it offline.</h2>',
         f'<p>{count:,} field-specific codes · {processors} processors and standards · '
         '<a href="reference.html">API reference</a></p>',
