@@ -546,6 +546,12 @@ python3 -B scripts/check_authorizenet_sandbox.py --merchant-auth
 python3 -B scripts/check_authorizenet_sandbox.py --all --json
 ```
 
+Two more checks authorize a test payment and need a sandbox merchant. Set `AUTHORIZENET_API_LOGIN_ID` and `AUTHORIZENET_TRANSACTION_KEY`, then run the command below, or add both as repository secrets and enable `replay_sandbox_payments` on a manual run. One payment expects `transactionResponse.responseCode` `1`. The other is billed to ZIP code 46282, which the [testing guide](https://developer.authorize.net/hello_world/testing_guide.html) declines, and expects `2`. With fictional credentials the sandbox accepts both requests and stops at sign-in with `E00007`. Neither payment has been replayed with a real sandbox merchant.
+
+```sh
+python3 -B scripts/check_authorizenet_sandbox.py --payments
+```
+
 ### Compare current publisher definitions
 
 The [weekly source audit](https://github.com/pwngh/decline/actions/workflows/source-audit.yml) runs every provider checker in `scripts/build_*.py` with `--check`, including the profiles selected by a flag. Each checker reads its publisher sources as they are now, verifies the pinned digests and reproduces its catalog profile. A changed source needs review even when the change is outside the catalog’s fields. A distinct set of changed sources opens one review issue. A source that cannot be read is reported as unavailable and fails the run without opening an issue.

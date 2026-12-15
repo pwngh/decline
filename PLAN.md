@@ -14,7 +14,7 @@ No version has been tagged or published. The repository has no tags and no GitHu
 ## Open coverage
 
 - **Later Visa editions and other networks.** The profile is read from the 24 October 2026 edition, and Visa replaces the file with each edition. Each edition needs a review and its own profile. Mastercard and other network tokens stay unmapped until a public source of the same quality is reviewed.
-- **Authorize.net payment transactions in the sandbox.** The [sandbox checks](scripts/check_authorizenet_sandbox.py) replay four fixtures that need no account. Replaying an approval, a decline and a held transaction needs a sandbox merchant’s API login and transaction key, supplied to the workflow as secrets.
+- **Authorize.net payment transactions in the sandbox.** The [sandbox checks](scripts/check_authorizenet_sandbox.py) can authorize an approved and a declined test payment with `--payments`, and neither has run with a real merchant. Add a sandbox merchant’s `AUTHORIZENET_API_LOGIN_ID` and `AUTHORIZENET_TRANSACTION_KEY` as repository secrets, then enable `replay_sandbox_payments` on a manual run of the [lifecycle workflow](.github/workflows/catalog-lifecycle.yml). A held transaction has no published trigger. It needs a fraud filter set in that merchant’s sandbox account.
 
 ## Open source reviews
 
