@@ -24,6 +24,7 @@ _REQUIRED_FIELDS = frozenset({"processor", "field", "code"})
 _ALLOWED_FIELDS = _REQUIRED_FIELDS | {"api"}
 _catalog_lock = Lock()
 _cached_catalog = None
+_verified_snapshot = None
 _NO_PIN = object()
 
 
@@ -58,6 +59,29 @@ def _catalog() -> dict:
         return catalog
 
 
+def _verified_catalog(data, pins):
+    # A same-size overwrite can preserve timestamps. Only identical bytes permit
+    # reuse, and each request must still satisfy every configured pin.
+    global _verified_snapshot
+    with _catalog_lock:
+        if _verified_snapshot is not None and _verified_snapshot[0] == data:
+            _, digests, catalog = _verified_snapshot
+        else:
+            digests, catalog = {}, None
+
+        for value, name, _ in pins:
+            if name not in digests:
+                digests[name] = hashlib.new(name, data).hexdigest()
+            if not hmac.compare_digest(digests[name], value.lower()):
+                return None
+        if catalog is None:
+            catalog = json.loads(data)
+            if not isinstance(catalog, dict) or not catalog:
+                return None
+            _verified_snapshot = data, digests, catalog
+        return catalog
+
+
 def _with_catalog(expected, operation):
     pins = [(os.getenv("DECLINE_CATALOG_SHA256"), "sha256", 64),
             (os.getenv("DECLINE_CATALOG_SHA384"), "sha384", 96)]
@@ -72,15 +96,10 @@ def _with_catalog(expected, operation):
            re.fullmatch(r"[0-9a-fA-F]+", value) is None for value, _, size in pins):
         return failure
     try:
-        data = _CATALOG.read_bytes()
-        for value, name, _ in pins:
-            actual = hashlib.new(name, data).hexdigest()
-            if not hmac.compare_digest(actual, value.lower()):
-                return failure
-        catalog = json.loads(data)
+        catalog = _verified_catalog(_CATALOG.read_bytes(), pins)
     except (OSError, ValueError):
         return failure
-    return operation(catalog)
+    return failure if catalog is None else operation(catalog)
 
 
 def processors(*, expected_catalog_sha256=_NO_PIN) -> list | dict:
