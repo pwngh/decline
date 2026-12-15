@@ -239,8 +239,8 @@ def check(browser, url):
 
 
 
-def check_reference(browser, url):
-    reference = browser.new_page(viewport={"width": 390, "height": 844})
+def check_reference(browser, url, *, mobile):
+    reference = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=mobile)
     reference.goto(urljoin(url, "reference.html"))
     reference.get_by_role("button", name="Search codes").click()
     dialog = reference.get_by_role("dialog", name="Search codes")
@@ -300,7 +300,10 @@ def check_reference(browser, url):
     rows = table.locator("tbody tr")
     providers = set(rows.locator("td:nth-child(3)").all_text_contents())
     expect(summary).to_contain_text(f"{len(providers)} providers · {rows.count()} operations")
-    assert reference.evaluate("document.documentElement.scrollWidth === innerWidth")
+    # Desktop Chromium can reserve a scrollbar gutter even in headless mode.
+    assert reference.evaluate("document.documentElement.scrollWidth === document.body.clientWidth")
+    if mobile:
+        assert reference.evaluate("document.documentElement.scrollWidth === innerWidth")
     reference.close()
 
 
@@ -308,6 +311,7 @@ if __name__ == "__main__":
     with sync_playwright() as driver:
         browser = driver.chromium.launch()
         check(browser, sys.argv[1])
-        check_reference(browser, sys.argv[1])
+        check_reference(browser, sys.argv[1], mobile=False)
+        check_reference(browser, sys.argv[1], mobile=True)
         browser.close()
         print("Paste responses, scope selection, suggestions, clearing, privacy, mobile and Reference keyboard checks passed.")

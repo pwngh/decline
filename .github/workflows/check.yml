@@ -126,3 +126,16 @@ jobs:
           python -I test/types/python/plaid_consumer.py
       - name: Run the published ACH examples with local SDK responses
         run: python -I test/ach-sdk-examples.py -v
+  docs-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install playwright==1.66.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python -B test/docs-browser.py
