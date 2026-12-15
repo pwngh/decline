@@ -12,7 +12,11 @@ class SourceAudit(unittest.TestCase):
     def test_every_provider_checker_and_profile_variant_is_listed(self):
         commands = dict(audit_sources.checkers())
         scripts = {path.name for path in (ROOT / "scripts").glob("build_*.py")} - audit_sources.TOOLING
-        self.assertEqual({arguments[0] for arguments in commands.values()}, scripts)
+        monitors = {path.name for path in (ROOT / "scripts").glob("monitor_*.py")}
+        self.assertEqual({arguments[0] for arguments in commands.values()}, scripts | monitors)
+        for provider, names in audit_sources.MONITORS.items():
+            for name in names:
+                self.assertEqual(commands[f"{provider} {name}"], [f"monitor_{provider}.py", name, "--check"])
         self.assertTrue(all(arguments[-1] == "--check" for arguments in commands.values()))
         self.assertEqual(commands["plaid --webhooks"], ["build_plaid.py", "--webhooks", "--check"])
         self.assertEqual(commands["usaepay --php"], ["build_usaepay.py", "--php", "--check"])

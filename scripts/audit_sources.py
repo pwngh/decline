@@ -18,6 +18,10 @@ VARIANTS = {
     "build_plaid.py": ("--webhooks",),
     "build_usaepay.py": ("--php",),
 }
+# Each monitor runs separately so a changed table cannot hide an unavailable specification.
+MONITORS = {
+    "stripe": ("fields", "advice", "declines"),
+}
 # These scripts assemble packages, pages or reports. They reproduce no provider profile.
 TOOLING = {"build_changelog.py", "build_docs.py", "build_python.py", "build_release.py", "build_types.py"}
 UNAVAILABLE = re.compile(
@@ -36,6 +40,9 @@ def checkers():
         commands.append((name, [script.name, "--check"]))
         for flag in VARIANTS.get(script.name, ()):
             commands.append((f"{name} {flag}", [script.name, flag, "--check"]))
+    for provider, sources in MONITORS.items():
+        for source in sources:
+            commands.append((f"{provider} {source}", [f"monitor_{provider}.py", source, "--check"]))
     return commands
 
 
