@@ -1,5 +1,7 @@
 # Gateway examples
 
+Testing a payment worker? Run the [offline safety kit](safety/) against your retry and fulfillment rules.
+
 Each provider page links to one standalone source file. Install the corresponding Decline client first. JavaScript examples use the named exports of `@pwngh/decline`. Python examples import `decline`. PHP applications should load Composer’s `vendor/autoload.php` before calling a library.
 
 The transport examples accept a provider-ready body and an injected transport. Tests use synthetic replies. For JavaScript, supply an HTTPS `baseUrl` including the gateway's API prefix and pass authentication headers or a transport that signs the completed request. Worldpay settlement and refund take an action URL from the original response. Stripe form bodies accept flat parameters, including bracketed keys for nested fields.

@@ -25,9 +25,12 @@ class CbomAudit(unittest.TestCase):
         dependencies = {item["ref"]: set(item["dependsOn"]) for item in bom["dependencies"]}
         self.assertTrue(all(ref in refs and uses <= refs for ref, uses in dependencies.items()))
         examples = set(json.loads((ROOT / "examples/providers.json").read_bytes()).values())
+        safety = {"safety/check.mjs", "safety/fixtures.mjs", "safety/merchant.mjs"}
         self.assertEqual({path.removeprefix("examples/") for path in components if path.startswith("examples/")},
-                         examples)
+                         examples | safety)
         self.assertEqual(len(examples), 23)
+        for path in safety:
+            self.assertEqual(dependencies[f"file:examples/{path}"], set())
         assets = {name for name, item in components.items() if item["type"] == "cryptographic-asset"}
         self.assertEqual(assets, {"SHA-256", "SHA-384", "SHA3-512", "SLH-DSA-SHA2-128s",
                                   "ML-DSA-65", "Constant-time digest comparison", "TLS 1.3"})
