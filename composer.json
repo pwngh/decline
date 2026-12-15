@@ -22,7 +22,21 @@
         }
     },
     "archive": {
-        "exclude": ["/docs", "/examples", "/scripts/build_docs.py", "/scripts/docs_guide.py"]
+        "exclude": [
+            "/.git",
+            "/.github",
+            "/docs",
+            "/examples",
+            "/PLAN.md",
+            "/test",
+            "/scripts/*",
+            "!/scripts/build_python.py",
+            "!/scripts/http_gateway.py",
+            "!/scripts/http_pins.py",
+            "!/scripts/release_cbom.py",
+            "!/scripts/release_manifest.py",
+            "!/scripts/verify_attestation.py"
+        ]
     },
     "autoload": {
         "files": ["clients/php/decline.php"]
