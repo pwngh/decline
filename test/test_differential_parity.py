@@ -58,6 +58,24 @@ def cases():
             request("stripe", "error", error),
         ])
 
+    error = {"last_payment_error": {"decline_code": "lost_card"}}
+    intent = {"object": "payment_intent", **error}
+    event = {"type": "payment_intent.payment_failed", "data": {"object": intent}}
+    hook = {"webhook_type": "AUTH", "webhook_code": "AUTOMATICALLY_VERIFIED"}
+    grouped["detectAndInspect"].extend((error, intent, event, {"object": "event", **event}, hook,
+                                       {**intent, **hook}, {**error, **hook}))
+    grouped["detectAndInspect"].extend((
+        {"object": "payment_intent", "last_payment_error": {}},
+        {**intent, "item": {"error": {"message": "metadata"}}},
+        {**intent, "item": {"error": {"error_code": "FUTURE_CODE"}}},
+        {"item": {"error": {"error_code": "FUTURE_CODE"}}},
+        {"object": "payment_intent", "last_payment_error": {"decline_code": 4}},
+    ))
+    default = {"processor": "plaid", "response": hook}
+    plaid = [default, {**default, "response": json.dumps(hook)}, request("plaid", "authWebhook", hook)]
+    grouped["inspect"].extend(plaid)
+    grouped["inspectBatch"].append(plaid)
+
     for _ in range(450):
         first, second = rng.choices(CODES, k=2)
         held = auth(first)

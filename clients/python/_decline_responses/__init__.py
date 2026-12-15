@@ -504,6 +504,7 @@ def _inspect(by_processor, make_lookup, request=None):
         return {"error": "invalid_input"}
 
     operations = by_processor[processor]
+    raw = dict.__getitem__(request, "response")
     if dict.__contains__(request, "operation"):
         method = dict.__getitem__(request, "operation")
         if not isinstance(method, str) or method not in operations:
@@ -511,13 +512,16 @@ def _inspect(by_processor, make_lookup, request=None):
     elif len(operations) == 1:
         method = next(iter(operations))
     else:
-        # A processor that gains a second operation keeps reading its original shape when none is named.
         method = next((key for key, (_, spec) in operations.items() if spec.get("defaultOperation")), None)
-        if method is None:
+        # A tagged webhook must not fall through to the default API error reader.
+        if method is not None and issubclass(type(raw), str):
+            raw = decode(raw, "json")
+        if method is None or any(key != method and spec.get("require") and _detection_match(raw, spec["require"])
+                                 for key, (_, spec) in operations.items()):
             return {"error": "operation_required", "operations": list(operations)}
 
     name, spec = operations[method]
-    body = _response_body(name, spec, dict.__getitem__(request, "response"), inspection=True)
+    body = _response_body(name, spec, raw, inspection=True)
     if not isinstance(body, dict):
         return {"error": "invalid_input"}
     return _inspect_response(name, spec, body, make_lookup())
@@ -525,8 +529,8 @@ def _inspect(by_processor, make_lookup, request=None):
 
 def _detection_value(body, path):
     for key in path.split("."):
-        if type(body) is dict:
-            body = body.get(key, _MISSING)
+        if issubclass(type(body), dict):
+            body = dict.get(body, key, _MISSING)
         elif type(body) is list and re.fullmatch(r"0|[1-9][0-9]*", key):
             index = int(key)
             body = list.__getitem__(body, index) if index < list.__len__(body) else _MISSING
@@ -558,9 +562,17 @@ def _detects_operation(body, spec):
     if event and _detection_match(body, {"type": event["type"]}):
         if _detection_match(_detection_value(body, "data"), event["data"]):
             return True
-    return any(type(_detection_value(body, source["path"])) is dict
-               and _detection_match(body, source.get("when", {}))
-               for source in (*spec.get("inspectErrorSources", {}).values(), *spec.get("inspectNestedErrors", ())))
+    for source in (*spec.get("inspectErrorSources", {}).values(), *spec.get("inspectNestedErrors", ())):
+        error = _detection_value(body, source["path"])
+        if type(error) is not dict or not _detection_match(body, source.get("when", {})):
+            continue
+        # Empty or diagnostic-only errors cannot distinguish operations. Unknown and invalid values can.
+        projected = {"error": error} if "inspectErrorSources" in spec else error
+        for field in spec["primary"]:
+            value = _detection_value(projected, field)
+            if value is not _MISSING and (value is not None or field not in spec.get("nullable", ())):
+                return True
+    return False
 
 
 _BLOCKED_KEYS = frozenset({"__proto__", "constructor", "prototype"})

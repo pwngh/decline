@@ -1,5 +1,5 @@
 import {presentIndices, responseFields} from './responses.mjs';
-import {readRequest, unreadable} from './wire.mjs';
+import {decodeBody, readRequest, unreadable} from './wire.mjs';
 
 function readSignals(name, binding, response, field, values, lookup) {
   const indexed = field.includes('[]') || (name === 'paypal.order' && field !== 'status');
@@ -30,12 +30,18 @@ export function inspectResponse(bindings, lookup, request) {
   const candidates = Object.entries(bindings).filter(([name, spec]) =>
     spec.processor === processor && name !== 'authorizeNet.status');
   const operations = candidates.map(([name]) => name.split('.')[1]);
-  // A processor that gains a second operation keeps reading its original shape when none is named.
+  const explicit = Object.hasOwn(input, 'operation');
   const fallback = candidates.find(([, spec]) => spec.defaultOperation)?.[0].split('.')[1];
-  if (operations.length > 1 && !Object.hasOwn(input, 'operation') && fallback === undefined) {
-    return {error: 'operation_required', operations};
+  if (operations.length > 1 && !explicit) {
+    if (fallback === undefined) return {error: 'operation_required', operations};
+    // A tagged webhook must not fall through to the default API error reader.
+    input.response = decodeBody(input.response, 'json');
+    if (candidates.some(([, spec]) =>
+      !spec.defaultOperation && spec.require && detectionMatch(input.response, spec.require))) {
+      return {error: 'operation_required', operations};
+    }
   }
-  const operation = Object.hasOwn(input, 'operation') ? input.operation : fallback ?? operations[0];
+  const operation = explicit ? input.operation : fallback ?? operations[0];
   const candidate = candidates[operations.indexOf(operation)];
   if (!candidate) return {error: 'invalid_input'};
 
@@ -160,9 +166,16 @@ function detectsOperation(input, spec) {
     const {type, data} = spec.inspectEvent;
     if (detectionValue(input, 'type') === type && detectionMatch(detectionValue(input, 'data'), data)) return true;
   }
-  return [...Object.values(spec.inspectErrorSources ?? {}), ...(spec.inspectNestedErrors ?? [])].some(source =>
-    readRequest(detectionValue(input, source.path)) &&
-    detectionMatch(input, source.when ?? {}));
+  return [...Object.values(spec.inspectErrorSources ?? {}), ...(spec.inspectNestedErrors ?? [])].some(source => {
+    const error = readRequest(detectionValue(input, source.path));
+    if (!error || !detectionMatch(input, source.when ?? {})) return false;
+    // Empty or diagnostic-only errors cannot distinguish operations. Unknown and invalid values can.
+    const body = spec.inspectErrorSources ? {error} : error;
+    return spec.primary.some(field => {
+      const value = detectionValue(body, field);
+      return value !== undefined && (value !== null || !spec.nullable?.includes(field));
+    });
+  });
 }
 
 export function detectOperationAndInspect(bindings, inspect, input) {
