@@ -62,6 +62,32 @@ def check_focus_clearance(table):
         }"""), link.inner_text()
 
 
+def open_shared(page, shared, *, fail_catalog=False, start_search=False):
+    # Neither response can complete until both requests have started.
+    index = urljoin(shared, "search-index.json")
+    catalog = urljoin(shared, "inspect/data.json")
+    held = {}
+
+    def hold(route):
+        held[route.request.url] = route
+        if len(held) == 2:
+            if fail_catalog:
+                held[catalog].fulfill(status=503)
+            else:
+                held[catalog].continue_()
+
+    page.route(index, hold)
+    page.route(catalog, hold)
+    with page.expect_request_finished(lambda r: r.url == catalog, timeout=5000) as received:
+        page.goto(shared, wait_until="domcontentloaded")
+    assert "referer" not in received.value.headers
+    if start_search:
+        page.get_by_role("combobox").fill(MARKER)
+    held[index].continue_()
+    page.unroute(index)
+    page.unroute(catalog)
+
+
 def check(browser, url, width=1280):
     chromium = browser.browser_type.name == "chromium"
     options = {"permissions": ["clipboard-read", "clipboard-write"]} if chromium else {}
@@ -110,7 +136,8 @@ def check(browser, url, width=1280):
         assert MARKER not in page.url and MARKER not in shared
         assert page.evaluate("sessionStorage.length + localStorage.length") == 0
 
-        page.goto(shared)
+        before = len(requests)
+        open_shared(page, shared)
         pane = check_table(page, CODES)
         pane.get_by_role("button", name="Back to search").click()
         page.get_by_role("button", name="Remove Stripe", exact=False).click()
@@ -119,12 +146,35 @@ def check(browser, url, width=1280):
         page.keyboard.press("Escape")
         expect(page.get_by_role("dialog")).to_have_count(0)
 
+        for asset in ("search-index.json", "inspect/data.json"):
+            assert requests[before:].count(urljoin(shared, asset)) == 1
+
+        # A failed preload should be retried only on request, even if the index is slow.
+        before = len(requests)
+        catalog = urljoin(shared, "inspect/data.json")
+        open_shared(page, shared, fail_catalog=True)
+        retry = page.get_by_role("button", name="Retry loading sources")
+        expect(retry).to_be_visible()
+        assert requests[before:].count(catalog) == 1
+        retry.click()
+        expect(page.locator(".compare-scroll blockquote").first).to_be_visible()
+        assert requests[before:].count(catalog) == 2
+
+        pair = urlencode([("compare", anchor) for anchor in ANCHORS[:2]])
+        open_shared(page, urljoin(shared, "?" + pair), start_search=True)
+        expect(page.get_by_text("No matching codes.", exact=True)).to_be_visible()
+        expect(page.get_by_role("dialog", name="Compare codes")).to_have_count(0)
+        assert all(MARKER not in req for req in requests)
+
         root = urljoin(shared, ".")
-        missing = urlencode([("compare", ANCHORS[2]), ("compare", "missing-code-id")])
-        page.goto(root + "?" + missing)
-        expect(page.get_by_role("dialog", name="Search codes")).to_be_visible()
-        expect(page.get_by_role("button", name="Compare 1 code")).to_be_disabled()
-        expect(page.get_by_role("dialog")).not_to_contain_text("missing-code-id")
+        before = len(requests)
+        for other in ("missing-code-id", ANCHORS[2]):
+            invalid = urlencode([("compare", ANCHORS[2]), ("compare", other)])
+            page.goto(root + "?" + invalid)
+            expect(page.get_by_role("dialog", name="Search codes")).to_be_visible()
+            expect(page.get_by_role("button", name="Compare 1 code")).to_be_disabled()
+            expect(page.get_by_role("dialog")).not_to_contain_text("missing-code-id")
+        assert not any("/inspect/" in req or "load-catalog.mjs" in req for req in requests[before:])
         page.goto(root + "?q=R01")
         expect(page.get_by_role("combobox")).to_have_value("R01")
         page.get_by_role("button", name="Paste response").click()

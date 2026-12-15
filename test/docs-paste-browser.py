@@ -17,6 +17,8 @@ def check(browser, url):
     requests = []
     page.on("request", lambda r: requests.append((r.url, r.post_data)))
     page.goto(url)
+    expect(page.get_by_role("button", name="Search codes")).to_be_visible()
+    expect(page.locator(".sidebar .brand")).to_be_in_viewport(ratio=1)
     page.keyboard.press("/")
     expect(page.get_by_text("Enter a code or meaning to search the catalog.")).to_be_visible()
     assert not any("/inspect/" in path or "paste.mjs" in path for path, _ in requests)
@@ -160,6 +162,21 @@ def check(browser, url):
     expect(items.filter(has_text='processorResponseCode = "2001"')).to_contain_text("Primary · insufficient_funds")
     expect(items.filter(has_text='merchantAdviceCode = "03"')).to_contain_text("stop")
     expect(items.filter(has_text="Primary ·")).to_have_count(1)
+    expect(status).to_have_text("3 matched fields. Review stop below.")
+    page.set_viewport_size({"width": 360, "height": 640})
+    response = {"status": "processor_declined", "processorResponseCode": "2001",
+                "merchantAdviceCode": "21", "cvvResponseCode": marker, "id": marker}
+    run("braintree.transaction", json.dumps(response))
+    expect(status).to_have_text("3 matched fields. Review stop_recurring below.")
+    expect(status).to_be_in_viewport(ratio=1)
+    expect(items.filter(has_text="Primary ·")).to_contain_text("contact_customer")
+    run("braintree.transaction", json.dumps({
+        **response, "processorResponseCode": "2012", "processorResponseType": "hard_declined",
+    }))
+    expect(status).to_have_text("4 matched fields. Review stop and stop_recurring below.")
+    run("braintree.transaction", '{"status":"processor_declined","processorResponseCode":"2001"}')
+    expect(status).to_have_text("2 matched fields.")
+    page.set_viewport_size({"width": 390, "height": 844})
     run("stripe.error", '{"error":{"unknown_field":"' + marker + '"}}')
     expect(section("Unmatched fields")).to_have_text("error.unknown_field")
     expect(pane.get_by_role("button", name="Copy summary")).to_have_count(0)
@@ -213,6 +230,8 @@ def check(browser, url):
     assert "#inspect=" in href and marker not in href
     pane.get_by_role("button", name="Copy sanitized example link").click()
     assert page.evaluate("window.clipboardWrites.at(-1)") == href
+    expect(pane.locator("details")).to_contain_text("Sanitized example link copied.")
+    expect(status).to_contain_text("Review stop below.")
     assert marker not in page.url
     assert marker not in page.evaluate("JSON.stringify([localStorage, sessionStorage])")
     recipient = context.new_page()
@@ -223,6 +242,8 @@ def check(browser, url):
     shared = recipient.get_by_role("dialog", name="Paste response")
     expect(shared).to_contain_text('processorResponseCode = "2500"')
     expect(shared).to_contain_text('merchantAdviceCode = "03"')
+    expect(shared.locator(".paste-layout [role=status]")).to_contain_text("Review stop below.")
+    expect(shared.get_by_role("listitem").filter(has_text="merchantAdviceCode")).to_contain_text(" · stop")
     expect(shared.get_by_label("Response", exact=True)).to_have_value("")
     expect(shared).not_to_contain_text(marker)
     recipient.goto(url.split("#")[0] + "#inspect=" + "9" * 2050)

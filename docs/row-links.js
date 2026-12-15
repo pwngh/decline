@@ -1,6 +1,15 @@
 // Keep the code itself a normal link, including when clipboard access is unavailable.
 (() => {
   document.documentElement.classList.add("row-copy-enabled");
+  // Center the current provider without moving the page away from its linked row.
+  if (!CSS.supports("scroll-initial-target: nearest")) {
+    document.addEventListener("DOMContentLoaded", () => {
+      const sidebar = document.querySelector(".sidebar");
+      const current = sidebar.querySelector('[aria-current="page"]');
+      if (current) sidebar.scrollTop = current.offsetTop + (current.offsetHeight - sidebar.clientHeight) / 2;
+    });
+  }
+
   const notice = document.createElement("div");
   notice.className = "row-copy-notice";
   notice.setAttribute("role", "status");

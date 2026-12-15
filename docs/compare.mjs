@@ -110,12 +110,12 @@ export function createCompareView(dialog, { back, close, findReason, shareLink, 
   const retry = pane.querySelector("[data-retry]");
   let selection;
 
-  async function loadSources() {
+  async function loadSources(catalogRequest = loadCatalog()) {
     const current = selection;
     status.textContent = "Loading sources…";
     retry.hidden = true;
     try {
-      const { catalog, lookup } = await loadCatalog();
+      const { catalog, lookup } = await catalogRequest;
       if (selection !== current) return;
       if (catalog.dataVersion !== current.version) {
         status.textContent = "The catalog version changed. Reload this page to see matching sources.";
@@ -140,7 +140,7 @@ export function createCompareView(dialog, { back, close, findReason, shareLink, 
   });
   pane.querySelector("[data-back]").addEventListener("click", back);
   pane.querySelector("[data-close]").addEventListener("click", close);
-  retry.addEventListener("click", loadSources);
+  retry.addEventListener("click", () => loadSources());
   pane.querySelector("[data-share]").addEventListener("click", async () => {
     const current = selection;
     const url = shareLink(current.records);
@@ -160,7 +160,7 @@ export function createCompareView(dialog, { back, close, findReason, shareLink, 
   });
 
   return {
-    open(records, version) {
+    open(records, version, catalogRequest) {
       const { table, cells } = comparisonTable(records, root, findReason, close);
       selection = { records: [...records], version, cells };
       container.replaceChildren(table);
@@ -168,7 +168,7 @@ export function createCompareView(dialog, { back, close, findReason, shareLink, 
       pane.hidden = false;
       container.scrollTo(0, 0);
       pane.querySelector("#compare-title").focus();
-      loadSources();
+      loadSources(catalogRequest);
     },
     clear() {
       selection = undefined;

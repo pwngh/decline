@@ -1,7 +1,7 @@
 """Run against a served docs URL with Python Playwright and Chromium installed."""
 
 import sys
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -79,9 +79,38 @@ def check(page, url):
         expect(share).to_be_disabled()
 
 
+def check_linked_codes(browser, url):
+    for width, js in [(320, False), (390, True), (1280, True)]:
+        page = browser.new_page(viewport={"width": width, "height": 844}, java_script_enabled=js)
+        for api, field, action in [("card-present-nvp", "Reason Code", "stop"),
+                                   ("json", "transactionResponse.responseCode", "check_status_first")]:
+            anchor = f"code:authorize.net:{api}:{field.replace(' ', '~20')}:4"
+            page.goto(urljoin(url, "providers/authorize-net.html#" + anchor))
+            row = page.locator("tr:target")
+            context = row.locator(".row-scope")
+            expect(context).to_contain_text(f"Authorize.net · {api}")
+            expect(context.locator("code")).to_have_text(field)
+            expect(context).to_be_in_viewport(ratio=1)
+            step = row.locator('[data-label="Next step"]')
+            expect(step).to_have_text(action)
+            expect(step).to_be_in_viewport(ratio=1)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if js:
+            current = page.locator('.sidebar [aria-current="page"]')
+            expect(current).to_be_in_viewport(ratio=1)
+            search = page.locator(".search-trigger").bounding_box()
+            assert current.bounding_box()["y"] >= search["y"] + search["height"]
+            row.locator(".same-code").click()
+            expect(page.get_by_role("combobox")).to_have_value("processor:authorize.net 4")
+            expect(page.get_by_role("option")).to_have_count(8)
+            expect(page.locator(".search-warning")).to_be_visible()
+        page.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as driver:
         browser = driver.chromium.launch()
         context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
         check(context.new_page(), sys.argv[1])
+        check_linked_codes(browser, sys.argv[1])
         browser.close()
