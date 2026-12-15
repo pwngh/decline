@@ -4,6 +4,7 @@ import argparse
 from catalog_format import catalog_entries
 import json
 import posixpath
+import subprocess
 import re
 from collections import defaultdict
 from html import escape
@@ -184,7 +185,21 @@ def document(page, title, section, description, body, menu, version):
     if page in ("usage.html", "reference.html"):
         example_assets += ('\n<link rel="stylesheet" href="result-fields.css">'
                            '\n<script src="result-fields.js" defer></script>')
+    home = page == "index.html"
+    stylesheet = "debugger.css" if home else href(page, "style.css")
+    if home:
+        example_assets += '\n<script type="module" src="debugger.mjs"></script>'
     main_class = ' class="reference-page"' if page == "reference.html" else ""
+    heading = (f'<header class="page-header"><p class="eyebrow">{escape(section)}</p>'
+               f'<h1 id="page-heading">{escape(title)}</h1></header>')
+    if home:
+        menu = (f'<header class="mast"><div class="wrap">'
+                '<a class="brand" href="./"><img src="wordmark.webp" width="135" height="33" alt="Decline"></a>'
+                f'<span class="version">v{escape(version)}</span>'
+                '<nav aria-label="Main"><a href="usage.html">Docs</a><a href="#install">Install</a>'
+                f'<a href="{REPOSITORY_URL}">GitHub ↗</a></nav></div></header>')
+        main_class = ' class="wrap"'
+        heading = ""
     return f"""<!doctype html>
 {MARKER}
 <html lang="en">
@@ -207,7 +222,7 @@ def document(page, title, section, description, body, menu, version):
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="describedby" type="text/plain" href="{href(page, "llms.txt")}">
-<link rel="stylesheet" href="{href(page, "style.css")}">{example_assets}
+<link rel="stylesheet" href="{stylesheet}">{example_assets}
 <link rel="stylesheet" href="{href(page, "search.css")}">
 <script src="{href(page, "search.js")}" defer></script>
 <link rel="expect" href="#page-heading" blocking="render">
@@ -219,7 +234,7 @@ def document(page, title, section, description, body, menu, version):
 <div class="layout">
 {menu}
 <main id="content"{main_class}>
-<header class="page-header"><p class="eyebrow">{escape(section)}</p><h1 id="page-heading">{escape(title)}</h1></header>
+{heading}
 {body}
 <footer>Catalog <code>{escape(version)}</code>{FOOTER_LINKS}</footer>
 </main>
@@ -957,7 +972,7 @@ def pages(catalog, schema, decision_schema, bindings, context, readme, fields, r
         bodies[f"categories/{slug}.html"] = (title, "Decline Categories", guidance, "\n".join(body))
 
     guides = (
-        ("Install Decline for offline payment response lookups in JavaScript, Python and PHP, or run the HTTP API.",
+        ("Debug payment failures locally. Look up an exact code or inspect a redacted gateway response for cited next steps.",
          overview(readme, catalog)),
         ("Look up an exact processor field, inspect a response and use its cited result in your application.",
          usage(readme, schema, decision_schema, catalog, responses)),
@@ -965,6 +980,8 @@ def pages(catalog, schema, decision_schema, bindings, context, readme, fields, r
          api_reference(schema, decision_schema, bindings, context)),
     )
     for (title, path), (description, body) in zip(GUIDES, guides):
+        if path == "index.html":
+            title = "Tell a hold from a decline"
         bodies[path] = (title, "Getting Started", description, body)
     documents = {path: document(path, *content, sidebar(path, groups, paths), catalog["dataVersion"])
                  for path, content in bodies.items()}
@@ -1043,7 +1060,7 @@ def build(check):
     context_source = context_path.read_text(encoding="utf-8")
     context = json.loads(context_source)
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    for asset in ("style.css", "code-blocks.css", "copy-code.js", "result-fields.css", "result-fields.js", "search.css", "search.js",
+    for asset in ("debugger.css", "debugger.mjs", "debugger-code.mjs", "style.css", "code-blocks.css", "copy-code.js", "result-fields.css", "result-fields.js", "search.css", "search.js",
                   "row-links.js", "paste.mjs", "load-catalog.mjs", "compare.mjs", "wordmark.webp", "social-card.png", "icon.png"):
         if not (DOCS / asset).is_file():
             raise FileNotFoundError(DOCS / asset)
@@ -1052,6 +1069,9 @@ def build(check):
     output, index = pages(catalog, schema, decision_schema, bindings, context, readme, fields, responses)
     page_count = len(output)
     output["sitemap.xml"] = sitemap(output)
+    output["debugger-data.mjs"] = subprocess.check_output(
+        ["node", ROOT / "scripts/docs_demos.mjs"], text=True, encoding="utf-8"
+    )
     output["merchant-test-vectors.json"] = (ROOT / "data/merchant-test-vectors.json").read_text(encoding="utf-8")
     output["llms.txt"] = llms_index(catalog["dataVersion"])
     output["search-index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n"

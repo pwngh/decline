@@ -137,7 +137,28 @@ def check_skill(examples):
     ]
 
 
+def check_debugger():
+    """Keep the actual copyable tabs in the strict consumer checker globs."""
+    code = f"""
+        import {{ demos }} from "{(ROOT / "docs/debugger-data.mjs").as_uri()}";
+        import {{ snippetsFor }} from "{(ROOT / "docs/debugger-code.mjs").as_uri()}";
+        console.log(JSON.stringify(demos.map(({{input, report}}) => [snippetsFor(input), report])));
+    """
+    demos = json.loads(run(["node", "--input-type=module"], code))
+    for i, (tabs, expected) in enumerate(demos):
+        path = Path(f"guide_debugger_{i}")
+        for language, suffix in (("JavaScript", ".mts"), ("Python", ".py"), ("PHP", ".php")):
+            path.with_suffix(suffix).write_text(tabs[language] + "\n", encoding="utf-8")
+        assert json.loads(run(["node", "--input-type=module"], tabs["JavaScript"])) == expected
+        assert json.loads(run(["venv/bin/python", path.with_suffix(".py")])) == expected
+        assert json.loads(run(["php", path.with_suffix(".php")])) == expected
+        args = json.loads(tabs["MCP"])["params"]["arguments"]
+        assert json.loads(shlex.split(tabs["curl"])[-1]) == args
+    print(f"Executed {len(demos)} debugger demos in all three clients.")
+
+
 write_fixtures()
+check_debugger()
 shutil.copy(ROOT / "docs/examples/braintree-advice.mjs", ".")
 shutil.copy(ROOT / "examples/js/iso8583.mjs", ".")
 Path("js").mkdir(exist_ok=True)

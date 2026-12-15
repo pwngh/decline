@@ -7,12 +7,12 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Overview &amp; Installation · Decline</title>
-<meta name="description" content="Install Decline for offline payment response lookups in JavaScript, Python and PHP, or run the HTTP API.">
+<title>Tell a hold from a decline · Decline</title>
+<meta name="description" content="Debug payment failures locally. Look up an exact code or inspect a redacted gateway response for cited next steps.">
 <link rel="canonical" href="https://pwngh.github.io/decline/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Overview &amp; Installation · Decline">
-<meta property="og:description" content="Install Decline for offline payment response lookups in JavaScript, Python and PHP, or run the HTTP API.">
+<meta property="og:title" content="Tell a hold from a decline · Decline">
+<meta property="og:description" content="Debug payment failures locally. Look up an exact code or inspect a redacted gateway response for cited next steps.">
 <meta property="og:url" content="https://pwngh.github.io/decline/">
 <meta property="og:image" content="https://pwngh.github.io/decline/social-card.png">
 <meta property="og:image:alt" content="Decline">
@@ -20,9 +20,10 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="describedby" type="text/plain" href="llms.txt">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="debugger.css">
 <link rel="stylesheet" href="code-blocks.css">
 <script src="copy-code.js" defer></script>
+<script type="module" src="debugger.mjs"></script>
 <link rel="stylesheet" href="search.css">
 <script src="search.js" defer></script>
 <link rel="expect" href="#page-heading" blocking="render">
@@ -32,10 +33,37 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <span id="external" hidden>Opens in a new tab.</span>
 <div class="layout">
-<aside class="sidebar"><div class="brand-row"><span class="brand"><img src="wordmark.webp" width="420" height="102" alt="Decline"></span><a class="repo-link" href="https://github.com/pwngh/decline" target="_blank" rel="noopener noreferrer" aria-label="Decline on GitHub" aria-describedby="external" title="Decline on GitHub"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg></a></div><button type="button" class="search-trigger" aria-haspopup="dialog" hidden>Search codes <kbd aria-hidden="true">/</kbd></button><nav aria-label="Documentation"><section class="nav-section"><h2>Getting Started</h2><a href="index.html" aria-current="page">Overview &amp; Installation</a><a href="usage.html">API &amp; Client Usage</a><a href="reference.html">API Reference</a><ul><li><a href="reference.html#calls">Public Calls &amp; Parameters</a></li><li><a href="reference.html#outputs">Output Fields, Enums &amp; Error Shapes</a></li></ul></section><section class="nav-section"><h2>Decline Categories</h2><a href="categories/hard-decline.html">Hard Declines</a><a href="categories/soft-decline.html">Soft Declines</a><a href="categories/insufficient-funds.html">Insufficient Funds</a><a href="categories/authentication-required.html">Authentication Required</a><a href="categories/fraud-suspected.html">Fraud Suspected</a></section><section class="nav-section"><h2>Providers &amp; Standards</h2><h3>Card Gateways</h3><a href="providers/authorize-net.html">Authorize.net</a><a href="providers/nmi.html">NMI</a><a href="providers/usaepay.html">USAePay</a><a href="providers/affinipay.html">AffiniPay / LawPay</a><a href="providers/stax.html">Stax</a><h3>Payment Platforms</h3><a href="providers/stripe.html">Stripe</a><a href="providers/square.html">Square</a><a href="providers/paypal.html">PayPal</a><a href="providers/braintree.html">Braintree</a><a href="providers/checkout-com.html">Checkout.com</a><h3>Acquirers</h3><a href="providers/adyen.html">Adyen</a><a href="providers/worldpay.html">Worldpay</a><a href="providers/fiserv.html">Fiserv</a><a href="providers/elavon.html">Elavon</a><a href="providers/jpmorgan.html">J.P. Morgan</a><a href="providers/nuvei.html">Nuvei</a><h3>Merchant Services</h3><a href="providers/clover.html">Clover</a><a href="providers/heartland.html">Heartland</a><a href="providers/quickbooks.html">QuickBooks Payments</a><h3>Bank Payments</h3><a href="providers/dwolla.html">Dwolla</a><a href="providers/plaid.html">Plaid</a><a href="providers/nacha.html">Nacha ACH</a><h3>Issuer Responses</h3><a href="providers/iso8583.html">ISO 8583 Field 39</a><a href="providers/visa.html">Visa Response Codes</a></section></nav></aside>
-<main id="content">
-<header class="page-header"><p class="eyebrow">Getting Started</p><h1 id="page-heading">Overview &amp; Installation</h1></header>
-<p class="lead"><strong>Tell a hold from a decline.</strong> Look up payment responses from 20+ processors, acquirers, and banking standards. Get the reason, a suggested next step, and dated sources. Use it offline in JavaScript, Python, or PHP, or run the HTTP API yourself.</p>
+<header class="mast"><div class="wrap"><a class="brand" href="./"><img src="wordmark.webp" width="135" height="33" alt="Decline"></a><span class="version">v0.73.0</span><nav aria-label="Main"><a href="usage.html">Docs</a><a href="#install">Install</a><a href="https://github.com/pwngh/decline">GitHub ↗</a></nav></div></header>
+<main id="content" class="wrap">
+
+<div class="hero">
+<div><h1 id="page-heading">Tell a hold from a <em>decline.</em></h1>
+<p>Debug payment failures locally. Get the reason, next step and source.</p></div>
+<div class="finder interactive"><label for="f"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg></label>
+<input id="f" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search 3,559 codes · 4, R10…" aria-label="Find an exact code">
+<button class="search-trigger" aria-label="Search codes" title="Search codes and meanings" hidden>/</button><div id="hits" aria-live="polite" hidden></div></div>
+</div>
+<div class="examples interactive" role="group" aria-label="Example responses"><button data-demo="0" aria-pressed="true">Braintree <b>2001 + 21</b></button><button data-demo="1" aria-pressed="false">Authorize.net <b>4</b></button><button data-demo="2" aria-pressed="false">Stripe <b>card_error</b></button><button data-demo="3" aria-pressed="false">Nacha <b>R10 / R11</b></button></div>
+<div class="bench">
+<section class="editor interactive">
+<div class="top"><strong>Paste response</strong><select id="op" aria-label="Provider and operation"><option value="">Auto-detect</option></select></div>
+<textarea id="raw" aria-label="Redacted payment response" placeholder="Paste a redacted JSON response" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+<div class="foot"><span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="7" width="11" height="8" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg> Stays in this tab</span><button id="clear">Clear</button><button id="go">Inspect <span>→</span></button></div>
+</section>
+<section class="slip" aria-live="polite" id="slip"><h2>Insufficient funds</h2><p>Braintree 2001 · Contact the customer.</p><strong>21 · Stop the affected recurring payment.</strong><noscript>Enable JavaScript to inspect another response.</noscript></section>
+</div>
+<div id="codebox" hidden><div class="tabs"><div id="lang" role="group" aria-label="Integration language"></div><button id="copy">Copy code</button></div><code id="out"></code></div>
+
+<button id="offline" class="interactive">Load the catalog for offline use in this tab</button>
+<section id="install"><h2>Run it offline.</h2>
+<p>3,559 field-specific codes · 24 processors and standards · <a href="reference.html">API reference</a></p>
+<div class="example-grid install-grid">
+<div class="code-block" data-language="shell"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">npm</span> install <span class="tok-string">@pwngh/decline</span></code></pre></div>
+<div class="code-block" data-language="shell"><div class="code-head"><h3>Python</h3></div><pre><code><span class="tok-keyword">python</span> <span class="tok-option">-m</span> <span class="tok-keyword">pip</span> install decline</code></pre></div>
+<div class="code-block" data-language="shell"><div class="code-head"><h3>PHP</h3></div><pre><code><span class="tok-keyword">composer</span> require <span class="tok-string">pwngh/decline</span></code></pre></div>
+</div>
+<a href="usage.html#mcp">Connect an agent using MCP →</a></section>
+<details><summary>Make a decision in JavaScript</summary>
 <section><h2>Inspect a gateway response</h2>
 <p>Braintree declined a recurring payment. The processor code explains this attempt. The merchant advice tells you what to do with the recurring payment it covers.</p>
 <div class="code-block" data-language="javascript" data-example="inspect-payment"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
@@ -63,12 +91,8 @@
 }</code></pre></div>
 <p>Code <code>2001</code> returns <code>insufficient_funds</code> and <code>contact_customer</code>. Advice <code>21</code> adds <code>stop_recurring</code> for the affected agreement. Check <code>stops</code> even if the primary outcome is unresolved. An empty list never authorizes a retry.</p>
 <p><a href="usage.html#braintree-sale">Inspect a Braintree SDK result</a> · <a href="usage.html#response-decision">Use decide() for the primary next step</a></p></section>
-<section><h2>Install</h2>
-<div class="example-grid install-grid">
-<div class="code-block" data-language="shell"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">npm</span> install <span class="tok-string">@pwngh/decline</span></code></pre></div>
-<div class="code-block" data-language="shell"><div class="code-head"><h3>Python</h3></div><pre><code><span class="tok-keyword">python</span> <span class="tok-option">-m</span> <span class="tok-keyword">pip</span> install decline</code></pre></div>
-<div class="code-block" data-language="shell"><div class="code-head"><h3>PHP</h3></div><pre><code><span class="tok-keyword">composer</span> require <span class="tok-string">pwngh/decline</span></code></pre></div>
-</div></section>
+</details>
+<details><summary>Local checkout and self-hosted API</summary>
 <section><h2>Install offline</h2>
 <p>For an offline install, run the commands for your language in your app directory. Replace <code>/path/to/decline</code> with the downloaded checkout. For PHP, start in a project with a <code>composer.json</code>.</p>
 <div class="code-block" data-language="shell"><div class="code-head"><span>Shell</span></div><pre><code><span class="tok-comment"># JavaScript</span>
@@ -87,7 +111,7 @@
 <p>In another terminal, look up a code by its exact field.</p>
 <div class="code-block" data-language="shell"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
 <p><a href="usage.html">See the lookup parameters, client calls and response fields.</a></p>
-</section>
+</section></details>
 <footer>Catalog <code>0.73.0</code> · <a href="https://github.com/pwngh/decline/issues/new" target="_blank" rel="noopener noreferrer" aria-describedby="external">Report a problem</a> · <a href="https://github.com/pwngh/decline/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" aria-describedby="external">License</a> · <a href="https://github.com/pwngh/decline/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer" aria-describedby="external">Third-party notices</a></footer>
 </main>
 </div>

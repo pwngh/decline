@@ -82,7 +82,7 @@ def open_shared(page, shared, *, fail_catalog=False, start_search=False):
         page.goto(shared, wait_until="domcontentloaded")
     assert "referer" not in received.value.headers
     if start_search:
-        page.get_by_role("combobox").fill(MARKER)
+        page.get_by_role("dialog").get_by_role("combobox").fill(MARKER)
     held[index].continue_()
     page.unroute(index)
     page.unroute(catalog)
@@ -101,7 +101,7 @@ def check(browser, url, width=1280):
         page.on("request", lambda r: requests.append(r.url + (r.post_data or "")))
         page.goto(url)
         page.keyboard.press("/")
-        query = page.get_by_role("combobox")
+        query = page.get_by_role("dialog").get_by_role("combobox")
         query.fill(MARKER)
         expect(page.get_by_text("No matching codes.", exact=True)).to_be_visible()
         add = page.get_by_role("button", name="Add to comparison", exact=True)
@@ -176,7 +176,7 @@ def check(browser, url, width=1280):
             expect(page.get_by_role("dialog")).not_to_contain_text("missing-code-id")
         assert not any("/inspect/" in req or "load-catalog.mjs" in req for req in requests[before:])
         page.goto(root + "?q=R01")
-        expect(page.get_by_role("combobox")).to_have_value("R01")
+        expect(page.get_by_role("dialog").get_by_role("combobox")).to_have_value("R01")
         page.get_by_role("button", name="Paste response").click()
         expect(page.get_by_label("Response", exact=True)).to_be_visible()
     finally:
