@@ -18,6 +18,10 @@
 
 .example-grid > .code-block { margin: 0; }
 
+@container article (min-width: 41rem) {
+  .sdk-inputs th { white-space: nowrap; }
+}
+
 .code-head {
   display: flex;
   align-items: center;

@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
 from docs_compare import row_anchor
-from docs_guide import code_example, inline, overview, usage
+from docs_guide import code_example, fences, inline, overview, readme_sections, usage
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
@@ -141,7 +141,7 @@ def sidebar(page, groups, paths):
         ) + "</ul>"
     if page == "usage.html":
         recipes = (
-            ("Stripe", "official-sdks"), ("Braintree", "braintree-sale"),
+            ("Node SDK inputs", "sdk-replies"), ("Stripe", "stripe-snapshot"), ("Braintree", "braintree-sale"),
             ("Square", "square-payment-errors"), ("AffiniPay", "affinipay-failed-charge"),
             ("Plaid", "plaid-auth-error"), ("Dwolla", "dwolla-transfer-failure"),
             ("Adyen", "adyen-checkout"),
@@ -1009,19 +1009,28 @@ def sitemap(pages):
                       *entries, '</urlset>', ''))
 
 
-def llms_index(version):
+def llms_index(version, readme):
+    launch, = fences(readme_sections(readme)["MCP"])
     raw = "https://raw.githubusercontent.com/pwngh/decline/main/"
     examples = json.loads((ROOT / "examples/providers.json").read_bytes())
     return f"""# Decline
 
 > Offline payment response lookup. Catalog {version} uses the processor, API, field, and exact code string to identify each result.
 
+## Agent use
+
+Launch `{launch}` over stdio with Node 22.12+. The first run may download the package. Check `dataVersion` in results. Send only the relevant fields. The complete JSON-RPC request must fit on one line of at most 65,536 UTF-8 bytes excluding the final LF. Limit each batch to 1,000 items within that size.
+
+Use `lookup` for an exact field and string code. Use `inspect` for related fields from one response, `inspect_batch` for independent responses and `detect_and_inspect` for an unknown operation. MCP, HTTP and CLI omit unmapped codes. Identify unknown signals by field and index. Leave a null primary unresolved.
+
+Read every `signals[].result.baseAction` and cite its sources. Report each `stop` or `stop_recurring` even on a secondary signal. Braintree `2001` means contact the customer. Advice `21` also stops the affected recurring payment. Offline response decisions include `stops`. An empty list never permits a retry. Check `cardStatus` and `pause_customer_transfers` separately.
+
 ## Guides
 
 - [Install and run]({raw}README.md): Offline clients and the self-hosted HTTP API.
 - [Decline agent skill]({raw}skills/decline/SKILL.md): Look up a code or inspect a response.
-- [Local MCP setup]({SITE_URL}usage.html#mcp): Connect the lookup and inspection tools over stdio.
-- [API and SDK examples]({SITE_URL}usage.html): Requests and examples with official SDKs.
+- [Local MCP setup]({SITE_URL}usage.html#mcp): Connect Codex, Claude Code, Cursor or Claude Desktop.
+- [Node SDK recipes]({SITE_URL}usage.html#sdk-replies): Stripe, Braintree, Adyen, Square, PayPal and Authorize.net.
 - [API Reference]({SITE_URL}reference.html): SDK signatures, input options, output fields, enums and errors.
 - [Provider operations]({raw}docs/javascript.md): Response helpers and inspection in JavaScript, Python and PHP.
 - [Batch inspection]({SITE_URL}usage.html#inspect-batch): `inspectBatch` or `inspect_many`, and `POST /v1/inspect/batch`.
@@ -1075,7 +1084,7 @@ def build(check):
         ["node", ROOT / "scripts/docs_demos.mjs"], text=True, encoding="utf-8"
     )
     output["merchant-test-vectors.json"] = (ROOT / "data/merchant-test-vectors.json").read_text(encoding="utf-8")
-    output["llms.txt"] = llms_index(catalog["dataVersion"])
+    output["llms.txt"] = llms_index(catalog["dataVersion"], readme)
     output["search-index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n"
     # The browser loads the same inspector and field mappings as the offline client.
     for module in ("inspection.mjs", "responses.mjs", "wire.mjs", "lookup.mjs", "catalog-format.mjs", "decision.mjs"):
