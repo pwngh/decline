@@ -91,6 +91,10 @@ def overview(readme, catalog, paths):
         f'<p>{count:,} field-specific codes · {processors} processors and standards · '
         '<a href="reference.html">API reference</a></p>',
         '<div class="example-grid install-grid">', *install, '</div>',
+        '<p class="registries">Published packages · '
+        '<a href="https://www.npmjs.com/package/@pwngh/decline">npm</a> · '
+        '<a href="https://pypi.org/project/decline/">PyPI</a> · '
+        '<a href="https://packagist.org/packages/pwngh/decline">Packagist</a></p>',
         '<a href="usage.html#mcp">Connect an agent using MCP →</a></section>',
         '<details><summary>Make a decision in JavaScript</summary>',
         '<section><h2>Inspect a gateway response</h2>',

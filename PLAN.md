@@ -1,15 +1,16 @@
-# First release
+# After the first release
 
-Everything planned for the first release has shipped except the release itself. This file lists what is still open. The [per-field inventory](docs/coverage.md) describes what is covered.
+[Decline 0.73.0](https://github.com/pwngh/decline/releases/tag/v0.73.0) shipped on 15 December 2026. The clients bundle the same catalog. See the [per-field inventory](docs/coverage.md) for coverage.
 
-## Cut the release
+| Client | Published package |
+| --- | --- |
+| JavaScript | [@pwngh/decline on npm](https://www.npmjs.com/package/@pwngh/decline) |
+| Python | [decline on PyPI](https://pypi.org/project/decline/) |
+| PHP | [pwngh/decline on Packagist](https://packagist.org/packages/pwngh/decline) |
 
-No version has been tagged or published. The repository has no tags and no GitHub Release. The package names `@pwngh/decline` on npm, `decline` on PyPI and `pwngh/decline` on Packagist are unregistered.
+## Release verification
 
-1. **Choose the version.** The client packages and the catalog share one number. Catalog 0.73.0 is current.
-2. **Build and attest.** Run `python3 -B scripts/build_release.py OUTPUT` on a clean checkout of the release commit. Sign the attestation with the SLH-DSA and ML-DSA keys and verify it with `scripts/verify_attestation.py`. See [release attestation](docs/release-attestation.md). The build machine needs Composer on its path and OpenSSL 3.5 or later; add `--types` only where the four type checkers are installed, as the [check workflow](.github/workflows/check.yml) does. That workflow rehearses this step on every change: it builds the bundle, signs it with keys made for the run and verifies it.
-3. **Tag and publish.** Tag the commit. Attach the four archives, the manifest and the attestation to a GitHub Release. Publish the npm, PyPI and Composer packages from those archives.
-4. **Distribute the public keys** through a channel independent of the repository.
+The release includes the four package archives and `decline-0.73.0-verification.zip`. Follow the [verification guide](docs/release-attestation.md) to check the signed downloads. Distribute the public keys through a channel independent of the repository so users can establish trust.
 
 ## Open coverage
 
@@ -18,6 +19,6 @@ No version has been tagged or published. The repository has no tags and no GitHu
 
 ## Open source reviews
 
-The [weekly source audit](https://github.com/pwngh/decline/actions/workflows/source-audit.yml) reproduces every provider profile from its publisher’s current pages. One finding from 14 December 2026 is unresolved.
+The [weekly source audit](https://github.com/pwngh/decline/actions/workflows/source-audit.yml) checks provider data against live pages and pinned references. A [separate audit](https://github.com/pwngh/decline/actions/workflows/citation-audit.yml) checks quotes and links on supported pages. One finding from 14 December 2026 is unresolved.
 
 - **Elavon.** `developer-uat.elavon.com` answers 503 and the production portal shows a maintenance page. The checker falls back to Internet Archive captures of the same two pages, whose documentation matches the reviewed digests, and says so in its result. The catalog still cites the UAT addresses. If the host stays down, cite the archived captures instead.
