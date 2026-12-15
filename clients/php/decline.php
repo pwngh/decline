@@ -78,28 +78,59 @@ function withCatalog(array $options, callable $operation): array
     }
 
     $failure = ['error' => 'catalog_integrity_failed'] ;
-    $source = @file_get_contents(dirname(__DIR__, 2) . '/data/catalog.json') ;
+    $path = dirname(__DIR__, 2) . '/data/catalog.json' ;
+    // A deployment can switch a link anywhere in a symlink chain. Leave the
+    // application's realpath cache intact for ordinary files and directories.
+    clearstatcache(true, dirname($path)) ;
+    clearstatcache(true, $path) ;
+    if (is_link(dirname($path)) || is_link($path))
+    {
+        clearstatcache(true) ;
+    }
+    $source = @file_get_contents($path) ;
     if ($source === false)
     {
         return $failure ;
     }
+
+    // Timestamps can miss same-size overwrites. Reuse only identical bytes and
+    // check every current pin against the digest of that snapshot.
+    static $verified ;
+    $digests = [] ;
+    $catalog = null ;
+    if ($verified !== null && $source === $verified[0])
+    {
+        [, $digests, $catalog] = $verified ;
+    }
     foreach ($pins as [$algorithm, $size, $expected])
     {
-        if (!is_string($expected) || strlen($expected) !== $size || preg_match('/^[0-9a-f]+$/iD', $expected) !== 1
-            || !hash_equals(hash($algorithm, $source), strtolower($expected)))
+        if (!is_string($expected) || strlen($expected) !== $size || preg_match('/^[0-9a-f]+$/iD', $expected) !== 1)
+        {
+            return $failure ;
+        }
+        $digests[$algorithm] ??= hash($algorithm, $source) ;
+        if (!hash_equals($digests[$algorithm], strtolower($expected)))
         {
             return $failure ;
         }
     }
-    try
+    if ($catalog === null)
     {
-        $catalog = json_decode($source, false, 512, JSON_THROW_ON_ERROR) ;
+        try
+        {
+            $catalog = json_decode($source, false, 512, JSON_THROW_ON_ERROR) ;
+        }
+        catch (\JsonException)
+        {
+            return $failure ;
+        }
+        if (!$catalog instanceof \stdClass)
+        {
+            return $failure ;
+        }
     }
-    catch (\JsonException)
-    {
-        return $failure ;
-    }
-    return $catalog instanceof \stdClass ? $operation($catalog) : $failure ;
+    $verified = [$source, $digests, $catalog] ;
+    return $operation($catalog) ;
 }
 
 /** @internal Only internal readers share parsed objects. */
