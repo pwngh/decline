@@ -1,6 +1,29 @@
 {
   "name": "@pwngh/decline",
   "version": "0.73.0",
+  "description": "Payment response codes explained: the reason, the next step and the source. Works offline.",
+  "keywords": [
+    "payments",
+    "decline-codes",
+    "response-codes",
+    "error-codes",
+    "payment-gateway",
+    "ach",
+    "nacha",
+    "iso8583",
+    "stripe",
+    "adyen",
+    "braintree",
+    "paypal",
+    "square",
+    "authorize.net"
+  ],
+  "homepage": "https://pwngh.github.io/decline/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pwngh/decline.git"
+  },
+  "bugs": "https://github.com/pwngh/decline/issues",
   "license": "MIT",
   "types": "./clients/javascript/index.d.ts",
   "exports": {
