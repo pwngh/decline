@@ -105,6 +105,8 @@ print(json.dumps({"sale": sale, "statuses": statuses, "inspection": inspection, 
                   "detection": decline.detect_and_inspect(raw_input["response"])}))
 PY
 
+# GitHub dist downloads use Git's export rules. Composer also reads archive.exclude.
+git -C "$root" archive --worktree-attributes --format=zip HEAD > decline-git.zip
 composer --working-dir="$root" archive --format=zip --file=decline-composer --dir="$scratch" --no-interaction
 mkdir checkout-consumer
 (
@@ -216,10 +218,28 @@ def check_members(package, archive, catalog_member, prefix=""):
         if file.read() != catalog:
             raise AssertionError(f"{package}: {member} differs from the repository's data/catalog.json")
 
+# A source download must still install offline via npm or pip. PKG-INFO is
+# generated during the sdist build, so it has no corresponding source file.
+required = {"composer.json", "clients/php/decline.php", "Dockerfile", ".dockerignore"}
 source_prefix = source_archive[:-len(".tar.gz")] + "/"
 for package, prefix in ((npm_archive, "package/"), (source_archive, source_prefix)):
     with tarfile.open(package) as archive:
         check_members(package, archive, "data/catalog.json", prefix)
+        required.update(entry.name[len(prefix):] for entry in archive
+                        if entry.isfile() and entry.name != source_prefix + "PKG-INFO")
+
+scripts = {"scripts/build_python.py", "scripts/http_gateway.py", "scripts/http_pins.py",
+           "scripts/release_cbom.py", "scripts/release_manifest.py", "scripts/verify_attestation.py"}
+for name in ("decline-git.zip", "decline-composer.zip"):
+    with zipfile.ZipFile(name) as dist:
+        files = {item.filename for item in dist.infolist() if not item.is_dir()}
+    assert required <= files, (name, "missing installation inputs", sorted(required - files))
+    forbidden = {".git", ".github", "docs", "examples", "test", "PLAN.md"}
+    extra = {path.split("/", 1)[0] for path in files} & forbidden
+    assert not extra, (name, "unexpected tooling", sorted(extra))
+    actual = {path for path in files if path.startswith("scripts/")}
+    assert actual == scripts, (name, "script mismatch", sorted(actual ^ scripts))
+
 wheel, = Path.cwd().glob("decline-*.whl")
 for package, member in ((wheel, "decline/catalog.json"), ("decline-composer.zip", "data/catalog.json")):
     with zipfile.ZipFile(package) as archive:

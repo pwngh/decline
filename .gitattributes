@@ -1,7 +1,18 @@
-/docs export-ignore
-/scripts/build_docs.py export-ignore
-/scripts/docs_guide.py export-ignore
-/scripts/docs_highlight.py export-ignore
 /data/catalog.json text eol=lf
 /api/changelogs/*.json text eol=lf
+
+# Keep GitHub source downloads installable with Composer, npm and pip.
+/.github export-ignore
+/docs export-ignore
 /examples export-ignore
+/PLAN.md export-ignore
+/test export-ignore
+
+# Retain the Python backend, HTTP pinning tools and attestation verifier.
+/scripts/* export-ignore
+/scripts/build_python.py -export-ignore
+/scripts/http_gateway.py -export-ignore
+/scripts/http_pins.py -export-ignore
+/scripts/release_cbom.py -export-ignore
+/scripts/release_manifest.py -export-ignore
+/scripts/verify_attestation.py -export-ignore
