@@ -145,6 +145,15 @@ def check_mobile_navigation(browser, url):
             expect(nav).to_be_hidden()
             expect(menu).to_be_focused()
             menu.click()
+            # Move focus before the browser delivers the queued close event.
+            page.keyboard.press("/")
+            page.evaluate("""() => new Promise(resolve => {
+                const dialog = document.querySelector("dialog[open]");
+                dialog.addEventListener("close", () => resolve(), {once: true});
+                dialog.querySelector("[data-close]").click();
+                document.querySelector("#sections a").focus();
+            })""")
+            expect(nav.get_by_role("link").first).to_be_focused()
         else:
             expect(menu).to_be_hidden()
             expect(nav).to_be_visible()
