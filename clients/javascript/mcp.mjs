@@ -1,6 +1,7 @@
 import {pipeline} from 'node:stream/promises';
 import manifest from '../../package.json' with {type: 'json'};
-import {detectAndInspect, inspect, inspectBatch, lookup} from './index.mjs';
+import {detectAndInspect, inspect, inspectBatch, lookup, processors} from './index.mjs';
+import {maxBatchItems} from './inspection.mjs';
 import {transportResult} from './transport-result.mjs';
 import {inspectToolSchema} from './inspect-schema.mjs';
 
@@ -12,8 +13,12 @@ const serverInfo = {name: 'decline', version: manifest.version};
 const capabilities = {tools: {}};
 const publicListing = {ttlMs: 0, cacheScope: 'public'};
 const string = {type: 'string', minLength: 1, maxLength: 128};
+const maxBytes = 64 * 1024;
+const frameLimit = `Limit the complete JSON-RPC request to ${maxBytes} UTF-8 bytes.`;
+const checkSignals = 'Read every signals[].result.baseAction, even if primary is null. ' +
+  'Honor stop and stop_recurring on secondary signals within their scope.';
 const actions = {
-  lookup,
+  lookup: lookupWithHints,
   inspect,
   inspect_batch: (args) => inspectBatch(args?.items),
   detect_and_inspect: (args) => detectAndInspect(args?.response),
@@ -21,7 +26,8 @@ const actions = {
 const tools = [
   {
     name: 'lookup',
-    description: 'Look up an exact processor, API, field and string code in the offline catalog. Preserve leading zeros. Omit api only when the field identifies one profile.',
+    description: 'Look up an exact processor, field and string code. Preserve leading zeros. ' +
+      'Omit api only when the field selects one profile. Use choices to correct a field or select an API.',
     inputSchema: {
       type: 'object', additionalProperties: false, required: ['processor', 'field', 'code'],
       properties: {processor: string, api: string, field: string, code: string},
@@ -34,9 +40,9 @@ const tools = [
   },
   {
     name: 'inspect_batch',
-    description: 'Inspect several requests against one catalog snapshot. Results, including item errors, keep input order.',
+    description: `Inspect up to ${maxBatchItems} requests in order. Split batches to fit the byte limit.`,
     inputSchema: {type: 'object', required: ['items'], additionalProperties: false,
-      properties: {items: {type: 'array', items: inspectToolSchema()}}},
+      properties: {items: {type: 'array', maxItems: maxBatchItems, items: inspectToolSchema()}}},
   },
   {
     name: 'detect_and_inspect',
@@ -44,7 +50,26 @@ const tools = [
     inputSchema: {type: 'object', required: ['response'], additionalProperties: false,
       properties: {response: {type: 'object'}}},
   },
-].map(tool => ({...tool, annotations: {readOnlyHint: true, openWorldHint: false}}));
+].map(tool => ({
+  ...tool,
+  description: [tool.description, tool.name === 'lookup' ? '' : checkSignals,
+    'Unmapped results omit the code.', frameLimit].filter(Boolean).join(' '),
+  annotations: {readOnlyHint: true, openWorldHint: false},
+}));
+
+function lookupWithHints(args) {
+  const result = lookup(args);
+  if (result.error !== 'invalid_input' || typeof args?.processor !== 'string') return result;
+  const profiles = processors();
+  if (!Array.isArray(profiles)) return result;
+  const scoped = profiles.filter(profile => profile.processor === args.processor &&
+    (args.api === undefined || profile.api === args.api));
+  const matches = scoped.filter(profile => typeof args.field === 'string' && Object.hasOwn(profile.fields, args.field));
+  if (!scoped.length || matches.length === 1) return result;
+  // Only return names from the catalog. A guessed field or API may contain customer data.
+  const choices = (matches.length ? matches : scoped).map(({api, fields}) => ({api, fields: Object.keys(fields)}));
+  return {...result, choices};
+}
 
 function record(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -71,14 +96,15 @@ function toolResult(name, args) {
 // Only the 2025 handshake carries state. Modern requests stand on their own.
 function dispatcher() {
   let initialized = false;
-  return request => {
+  return (request, oversized) => {
     const id = typeof request?.id === 'string' || Number.isSafeInteger(request?.id) ?
         request.id : undefined;
     if (!record(request) || request.jsonrpc !== '2.0' || typeof request.method !== 'string' ||
         (Object.hasOwn(request, 'id') && id === undefined)) {
-      return failure(id, -32600, 'Invalid request');
+      return failure(oversized ? undefined : id, -32600, 'Invalid request');
     }
     if (id === undefined) return; // Notifications have no response.
+    if (oversized) return failure(id, -32600, frameLimit + ' Split batches or send fewer fields.');
 
     const {method, params = {}} = request;
     const invalid = () => failure(id, -32602, 'Invalid params');
@@ -133,10 +159,39 @@ function dispatcher() {
   };
 }
 
-// Bound partial and oversized lines while waiting for the next stdio delimiter.
-const maxBytes = 64 * 1024;
+// An SDK may put the id after a very large params object. For rejected frames only,
+// keep the outer JSON object and replace nested containers with {} or [] in place.
+// Only use this projection to reject a request or ignore a notification.
+function envelopeWriter(buffer) {
+  const closers = [];
+  let size = 0;
+  let quoted = false;
+  let escaped = false;
+  return bytes => {
+    for (const byte of bytes) {
+      const char = String.fromCharCode(byte);
+      if (!quoted && (char === '}' || char === ']') && closers.pop() !== char) return -1;
+      if (closers.length < 2) {
+        const space = !quoted && (char === ' ' || char === '\t' || char === '\r');
+        if (space && (!size || buffer[size - 1] === 32)) continue;
+        if (size === buffer.length) return -1;
+        buffer[size++] = space ? 32 : byte;
+      }
+      if (escaped) escaped = false;
+      else if (quoted && char === '\\') escaped = true;
+      else if (char === '"') quoted = !quoted;
+      else if (!quoted && (char === '{' || char === '[')) {
+        if (closers.length === maxBytes) return -1;
+        closers.push(char === '{' ? '}' : ']');
+      }
+    }
+    return size;
+  };
+}
+
 async function* frames(input) {
-  let parts = [];
+  const buffer = Buffer.alloc(maxBytes);
+  let compact;
   let size = 0;
   for await (const chunk of input) {
     const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
@@ -144,11 +199,16 @@ async function* frames(input) {
     while (start < bytes.length) {
       const newline = bytes.indexOf(10, start);
       const end = newline === -1 ? bytes.length : newline;
-      size += end - start;
-      if (size <= maxBytes) parts.push(bytes.subarray(start, end));
+      const part = bytes.subarray(start, end);
+      if (!compact && size + part.length > maxBytes) {
+        compact = envelopeWriter(buffer);
+        size = compact(buffer.subarray(0, size));
+      }
+      // Discard through LF if even the envelope exceeds the recovery budget.
+      if (size >= 0) size = compact ? compact(part) : size + part.copy(buffer, size);
       if (newline === -1) break;
-      yield size > maxBytes ? null : Buffer.concat(parts, size);
-      parts = [];
+      yield {bytes: buffer.subarray(0, Math.max(0, size)), oversized: Boolean(compact)};
+      compact = undefined;
       size = 0;
       start = end + 1;
     }
@@ -158,19 +218,16 @@ async function* frames(input) {
 async function* messages(input) {
   const dispatch = dispatcher();
   const decoder = new TextDecoder('utf-8', {fatal: true});
-  for await (const frame of frames(input)) {
-    if (frame === null) {
-      yield JSON.stringify(failure(undefined, -32600, 'Message exceeds 65536 bytes')) + '\n';
-      continue;
-    }
+  for await (const {bytes, oversized} of frames(input)) {
     let request;
     try {
-      request = JSON.parse(decoder.decode(frame));
+      request = JSON.parse(decoder.decode(bytes));
     } catch {
-      yield JSON.stringify(failure(undefined, -32700, 'Parse error')) + '\n';
+      const error = oversized ? failure(undefined, -32600, frameLimit) : failure(undefined, -32700, 'Parse error');
+      yield JSON.stringify(error) + '\n';
       continue;
     }
-    const reply = dispatch(request);
+    const reply = dispatch(request, oversized);
     if (reply) yield JSON.stringify(reply) + '\n';
   }
 }

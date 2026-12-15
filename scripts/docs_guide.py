@@ -414,7 +414,14 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         'and reports an explicit diagnostic when the parsed response does not identify a single operation. '
         'The tools read the installed catalog and reply over stdio. '
         'Unmapped results omit the code in both text and structured content. '
-        'Each UTF-8 request fits on one line of up to 64 KiB. Send only the fields your client needs.</p></section>',
+        'On a field error, use the returned <code>choices</code> to select a field and API for that processor.</p>',
+        '<p>Check every signal’s <code>result.baseAction</code>, even when <code>primary</code> is null. '
+        'A secondary instruction can stop a payment or recurring agreement independently of the primary result.</p>',
+        '<p>Send at most 1,000 items per batch. Each complete JSON-RPC request fits on one line of up to '
+        '65,536 UTF-8 bytes. The limit excludes the terminating LF and counts any preceding CR. '
+        'For larger requests, the server returns <code>-32600</code> '
+        'with the request ID when it can read the outer envelope. Malformed or excessively large envelopes '
+        'may prevent identification. Split large batches and omit unrelated data.</p></section>',
         '<section id="official-sdks"><h2>Using with official provider SDKs</h2>',
         '<p>After your Stripe SDK verifies a '
         '<a href="https://docs.stripe.com/api/events/types#event_types-payment_intent.payment_failed" '
