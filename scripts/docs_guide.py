@@ -571,7 +571,8 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         'Pass the failed sale result. For local batch inspection or detection use <code>sdk.braintreeFields(sale)</code>. '
         'A spread can carry a reference to the gateway.</td></tr>',
         '<tr><th scope="row">Adyen 32.3.0</th><td><code>sdk.adyenPayment(payment)</code><br>'
-        'Pass the Checkout <code>PaymentResponse</code>. A refusal reason can stop a recurring payment.</td></tr>',
+        'Pass the Checkout <code>PaymentResponse</code>. A refusal reason can stop a recurring payment. '
+        'Review <code>additionalData.merchantAdviceCode</code> separately when present.</td></tr>',
         '<tr><th scope="row">Square 47.0.0</th><td><code>sdk.squareError(err)</code><br>'
         'Pass the caught <code>SquareError</code>. The recipe reads its <code>body</code>.</td></tr>',
         '<tr><th scope="row">PayPal 2.5.0</th><td><code>sdk.paypalOrder(reply)</code> or '
