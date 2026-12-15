@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import https from "node:https";
+import { syncBuiltinESMExports } from "node:module";
 import test from "node:test";
 import { inspect } from "@pwngh/decline";
 
@@ -46,6 +48,32 @@ for (const [processor, file] of Object.entries(files)) {
     assert.equal(mod.normalize({future_field:"future"}).ok, false);
   });
 }
+
+test("default transports require TLS 1.3 and verify the gateway certificate", async (t) => {
+  // The adapters import the named request export. Sync it on both install and restore.
+  const request = t.mock.method(https, "request", () => {
+    throw new Error("Intercepted before connecting");
+  });
+  syncBuiltinESMExports();
+  try {
+    for (const file of Object.values(files)) {
+      if (!file.startsWith("js/") || file === "js/iso8583.mjs") continue;
+      const mod = await import("../examples/" + file);
+      const Client = Object.entries(mod).find(([key]) => key.endsWith("Client"))[1];
+      const method = Object.getOwnPropertyNames(Client.prototype)[1];
+      const client = new Client({ baseUrl: "https://gateway.invalid/api/" });
+      request.mock.resetCalls();
+      await client[method]({ amount: 1 });
+      assert.equal(request.mock.callCount(), 1, file);
+      const [, options] = request.mock.calls[0].arguments;
+      assert.equal(options.minVersion, "TLSv1.3", file);
+      assert.equal(options.rejectUnauthorized, true, file);
+    }
+  } finally {
+    request.mock.restore();
+    syncBuiltinESMExports();
+  }
+});
 
 test("all published providers have an exact single-file download", () => {
   const root = new URL("../", import.meta.url);

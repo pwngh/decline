@@ -7,13 +7,22 @@ The transport examples accept a provider-ready body and an injected transport. T
 ```js
 import { StripeClient } from "./js/stripe.mjs";
 
+const error = {
+  type: "card_error",
+  code: "card_declined",
+  decline_code: "expired_card",
+};
+
 const client = new StripeClient({
   baseUrl: "https://api.stripe.com",
-  transport: async () => Response.json({
-    error: { type: "card_error", code: "card_declined", decline_code: "expired_card" }
-  }, { status: 402 })
+  transport: async () => Response.json({ error }, { status: 402 }),
 });
-const payment = await client.createPaymentIntent({ amount: 100, currency: "usd" });
+
+const payment = await client.createPaymentIntent({
+  amount: 100,
+  currency: "usd",
+});
+
 console.log(payment.reason, payment.nextStep);
 ```
 

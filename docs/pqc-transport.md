@@ -19,8 +19,7 @@ To check server support with OpenSSL 3.5 or later, require the hybrid group in
 a certificate-verified handshake:
 
 ```sh
-openssl s_client -connect "${GATEWAY_HOST}:443" -servername "$GATEWAY_HOST" \
-  -verify_hostname "$GATEWAY_HOST" -verify_return_error -tls1_3 -groups X25519MLKEM768 </dev/null
+openssl s_client -connect "${GATEWAY_HOST}:443" -servername "$GATEWAY_HOST" -verify_hostname "$GATEWAY_HOST" -verify_return_error -tls1_3 -groups X25519MLKEM768 </dev/null
 ```
 
 Injected transports use the caller's TLS configuration. Apply the same TLS

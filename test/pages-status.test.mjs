@@ -113,19 +113,19 @@ test("usage examples expose field previews for the local variables in each snipp
   const targets = [
     ["response: reply", {requestReport: "inspection", cardReport: "optional-inspection"}],
     ["response: err.body", {requestReport: "inspection", result: "lookup"}],
-    ["const result = decide(", {result: "field-decision"}],
+    ['const result = decide({ processor: "nacha"', {result: "field-decision"}],
     ['result = decide({"processor":', {result: "field-decision"}],
-    ["$result = \\Decline\\decide(", {$result: "field-decision"}],
+    ["$result = decide(", {$result: "field-decision"}],
     ["error: err.raw", {payment: "lookup"}],
     ["err.json_body", {payment: "lookup"}],
     ["getJsonBody())", {$payment: "lookup"}],
-    ["const { report, primaryDecision }", {report: "decision-report", primaryDecision: "primary-decision"}],
+    ["const { report, primaryDecision, stops }", {report: "decision-report", primaryDecision: "primary-decision"}],
     ['"affinipay"', {report: "inspection"}],
     ["PlaidError", {failure: "lookup"}],
     ["plaid.core.api_error", {failure: "lookup"}],
     ["failure_url", {state: "lookup", failure: "optional-provider"}],
     ["response: paymentResponse", {primary: "primary", signals: "signals"}],
-    ["suite.cases.find", {hold: "hold", payment: "hold-payment"}],
+    ["cases.find", {hold: "hold", payment: "hold-payment"}],
   ];
   for (const [fragment, variables] of targets) {
     const block = blocks.find(html => html.replace(/<[^>]+>/g, "").includes(fragment));

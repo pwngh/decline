@@ -59,6 +59,6 @@
     "types:check": "python3 -B scripts/build_types.py --check",
     "test": "npm run types:check && python3 -B test/conformance.py && python3 -B -m unittest discover -s test && node --test test/*.test.mjs",
     "docs:build": "python3 -B scripts/build_docs.py",
-    "docs:check": "python3 -B scripts/build_docs.py --check"
+    "docs:check": "python3 -B scripts/build_docs.py --check && python3 -B scripts/check_public_examples.py"
   }
 }

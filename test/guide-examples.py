@@ -1,0 +1,165 @@
+"""Execute the public guide in the installed consumer and keep its sources for strict checks."""
+
+import json
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "test")]
+from check_public_examples import public_examples
+from guide_fixtures import wrap, write_fixtures
+
+
+cli = "./node_modules/.bin/decline"
+package = Path("node_modules/@pwngh/decline")
+assert (package / "README.md").read_bytes() == (ROOT / "README.md").read_bytes()
+held = "held_for_review check_status_first"
+stopped = "insufficient_funds contact_customer\nstop_recurring"
+outputs = {
+    "Inspect Square errors": "insufficient_funds contact_customer",
+    "Look up an exact field": "insufficient_funds contact_customer",
+    "Keep the field with an unknown code": "transactionResponse.responseCode unknown",
+    "Inspect all fields in a response": "processorResponseCode contact_customer\nmerchantAdviceCode stop_recurring",
+    "Customer guidance during checkout": "Please check your card’s security code.",
+    "Check a proposed Visa reattempt": "same_credential_prohibited",
+    "Gateway examples": "expired_card contact_customer",
+    "inspect-payment": stopped,
+    "nacha-decision": "duplicate check_status_first",
+    "response-decision": "check_status_first [ 'avs' ]\n2",
+    "hold-status": held,
+    "adyen-payment": "payment_declined 2",
+}
+detection = {
+    "js": "authorizeNet.transaction",
+    "python": "ambiguous_operation",
+    "php": "unrecognized_operation",
+}
+
+
+def run(command, source=None):
+    return subprocess.check_output(command, input=source, text=True, timeout=25).strip()
+
+
+def execute(example):
+    lang = example.language
+    name = example.key or example.label
+    expected = outputs.get(name, "")
+    if name == "detection":
+        expected = detection[lang]
+    source = example.source
+    if example.path.name == "usage.html" and name not in {
+        "hold-status",
+        "nacha-decision",
+        "response-decision",
+        "detection",
+        "batch",
+        "routing",
+        "stripe-webhook",
+    }:
+        source = wrap(example)
+    if name == "batch":
+        source += (
+            "\n"
+            + {
+                "js": "console.log(JSON.stringify(results));",
+                "python": "import json\nprint(json.dumps(results))",
+                "php": "echo json_encode($results, JSON_THROW_ON_ERROR);",
+            }[lang]
+        )
+    # Keep the original JS extension for modules with JSDoc types.
+    suffix = {"js": "mts", "python": "py", "php": "php"}[lang]
+    if name in ("stripe-webhook", "routing"):
+        suffix = "mjs"
+    path = Path(f"guide_{example.path.stem}_{example.line}.{suffix}")
+    path.write_text(source + "\n", encoding="utf-8")
+    if lang == "js":
+        actual = run(["node", "--input-type=module"], source)
+    elif lang == "python":
+        actual = run(["venv/bin/python", path])
+    else:
+        actual = run(["php", "-d", "zend.assertions=1", path])
+    if name == "batch":
+        first, second = json.loads(actual)
+        assert first["primary"]["reason"] == "held_for_review" and second == {"error": "invalid_input"}
+    else:
+        assert actual == expected, (path, actual, expected)
+
+
+def check_cli(examples):
+    replies = []
+    for example in examples:
+        if example.language != "sh" or example.label not in ("Command line", "Terminal"):
+            continue
+        for command, body in re.findall(r"^([^\n]*) <<'JSON'\n(.*?)^JSON$", example.source, re.M | re.S):
+            args = shlex.split(command)
+            if args[:2] == ["npx", "@pwngh/decline"]:
+                args[:2] = [cli]
+            assert args[0] == cli
+            replies.append(json.loads(run(args, body)))
+    sale, iso, hold = replies
+    assert sale["signals"][1]["result"]["baseAction"] == "stop_recurring"
+    assert iso["reason"] == "do_not_honor"
+    assert hold["primary"]["reason"] == "held_for_review"
+
+
+def check_skill(examples):
+    arguments = [json.loads(e.source) for e in examples if e.path.name == "SKILL.md" and e.language == "json"]
+    tools = ["lookup", "inspect", "detect_and_inspect", "inspect_batch"]
+    assert len(arguments) == len(tools)
+    frames = []
+    for i, (name, args) in enumerate(zip(tools, arguments)):
+        params = {
+            "name": name,
+            "arguments": args,
+            "_meta": {
+                "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                "io.modelcontextprotocol/clientCapabilities": {},
+            },
+        }
+        frames.append(json.dumps({"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": params}))
+    replies = [json.loads(line) for line in run([cli, "--mcp"], "\n".join(frames) + "\n").splitlines()]
+    exact, sale, hold, batch = [
+        r["result"]["structuredContent"] for r in sorted(replies, key=lambda r: r["id"])
+    ]
+    assert exact["reason"] == "insufficient_funds"
+    assert [s["result"]["baseAction"] for s in sale["signals"]] == ["contact_customer", "stop_recurring"]
+    assert (
+        hold["detectedOperation"] == "authorizeNet.transaction"
+        and hold["primary"]["reason"] == "held_for_review"
+    )
+    assert [r["primary"]["reason"] for r in batch["results"]] == [
+        "unauthorized",
+        "authorization_terms_mismatch",
+    ]
+
+
+write_fixtures()
+shutil.copy(ROOT / "docs/examples/braintree-advice.mjs", ".")
+shutil.copy(ROOT / "examples/js/iso8583.mjs", ".")
+Path("js").mkdir(exist_ok=True)
+shutil.copy(ROOT / "examples/js/stripe.mjs", "js")
+examples = list(public_examples())
+count = 0
+for example in examples:
+    if example.path.suffix not in (".md", ".html") or example.language not in ("js", "python", "php"):
+        continue
+    if example.path == ROOT / "README.md" and example.label in {
+        "Inspect a gateway response",
+        "JavaScript",
+        "Python",
+        "PHP",
+    }:
+        continue  # readme-examples.py runs these with matching and incorrect catalog pins.
+    try:
+        execute(example)
+    except Exception as error:
+        raise RuntimeError(f"{example.path}:{example.line} ({example.label})") from error
+    count += 1
+
+check_cli(examples)
+check_skill(examples)
+print(f"Executed {count} guide examples, 3 CLI requests and all 4 MCP tool examples.")

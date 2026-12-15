@@ -1,31 +1,27 @@
-"""@filename:    examples/python/plaid_auth.py
-@description: Plaid Sandbox Auth Get and Item/Auth webhook example.
+"""Plaid Sandbox Auth Get and Item/Auth webhook example.
 
 Interprets Auth Get failures and parsed Item or Auth webhook
 payloads with the local Decline catalog. Requires Python 3.11+.
 """
 
-# ------------------------------------------------------------------------
 # Plaid Sandbox API
 #
 # Auth Get    https://sandbox.plaid.com/auth/get
 # Reference   https://plaid.com/docs/sandbox/
-# ------------------------------------------------------------------------
 
-# ------------------------------------------------------------------------
 # Sandbox test scenarios
 #
 # Bank login       user_good / pass_good
 # Login required   Use /sandbox/item/reset_login on a Sandbox Item.
 # Test endpoints   https://plaid.com/docs/api/sandbox/
-# ------------------------------------------------------------------------
 
 from __future__ import annotations
 
 import json
 import ssl
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, TypedDict
+from typing import TypedDict
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
@@ -64,18 +60,48 @@ def normalized(body, operation, status=200):
     Returns:
         The matched fields and canonical decision, including unresolved signals.
     """
-    report = inspect({"processor": PROCESSOR, "operation": operation, "response": body})
+    report = inspect(
+        {
+            "processor": PROCESSOR,
+            "operation": operation,
+            "response": body,
+        }
+    )
     signals = tuple(report.get("signals", ()))
     row = report.get("primary") or {}
     action = row.get("baseAction")
-    version = next((s["result"]["dataVersion"] for s in signals if "dataVersion" in s["result"]), None)
-    matched = bool(row.get("sources"))
-    outcome = "matched" if matched else ("unresolved" if 200 <= status < 300 else "http_error")
-    return GatewayResult(reason=row.get("reason"), next_step=action, base_action=action,
-                         reconnect_required=action == "reconnect_bank", audience=row.get("audience"),
-                         card_status=row.get("cardStatus"), sources=tuple(row.get("sources", ())),
-                         catalog_version=version, signals=signals,
-                         outcome=outcome)
+    version = next(
+        (
+            signal["result"]["dataVersion"]
+            for signal in signals
+            if "dataVersion" in signal["result"]
+        ),
+        None,
+    )
+
+    matched = "baseAction" in row
+    success = 200 <= status < 300
+    if matched:
+        outcome = "matched"
+    elif success:
+        outcome = "unresolved"
+    else:
+        outcome = "http_error"
+
+    return GatewayResult(
+        reason=row.get("reason"),
+        next_step=action,
+        base_action=action,
+        reconnect_required=action == "reconnect_bank",
+        audience=row.get("audience"),
+        card_status=row.get("cardStatus"),
+        sources=tuple(row.get("sources", ())),
+        catalog_version=version,
+        signals=signals,
+        outcome=outcome,
+    )
+
+
 # [END result]
 
 
@@ -100,19 +126,24 @@ def urllib_transport(request):
     context = ssl.create_default_context()
     context.minimum_version = ssl.TLSVersion.TLSv1_3
     try:
-        reply = build_opener(_NoRedirect(), HTTPSHandler(context=context)).open(request, timeout=15)
+        opener = build_opener(_NoRedirect(), HTTPSHandler(context=context))
+        reply = opener.open(request, timeout=15)
     except HTTPError as error:
         reply = error
     with reply:
-        return reply.status, reply.read(1048577)
+        return reply.status, reply.read(1_048_577)
 
 
 def exchange(url, method, headers, payload, handler, transport: Callable):
     try:
-        request = Request(url, method=method, headers=headers,
-                          data=json.dumps(payload).encode() if payload is not None else None)
+        request = Request(
+            url,
+            method=method,
+            headers=headers,
+            data=json.dumps(payload).encode() if payload is not None else None,
+        )
         status, raw = transport(request)
-        if len(raw) > 1048576:
+        if len(raw) > 1_048_576:
             return GatewayResult(outcome="malformed")
         body = json.loads(raw, object_pairs_hook=_pairs) if raw else {}
         if not isinstance(body, dict):
@@ -122,6 +153,8 @@ def exchange(url, method, headers, payload, handler, transport: Callable):
         return GatewayResult(outcome="malformed")
     except Exception:
         return GatewayResult(outcome="transport_error")
+
+
 # [END transport]
 
 # [START plaid_auth]
@@ -137,18 +170,36 @@ def auth_get(client_id, secret, access_token, *, transport=urllib_transport):
     Returns:
         The local error decision or a successful Auth read.
     """
+
     def handle(body, status):
-        if 200 <= status < 300 and isinstance(body.get("accounts"), list) and "numbers" in body:
+        if (
+            200 <= status < 300
+            and isinstance(body.get("accounts"), list)
+            and "numbers" in body
+        ):
             return GatewayResult(ok=True, outcome="auth_data_received")
         return normalized(body, "authError", status)
 
-    return exchange("https://sandbox.plaid.com/auth/get", "POST", {"Content-Type": "application/json"},
-                    {"client_id": client_id, "secret": secret, "access_token": access_token}, handle, transport)
+    return exchange(
+        "https://sandbox.plaid.com/auth/get",
+        "POST",
+        {"Content-Type": "application/json"},
+        {
+            "client_id": client_id,
+            "secret": secret,
+            "access_token": access_token,
+        },
+        handle,
+        transport,
+    )
 
 
 def webhook(body):
     """Read a host-verified Item or Auth webhook. Bank verification is distinct from a transfer."""
     if not isinstance(body, dict):
         return GatewayResult()
-    return normalized(body, "authWebhook" if body.get("webhook_type") == "AUTH" else "authError")
+    operation = "authWebhook" if body.get("webhook_type") == "AUTH" else "authError"
+    return normalized(body, operation)
+
+
 # [END plaid_auth]
