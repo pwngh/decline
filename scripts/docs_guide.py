@@ -33,12 +33,13 @@ def inline(text):
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
 
 
-def code_example(source, language, label, *, heading=False, source_urls=(), variables=None, run=None):
+def code_example(source, language, label, *, heading=False, source_urls=(), variables=None, run=None, key=None):
     tag = "h3" if heading else "span"
     runnable = f' data-run="{escape(run, quote=True)}"' if run else ""
+    identity = f' data-example="{escape(key, quote=True)}"' if key else ""
     rendered = highlight(source, language, source_urls=source_urls, variables=variables)
     return (
-        f'<div class="code-block"{runnable}>'
+        f'<div class="code-block" data-language="{language}"{identity}{runnable}>'
         f'<div class="code-head"><{tag}>{escape(label)}</{tag}></div>'
         f'<pre><code>{rendered}</code></pre></div>'
     )
@@ -66,11 +67,11 @@ def overview(readme, _catalog):
         f'<p class="lead">{inline(parts[""])}</p>',
         '<section><h2>Inspect a gateway response</h2>',
         f'<p>{inline(intro.strip())}</p>',
-        code_example(sample.rstrip(), "javascript", "JavaScript"),
+        code_example(sample.rstrip(), "javascript", "JavaScript", key="inspect-payment"),
         f'<p>{inline(interpretation.strip())}</p>',
         '<p><a href="usage.html#braintree-sale">Inspect a Braintree SDK result</a> · '
         '<a href="usage.html#response-decision">Use decide() for the primary next step</a></p></section>',
-        '<section><h2>Install from GitHub</h2>',
+        '<section><h2>Install</h2>',
         '<div class="example-grid install-grid">', *install, '</div></section>',
         '<section><h2>Install offline</h2>',
         f'<p>{inline(offline.splitlines()[0])}</p>',
@@ -99,19 +100,25 @@ def stripe_catch_examples():
     """These fragments go inside the application's existing Stripe v1 exception handler."""
     examples = [
         ("JavaScript", """// Inside catch (err)
-if (!(err instanceof Stripe.errors.StripeError)) throw err;
-if (err instanceof Stripe.errors.StripeConnectionError || !err.raw?.type) throw err;
+if (!(err instanceof Stripe.errors.StripeError)) {
+  throw err;
+}
+if (err instanceof Stripe.errors.StripeConnectionError || !err.raw?.type) {
+  throw err;
+}
+
 const payment = decline.stripe.error({ error: err.raw });"""),
         ("Python", """# Inside except stripe.StripeError as err:
 if isinstance(err, stripe.APIConnectionError) or err.error is None:
     raise
+
 payment = decline.stripe.error(err.json_body)"""),
         ("PHP", r"""// Inside catch (\Stripe\Exception\ApiErrorException $err)
-if ($err instanceof \Stripe\Exception\ApiConnectionException || $err->getError() === null)
-{
-    throw $err ;
+if ($err instanceof \Stripe\Exception\ApiConnectionException || $err->getError() === null) {
+    throw $err;
 }
-$payment = \Decline\decline()->stripe->error($err->getJsonBody()) ;"""),
+
+$payment = \Decline\decline()->stripe->error($err->getJsonBody());"""),
     ]
     return [code_example(source, label.lower(), label, run="stripe-error",
                          variables={"$payment" if label == "PHP" else "payment": "lookup"})
@@ -163,12 +170,17 @@ def merchant_vectors(catalog, schema, decision_schema, example_entry):
 import { readFileSync } from "node:fs";
 import { lookup } from "@pwngh/decline";
 
-const suite = JSON.parse(readFileSync("merchant-test-vectors.json", "utf8"));
-const hold = suite.cases.find(test => test.id === "authorize-net-hold");
-assert.ok(hold);
-const payment = lookup(hold.input);
+const file = readFileSync("merchant-test-vectors.json", "utf8");
+const { cases, dataVersion } = JSON.parse(file);
+assert.ok(Array.isArray(cases));
 
-assert.equal(payment.dataVersion, suite.dataVersion);
+const hold = cases.find((test) => test.id === "authorize-net-hold");
+assert.ok(hold);
+
+const payment = lookup(hold.input);
+assert.ok("baseAction" in payment);
+
+assert.equal(payment.dataVersion, dataVersion);
 assert.equal(payment.baseAction, hold.expected.baseAction);''', "javascript", "JavaScript", variables={"hold": "hold", "payment": "hold-payment"}, run="merchant-vector"),
         f'<p>These {len(suite["cases"])} cases exercise {" and ".join(coverage)} in the catalog.</p>',
         '<details><summary>Catalog outcomes outside this sample</summary>', *remaining, '</details>',
@@ -177,15 +189,15 @@ assert.equal(payment.baseAction, hold.expected.baseAction);''', "javascript", "J
     ])
 
 
+def post_example(route, payload):
+    return f"curl --json @- http://127.0.0.1:3000/v1/inspect{route} <<'JSON'\n{json.dumps(payload, indent=2)}\nJSON"
+
+
 def batch_and_detection():
     body = {"transactionResponse": {"responseCode": "4"}}
     request = {"processor": "authorize.net", "operation": "transaction", "response": body}
     overlap = {**body, "error": {"decline_code": "insufficient_funds"}}
     unknown = {"status": "declined"}
-
-    def post(route, payload):
-        return (f"curl http://127.0.0.1:3000/v1/inspect/{route} "
-                f"--json '{json.dumps(payload, separators=(',', ':'))}'")
 
     return "\n".join([
         '<section id="inspect-batch"><h2>Inspect a batch</h2>',
@@ -194,22 +206,42 @@ def batch_and_detection():
         'Submit at most 1,000 items. A larger batch returns <code>{error: "invalid_input"}</code> '
         'for the whole batch and HTTP returns status 413. Send the array directly as the JSON body.</p>',
         '<div class="example-grid">',
-        code_example('import { inspectBatch } from "@pwngh/decline";\n'
-                     f'const results = inspectBatch([{json.dumps(request)}, null]);',
-                     "javascript", "JavaScript", variables={"results": "batch"}),
-        code_example('from decline import inspect_many\n'
-                     f'results = inspect_many([{json.dumps(request)}, None])',
-                     "python", "Python", variables={"results": "batch"}),
+        code_example("""import { inspectBatch } from "@pwngh/decline";
+
+const request = {
+  processor: "authorize.net",
+  operation: "transaction",
+  response: { transactionResponse: { responseCode: "4" } },
+};
+
+const results = inspectBatch([request, null]);""",
+                     "javascript", "JavaScript", variables={"results": "batch"}, key="batch"),
+        code_example("""from decline import inspect_many
+
+request = {
+    "processor": "authorize.net",
+    "operation": "transaction",
+    "response": {"transactionResponse": {"responseCode": "4"}},
+}
+
+results = inspect_many([request, None])""",
+                     "python", "Python", variables={"results": "batch"}, key="batch"),
         code_example(r"""<?php
+
+use function Decline\inspectBatch;
+
 require_once __DIR__ . '/vendor/autoload.php';
 
-$results = \Decline\inspectBatch([[
+$request = [
     'processor' => 'authorize.net',
     'operation' => 'transaction',
     'response' => ['transactionResponse' => ['responseCode' => '4']],
-], null]);""", "php", "PHP", variables={"$results": "batch"}),
+];
+
+$results = inspectBatch([$request, null]);""",
+                     "php", "PHP", variables={"$results": "batch"}, key="batch"),
         '</div>',
-        code_example(post("batch", [request, None]), "shell", "curl"),
+        code_example(post_example("/batch", [request, None]), "shell", "curl"),
         '</section>',
         '<section id="inspect-detect"><h2>Detect the operation and inspect</h2>',
         '<p>Pass a parsed response object. One matching operation adds <code>detectedOperation</code> '
@@ -219,22 +251,40 @@ $results = \Decline\inspectBatch([[
         'The HTTP endpoint accepts the response object as its JSON body and returns 400 '
         'for either detection error.</p>',
         '<div class="example-grid">',
-        code_example('import { detectAndInspect } from "@pwngh/decline";\n'
-                     f'const detected = detectAndInspect({json.dumps(body)});\n'
-                     'detected.detectedOperation; // "authorizeNet.transaction"',
-                     "javascript", "JavaScript", variables={"detected": "detection"}),
-        code_example('from decline import detect_and_inspect\n'
-                     f'detected = detect_and_inspect({json.dumps(overlap)})\n'
-                     'detected["error"]  # "ambiguous_operation"',
-                     "python", "Python", variables={"detected": "detection"}),
+        code_example("""import { detectAndInspect } from "@pwngh/decline";
+
+const detected = detectAndInspect({
+  transactionResponse: { responseCode: "4" },
+});
+
+if ("detectedOperation" in detected) {
+  console.log(detected.detectedOperation);
+}""", "javascript", "JavaScript", variables={"detected": "detection"}, key="detection"),
+        code_example("""from decline import detect_and_inspect
+
+response = {
+    "transactionResponse": {"responseCode": "4"},
+    "error": {"decline_code": "insufficient_funds"},
+}
+detected = detect_and_inspect(response)
+
+error = detected.get("error")
+if error:
+    print(error)""",
+                     "python", "Python", variables={"detected": "detection"}, key="detection"),
         code_example(r"""<?php
+
+use function Decline\detectAndInspect;
+
 require_once __DIR__ . '/vendor/autoload.php';
 
-$detected = \Decline\detectAndInspect(['status' => 'declined']);
-echo $detected['error']; // unrecognized_operation""",
-                     "php", "PHP", variables={"$detected": "detection"}),
+$detected = detectAndInspect(['status' => 'declined']);
+
+if (isset($detected['error'])) {
+    echo "{$detected['error']}\n";
+}""", "php", "PHP", variables={"$detected": "detection"}, key="detection"),
         '</div>',
-        code_example("\n".join(post("detect", payload) for payload in (body, overlap, unknown)),
+        code_example("\n\n".join(post_example("/detect", payload) for payload in (body, overlap, unknown)),
                      "shell", "curl"),
         '</section>',
     ])
@@ -245,9 +295,12 @@ def usage(readme, schema, decision_schema, catalog, responses):
     service = parts["Local HTTP API"]
     _, command = fences(service)
     entry = example_result(command, catalog)
-    examples = Path(__file__).resolve().parents[1] / "docs/examples"
+    root = Path(__file__).resolve().parents[1]
+    examples = root / "docs/examples"
     handler = (examples / "route-payment.mjs").read_text(encoding="utf-8").rstrip("\n")
     webhook = (examples / "stripe-webhook.mjs").read_text(encoding="utf-8").rstrip("\n")
+    registration = root / "skills/decline/references/registration.md"
+    mcp_config, = fences(readme_sections(registration.read_text(encoding="utf-8"))["Cursor and Claude Desktop"])
     path = urlsplit(command.removeprefix("curl ")).path.lstrip("/") + "/index.json"
     published = (f'<p><a href="{escape(path)}">Open this response as JSON</a></p>'
                  if path in responses else "")
@@ -292,26 +345,39 @@ def usage(readme, schema, decision_schema, catalog, responses):
         '<code>reason: "unknown"</code> and the catalog version.</p>',
         '<h3 id="offline-decide">Make the same decision offline</h3>',
         '<div class="example-grid">',
-        code_example('import { decide } from "@pwngh/decline";\n\n'
-                     'const result = decide({ processor: "nacha", code: "R24" });\n'
-                     'result.action; // "check_status_first"', "javascript", "JavaScript",
-                     variables={"result": "field-decision"}, run="nacha-decision"),
-        code_example('from decline import decide\n\n'
-                     'result = decide({"processor": "nacha", "code": "R24"})\n'
-                     'result["action"]  # "check_status_first"', "python", "Python",
-                     variables={"result": "field-decision"}, run="nacha-decision"),
-        code_example(r"""<?php
-require_once __DIR__ . '/vendor/autoload.php' ;
+        code_example("""import { decide } from "@pwngh/decline";
 
-$result = \Decline\decide(['processor' => 'nacha', 'code' => 'R24']) ;
-echo $result['action'] ; // check_status_first""", "php", "PHP",
-                     variables={"$result": "field-decision"}, run="nacha-decision"),
+const result = decide({ processor: "nacha", code: "R24" });
+
+if ("action" in result) {
+  console.log(result.reason, result.action);
+}""", "javascript", "JavaScript", variables={"result": "field-decision"}, run="nacha-decision"),
+        code_example("""from decline import decide
+
+result = decide({"processor": "nacha", "code": "R24"})
+
+if "action" in result:
+    print(result["reason"], result["action"])""",
+                     "python", "Python", variables={"result": "field-decision"}, run="nacha-decision"),
+        code_example(r"""<?php
+
+use function Decline\decide;
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+$result = decide(['processor' => 'nacha', 'code' => 'R24']);
+
+if (isset($result['action'])) {
+    echo "{$result['reason']} {$result['action']}\n";
+}""", "php", "PHP", variables={"$result": "field-decision"}, run="nacha-decision"),
         '</div>',
         code_example(" \\\n  ".join([
             "curl --get 'http://127.0.0.1:3000/v1/decide'",
-            "--data-urlencode 'processor=authorize.net' --data-urlencode 'api=json'",
+            "--data-urlencode 'processor=authorize.net'",
+            "--data-urlencode 'api=json'",
             "--data-urlencode 'field=transactionResponse.responseCode'",
-            "--data-urlencode 'code=4' --data-urlencode 'avs=A'",
+            "--data-urlencode 'code=4'",
+            "--data-urlencode 'avs=A'",
         ]), "shell", "Held transaction with AVS", run="hold-avs"),
         '<p>The transaction stays <code>held_for_review</code>. AVS result <code>A</code> adds a cited observation '
         'that the street address matched and the ZIP differed. Supply the result letter from the same transaction. '
@@ -327,13 +393,29 @@ echo $result['action'] ; // check_status_first""", "php", "PHP",
         '<code>inspect</code>. A held transaction with an address mismatch still needs a status check.</p>',
         code_example('''import { decide } from "@pwngh/decline";
 
-const response = { transactionResponse: { responseCode: "4", avsResultCode: "N" } };
-const { report, primaryDecision } = decide({
-  processor: "authorize.net", operation: "transaction", response
+const result = decide({
+  processor: "authorize.net",
+  operation: "transaction",
+  response: {
+    transactionResponse: { responseCode: "4", avsResultCode: "N" },
+  },
 });
-primaryDecision.action;      // "check_status_first"
-primaryDecision.usedContext; // ["avs"]
-report.signals.length;       // 2''', "javascript", "JavaScript",
+
+if ("error" in result) {
+  console.error("Decision failed", result.error);
+} else {
+  const { report, primaryDecision, stops } = result;
+
+  if (primaryDecision && "action" in primaryDecision) {
+    console.log(primaryDecision.action, primaryDecision.usedContext);
+  }
+
+  for (const stop of stops) {
+    console.log(stop.action);
+  }
+
+  console.log(report.signals.length);
+}''', "javascript", "JavaScript", key="response-decision",
                      variables={"report": "decision-report", "primaryDecision": "primary-decision"}),
         '<p><code>report</code> contains the complete inspection, including unmapped codes and separate advice. '
         '<code>primaryDecision</code> describes the selected field and is <code>null</code> for an unresolved '
@@ -356,8 +438,11 @@ report.signals.length;       // 2''', "javascript", "JavaScript",
         '<p>On your own server, POST the same processor, operation and response you pass to '
         '<code>inspect</code>. Send at most 64 KiB of UTF-8 JSON. This example inspects a '
         'reporting error returned by Authorize.net.</p>',
-        code_example("""curl --json '{"processor":"authorize.net","operation":"getTransactionDetails","response":{"messages":{"resultCode":"Error","message":{"code":"E00007"}}}}' \
-  http://127.0.0.1:3000/v1/inspect""", "shell", "curl", run="reporting-error"),
+        code_example(post_example("", {
+            "processor": "authorize.net",
+            "operation": "getTransactionDetails",
+            "response": {"messages": {"resultCode": "Error", "message": {"code": "E00007"}}},
+        }), "shell", "curl", run="reporting-error"),
         '<p>A complete inspection returns <code>200</code>, including when a field is unmapped. '
         'An invalid request or missing required operation returns <code>400</code>. The server returns '
         '<code>413</code> for an oversized body and <code>415</code> for an unsupported media type or encoding.</p>',
@@ -403,11 +488,9 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         'to connect the server and enable the skill. The server implements the '
         '<a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer" '
         'aria-describedby="external">Model Context Protocol</a>.</p>',
-        '<p>Install the npm package in your project. In a client that uses <code>mcpServers</code>, '
-        'replace the example path with the absolute path to its <code>decline</code> executable.</p>',
-        code_example(json.dumps({"mcpServers": {"decline": {
-            "command": "/path/to/project/node_modules/.bin/decline", "args": ["--mcp"],
-        }}}, indent=2), "json", "Client configuration"),
+        '<p>For a client that uses <code>mcpServers</code>, pin the npm package version. '
+        'The first run may download the package.</p>',
+        code_example(mcp_config, "json", "Client configuration"),
         '<p><code>lookup</code> takes an exact field and string code. <code>inspect</code> takes a processor, '
         'its response, and an operation when required. <code>inspect_batch</code> takes <code>{items}</code> '
         'and returns <code>{results}</code> in the same order. <code>detect_and_inspect</code> takes <code>{response}</code> '
@@ -459,13 +542,22 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         'read <code>result.errors</code> in your handler.</p>',
         code_example("""import { decline } from "@pwngh/decline";
 
-const report = result.success === false && result.transaction
-  ? decline.inspect({ processor: "braintree", operation: "transaction", response: result })
-  : null;""", "javascript", "Braintree Node SDK 3.41.1", variables={"report": "optional-inspection"}, run="braintree-sale"),
-        code_example(r"""$report = null ;
-if ($result->success === false && isset($result->transaction))
-{
-    $report = \Decline\inspect(['processor' => 'braintree', 'response' => $result]) ;
+let report = null;
+
+if (result.success === false && result.transaction) {
+  report = decline.inspect({
+    processor: "braintree",
+    operation: "transaction",
+    response: result,
+  });
+}""", "javascript", "Braintree Node SDK 3.41.1", variables={"report": "optional-inspection"}, run="braintree-sale"),
+        code_example(r"""$report = null;
+
+if ($result->success === false && isset($result->transaction)) {
+    $report = \Decline\inspect([
+        'processor' => 'braintree',
+        'response' => $result,
+    ]);
 }""", "php", "Braintree PHP SDK 6.40.1", variables={"$report": "optional-inspection"}, run="braintree-sale"),
         '<p>In PHP, pass the SDK transaction directly or its successful or failed result. '
         'Decline reads its populated transaction properties using the existing <code>braintree / node</code> catalog profile. '
@@ -488,8 +580,8 @@ if ($result->success === false && isset($result->transaction))
         'Its <code>agreementId</code> identifies the agreement charged by that attempt. '
         'Omit the debit if you cannot establish the link.</p>',
         code_example('import { readMerchantAdvice } from "./braintree-advice.mjs";\n\n'
-                     'const { report, advice, appliesTo } = readMerchantAdvice(result, recurringDebit);',
-                     "javascript", "JavaScript", variables={"report": "inspection", "advice": "merchant-advice",
+                     'const { report, advice, appliesTo } = readMerchantAdvice(\n  result,\n  recurringDebit,\n);',
+                     "javascript", "JavaScript", key="braintree-advice", variables={"report": "inspection", "advice": "merchant-advice",
                                                           "appliesTo": "advice-target"}),
         '<p><code>report.primary</code> describes the transaction. <code>advice</code> carries the separate '
         'lookup, including citations for a match. <code>appliesTo</code> identifies the declined transaction for <code>03</code> '
@@ -506,8 +598,11 @@ if ($result->success === false && isset($result->transaction))
 const reply = await client.payments.get({ paymentId });
 const payment = reply.payment;
 const card = payment?.sourceType === "CARD" ? payment.cardDetails : null;
+
 const requestReport = decline.inspect({ processor: "square", response: reply });
-const cardReport = card ? decline.inspect({ processor: "square", response: card }) : null;""",
+const cardReport = card
+  ? decline.inspect({ processor: "square", response: card })
+  : null;""",
                      "javascript", "Square · JavaScript",
                      variables={"requestReport": "inspection", "cardReport": "optional-inspection"}, run="square-payment"),
         '<p>Read <code>payment?.status</code> for the payment state. Each entry in <code>signals</code> '
@@ -517,9 +612,21 @@ const cardReport = card ? decline.inspect({ processor: "square", response: card 
         '<a href="https://github.com/square/square-nodejs-sdk/blob/196754a1a80b441f5ab80728076dba82d0e8a79e/src/errors/SquareError.ts#L38-L65" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>SquareError</code></a>. '
         'Import it from <code>"square"</code>. The SDK can synthesize a fallback error when the response has no v2 error list.</p>',
-        code_example("""if (!(err instanceof SquareError) || !Array.isArray(err.body?.errors)) throw err;
-const requestReport = decline.inspect({ processor: "square", response: err.body });
-if (!requestReport.signals?.some(({ result }) => "reason" in result)) throw err;""",
+        code_example("""if (!(err instanceof SquareError) || !Array.isArray(err.body?.errors)) {
+  throw err;
+}
+
+const requestReport = decline.inspect({
+  processor: "square",
+  response: err.body,
+});
+
+if (
+  "error" in requestReport ||
+  !requestReport.signals.some(({ result }) => "reason" in result)
+) {
+  throw err;
+}""",
                      "javascript", "Square · request failure",
                      variables={"requestReport": "inspection", "result": "lookup"}, run="square-error"),
         '<h3 id="affinipay-failed-charge">Read a failed AffiniPay charge event</h3>',
@@ -537,11 +644,19 @@ if (!requestReport.signals?.some(({ result }) => "reason" in result)) throw err;
         '<a href="https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/errors/PlaidError.ts" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-node 52.0.0 error</a>. '
         'Import <code>{ PlaidError }</code> from <code>"plaid"</code> alongside your SDK client.</p>',
-        code_example('if (!(err instanceof PlaidError)) throw err;\n'
-                     'const body = err.body;\n'
-                     'if (typeof body?.error_type !== "string" || !body.error_type.trim()) throw err;\n'
-                     'const failure = decline.plaid.authError({ error_code: body.error_code });\n'
-                     'if (failure.error) throw err;', "javascript", "Plaid · JavaScript", variables={"failure": "lookup"}, run="plaid-error"),
+        code_example("""if (!(err instanceof PlaidError)) {
+  throw err;
+}
+
+const body = err.body;
+if (typeof body?.error_type !== "string" || !body.error_type.trim()) {
+  throw err;
+}
+
+const failure = decline.plaid.authError({ error_code: body.error_code });
+if ("error" in failure) {
+  throw err;
+}""", "javascript", "Plaid · JavaScript", variables={"failure": "lookup"}, run="plaid-error"),
         '<p>With <a href="https://github.com/plaid/plaid-python/blob/00e9611950656a60d72bc2b46f113ca2670321c3/MIGRATION.md#update-error-handling" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-python 48.0.0</a>, '
         'pass the exception from <code>client.auth.get</code> or its parsed <code>PlaidError</code> body '
@@ -571,6 +686,7 @@ except ApiError as error:
 transfer = app_token.get(transfer_url).body
 state = decline.dwolla.transfer(transfer)
 failure = None
+
 if transfer["status"] == "failed":
     failure_url = transfer.get("_links", {}).get("failure", {}).get("href")
     if failure_url:
@@ -587,9 +703,18 @@ if transfer["status"] == "failed":
         '<code>PaymentsApi.paymentsDetails()</code> in <a href="https://github.com/Adyen/adyen-node-api-library/blob/'
         '71f66e15a6aa41e7aee7b7ec4e11d58d0a0566c6/src/services/checkout/paymentsApi.ts" '
         'target="_blank" rel="noopener noreferrer" aria-describedby="external">Adyen Node 32.3.0 (Checkout v72)</a>.</p>',
-        code_example('const { primary, signals } = decline.inspect({\n'
-                     '  processor: "adyen", operation: "payment", response: paymentResponse\n'
-                     '});', "javascript", "JavaScript", variables={"primary": "primary", "signals": "signals"}, run="adyen-payment"),
+        code_example("""const report = decline.inspect({
+  processor: "adyen",
+  operation: "payment",
+  response: paymentResponse,
+});
+
+if ("error" in report) {
+  console.error("Inspection failed", report.error);
+} else {
+  const { primary, signals } = report;
+  console.log(primary?.reason, signals.length);
+}""", "javascript", "JavaScript", variables={"primary": "primary", "signals": "signals"}, run="adyen-payment"),
         '<p>For <code>resultCode="Refused"</code>, <code>primary.reason</code> is <code>payment_declined</code>. '
         'A <code>refusalReasonCode</code> of <code>"12"</code> adds an <code>insufficient_funds</code> signal. '
         'Handle the authorization outcome in your verified '
@@ -611,7 +736,7 @@ if transfer["status"] == "failed":
         '<p>Pass the lookup result and your app’s handlers for the current transaction. '
         'If a response helper finds several matches, select the relevant one. '
         'For a matched code, apply any saved-card instruction, then route the payment action.</p>',
-        code_example(handler, "javascript", "JavaScript"),
+        code_example(handler, "javascript", "JavaScript", key="routing"),
         merchant_vectors(catalog, schema, decision_schema, entry),
         '<h3>Validate a catalog entry</h3>',
         '<p>Validate entries from the '

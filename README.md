@@ -11,15 +11,24 @@ import { decline } from "@pwngh/decline";
 
 const result = decline.decide({
   processor: "braintree",
-  response: { processorResponseCode: "2001", merchantAdviceCode: "21" }
+  response: {
+    processorResponseCode: "2001",
+    merchantAdviceCode: "21",
+  },
 });
 
 if ("error" in result) {
   console.error("Decision failed", result.error);
 } else {
   const primary = result.primaryDecision;
-  if (primary && "action" in primary) console.log(primary.reason, primary.action);
-  for (const stop of result.stops) console.log(stop.action);
+
+  if (primary && "action" in primary) {
+    console.log(primary.reason, primary.action);
+  }
+
+  for (const stop of result.stops) {
+    console.log(stop.action);
+  }
 }
 ```
 
@@ -35,10 +44,11 @@ Authorize.net returned transaction status `"4"`. Here’s how to read it in each
 import { decline } from "@pwngh/decline";
 
 const payment = decline.authorizeNet.status({ code: "4" });
+
 if ("error" in payment) {
   console.error("Lookup failed", payment.error);
-} else if ("sources" in payment) {
-  console.log(payment.reason, payment.baseAction); // held_for_review check_status_first
+} else if ("baseAction" in payment) {
+  console.log(payment.reason, payment.baseAction);
 } else {
   console.log("Unknown status");
 }
@@ -50,10 +60,11 @@ if ("error" in payment) {
 from decline import decline
 
 payment = decline.authorize_net.status({"code": "4"})
+
 if "error" in payment:
     print("Lookup failed")
-elif "sources" in payment:
-    print(payment["reason"], payment["baseAction"])  # held_for_review check_status_first
+elif "baseAction" in payment:
+    print(payment["reason"], payment["baseAction"])
 else:
     print("Unknown status")
 ```
@@ -62,19 +73,23 @@ else:
 
 ```php
 <?php
-require_once __DIR__ . '/vendor/autoload.php' ;
 
-$payment = \Decline\decline()->authorizeNet->status(['code' => '4']) ;
+use function Decline\decline;
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+$payment = decline()->authorizeNet->status(['code' => '4']);
+
 if (isset($payment['error'])) {
-    echo 'Lookup failed', PHP_EOL ;
-} elseif (isset($payment['sources'])) {
-    echo $payment['reason'], ' ', $payment['baseAction'], PHP_EOL ; // held_for_review check_status_first
+    echo "Lookup failed\n";
+} elseif (isset($payment['baseAction'])) {
+    echo "{$payment['reason']} {$payment['baseAction']}\n";
 } else {
-    echo 'Unknown status', PHP_EOL ;
+    echo "Unknown status\n";
 }
 ```
 
-Use the exact code the gateway sent. `"04"` is unknown and numeric `4` is invalid. If you have the whole response body, pass it to the [provider’s transaction helper](https://github.com/pwngh/decline/blob/main/docs/javascript.md).
+All three print `held_for_review check_status_first`. Use the exact code the gateway sent. `"04"` is unknown and numeric `4` is invalid. If you have the whole response body, pass it to the [provider’s transaction helper](https://github.com/pwngh/decline/blob/main/docs/javascript.md).
 
 ## Install
 
@@ -109,15 +124,42 @@ Use `lookup` for a field and code, or [`decide` for a cited next step](https://p
 ```js
 import { lookup } from "@pwngh/decline";
 
-lookup({
-  processor: "stripe", api: "v1",
-  field: "error.decline_code", code: "insufficient_funds"
+const payment = lookup({
+  processor: "stripe",
+  api: "v1",
+  field: "error.decline_code",
+  code: "insufficient_funds",
 });
+
+if ("error" in payment) {
+  console.error("Lookup failed", payment.error);
+} else if ("baseAction" in payment) {
+  console.log(payment.reason, payment.baseAction);
+} else {
+  console.log("Unknown code");
+}
 ```
 
-The npm package also includes an [offline command for JSON and NDJSON input](https://github.com/pwngh/decline/blob/main/docs/javascript.md#terminal).
+## Command line
+
+Pass a response on standard input. The [offline command](https://github.com/pwngh/decline/blob/main/docs/javascript.md#terminal) reads JSON or NDJSON.
+
+```sh
+npx @pwngh/decline inspect --processor braintree <<'JSON'
+{
+  "processorResponseCode": "2001",
+  "merchantAdviceCode": "21"
+}
+JSON
+```
+
+## MCP
 
 Agents can use the [Decline skill](https://github.com/pwngh/decline/blob/main/skills/decline/SKILL.md) with the [local MCP server](https://pwngh.github.io/decline/usage.html#mcp).
+
+```sh
+npx -y @pwngh/decline@0.73.0 --mcp
+```
 
 ## Local HTTP API
 

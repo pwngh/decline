@@ -16,15 +16,18 @@ const same = lookup({
   processor: "authorize.net",
   api: "json",
   field: "transactionResponse.responseCode",
-  code: "4"
+  code: "4",
 });
 
 const body = {
   messages: { resultCode: "Ok" },
-  transactionResponse: { responseCode: "4", avsResultCode: "N" }
+  transactionResponse: { responseCode: "4", avsResultCode: "N" },
 };
+
 const payment = decline.authorizeNet.transaction(body);
-const address = decline.authorizeNet.transaction(body, { field: "transactionResponse.avsResultCode" });
+const address = decline.authorizeNet.transaction(body, {
+  field: "transactionResponse.avsResultCode",
+});
 ```
 
 ### Keep the field with an unknown code
@@ -34,31 +37,46 @@ An unmapped offline lookup returns `reason`, `code`, and `dataVersion`. For a fu
 ```js
 import { lookup } from "@pwngh/decline";
 
-function lookupWithContext(input) {
-  const result = lookup(input);
-  if ("reason" in result && result.reason === "unknown") {
-    return { ...input, ...result };
-  }
-  return result;
-}
-
-const payment = lookupWithContext({
+const input = {
   processor: "authorize.net",
   api: "json",
   field: "transactionResponse.responseCode",
-  code: "04"
-});
+  code: "04",
+};
+
+const result = lookup(input);
+
+if ("error" in result) {
+  console.error("Lookup failed", result.error);
+} else if ("baseAction" in result) {
+  console.log(result.reason, result.baseAction);
+} else {
+  const unknown = { ...input, ...result };
+  console.log(unknown.field, unknown.reason);
+}
 ```
 
-Here `payment.code` stays `"04"` and `payment.reason` is `"unknown"`. The same string in ISO 8583’s 1987 ASCII field 39 means `card_retention_requested`.
+Here `unknown.code` stays `"04"` and `unknown.reason` is `"unknown"`. The same string in ISO 8583’s 1987 ASCII field 39 means `card_retention_requested`.
 
 ## Terminal
 
 After installing the npm package locally, pipe an exact lookup request or gateway response to the included command.
 
 ```sh
-echo '{"processor":"iso8583","api":"iso8583tool-spec87ascii","field":"39","code":"05"}' | ./node_modules/.bin/decline lookup
-echo '{"transactionResponse":{"responseCode":"4"}}' | ./node_modules/.bin/decline inspect --processor authorize.net --operation transaction
+./node_modules/.bin/decline lookup <<'JSON'
+{
+  "processor": "iso8583",
+  "api": "iso8583tool-spec87ascii",
+  "field": "39",
+  "code": "05"
+}
+JSON
+
+./node_modules/.bin/decline inspect --processor authorize.net --operation transaction <<'JSON'
+{
+  "transactionResponse": { "responseCode": "4" }
+}
+JSON
 ```
 
 In updated builds, HTTP, CLI and MCP return only `reason: "unknown"` and `dataVersion` for an unmapped code. Inspection signals keep the field and any item index. Use the offline clients if you need the original value. Retained HTTP images at `/v1@…/` keep their original response format and may return the submitted code.
@@ -80,10 +98,11 @@ For an MCP client, launch the same installed executable with `--mcp`. See the [s
 In your app’s virtual environment, run `python -m pip install decline`. With a local checkout, `python -m pip install --no-index /path/to/decline` also builds and installs offline. The package includes its catalog and provider definitions. To run straight from source, add the checkout’s `clients/python` directory to `PYTHONPATH`.
 
 ```python
-from decline import decline, lookup
+from decline import decline
 
 body = {"transactionResponse": {"responseCode": "4"}}
 payment = decline.authorize_net.transaction(body)
+
 assert payment == decline.authorize_net.status({"code": "4"})
 ```
 
@@ -95,8 +114,16 @@ Pass a decoded dictionary with a `returnCode` key or a single type-99 addenda re
 from decline import decline, lookup
 
 decoded = decline.nacha.return_entry({"returnCode": "R01"})
-record = "799R01".ljust(94)  # Synthetic record for this lookup
-exact = lookup({"processor": "nacha", "api": "ach", "field": "returnCode", "code": "R01"})
+record = "799R01".ljust(94)  # Synthetic addenda record
+exact = lookup(
+    {
+        "processor": "nacha",
+        "api": "ach",
+        "field": "returnCode",
+        "code": "R01",
+    }
+)
+
 assert decline.nacha.return_entry(record) == decoded
 assert exact == decoded
 ```
@@ -107,10 +134,13 @@ For a Dwolla transfer, pass the linked failure resource to `decline.dwolla.failu
 from decline import decline
 
 dwolla = decline.dwolla.failure({"code": "R24"})
+assert "error" not in dwolla
 assert dwolla["reason"] == "unknown"
 
 # The ACH return record separately confirms R24.
 nacha = decline.nacha.return_entry({"returnCode": "R24"})
+assert "error" not in nacha
+assert "baseAction" in nacha
 assert nacha["processor"] == "nacha"
 assert nacha["reason"] == "duplicate"
 assert nacha["baseAction"] == "check_status_first"
@@ -125,33 +155,64 @@ composer require pwngh/decline
 ```
 
 ```php
-use function Decline\decline ;
-use function Decline\lookup ;
-require_once __DIR__ . '/vendor/autoload.php' ;
+<?php
 
-$body = ['transactionResponse' => ['responseCode' => '4']] ;
-$payment = decline()->authorizeNet->transaction($body) ;
-$held = decline()->authorizeNet->status(['code' => '4']) ;
+use function Decline\decline;
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+$body = ['transactionResponse' => ['responseCode' => '4']];
+$payment = decline()->authorizeNet->transaction($body);
+$held = decline()->authorizeNet->status(['code' => '4']);
+
+assert(($payment['reason'] ?? null) === 'held_for_review');
+assert(($held['baseAction'] ?? null) === 'check_status_first');
 ```
 
-For an offline checkout, use `require_once '/path/to/decline/clients/php/decline.php' ;` in place of the Composer autoloader.
+For an offline checkout, use `require_once '/path/to/decline/clients/php/decline.php';` in place of the Composer autoloader.
+
+### Inspect Square errors
 
 Pass the original JSON response text directly to `inspect`.
 
 ```php
-$json = '{"errors":[{"category":"PAYMENT_METHOD_ERROR","code":"INSUFFICIENT_FUNDS"}]}' ;
-$report = \Decline\inspect(['processor' => 'square', 'response' => $json]) ;
+<?php
+
+use function Decline\inspect;
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+$json = <<<'JSON'
+{
+  "errors": [
+    {
+      "category": "PAYMENT_METHOD_ERROR",
+      "code": "INSUFFICIENT_FUNDS"
+    }
+  ]
+}
+JSON;
+
+$report = inspect([
+    'processor' => 'square',
+    'response' => $json,
+]);
+
+$primary = $report['primary'] ?? null;
+if (isset($primary['baseAction'])) {
+    echo "{$primary['reason']} {$primary['baseAction']}\n";
+}
 ```
 
 If you decode the body yourself, pass `json_decode($json, false, 512, JSON_THROW_ON_ERROR)` as `response` to preserve JSON objects and lists. Associative arrays work for ordinary records. In associative mode, `{}` and `[]` both become an empty array, and `{"0":"x"}` and `["x"]` both become the same list.
 
 For [Converge](https://developer.elavon.com/products/xml-api/v1/api-reference) and [Portico](https://posgateway.secureexchange.net/Hps.Exchange.PosGateway/PosGatewayService.asmx?op=DoTransaction), pass the provider’s XML 1.0 response as UTF-8 text. PHP also accepts UTF-16 byte streams with `iconv`.
 
-In both languages, the generic `lookup` takes a map with `processor`, `api`, `field`, and `code`. To choose one of several errors in a Square reply, pass `field="errors[].code", index=1` in Python or `['field' => 'errors[].code', 'index' => 1]` in PHP.
+In Python and PHP, the generic `lookup` takes a map with `processor`, `api`, `field`, and `code`. To choose one of several errors in a Square reply, pass `field="errors[].code", index=1` in Python or `['field' => 'errors[].code', 'index' => 1]` in PHP.
 
 ## Type checking
 
-The npm package includes TypeScript declarations. The Python wheel includes annotated dictionary shapes and a `py.typed` marker. Handle `error` first, then check for `sources` before reading `baseAction`. In Python, use `if "error" in payment` followed by `elif "sources" in payment` so both type checkers can narrow the result. An unmapped offline lookup carries its original code and catalog version. For `decide`, check for `action` on a match, `error` on an invalid or unavailable decision, and `reason: "unknown"` with `dataVersion` on an unmapped decision.
+The npm package includes TypeScript declarations. The Python wheel includes annotated dictionary shapes and a `py.typed` marker. Handle `error` first. A matched lookup has `baseAction`. In Python, use `if "error" in payment` followed by `elif "baseAction" in payment`. An unmapped offline lookup carries its original code and catalog version. For `decide`, check for `action` on a match, `error` on an invalid or unavailable decision, and `reason: "unknown"` with `dataVersion` on an unmapped decision. For a response decision, read `stops` even if `primaryDecision` is null.
 
 For Psalm, add the installed stub to your project's `psalm.xml` and run your normal analysis command. It describes the provider helpers and the generic calls, including error and unknown results.
 
@@ -182,16 +243,21 @@ import { inspect } from "@pwngh/decline";
 
 const report = inspect({
   processor: "braintree",
-  response: { processorResponseCode: "2001", merchantAdviceCode: "21" }
+  response: {
+    processorResponseCode: "2001",
+    merchantAdviceCode: "21",
+  },
 });
 
-if ("signals" in report) {
-  for (const {field, result} of report.signals) {
-    if ("sources" in result) console.log(field, result.baseAction);
+if ("error" in report) {
+  console.error("Inspection failed", report.error);
+} else {
+  for (const { field, result } of report.signals) {
+    if ("baseAction" in result) {
+      console.log(field, result.baseAction);
+    }
   }
 }
-// processorResponseCode contact_customer
-// merchantAdviceCode stop_recurring
 ```
 
 Braintree selects the detail for the failed stage. On `processor_declined`, a consistent 2xxx authorization detail can become primary. Code `3000` describes a processing network failure, and refund code `1005` reports submission for settlement. In those cases the status stays primary and the code remains in `signals`. [Authorization response codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses/)
@@ -219,11 +285,20 @@ For a reporting call, pass the response body, `getTransactionDetailsResponse` or
 Pass the original response to `customerText` for optional, fixed English checkout copy. JavaScript exposes `decline.customerText`, Python exposes `decline.customer_text`, and PHP exposes the function `\Decline\customerText`. The host decides whether and where to display the message.
 
 ```js
+import { decline } from "@pwngh/decline";
+
 const text = decline.customerText({
   processor: "stripe",
-  response: { error: { type: "card_error", code: "card_declined", decline_code: "incorrect_cvc" } }
+  response: {
+    error: {
+      type: "card_error",
+      code: "card_declined",
+      decline_code: "incorrect_cvc",
+    },
+  },
 });
-// "Please check your card’s security code."
+
+console.log(text);
 ```
 
 Coverage starts with six Stripe card declines. Lost, stolen and fraudulent cards share one neutral message. Incorrect CVC, expired card and authentication required each have a specific prompt. Pass the complete parsed error envelope. JSON text, additional payment or advice fields, conflicting signals, and unsupported responses produce `null` (`None` in Python). Use `inspect` for the operator-facing reasons and sources.
@@ -267,8 +342,16 @@ For a create-transaction `responseCode` you already extracted, `decline.authoriz
 If a selected field occurs several times, the call returns `{ error: "multiple_matches", field, count }`. Pass a zero-based `index` to choose the item. For PayPal, positions follow the purchase units in order, then authorizations followed by captures within each unit. If some items omit the selected field, their positions are preserved and an ambiguous result includes the available `indices`.
 
 ```js
-const body = { errors: [{ code: "CARD_DECLINED" }, { code: "INSUFFICIENT_FUNDS" }] };
-const result = decline.square.error(body, { field: "errors[].code", index: 1 });
+import { decline } from "@pwngh/decline";
+
+const body = {
+  errors: [{ code: "CARD_DECLINED" }, { code: "INSUFFICIENT_FUNDS" }],
+};
+
+const result = decline.square.error(body, {
+  field: "errors[].code",
+  index: 1,
+});
 ```
 
 These calls cover the response types listed above. For another cataloged API version, operation or separately extracted field, use the qualified `lookup({ processor, api, field, code })`. See the [processor profiles and source references](coverage.md).

@@ -2,7 +2,40 @@
 
 An explicit setup request authorizes registration for the requested client or clients. If Decline is missing during a payment diagnosis, report that and ask before changing settings. Use the current client unless the user asks for another one or both.
 
-## Find the server
+## Use the published package
+
+With Node 22.12 or later, use the command for the requested client. Check the current entry with `codex mcp get decline` or `claude mcp get decline` first. Keep a working registration. The first `npx` run may download the package.
+
+### Codex
+
+```sh
+codex mcp add decline -- npx -y @pwngh/decline@0.73.0 --mcp
+codex mcp get decline
+```
+
+### Claude Code
+
+```sh
+claude mcp add --transport stdio --scope user decline -- npx -y @pwngh/decline@0.73.0 --mcp
+claude mcp get decline
+```
+
+### Cursor and Claude Desktop
+
+Merge the `decline` entry into the client’s existing `mcpServers` object. Preserve other servers.
+
+```json
+{
+  "mcpServers": {
+    "decline": {
+      "command": "npx",
+      "args": ["-y", "@pwngh/decline@0.73.0", "--mcp"]
+    }
+  }
+}
+```
+
+## Use a local installation
 
 Use the existing Decline checkout or installed npm package. Its root contains `bin/decline.mjs` and `skills/decline`. From that root, find the absolute paths and verify the CLI with Node 22.12 or later.
 
@@ -12,7 +45,7 @@ decline_node="$(command -v node)"
 "$decline_node" "$decline_root/bin/decline.mjs" --help
 ```
 
-## Codex
+### Codex
 
 Check `codex mcp get decline`. If the entry is missing, register it and check it again.
 
@@ -31,7 +64,7 @@ if [ ! -e "$skill_dir/decline" ] && [ ! -L "$skill_dir/decline" ]; then
 fi
 ```
 
-## Claude Code
+### Claude Code
 
 Check `claude mcp get decline`. If the entry is missing, register it at user scope and verify that Claude Code reports it connected.
 

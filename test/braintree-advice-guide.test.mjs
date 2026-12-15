@@ -27,7 +27,7 @@ test("the published usage snippet imports its downloadable example", () => {
   assert.ok(section.includes('href="examples/braintree-advice.mjs" download'));
   const code = section.split("<pre><code>")[1].replace(/<[^>]+>/g, "");
   assert.equal(code, 'import { readMerchantAdvice } from "./braintree-advice.mjs";\n\n' +
-    'const { report, advice, appliesTo } = readMerchantAdvice(result, recurringDebit);');
+    'const { report, advice, appliesTo } = readMerchantAdvice(\n  result,\n  recurringDebit,\n);');
   for (const kind of ["inspection", "merchant-advice", "advice-target"]) {
     assert.ok(section.includes(`data-fields="${kind}"`) && page.includes(`<template id="fields-${kind}">`));
   }

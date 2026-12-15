@@ -1,85 +1,128 @@
-/*
- * @filename:    examples/js/nuvei.mjs
- * @description: Nuvei Payments REST 2.0 example.
+/**
+ * Nuvei Payments REST 2.0 example.
  *
  * Sends payments and follow-up operations and interprets documented
  * payment responses with the local Decline catalog.
  * Supply gateway credentials and request fields from the calling app.
  */
 
-// ------------------------------------------------------------------------
 // Nuvei Payments REST 2.0
 //
 // Integration   Use the REST 2.0 environment and API key supplied for your account.
 // Production    https://api.nuvei.com/payment-api/
 // Reference     https://docs.nuvei.com/api/v2/main/docs/introduction/
-// ------------------------------------------------------------------------
 
-// ------------------------------------------------------------------------
 // Sandbox testing
 //
 // Visa approval   4761344136141390  Non-3DS
 // Visa decline    4008370896662369  UK non-3DS
 // Test cards      https://docs.nuvei.com/documentation/additional-links/rest-2-0/integration/testing-cards/
-// ------------------------------------------------------------------------
 
 import { request as httpsRequest } from "node:https";
 import { decline } from "@pwngh/decline";
 
 // Use the runtime trust store and TLS groups, with no redirect or TLS 1.2 fallback.
-function httpsTransport(url, {method, headers, body, signal}) {
+function httpsTransport(url, { method, headers, body, signal }) {
   return new Promise((resolve, reject) => {
-    const request = httpsRequest(url, {
-      method, headers, signal, agent: false,
-      minVersion: "TLSv1.3", rejectUnauthorized: true,
-    }, async response => {
-      try {
-        if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
-          response.destroy();
-          throw new Error("Gateway redirect");
+    const request = httpsRequest(
+      url,
+      {
+        method,
+        headers,
+        signal,
+        agent: false,
+        minVersion: "TLSv1.3",
+        rejectUnauthorized: true,
+      },
+      async (response) => {
+        try {
+          if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
+            response.destroy();
+            throw new Error("Gateway redirect");
+          }
+          const chunks = [];
+          for await (const chunk of response) {
+            chunks.push(chunk);
+          }
+          const bytes = Buffer.concat(chunks);
+          resolve({
+            status: response.statusCode,
+            json: () => JSON.parse(bytes.toString("utf8")),
+          });
+        } catch (error) {
+          reject(error);
         }
-        const chunks = [];
-        for await (const chunk of response) chunks.push(chunk);
-        const bytes = Buffer.concat(chunks);
-        resolve({status: response.statusCode, json: () => JSON.parse(bytes.toString("utf8"))});
-      } catch (error) {
-        reject(error);
-      }
-    });
+      },
+    );
     request.once("error", reject);
     request.end(body == null ? undefined : String(body));
   });
 }
 
-/** @typedef {{ok:boolean, outcome:string, reason:string|null, nextStep:string|null,
- * retireCard:boolean, reverifyCard:boolean, stopRecurring:boolean, signals:Array,
- * sources:Array, catalogVersion:string|null}} GatewayResult */
+/**
+ * @typedef {object} GatewayResult
+ * @property {boolean} ok
+ * @property {string} outcome
+ * @property {string | null} reason
+ * @property {string | null} nextStep
+ * @property {boolean} retireCard
+ * @property {boolean} reverifyCard
+ * @property {boolean} stopRecurring
+ * @property {import("@pwngh/decline").Signal[]} signals
+ * @property {import("@pwngh/decline").Source[]} sources
+ * @property {string | null} catalogVersion
+ */
 
-/** Interpret a decoded gateway reply independently of transport. @returns {GatewayResult} */
+/**
+ * Interpret a decoded gateway reply.
+ * @returns {GatewayResult}
+ */
 export function normalize(body, status = 200) {
   let report;
   try {
     if (body && typeof body === "object" && !Array.isArray(body)) {
-      report = decline.inspect({ processor: "nuvei", operation: "sale", response: body });
+      report = decline.inspect({
+        processor: "nuvei",
+        operation: "sale",
+        response: body,
+      });
     }
-  } catch { /* Malformed or unsupported response. */ }
+  } catch {
+    // Keep malformed or unsupported replies unresolved.
+  }
+
   const signals = report?.signals ?? [];
   const row = report?.primary;
   const success = Number.isInteger(status) && status >= 200 && status < 300;
-  const declined = row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline";
+  const declined =
+    row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline";
   const usable = success || (declined && [400, 402, 422].includes(status));
   const reason = row?.reason ?? null;
   let outcome = "unresolved";
-  if (!usable) outcome = status ? "http_error" : "transport_error";
-  else if (declined) outcome = "declined";
-  else if (reason === "approved" || reason === "held_for_review") outcome = reason;
+  if (!usable) {
+    outcome = status ? "http_error" : "transport_error";
+  } else if (declined) {
+    outcome = "declined";
+  } else if (reason === "approved" || reason === "held_for_review") {
+    outcome = reason;
+  }
+
   return {
-    ok: outcome === "approved", outcome, reason, nextStep: row?.baseAction ?? null,
+    ok: outcome === "approved",
+    outcome,
+    reason,
+    nextStep: row?.baseAction ?? null,
     retireCard: usable && row?.cardStatus === "retire",
     reverifyCard: usable && row?.cardStatus === "reverify",
-    stopRecurring: usable && signals.some(s => s.result?.baseAction === "stop_recurring"),
-    signals, sources: row?.sources ?? [],
-    catalogVersion: row?.dataVersion ?? signals.find(s => s.result?.dataVersion)?.result.dataVersion ?? null,
+    stopRecurring:
+      usable &&
+      signals.some(({ result }) => result?.baseAction === "stop_recurring"),
+    signals,
+    sources: row?.sources ?? [],
+    catalogVersion:
+      row?.dataVersion ??
+      signals.find(({ result }) => result?.dataVersion)?.result.dataVersion ??
+      null,
   };
 }
 
@@ -90,7 +133,11 @@ export class NuveiClient {
 
   constructor({ baseUrl, headers = {}, transport = httpsTransport }) {
     this.#base = new URL(baseUrl);
-    if (this.#base.protocol !== "https:" || this.#base.username || this.#base.password) {
+    if (
+      this.#base.protocol !== "https:" ||
+      this.#base.username ||
+      this.#base.password
+    ) {
       throw new TypeError("Supply an HTTPS gateway base URL.");
     }
     this.#base.pathname = this.#base.pathname.replace(/\/?$/, "/");
@@ -103,31 +150,57 @@ export class NuveiClient {
   }
 
   settle(id, payload) {
-    if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) return Promise.resolve(normalize(null, 0));
-    return this.#request("POST", `payments/${encodeURIComponent(id)}/settles`, payload);
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) {
+      return Promise.resolve(normalize(null, 0));
+    }
+    return this.#request(
+      "POST",
+      `payments/${encodeURIComponent(id)}/settles`,
+      payload,
+    );
   }
 
   void(id, payload) {
-    if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) return Promise.resolve(normalize(null, 0));
-    return this.#request("POST", `payments/${encodeURIComponent(id)}/voids`, payload);
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) {
+      return Promise.resolve(normalize(null, 0));
+    }
+    return this.#request(
+      "POST",
+      `payments/${encodeURIComponent(id)}/voids`,
+      payload,
+    );
   }
 
   refund(id, payload) {
-    if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) return Promise.resolve(normalize(null, 0));
-    return this.#request("POST", `payments/${encodeURIComponent(id)}/refunds`, payload);
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]+$/.test(id)) {
+      return Promise.resolve(normalize(null, 0));
+    }
+    return this.#request(
+      "POST",
+      `payments/${encodeURIComponent(id)}/refunds`,
+      payload,
+    );
   }
 
   async #request(method, path, payload) {
     try {
       const url = new URL(path, this.#base);
-      if (url.origin !== this.#base.origin || url.username || url.password) return normalize(null, 0);
+      if (url.origin !== this.#base.origin || url.username || url.password) {
+        return normalize(null, 0);
+      }
       const response = await this.#transport(url, {
-        method, redirect: "error", signal: AbortSignal.timeout(15000),
+        method,
+        redirect: "error",
+        signal: AbortSignal.timeout(15_000),
         headers: { "content-type": "application/json", ...this.#headers },
         body: payload == null ? undefined : JSON.stringify(payload),
       });
       let body;
-      try { body = await response.json(); } catch { body = null; }
+      try {
+        body = await response.json();
+      } catch {
+        body = null;
+      }
       return normalize(body, response.status);
     } catch {
       return normalize(null, 0);

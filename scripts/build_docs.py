@@ -509,7 +509,7 @@ def reference_calls(bindings, context):
     anchors = dict(REFERENCE_FUNCTIONS)
     for name, summary, js, py, php, params in calls:
         signatures = "".join(
-            code_example(signature, lang, label)
+            code_example(signature, lang, f"{label} signature", key="signature")
             for signature, lang, label in zip((js, py, php), ("javascript", "python", "php"),
                                                ("JavaScript", "Python", "PHP"), strict=True)
         )

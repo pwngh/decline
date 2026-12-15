@@ -38,31 +38,40 @@
 <p class="lead"><strong>Tell a hold from a decline.</strong> Look up payment responses from 20+ processors, acquirers, and banking standards. Get the reason, a suggested next step, and dated sources. Use it offline in JavaScript, Python, or PHP, or run the HTTP API yourself.</p>
 <section><h2>Inspect a gateway response</h2>
 <p>Braintree declined a recurring payment. The processor code explains this attempt. The merchant advice tells you what to do with the recurring payment it covers.</p>
-<div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
+<div class="code-block" data-language="javascript" data-example="inspect-payment"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
 <span class="tok-keyword">const</span> result = decline.<span class="tok-name">decide</span>({
   <span class="tok-name">processor</span>: <span class="tok-string">"braintree"</span>,
-  <span class="tok-name">response</span>: { <span class="tok-name">processorResponseCode</span>: <span class="tok-string">"2001"</span>, <span class="tok-name">merchantAdviceCode</span>: <span class="tok-string">"21"</span> }
+  <span class="tok-name">response</span>: {
+    <span class="tok-name">processorResponseCode</span>: <span class="tok-string">"2001"</span>,
+    <span class="tok-name">merchantAdviceCode</span>: <span class="tok-string">"21"</span>,
+  },
 });
 
 <span class="tok-name">if</span> (<span class="tok-string">"error"</span> in result) {
   console.<span class="tok-name">error</span>(<span class="tok-string">"Decision failed"</span>, result.error);
 } else {
   <span class="tok-keyword">const</span> primary = result.primaryDecision;
-  <span class="tok-name">if</span> (primary &amp;&amp; <span class="tok-string">"action"</span> in primary) console.<span class="tok-name">log</span>(primary.reason, primary.action);
-  <span class="tok-name">for</span> (<span class="tok-keyword">const</span> stop of result.stops) console.<span class="tok-name">log</span>(stop.action);
+
+  <span class="tok-name">if</span> (primary &amp;&amp; <span class="tok-string">"action"</span> in primary) {
+    console.<span class="tok-name">log</span>(primary.reason, primary.action);
+  }
+
+  <span class="tok-name">for</span> (<span class="tok-keyword">const</span> stop of result.stops) {
+    console.<span class="tok-name">log</span>(stop.action);
+  }
 }</code></pre></div>
 <p>Code <code>2001</code> returns <code>insufficient_funds</code> and <code>contact_customer</code>. Advice <code>21</code> adds <code>stop_recurring</code> for the affected agreement. Check <code>stops</code> even if the primary outcome is unresolved. An empty list never authorizes a retry.</p>
 <p><a href="usage.html#braintree-sale">Inspect a Braintree SDK result</a> · <a href="usage.html#response-decision">Use decide() for the primary next step</a></p></section>
-<section><h2>Install from GitHub</h2>
+<section><h2>Install</h2>
 <div class="example-grid install-grid">
-<div class="code-block"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">npm</span> install <span class="tok-string">@pwngh/decline</span></code></pre></div>
-<div class="code-block"><div class="code-head"><h3>Python</h3></div><pre><code><span class="tok-keyword">python</span> <span class="tok-option">-m</span> <span class="tok-keyword">pip</span> install decline</code></pre></div>
-<div class="code-block"><div class="code-head"><h3>PHP</h3></div><pre><code><span class="tok-keyword">composer</span> require <span class="tok-string">pwngh/decline</span></code></pre></div>
+<div class="code-block" data-language="shell"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">npm</span> install <span class="tok-string">@pwngh/decline</span></code></pre></div>
+<div class="code-block" data-language="shell"><div class="code-head"><h3>Python</h3></div><pre><code><span class="tok-keyword">python</span> <span class="tok-option">-m</span> <span class="tok-keyword">pip</span> install decline</code></pre></div>
+<div class="code-block" data-language="shell"><div class="code-head"><h3>PHP</h3></div><pre><code><span class="tok-keyword">composer</span> require <span class="tok-string">pwngh/decline</span></code></pre></div>
 </div></section>
 <section><h2>Install offline</h2>
 <p>For an offline install, run the commands for your language in your app directory. Replace <code>/path/to/decline</code> with the downloaded checkout. For PHP, start in a project with a <code>composer.json</code>.</p>
-<div class="code-block"><div class="code-head"><span>Shell</span></div><pre><code><span class="tok-comment"># JavaScript</span>
+<div class="code-block" data-language="shell"><div class="code-head"><span>Shell</span></div><pre><code><span class="tok-comment"># JavaScript</span>
 <span class="tok-keyword">npm</span> install <span class="tok-option">--offline</span> <span class="tok-option">--install-links</span> <span class="tok-string">/path/to/decline</span>
 
 <span class="tok-comment"># Python</span>
@@ -74,9 +83,9 @@
 </section>
 <section><h2>Run the HTTP API</h2>
 <p>From the checkout root, start the API with Node 22.12+.</p>
-<div class="code-block"><div class="code-head"><span>Shell</span></div><pre><code><span class="tok-keyword">npm</span> start</code></pre></div>
+<div class="code-block" data-language="shell"><div class="code-head"><span>Shell</span></div><pre><code><span class="tok-keyword">npm</span> start</code></pre></div>
 <p>In another terminal, look up a code by its exact field.</p>
-<div class="code-block"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
+<div class="code-block" data-language="shell"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
 <p><a href="usage.html">See the lookup parameters, client calls and response fields.</a></p>
 </section>
 <footer>Catalog <code>0.73.0</code> · <a href="https://github.com/pwngh/decline/issues/new" target="_blank" rel="noopener noreferrer" aria-describedby="external">Report a problem</a> · <a href="https://github.com/pwngh/decline/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" aria-describedby="external">License</a> · <a href="https://github.com/pwngh/decline/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer" aria-describedby="external">Third-party notices</a></footer>

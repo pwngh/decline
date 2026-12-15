@@ -583,8 +583,7 @@ If a pre-cache baseline is lost, maintainers can dispatch `recover_legacy` as `m
 To replay a comparison, download and unpack the previous run’s `authorizenet-observation` artifact and supply your saved copy of the publisher feed. Omit `--feed` to fetch the current download. Running without `--previous` creates an initial observation.
 
 ```sh
-python3 -B scripts/observe_authorizenet.py --feed /path/to/responseCodes.json \
-  --previous previous/observation.json --observation observation.json > authorizenet-report.json
+python3 -B scripts/observe_authorizenet.py --feed /path/to/responseCodes.json --previous previous/observation.json --observation observation.json > authorizenet-report.json
 ```
 
 Authorize.net transaction reports expose AVS, card-code and CAVV checks separately. Mastercard reports omit a CAVV result or return null. Reserved CAVV values 5 and 6 have no decision. Live error 8 describes the submitted card; it does not establish the lifecycle of a saved credential.

@@ -39,108 +39,223 @@
 <header class="page-header"><p class="eyebrow">Getting Started</p><h1 id="page-heading">API &amp; Client Usage</h1></header>
 <p class="lead">Look up the code in the field that produced it. The local HTTP API and offline clients return the same match.</p>
 <section><h2>REST request</h2>
-<div class="code-block"><div class="code-head"><span>HTTP</span></div><pre><code><span class="tok-keyword">GET</span> /v1/<span class="tok-name">{processor}</span>/<span class="tok-name">{api}</span>/<span class="tok-name">{field}</span>/<span class="tok-name">{code}</span></code></pre></div>
+<div class="code-block" data-language="http"><div class="code-head"><span>HTTP</span></div><pre><code><span class="tok-keyword">GET</span> /v1/<span class="tok-name">{processor}</span>/<span class="tok-name">{api}</span>/<span class="tok-name">{field}</span>/<span class="tok-name">{code}</span></code></pre></div>
 <p>Supply the exact processor, response field and code as strings. Preserve case, spaces and leading zeros. Percent-encode each path segment. You can omit the API segment when the field identifies one profile for that processor. <code>GET /v1/processors</code> lists the profiles and their fields.</p>
-<div class="code-block" data-run="hold-lookup"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
+<div class="code-block" data-language="shell" data-run="hold-lookup"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
 <p>The API returns <code>200</code> for a match, <code>404</code> for an unknown code, and <code>400</code> for invalid input. HTTP, CLI and MCP results omit unmapped code values. Keep sensitive input out of URLs because access logs can record them.</p>
 </section>
 <section id="catalog-discovery"><h2>Discover codes and vocabulary</h2>
 <p>On the self-hosted API, <code>GET /v1/{processor}/codes</code> returns <code>processor</code>, <code>dataVersion</code> and <code>profiles</code>. Each profile names its <code>api</code> and maps each exact field to a sorted list of code strings, including every value in a documented range. An unknown processor returns <code>404</code>.</p>
-<div class="code-block"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/braintree/codes</span>
+<div class="code-block" data-language="shell"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/braintree/codes</span>
 <span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/vocabulary</span></code></pre></div>
 <p><code>GET /v1/vocabulary</code> returns <code>dataVersion</code> and the entry schema’s <code>vocabulary</code>. For example, <code>vocabulary.baseAction</code> lists the values a lookup can return for the next step.</p>
 <p>To see what changed in the installed catalog, request <code>GET /v1/version</code>. Resolve its <code>changelog</code> link relative to the response URL. The report identifies both snapshots by data version and SHA-256 and lists the added, removed and changed codes and fields.</p></section>
 <section id="http-decide"><h2>Get the next step for a code</h2>
 <p>Call <code>GET /v1/decide</code> on the self-hosted API. Supply the exact field when the processor has several. Add <code>api</code> when two profiles use the same field. A Nacha return needs only its processor and code. Send only code fields and supported result letters. Configure reverse proxies and access logs to omit query strings.</p>
-<div class="code-block" data-run="nacha-decision"><div class="code-head"><span>Nacha return</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">'http://127.0.0.1:3000/v1/decide?processor=nacha&amp;code=R24'</span></code></pre></div>
+<div class="code-block" data-language="shell" data-run="nacha-decision"><div class="code-head"><span>Nacha return</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">'http://127.0.0.1:3000/v1/decide?processor=nacha&amp;code=R24'</span></code></pre></div>
 <p>For <code>R24</code>, <code>reason</code> is <code>duplicate</code> and <code>action</code> is <code>check_status_first</code>. <code>staffText</code> explains why, and <code>sources</code> provides the dated evidence. An unmapped code returns <code>404</code> with <code>reason: "unknown"</code> and the catalog version.</p>
 <h3 id="offline-decide">Make the same decision offline</h3>
 <div class="example-grid">
-<div class="code-block" data-run="nacha-decision"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decide } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
+<div class="code-block" data-language="javascript" data-run="nacha-decision"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decide } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
 <span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">result</button> = <span class="tok-name">decide</span>({ <span class="tok-name">processor</span>: <span class="tok-string">"nacha"</span>, <span class="tok-name">code</span>: <span class="tok-string">"R24"</span> });
-<button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">result</button>.action; <span class="tok-comment">// "check_status_first"</span></code></pre></div>
-<div class="code-block" data-run="nacha-decision"><div class="code-head"><span>Python</span></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> decide
+
+<span class="tok-name">if</span> (<span class="tok-string">"action"</span> in <button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">result</button>) {
+  console.<span class="tok-name">log</span>(<button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">result</button>.reason, <button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">result</button>.action);
+}</code></pre></div>
+<div class="code-block" data-language="python" data-run="nacha-decision"><div class="code-head"><span>Python</span></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> decide
 
 <button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">result</button> = <span class="tok-name">decide</span>({<span class="tok-string">"processor"</span>: <span class="tok-string">"nacha"</span>, <span class="tok-string">"code"</span>: <span class="tok-string">"R24"</span>})
-<button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">result</button>[<span class="tok-string">"action"</span>]  <span class="tok-comment"># "check_status_first"</span></code></pre></div>
-<div class="code-block" data-run="nacha-decision"><div class="code-head"><span>PHP</span></div><pre><code><span class="tok-keyword">&lt;?php</span>
-<span class="tok-keyword">require_once</span> <span class="tok-value">__DIR__</span> . <span class="tok-string">'/vendor/autoload.php'</span> ;
 
-<button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">$result</button> = \Decline\<span class="tok-name">decide</span>([<span class="tok-string">'processor'</span> =&gt; <span class="tok-string">'nacha'</span>, <span class="tok-string">'code'</span> =&gt; <span class="tok-string">'R24'</span>]) ;
-echo <button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">$result</button>[<span class="tok-string">'action'</span>] ; <span class="tok-comment">// check_status_first</span></code></pre></div>
+if <span class="tok-string">"action"</span> in <button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">result</button>:
+    <span class="tok-name">print</span>(<button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">result</button>[<span class="tok-string">"reason"</span>], <button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">result</button>[<span class="tok-string">"action"</span>])</code></pre></div>
+<div class="code-block" data-language="php" data-run="nacha-decision"><div class="code-head"><span>PHP</span></div><pre><code><span class="tok-keyword">&lt;?php</span>
+
+<span class="tok-keyword">use</span> function Decline\decide;
+
+<span class="tok-keyword">require_once</span> <span class="tok-value">__DIR__</span> . <span class="tok-string">'/vendor/autoload.php'</span>;
+
+<button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">$result</button> = <span class="tok-name">decide</span>([<span class="tok-string">'processor'</span> =&gt; <span class="tok-string">'nacha'</span>, <span class="tok-string">'code'</span> =&gt; <span class="tok-string">'R24'</span>]);
+
+<span class="tok-name">if</span> (<span class="tok-name">isset</span>(<button type="button" class="result-var" data-fields="field-decision" aria-expanded="false" aria-controls="result-fields">$result</button>[<span class="tok-string">'action'</span>])) {
+    echo <span class="tok-string">"{$result['reason']} {$result['action']}\n"</span>;
+}</code></pre></div>
 </div>
-<div class="code-block" data-run="hold-avs"><div class="code-head"><span>Held transaction with AVS</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-option">--get</span> <span class="tok-string">'http://127.0.0.1:3000/v1/decide'</span> \
-  <span class="tok-option">--data-urlencode</span> <span class="tok-string">'processor=authorize.net'</span> <span class="tok-option">--data-urlencode</span> <span class="tok-string">'api=json'</span> \
+<div class="code-block" data-language="shell" data-run="hold-avs"><div class="code-head"><span>Held transaction with AVS</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-option">--get</span> <span class="tok-string">'http://127.0.0.1:3000/v1/decide'</span> \
+  <span class="tok-option">--data-urlencode</span> <span class="tok-string">'processor=authorize.net'</span> \
+  <span class="tok-option">--data-urlencode</span> <span class="tok-string">'api=json'</span> \
   <span class="tok-option">--data-urlencode</span> <span class="tok-string">'field=transactionResponse.responseCode'</span> \
-  <span class="tok-option">--data-urlencode</span> <span class="tok-string">'code=4'</span> <span class="tok-option">--data-urlencode</span> <span class="tok-string">'avs=A'</span></code></pre></div>
+  <span class="tok-option">--data-urlencode</span> <span class="tok-string">'code=4'</span> \
+  <span class="tok-option">--data-urlencode</span> <span class="tok-string">'avs=A'</span></code></pre></div>
 <p>The transaction stays <code>held_for_review</code>. AVS result <code>A</code> adds a cited observation that the street address matched and the ZIP differed. Supply the result letter from the same transaction. The JSON profile accepts AVS for response codes 2, 3 and 4 and for <code>transactionResponse.errors[].errorCode</code> 27.</p>
 <p><code>usedContext</code> lists the inputs that contributed to the answer. <code>wouldChangeWith</code> names the fields that additional context could refine. The current catalog supplies base actions. Retry schedules require an applicable rule. The decision includes <code>processorDeclineType</code> and <code>networkDeclineCategory</code> when the matched field supplies them. Use the separate <code>customerText</code> helper for checkout wording.</p>
 <h3 id="response-decision">Get the primary decision from a response</h3>
 <p>In any offline client, pass the response and the same processor and operation you use for <code>inspect</code>. A held transaction with an address mismatch still needs a status check.</p>
-<div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decide } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
+<div class="code-block" data-language="javascript" data-example="response-decision"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decide } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
-<span class="tok-keyword">const</span> response = { <span class="tok-name">transactionResponse</span>: { <span class="tok-name">responseCode</span>: <span class="tok-string">"4"</span>, <span class="tok-name">avsResultCode</span>: <span class="tok-string">"N"</span> } };
-<span class="tok-keyword">const</span> { <button type="button" class="result-var" data-fields="decision-report" aria-expanded="false" aria-controls="result-fields">report</button>, <button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button> } = <span class="tok-name">decide</span>({
-  <span class="tok-name">processor</span>: <span class="tok-string">"authorize.net"</span>, <span class="tok-name">operation</span>: <span class="tok-string">"transaction"</span>, response
+<span class="tok-keyword">const</span> result = <span class="tok-name">decide</span>({
+  <span class="tok-name">processor</span>: <span class="tok-string">"authorize.net"</span>,
+  <span class="tok-name">operation</span>: <span class="tok-string">"transaction"</span>,
+  <span class="tok-name">response</span>: {
+    <span class="tok-name">transactionResponse</span>: { <span class="tok-name">responseCode</span>: <span class="tok-string">"4"</span>, <span class="tok-name">avsResultCode</span>: <span class="tok-string">"N"</span> },
+  },
 });
-<button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button>.action;      <span class="tok-comment">// "check_status_first"</span>
-<button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button>.usedContext; <span class="tok-comment">// ["avs"]</span>
-<button type="button" class="result-var" data-fields="decision-report" aria-expanded="false" aria-controls="result-fields">report</button>.signals.length;       <span class="tok-comment">// 2</span></code></pre></div>
+
+<span class="tok-name">if</span> (<span class="tok-string">"error"</span> in result) {
+  console.<span class="tok-name">error</span>(<span class="tok-string">"Decision failed"</span>, result.error);
+} else {
+  <span class="tok-keyword">const</span> { <button type="button" class="result-var" data-fields="decision-report" aria-expanded="false" aria-controls="result-fields">report</button>, <button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button>, stops } = result;
+
+  <span class="tok-name">if</span> (<button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button> &amp;&amp; <span class="tok-string">"action"</span> in <button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button>) {
+    console.<span class="tok-name">log</span>(<button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button>.action, <button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button>.usedContext);
+  }
+
+  <span class="tok-name">for</span> (<span class="tok-keyword">const</span> stop of stops) {
+    console.<span class="tok-name">log</span>(stop.action);
+  }
+
+  console.<span class="tok-name">log</span>(<button type="button" class="result-var" data-fields="decision-report" aria-expanded="false" aria-controls="result-fields">report</button>.signals.length);
+}</code></pre></div>
 <p><code>report</code> contains the complete inspection, including unmapped codes and separate advice. <code>primaryDecision</code> describes the selected field and is <code>null</code> for an unresolved primary. Check for an <code>error</code> on the outer result when processing arbitrary input. A decision that requires an unsupported rule has <code>error: "decision_unavailable"</code>. The raw response stays in your process.</p>
 <p>Check <code>stops</code> even if the primary decision is null. Each <code>stop</code> or <code>stop_recurring</code> action points to its evidence at <code>report.signals[stop.signalIndex]</code>. For example, Braintree processor response 2001 says to contact the customer, while merchant advice 21 says to stop recurring payments. An empty list gives no permission to retry.</p>
 <p>Only those two actions appear in <code>stops</code>. Check each signal’s result separately for <code>baseAction: "pause_customer_transfers"</code> and <code>cardStatus: "retire"</code>. For example, Stripe’s <code>lost_card</code> calls for a new card and retirement of the old one even when the stop list is empty.</p>
 <p>A decision describes the selected field. For example, Authorize.net response code 1 reports an approval, but an outer <code>messages.resultCode</code> of <code>Error</code> can make the operation a request error. Use <a href="#http-inspect">POST /v1/inspect</a> with the complete response to read its outcome and accompanying signals. The self-hosted <code>/openapi.json</code> describes both routes.</p></section>
 <section><h2 id="http-inspect">Inspect a response over HTTP</h2>
 <p>On your own server, POST the same processor, operation and response you pass to <code>inspect</code>. Send at most 64 KiB of UTF-8 JSON. This example inspects a reporting error returned by Authorize.net.</p>
-<div class="code-block" data-run="reporting-error"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-option">--json</span> <span class="tok-string">'{"processor":"authorize.net","operation":"getTransactionDetails","response":{"messages":{"resultCode":"Error","message":{"code":"E00007"}}}}'</span>   <span class="tok-string">http://127.0.0.1:3000/v1/inspect</span></code></pre></div>
+<div class="code-block" data-language="shell" data-run="reporting-error"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-option">--json</span> @- <span class="tok-string">http://127.0.0.1:3000/v1/inspect</span> &lt;&lt;<span class="tok-string">'JSON'</span>
+{
+  <span class="tok-string">"processor"</span>: <span class="tok-string">"authorize.net"</span>,
+  <span class="tok-string">"operation"</span>: <span class="tok-string">"getTransactionDetails"</span>,
+  <span class="tok-string">"response"</span>: {
+    <span class="tok-string">"messages"</span>: {
+      <span class="tok-string">"resultCode"</span>: <span class="tok-string">"Error"</span>,
+      <span class="tok-string">"message"</span>: {
+        <span class="tok-string">"code"</span>: <span class="tok-string">"E00007"</span>
+      }
+    }
+  }
+}
+JSON</code></pre></div>
 <p>A complete inspection returns <code>200</code>, including when a field is unmapped. An invalid request or missing required operation returns <code>400</code>. The server returns <code>413</code> for an oversized body and <code>415</code> for an unsupported media type or encoding.</p>
 </section>
 <section id="inspect-batch"><h2>Inspect a batch</h2>
 <p>Pass an array of inspection requests. Each response stays at its input position, including <code>{error: "invalid_input"}</code> for an invalid item. Submit at most 1,000 items. A larger batch returns <code>{error: "invalid_input"}</code> for the whole batch and HTTP returns status 413. Send the array directly as the JSON body.</p>
 <div class="example-grid">
-<div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { inspectBatch } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
-<span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="batch" aria-expanded="false" aria-controls="result-fields">results</button> = <span class="tok-name">inspectBatch</span>([{<span class="tok-string">"processor"</span>: <span class="tok-string">"authorize.net"</span>, <span class="tok-string">"operation"</span>: <span class="tok-string">"transaction"</span>, <span class="tok-string">"response"</span>: {<span class="tok-string">"transactionResponse"</span>: {<span class="tok-string">"responseCode"</span>: <span class="tok-string">"4"</span>}}}, null]);</code></pre></div>
-<div class="code-block"><div class="code-head"><span>Python</span></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> inspect_many
-<button type="button" class="result-var" data-fields="batch" aria-expanded="false" aria-controls="result-fields">results</button> = <span class="tok-name">inspect_many</span>([{<span class="tok-string">"processor"</span>: <span class="tok-string">"authorize.net"</span>, <span class="tok-string">"operation"</span>: <span class="tok-string">"transaction"</span>, <span class="tok-string">"response"</span>: {<span class="tok-string">"transactionResponse"</span>: {<span class="tok-string">"responseCode"</span>: <span class="tok-string">"4"</span>}}}, None])</code></pre></div>
-<div class="code-block"><div class="code-head"><span>PHP</span></div><pre><code><span class="tok-keyword">&lt;?php</span>
+<div class="code-block" data-language="javascript" data-example="batch"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { inspectBatch } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
+
+<span class="tok-keyword">const</span> request = {
+  <span class="tok-name">processor</span>: <span class="tok-string">"authorize.net"</span>,
+  <span class="tok-name">operation</span>: <span class="tok-string">"transaction"</span>,
+  <span class="tok-name">response</span>: { <span class="tok-name">transactionResponse</span>: { <span class="tok-name">responseCode</span>: <span class="tok-string">"4"</span> } },
+};
+
+<span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="batch" aria-expanded="false" aria-controls="result-fields">results</button> = <span class="tok-name">inspectBatch</span>([request, null]);</code></pre></div>
+<div class="code-block" data-language="python" data-example="batch"><div class="code-head"><span>Python</span></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> inspect_many
+
+request = {
+    <span class="tok-string">"processor"</span>: <span class="tok-string">"authorize.net"</span>,
+    <span class="tok-string">"operation"</span>: <span class="tok-string">"transaction"</span>,
+    <span class="tok-string">"response"</span>: {<span class="tok-string">"transactionResponse"</span>: {<span class="tok-string">"responseCode"</span>: <span class="tok-string">"4"</span>}},
+}
+
+<button type="button" class="result-var" data-fields="batch" aria-expanded="false" aria-controls="result-fields">results</button> = <span class="tok-name">inspect_many</span>([request, None])</code></pre></div>
+<div class="code-block" data-language="php" data-example="batch"><div class="code-head"><span>PHP</span></div><pre><code><span class="tok-keyword">&lt;?php</span>
+
+<span class="tok-keyword">use</span> function Decline\inspectBatch;
+
 <span class="tok-keyword">require_once</span> <span class="tok-value">__DIR__</span> . <span class="tok-string">'/vendor/autoload.php'</span>;
 
-<button type="button" class="result-var" data-fields="batch" aria-expanded="false" aria-controls="result-fields">$results</button> = \Decline\<span class="tok-name">inspectBatch</span>([[
+<span class="tok-name">$request</span> = [
     <span class="tok-string">'processor'</span> =&gt; <span class="tok-string">'authorize.net'</span>,
     <span class="tok-string">'operation'</span> =&gt; <span class="tok-string">'transaction'</span>,
     <span class="tok-string">'response'</span> =&gt; [<span class="tok-string">'transactionResponse'</span> =&gt; [<span class="tok-string">'responseCode'</span> =&gt; <span class="tok-string">'4'</span>]],
-], null]);</code></pre></div>
+];
+
+<button type="button" class="result-var" data-fields="batch" aria-expanded="false" aria-controls="result-fields">$results</button> = <span class="tok-name">inspectBatch</span>([<span class="tok-name">$request</span>, null]);</code></pre></div>
 </div>
-<div class="code-block"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/inspect/batch</span> <span class="tok-option">--json</span> <span class="tok-string">'[{"processor":"authorize.net","operation":"transaction","response":{"transactionResponse":{"responseCode":"4"}}},null]'</span></code></pre></div>
+<div class="code-block" data-language="shell"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-option">--json</span> @- <span class="tok-string">http://127.0.0.1:3000/v1/inspect/batch</span> &lt;&lt;<span class="tok-string">'JSON'</span>
+[
+  {
+    <span class="tok-string">"processor"</span>: <span class="tok-string">"authorize.net"</span>,
+    <span class="tok-string">"operation"</span>: <span class="tok-string">"transaction"</span>,
+    <span class="tok-string">"response"</span>: {
+      <span class="tok-string">"transactionResponse"</span>: {
+        <span class="tok-string">"responseCode"</span>: <span class="tok-string">"4"</span>
+      }
+    }
+  },
+  null
+]
+JSON</code></pre></div>
 </section>
 <section id="inspect-detect"><h2>Detect the operation and inspect</h2>
 <p>Pass a parsed response object. One matching operation adds <code>detectedOperation</code> to the inspection. Several matches return <code>ambiguous_operation</code> with <code>candidates</code>. With no match, the result is <code>unrecognized_operation</code>. If you know the operation, call <code>inspect</code> with it explicitly. The HTTP endpoint accepts the response object as its JSON body and returns 400 for either detection error.</p>
 <div class="example-grid">
-<div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { detectAndInspect } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
-<span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="detection" aria-expanded="false" aria-controls="result-fields">detected</button> = <span class="tok-name">detectAndInspect</span>({<span class="tok-string">"transactionResponse"</span>: {<span class="tok-string">"responseCode"</span>: <span class="tok-string">"4"</span>}});
-<button type="button" class="result-var" data-fields="detection" aria-expanded="false" aria-controls="result-fields">detected</button>.detectedOperation; <span class="tok-comment">// "authorizeNet.transaction"</span></code></pre></div>
-<div class="code-block"><div class="code-head"><span>Python</span></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> detect_and_inspect
-<button type="button" class="result-var" data-fields="detection" aria-expanded="false" aria-controls="result-fields">detected</button> = <span class="tok-name">detect_and_inspect</span>({<span class="tok-string">"transactionResponse"</span>: {<span class="tok-string">"responseCode"</span>: <span class="tok-string">"4"</span>}, <span class="tok-string">"error"</span>: {<span class="tok-string">"decline_code"</span>: <span class="tok-string">"insufficient_funds"</span>}})
-<button type="button" class="result-var" data-fields="detection" aria-expanded="false" aria-controls="result-fields">detected</button>[<span class="tok-string">"error"</span>]  <span class="tok-comment"># "ambiguous_operation"</span></code></pre></div>
-<div class="code-block"><div class="code-head"><span>PHP</span></div><pre><code><span class="tok-keyword">&lt;?php</span>
+<div class="code-block" data-language="javascript" data-example="detection"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { detectAndInspect } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
+
+<span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="detection" aria-expanded="false" aria-controls="result-fields">detected</button> = <span class="tok-name">detectAndInspect</span>({
+  <span class="tok-name">transactionResponse</span>: { <span class="tok-name">responseCode</span>: <span class="tok-string">"4"</span> },
+});
+
+<span class="tok-name">if</span> (<span class="tok-string">"detectedOperation"</span> in <button type="button" class="result-var" data-fields="detection" aria-expanded="false" aria-controls="result-fields">detected</button>) {
+  console.<span class="tok-name">log</span>(<button type="button" class="result-var" data-fields="detection" aria-expanded="false" aria-controls="result-fields">detected</button>.detectedOperation);
+}</code></pre></div>
+<div class="code-block" data-language="python" data-example="detection"><div class="code-head"><span>Python</span></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> detect_and_inspect
+
+response = {
+    <span class="tok-string">"transactionResponse"</span>: {<span class="tok-string">"responseCode"</span>: <span class="tok-string">"4"</span>},
+    <span class="tok-string">"error"</span>: {<span class="tok-string">"decline_code"</span>: <span class="tok-string">"insufficient_funds"</span>},
+}
+<button type="button" class="result-var" data-fields="detection" aria-expanded="false" aria-controls="result-fields">detected</button> = <span class="tok-name">detect_and_inspect</span>(response)
+
+error = <button type="button" class="result-var" data-fields="detection" aria-expanded="false" aria-controls="result-fields">detected</button>.<span class="tok-name">get</span>(<span class="tok-string">"error"</span>)
+if error:
+    <span class="tok-name">print</span>(error)</code></pre></div>
+<div class="code-block" data-language="php" data-example="detection"><div class="code-head"><span>PHP</span></div><pre><code><span class="tok-keyword">&lt;?php</span>
+
+<span class="tok-keyword">use</span> function Decline\detectAndInspect;
+
 <span class="tok-keyword">require_once</span> <span class="tok-value">__DIR__</span> . <span class="tok-string">'/vendor/autoload.php'</span>;
 
-<button type="button" class="result-var" data-fields="detection" aria-expanded="false" aria-controls="result-fields">$detected</button> = \Decline\<span class="tok-name">detectAndInspect</span>([<span class="tok-string">'status'</span> =&gt; <span class="tok-string">'declined'</span>]);
-echo <button type="button" class="result-var" data-fields="detection" aria-expanded="false" aria-controls="result-fields">$detected</button>[<span class="tok-string">'error'</span>]; <span class="tok-comment">// unrecognized_operation</span></code></pre></div>
+<button type="button" class="result-var" data-fields="detection" aria-expanded="false" aria-controls="result-fields">$detected</button> = <span class="tok-name">detectAndInspect</span>([<span class="tok-string">'status'</span> =&gt; <span class="tok-string">'declined'</span>]);
+
+<span class="tok-name">if</span> (<span class="tok-name">isset</span>(<button type="button" class="result-var" data-fields="detection" aria-expanded="false" aria-controls="result-fields">$detected</button>[<span class="tok-string">'error'</span>])) {
+    echo <span class="tok-string">"{$detected['error']}\n"</span>;
+}</code></pre></div>
 </div>
-<div class="code-block"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/inspect/detect</span> <span class="tok-option">--json</span> <span class="tok-string">'{"transactionResponse":{"responseCode":"4"}}'</span>
-<span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/inspect/detect</span> <span class="tok-option">--json</span> <span class="tok-string">'{"transactionResponse":{"responseCode":"4"},"error":{"decline_code":"insufficient_funds"}}'</span>
-<span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/inspect/detect</span> <span class="tok-option">--json</span> <span class="tok-string">'{"status":"declined"}'</span></code></pre></div>
+<div class="code-block" data-language="shell"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-option">--json</span> @- <span class="tok-string">http://127.0.0.1:3000/v1/inspect/detect</span> &lt;&lt;<span class="tok-string">'JSON'</span>
+{
+  <span class="tok-string">"transactionResponse"</span>: {
+    <span class="tok-string">"responseCode"</span>: <span class="tok-string">"4"</span>
+  }
+}
+JSON
+
+<span class="tok-keyword">curl</span> <span class="tok-option">--json</span> @- <span class="tok-string">http://127.0.0.1:3000/v1/inspect/detect</span> &lt;&lt;<span class="tok-string">'JSON'</span>
+{
+  <span class="tok-string">"transactionResponse"</span>: {
+    <span class="tok-string">"responseCode"</span>: <span class="tok-string">"4"</span>
+  },
+  <span class="tok-string">"error"</span>: {
+    <span class="tok-string">"decline_code"</span>: <span class="tok-string">"insufficient_funds"</span>
+  }
+}
+JSON
+
+<span class="tok-keyword">curl</span> <span class="tok-option">--json</span> @- <span class="tok-string">http://127.0.0.1:3000/v1/inspect/detect</span> &lt;&lt;<span class="tok-string">'JSON'</span>
+{
+  <span class="tok-string">"status"</span>: <span class="tok-string">"declined"</span>
+}
+JSON</code></pre></div>
 </section>
 <section id="container"><h2>Run the API in Docker</h2>
 <p>From the repository root, build the image and publish port 3000 on loopback.</p>
-<div class="code-block"><div class="code-head"><span>Shell</span></div><pre><code>docker build <span class="tok-option">-t</span> decline-api .
+<div class="code-block" data-language="shell"><div class="code-head"><span>Shell</span></div><pre><code>docker build <span class="tok-option">-t</span> decline-api .
 docker run <span class="tok-option">--rm</span> <span class="tok-option">-p</span> 127.0.0.1:3000:3000 decline-api</code></pre></div>
 <p><code>GET /healthz</code> returns the catalog version. <code>GET /openapi.json</code> describes the routes. Send a lookup’s <code>ETag</code> in <code>If-None-Match</code> to revalidate it.</p></section>
 <section id="http-pins"><h2>Keep a versioned API URL working</h2>
 <p>On a self-hosted Docker deployment, <code>/v1/</code> uses the live image. <code>/v1@{dataVersion}/</code> serves the routes, status codes and response bodies from the image you registered for that version. From a source checkout with Python 3.9+ and Docker Compose v2 or later, run:</p>
-<div class="code-block"><div class="code-head"><span>Shell</span></div><pre><code>pin_dir=<span class="tok-string">"$HOME/.local/share/decline-http"</span>
+<div class="code-block" data-language="shell"><div class="code-head"><span>Shell</span></div><pre><code>pin_dir=<span class="tok-string">"$HOME/.local/share/decline-http"</span>
 mkdir <span class="tok-option">-p</span> <span class="tok-string">"$pin_dir"</span>
 docker build <span class="tok-option">-t</span> decline-api .
 image_id=$(docker image inspect <span class="tok-option">--format</span> <span class="tok-string">'{{.Id}}'</span> decline-api)
@@ -148,52 +263,56 @@ python3 <span class="tok-string">scripts/http_pins.py</span> add <span class="to
 python3 <span class="tok-string">scripts/http_pins.py</span> compose <span class="tok-string">"$pin_dir/pins"</span> <span class="tok-string">"$image_id"</span> &gt; <span class="tok-string">"$pin_dir/compose.new"</span> &amp;&amp;
   mv <span class="tok-string">"$pin_dir/compose.new"</span> <span class="tok-string">"$pin_dir/compose.json"</span> &amp;&amp;
   docker compose <span class="tok-option">-p</span> decline-http <span class="tok-option">-f</span> <span class="tok-string">"$pin_dir/compose.json"</span> up <span class="tok-option">-d</span> <span class="tok-option">--remove-orphans</span></code></pre></div>
-<div class="code-block" data-run="hold-lookup"><div class="code-head"><span>Pinned lookup</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1@0.73.0/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
+<div class="code-block" data-language="shell" data-run="hold-lookup"><div class="code-head"><span>Pinned lookup</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1@0.73.0/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
 <p>To upgrade, rebuild the image and regenerate the Compose file with the new image ID. Run <code>add</code> for each new version you want to retain. The first registration owns that version even if a later build contains identical catalog data. Compose runs one service and creates one network per distinct retained or live image. Back up the pin directory and retained images with <code>docker image save</code> and restore images with <code>docker image load</code>. An unregistered version returns <code>404</code>. An unavailable registered service returns a gateway error.</p></section>
 <section><h2>Read the same code offline</h2>
 <div class="example-grid">
-<div class="code-block" data-run="hold-status"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
+<div class="code-block" data-language="javascript" data-run="hold-status"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
 <span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button> = decline.authorizeNet.<span class="tok-name">status</span>({ <span class="tok-name">code</span>: <span class="tok-string">"4"</span> });
+
 <span class="tok-name">if</span> (<span class="tok-string">"error"</span> in <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>) {
   console.<span class="tok-name">error</span>(<span class="tok-string">"Lookup failed"</span>, <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.error);
-} else <span class="tok-name">if</span> (<span class="tok-string">"sources"</span> in <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>) {
-  console.<span class="tok-name">log</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.reason, <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.baseAction); <span class="tok-comment">// held_for_review check_status_first</span>
+} else <span class="tok-name">if</span> (<span class="tok-string">"baseAction"</span> in <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>) {
+  console.<span class="tok-name">log</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.reason, <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.baseAction);
 } else {
   console.<span class="tok-name">log</span>(<span class="tok-string">"Unknown status"</span>);
 }</code></pre></div>
-<div class="code-block" data-run="hold-status"><div class="code-head"><h3>Python</h3></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> decline
+<div class="code-block" data-language="python" data-run="hold-status"><div class="code-head"><h3>Python</h3></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> decline
 
 <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button> = decline.authorize_net.<span class="tok-name">status</span>({<span class="tok-string">"code"</span>: <span class="tok-string">"4"</span>})
+
 if <span class="tok-string">"error"</span> in <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>:
     <span class="tok-name">print</span>(<span class="tok-string">"Lookup failed"</span>)
-elif <span class="tok-string">"sources"</span> in <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>:
-    <span class="tok-name">print</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>[<span class="tok-string">"reason"</span>], <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>[<span class="tok-string">"baseAction"</span>])  <span class="tok-comment"># held_for_review check_status_first</span>
+elif <span class="tok-string">"baseAction"</span> in <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>:
+    <span class="tok-name">print</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>[<span class="tok-string">"reason"</span>], <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>[<span class="tok-string">"baseAction"</span>])
 else:
     <span class="tok-name">print</span>(<span class="tok-string">"Unknown status"</span>)</code></pre></div>
-<div class="code-block" data-run="hold-status"><div class="code-head"><h3>PHP</h3></div><pre><code><span class="tok-keyword">&lt;?php</span>
-<span class="tok-keyword">require_once</span> <span class="tok-value">__DIR__</span> . <span class="tok-string">'/vendor/autoload.php'</span> ;
+<div class="code-block" data-language="php" data-run="hold-status"><div class="code-head"><h3>PHP</h3></div><pre><code><span class="tok-keyword">&lt;?php</span>
 
-<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button> = \Decline\<span class="tok-name">decline</span>()-&gt;authorizeNet-&gt;<span class="tok-name">status</span>([<span class="tok-string">'code'</span> =&gt; <span class="tok-string">'4'</span>]) ;
+<span class="tok-keyword">use</span> function Decline\decline;
+
+<span class="tok-keyword">require_once</span> <span class="tok-value">__DIR__</span> . <span class="tok-string">'/vendor/autoload.php'</span>;
+
+<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button> = <span class="tok-name">decline</span>()-&gt;authorizeNet-&gt;<span class="tok-name">status</span>([<span class="tok-string">'code'</span> =&gt; <span class="tok-string">'4'</span>]);
+
 <span class="tok-name">if</span> (<span class="tok-name">isset</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button>[<span class="tok-string">'error'</span>])) {
-    echo <span class="tok-string">'Lookup failed'</span>, PHP_EOL ;
-} <span class="tok-name">elseif</span> (<span class="tok-name">isset</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button>[<span class="tok-string">'sources'</span>])) {
-    echo <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button>[<span class="tok-string">'reason'</span>], <span class="tok-string">' '</span>, <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button>[<span class="tok-string">'baseAction'</span>], PHP_EOL ; <span class="tok-comment">// held_for_review check_status_first</span>
+    echo <span class="tok-string">"Lookup failed\n"</span>;
+} <span class="tok-name">elseif</span> (<span class="tok-name">isset</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button>[<span class="tok-string">'baseAction'</span>])) {
+    echo <span class="tok-string">"{$payment['reason']} {$payment['baseAction']}\n"</span>;
 } else {
-    echo <span class="tok-string">'Unknown status'</span>, PHP_EOL ;
+    echo <span class="tok-string">"Unknown status\n"</span>;
 }</code></pre></div>
 </div>
 <p>The installed packages include TypeScript declarations, Python type hints and PHPStan signatures. See the <a href="https://github.com/pwngh/decline/blob/main/docs/javascript.md#type-checking" target="_blank" rel="noopener noreferrer" aria-describedby="external">type-checking guide</a> for narrowing matched, unknown and invalid results.</p></section>
 <section id="mcp"><h2>Use Decline with an MCP client</h2>
 <p>Follow the <a href="https://github.com/pwngh/decline/blob/main/skills/decline/references/registration.md" target="_blank" rel="noopener noreferrer" aria-describedby="external">registration guide for Codex and Claude Code</a> to connect the server and enable the skill. The server implements the <a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer" aria-describedby="external">Model Context Protocol</a>.</p>
-<p>Install the npm package in your project. In a client that uses <code>mcpServers</code>, replace the example path with the absolute path to its <code>decline</code> executable.</p>
-<div class="code-block"><div class="code-head"><span>Client configuration</span></div><pre><code>{
+<p>For a client that uses <code>mcpServers</code>, pin the npm package version. The first run may download the package.</p>
+<div class="code-block" data-language="json"><div class="code-head"><span>Client configuration</span></div><pre><code>{
   <span class="tok-name">"mcpServers"</span>: {
     <span class="tok-name">"decline"</span>: {
-      <span class="tok-name">"command"</span>: <span class="tok-string">"/path/to/project/node_modules/.bin/decline"</span>,
-      <span class="tok-name">"args"</span>: [
-        <span class="tok-string">"--mcp"</span>
-      ]
+      <span class="tok-name">"command"</span>: <span class="tok-string">"npx"</span>,
+      <span class="tok-name">"args"</span>: [<span class="tok-string">"-y"</span>, <span class="tok-string">"@pwngh/decline@0.73.0"</span>, <span class="tok-string">"--mcp"</span>]
     }
   }
 }</code></pre></div>
@@ -202,13 +321,23 @@ else:
 <p>Send at most 1,000 items per batch. Each complete JSON-RPC request fits on one line of up to 65,536 UTF-8 bytes. The limit excludes the terminating LF and counts any preceding CR. For larger requests, the server returns <code>-32600</code> with the request ID when it can read the outer envelope. Malformed or excessively large envelopes may prevent identification. Split large batches and omit unrelated data.</p></section>
 <section id="official-sdks"><h2>Using with official provider SDKs</h2>
 <p>After your Stripe SDK verifies a <a href="https://docs.stripe.com/api/events/types#event_types-payment_intent.payment_failed" target="_blank" rel="noopener noreferrer" aria-describedby="external">snapshot event</a>, pass it to this function. It reads the PaymentIntent’s <a href="https://docs.stripe.com/api/payment_intents/object#payment_intent_object-last_payment_error" target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>last_payment_error</code></a> and looks up the decline code, falling back to the error code or type.</p>
-<div class="code-block" data-run="stripe-webhook"><div class="code-head"><span>Stripe · JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
+<div class="code-block" data-language="javascript" data-run="stripe-webhook"><div class="code-head"><span>Stripe · JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
+/**
+ * @param {object} event
+ * @param {string} event.type
+ * @param {object} [event.data]
+ * @param {{ <span class="tok-name">object</span>: string, last_payment_error?: unknown } | null} [event.data.object]
+ */
 export function <span class="tok-name">lookupStripeFailure</span>(event) {
-  <span class="tok-name">if</span> (event.type !== <span class="tok-string">"payment_intent.payment_failed"</span>) <span class="tok-keyword">return</span> null;
+  <span class="tok-name">if</span> (event.type !== <span class="tok-string">"payment_intent.payment_failed"</span>) {
+    <span class="tok-keyword">return</span> null;
+  }
 
   <span class="tok-keyword">const</span> intent = event.data?.object;
-  <span class="tok-name">if</span> (intent?.object !== <span class="tok-string">"payment_intent"</span>) <span class="tok-keyword">return</span> null;
+  <span class="tok-name">if</span> (intent?.object !== <span class="tok-string">"payment_intent"</span>) {
+    <span class="tok-keyword">return</span> null;
+  }
 
   <span class="tok-keyword">const</span> error = intent.last_payment_error;
   <span class="tok-keyword">return</span> error ? decline.stripe.<span class="tok-name">error</span>({ error }) : null;
@@ -218,69 +347,110 @@ export function <span class="tok-name">lookupStripeFailure</span>(event) {
 <h3 id="stripe-exceptions">Catch a Stripe API error</h3>
 <p>Inside your existing Stripe v1 request handler, use the Decline imports above. In JavaScript, also <code>import Stripe from "stripe"</code>. In Python, <code>import stripe</code>. Each snippet rethrows connection failures. The Node SDK exposes the inner error as <code>err.raw</code>. Python’s <code>err.json_body</code> already includes the outer <code>error</code> key. Pass that dictionary as one argument.</p>
 <div class="example-grid">
-<div class="code-block" data-run="stripe-error"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-comment">// Inside catch (err)</span>
-<span class="tok-name">if</span> (!(err instanceof Stripe.errors.StripeError)) throw err;
-<span class="tok-name">if</span> (err instanceof Stripe.errors.StripeConnectionError || !err.raw?.type) throw err;
+<div class="code-block" data-language="javascript" data-run="stripe-error"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-comment">// Inside catch (err)</span>
+<span class="tok-name">if</span> (!(err instanceof Stripe.errors.StripeError)) {
+  throw err;
+}
+<span class="tok-name">if</span> (err instanceof Stripe.errors.StripeConnectionError || !err.raw?.type) {
+  throw err;
+}
+
 <span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="lookup" aria-expanded="false" aria-controls="result-fields">payment</button> = decline.stripe.<span class="tok-name">error</span>({ <span class="tok-name">error</span>: err.raw });</code></pre></div>
-<div class="code-block" data-run="stripe-error"><div class="code-head"><span>Python</span></div><pre><code><span class="tok-comment"># Inside except stripe.StripeError as err:</span>
+<div class="code-block" data-language="python" data-run="stripe-error"><div class="code-head"><span>Python</span></div><pre><code><span class="tok-comment"># Inside except stripe.StripeError as err:</span>
 if <span class="tok-name">isinstance</span>(err, stripe.APIConnectionError) or err.error is None:
     raise
+
 <button type="button" class="result-var" data-fields="lookup" aria-expanded="false" aria-controls="result-fields">payment</button> = decline.stripe.<span class="tok-name">error</span>(err.json_body)</code></pre></div>
-<div class="code-block" data-run="stripe-error"><div class="code-head"><span>PHP</span></div><pre><code><span class="tok-comment">// Inside catch (\Stripe\Exception\ApiErrorException $err)</span>
-<span class="tok-name">if</span> (<span class="tok-name">$err</span> instanceof \Stripe\Exception\ApiConnectionException || <span class="tok-name">$err</span>-&gt;<span class="tok-name">getError</span>() === null)
-{
-    throw <span class="tok-name">$err</span> ;
+<div class="code-block" data-language="php" data-run="stripe-error"><div class="code-head"><span>PHP</span></div><pre><code><span class="tok-comment">// Inside catch (\Stripe\Exception\ApiErrorException $err)</span>
+<span class="tok-name">if</span> (<span class="tok-name">$err</span> instanceof \Stripe\Exception\ApiConnectionException || <span class="tok-name">$err</span>-&gt;<span class="tok-name">getError</span>() === null) {
+    throw <span class="tok-name">$err</span>;
 }
-<button type="button" class="result-var" data-fields="lookup" aria-expanded="false" aria-controls="result-fields">$payment</button> = \Decline\<span class="tok-name">decline</span>()-&gt;stripe-&gt;<span class="tok-name">error</span>(<span class="tok-name">$err</span>-&gt;<span class="tok-name">getJsonBody</span>()) ;</code></pre></div>
+
+<button type="button" class="result-var" data-fields="lookup" aria-expanded="false" aria-controls="result-fields">$payment</button> = \Decline\<span class="tok-name">decline</span>()-&gt;stripe-&gt;<span class="tok-name">error</span>(<span class="tok-name">$err</span>-&gt;<span class="tok-name">getJsonBody</span>());</code></pre></div>
 </div>
 <p>Tested with <a href="https://github.com/stripe/stripe-node/blob/v23.2.0/src/Error.ts" target="_blank" rel="noopener noreferrer" aria-describedby="external">stripe-node 23.2.0</a>, <a href="https://github.com/stripe/stripe-python/blob/v17.1.0/stripe/_error.py" target="_blank" rel="noopener noreferrer" aria-describedby="external">stripe-python 17.1.0</a> and <a href="https://github.com/stripe/stripe-php/blob/v23.1.0/lib/Exception/ApiErrorException.php" target="_blank" rel="noopener noreferrer" aria-describedby="external">stripe-php 23.1.0</a>.</p>
 <h3 id="braintree-sale">Inspect a failed Braintree sale</h3>
 <p>Pass the <a href="https://developer.paypal.com/braintree/docs/reference/general/result-objects/node" target="_blank" rel="noopener noreferrer" aria-describedby="external">result</a> from your existing <code>gateway.transaction.sale()</code> call. If validation fails without a transaction, read <code>result.errors</code> in your handler.</p>
-<div class="code-block" data-run="braintree-sale"><div class="code-head"><span>Braintree Node SDK 3.41.1</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
+<div class="code-block" data-language="javascript" data-run="braintree-sale"><div class="code-head"><span>Braintree Node SDK 3.41.1</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
-<span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="optional-inspection" aria-expanded="false" aria-controls="result-fields">report</button> = result.success === false &amp;&amp; result.transaction
-  ? decline.<span class="tok-name">inspect</span>({ <span class="tok-name">processor</span>: <span class="tok-string">"braintree"</span>, <span class="tok-name">operation</span>: <span class="tok-string">"transaction"</span>, <span class="tok-name">response</span>: result })
-  : null;</code></pre></div>
-<div class="code-block" data-run="braintree-sale"><div class="code-head"><span>Braintree PHP SDK 6.40.1</span></div><pre><code><button type="button" class="result-var" data-fields="optional-inspection" aria-expanded="false" aria-controls="result-fields">$report</button> = null ;
-<span class="tok-name">if</span> (<span class="tok-name">$result</span>-&gt;success === false &amp;&amp; <span class="tok-name">isset</span>(<span class="tok-name">$result</span>-&gt;transaction))
-{
-    <button type="button" class="result-var" data-fields="optional-inspection" aria-expanded="false" aria-controls="result-fields">$report</button> = \Decline\<span class="tok-name">inspect</span>([<span class="tok-string">'processor'</span> =&gt; <span class="tok-string">'braintree'</span>, <span class="tok-string">'response'</span> =&gt; <span class="tok-name">$result</span>]) ;
+<span class="tok-keyword">let</span> <button type="button" class="result-var" data-fields="optional-inspection" aria-expanded="false" aria-controls="result-fields">report</button> = null;
+
+<span class="tok-name">if</span> (result.success === false &amp;&amp; result.transaction) {
+  <button type="button" class="result-var" data-fields="optional-inspection" aria-expanded="false" aria-controls="result-fields">report</button> = decline.<span class="tok-name">inspect</span>({
+    <span class="tok-name">processor</span>: <span class="tok-string">"braintree"</span>,
+    <span class="tok-name">operation</span>: <span class="tok-string">"transaction"</span>,
+    <span class="tok-name">response</span>: result,
+  });
+}</code></pre></div>
+<div class="code-block" data-language="php" data-run="braintree-sale"><div class="code-head"><span>Braintree PHP SDK 6.40.1</span></div><pre><code><button type="button" class="result-var" data-fields="optional-inspection" aria-expanded="false" aria-controls="result-fields">$report</button> = null;
+
+<span class="tok-name">if</span> (<span class="tok-name">$result</span>-&gt;success === false &amp;&amp; <span class="tok-name">isset</span>(<span class="tok-name">$result</span>-&gt;transaction)) {
+    <button type="button" class="result-var" data-fields="optional-inspection" aria-expanded="false" aria-controls="result-fields">$report</button> = \Decline\<span class="tok-name">inspect</span>([
+        <span class="tok-string">'processor'</span> =&gt; <span class="tok-string">'braintree'</span>,
+        <span class="tok-string">'response'</span> =&gt; <span class="tok-name">$result</span>,
+    ]);
 }</code></pre></div>
 <p>In PHP, pass the SDK transaction directly or its successful or failed result. Decline reads its populated transaction properties using the existing <code>braintree / node</code> catalog profile. The SDK treats null properties as absent. A result without a transaction returns <code>invalid_input</code>. For validation failures, read <code>$result-&gt;errors</code>. <a href="https://developer.paypal.com/braintree/docs/reference/response/transaction/php/" target="_blank" rel="noopener noreferrer" aria-describedby="external">PHP transaction reference</a> · <a href="https://github.com/braintree/braintree_php/blob/5b201c452ece50dc96c2125f76843a5a76ef6022/lib/Braintree/TransactionGateway.php#L1017-L1039" target="_blank" rel="noopener noreferrer" aria-describedby="external">SDK result types</a></p>
 <p>When a report is available, read <code>report.primary</code> for the detail that explains the failed authorization, gateway check or settlement. If the detail is missing or conflicts with the status, the status stays primary. Processor code <code>2001</code> means insufficient funds. Read <code>report.signals</code> for the separate <a href="https://developer.paypal.com/braintree/docs/reference/general/merchant-responses/merchant-advice-codes" target="_blank" rel="noopener noreferrer" aria-describedby="external">merchant advice</a> <code>03</code> says to stop attempts on this payment. Advice <code>21</code> says to stop the recurring payment it applies to.</p>
 <h4 id="braintree-advice">Identify the payment covered by merchant advice</h4>
 <p>Save the <a href="examples/braintree-advice.mjs" download>JavaScript example</a> beside your handler. Pass the sale result and the recurring debit your app recorded. Match its <code>merchantAccountId</code> and <code>transactionId</code> to the Braintree transaction. Its <code>agreementId</code> identifies the agreement charged by that attempt. Omit the debit if you cannot establish the link.</p>
-<div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { readMerchantAdvice } <span class="tok-keyword">from</span> <span class="tok-string">"./braintree-advice.mjs"</span>;
+<div class="code-block" data-language="javascript" data-example="braintree-advice"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { readMerchantAdvice } <span class="tok-keyword">from</span> <span class="tok-string">"./braintree-advice.mjs"</span>;
 
-<span class="tok-keyword">const</span> { <button type="button" class="result-var" data-fields="inspection" aria-expanded="false" aria-controls="result-fields">report</button>, <button type="button" class="result-var" data-fields="merchant-advice" aria-expanded="false" aria-controls="result-fields">advice</button>, <button type="button" class="result-var" data-fields="advice-target" aria-expanded="false" aria-controls="result-fields">appliesTo</button> } = <span class="tok-name">readMerchantAdvice</span>(result, recurringDebit);</code></pre></div>
+<span class="tok-keyword">const</span> { <button type="button" class="result-var" data-fields="inspection" aria-expanded="false" aria-controls="result-fields">report</button>, <button type="button" class="result-var" data-fields="merchant-advice" aria-expanded="false" aria-controls="result-fields">advice</button>, <button type="button" class="result-var" data-fields="advice-target" aria-expanded="false" aria-controls="result-fields">appliesTo</button> } = <span class="tok-name">readMerchantAdvice</span>(
+  result,
+  recurringDebit,
+);</code></pre></div>
 <p><code>report.primary</code> describes the transaction. <code>advice</code> carries the separate lookup, including citations for a match. <code>appliesTo</code> identifies the declined transaction for <code>03</code> or the matched agreement for <code>21</code>. A null target means the example identified no payment or agreement to act on.</p>
 <h3 id="square-payment-errors">Inspect Square payment errors</h3>
 <p>With an initialized Square Node 46.1.0 client, read request errors from the reply and card errors from the returned payment. The SDK decodes <code>card_details</code> as <a href="https://github.com/square/square-nodejs-sdk/blob/196754a1a80b441f5ab80728076dba82d0e8a79e/src/serialization/types/Payment.ts#L42-L43" target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>cardDetails</code></a>.</p>
-<div class="code-block" data-run="square-payment"><div class="code-head"><span>Square · JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
+<div class="code-block" data-language="javascript" data-run="square-payment"><div class="code-head"><span>Square · JavaScript</span></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
 <span class="tok-keyword">const</span> reply = await client.payments.<span class="tok-name">get</span>({ paymentId });
 <span class="tok-keyword">const</span> payment = reply.payment;
 <span class="tok-keyword">const</span> card = payment?.sourceType === <span class="tok-string">"CARD"</span> ? payment.<span class="tok-name">cardDetails</span> : null;
+
 <span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="inspection" aria-expanded="false" aria-controls="result-fields">requestReport</button> = decline.<span class="tok-name">inspect</span>({ <span class="tok-name">processor</span>: <span class="tok-string">"square"</span>, <span class="tok-name">response</span>: reply });
-<span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="optional-inspection" aria-expanded="false" aria-controls="result-fields">cardReport</button> = card ? decline.<span class="tok-name">inspect</span>({ <span class="tok-name">processor</span>: <span class="tok-string">"square"</span>, <span class="tok-name">response</span>: card }) : null;</code></pre></div>
+<span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="optional-inspection" aria-expanded="false" aria-controls="result-fields">cardReport</button> = card
+  ? decline.<span class="tok-name">inspect</span>({ <span class="tok-name">processor</span>: <span class="tok-string">"square"</span>, <span class="tok-name">response</span>: card })
+  : null;</code></pre></div>
 <p>Read <code>payment?.status</code> for the payment state. Each entry in <code>signals</code> identifies the field and zero-based error index. A valid unmapped code keeps its value and returns <code>reason: "unknown"</code>. An empty error list yields zero signals.</p>
 <p>In the request’s <code>catch (err)</code> block, use the original body from <a href="https://github.com/square/square-nodejs-sdk/blob/196754a1a80b441f5ab80728076dba82d0e8a79e/src/errors/SquareError.ts#L38-L65" target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>SquareError</code></a>. Import it from <code>"square"</code>. The SDK can synthesize a fallback error when the response has no v2 error list.</p>
-<div class="code-block" data-run="square-error"><div class="code-head"><span>Square · request failure</span></div><pre><code><span class="tok-name">if</span> (!(err instanceof SquareError) || !Array.<span class="tok-name">isArray</span>(err.body?.errors)) throw err;
-<span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="inspection" aria-expanded="false" aria-controls="result-fields">requestReport</button> = decline.<span class="tok-name">inspect</span>({ <span class="tok-name">processor</span>: <span class="tok-string">"square"</span>, <span class="tok-name">response</span>: err.body });
-<span class="tok-name">if</span> (!<button type="button" class="result-var" data-fields="inspection" aria-expanded="false" aria-controls="result-fields">requestReport</button>.signals?.<span class="tok-name">some</span>(({ <button type="button" class="result-var" data-fields="lookup" aria-expanded="false" aria-controls="result-fields">result</button> }) =&gt; <span class="tok-string">"reason"</span> in <button type="button" class="result-var" data-fields="lookup" aria-expanded="false" aria-controls="result-fields">result</button>)) throw err;</code></pre></div>
+<div class="code-block" data-language="javascript" data-run="square-error"><div class="code-head"><span>Square · request failure</span></div><pre><code><span class="tok-name">if</span> (!(err instanceof SquareError) || !Array.<span class="tok-name">isArray</span>(err.body?.errors)) {
+  throw err;
+}
+
+<span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="inspection" aria-expanded="false" aria-controls="result-fields">requestReport</button> = decline.<span class="tok-name">inspect</span>({
+  <span class="tok-name">processor</span>: <span class="tok-string">"square"</span>,
+  <span class="tok-name">response</span>: err.body,
+});
+
+<span class="tok-name">if</span> (
+  <span class="tok-string">"error"</span> in <button type="button" class="result-var" data-fields="inspection" aria-expanded="false" aria-controls="result-fields">requestReport</button> ||
+  !<button type="button" class="result-var" data-fields="inspection" aria-expanded="false" aria-controls="result-fields">requestReport</button>.signals.<span class="tok-name">some</span>(({ <button type="button" class="result-var" data-fields="lookup" aria-expanded="false" aria-controls="result-fields">result</button> }) =&gt; <span class="tok-string">"reason"</span> in <button type="button" class="result-var" data-fields="lookup" aria-expanded="false" aria-controls="result-fields">result</button>)
+) {
+  throw err;
+}</code></pre></div>
 <h3 id="affinipay-failed-charge">Read a failed AffiniPay charge event</h3>
 <p>After your application verifies a <a href="https://developers.8am.com/reference/api.html#transactionfailed" target="_blank" rel="noopener noreferrer" aria-describedby="external"><code>transaction.failed</code> webhook</a>, pass the event with its <code>data</code> object intact. Inspect the failed charge’s <code>failure_code</code> for the cause.</p>
-<div class="code-block" data-run="affinipay-event"><div class="code-head"><span>AffiniPay · JavaScript</span></div><pre><code><span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="inspection" aria-expanded="false" aria-controls="result-fields">report</button> = decline.<span class="tok-name">inspect</span>({ <span class="tok-name">processor</span>: <span class="tok-string">"affinipay"</span>, <span class="tok-name">response</span>: event });</code></pre></div>
+<div class="code-block" data-language="javascript" data-run="affinipay-event"><div class="code-head"><span>AffiniPay · JavaScript</span></div><pre><code><span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="inspection" aria-expanded="false" aria-controls="result-fields">report</button> = decline.<span class="tok-name">inspect</span>({ <span class="tok-name">processor</span>: <span class="tok-string">"affinipay"</span>, <span class="tok-name">response</span>: event });</code></pre></div>
 <p>For <code>settlement_failed</code>, the primary reason is <code>settlement_failure</code> and the next step is <code>check_status_first</code>.</p>
 <h3 id="plaid-auth-error">Catch a Plaid Auth Get error</h3>
 <p>Inside <code>catch (err)</code> for <code>await client.auth.get(request)</code> on API version <code>2020-09-14</code>, check for the <a href="https://github.com/plaid/plaid-node/blob/54c0b38e797d1c6c3b9d804d8b547fc53d9b5b58/src/errors/PlaidError.ts" target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-node 52.0.0 error</a>. Import <code>{ PlaidError }</code> from <code>"plaid"</code> alongside your SDK client.</p>
-<div class="code-block" data-run="plaid-error"><div class="code-head"><span>Plaid · JavaScript</span></div><pre><code><span class="tok-name">if</span> (!(err instanceof PlaidError)) throw err;
+<div class="code-block" data-language="javascript" data-run="plaid-error"><div class="code-head"><span>Plaid · JavaScript</span></div><pre><code><span class="tok-name">if</span> (!(err instanceof PlaidError)) {
+  throw err;
+}
+
 <span class="tok-keyword">const</span> body = err.body;
-<span class="tok-name">if</span> (typeof body?.error_type !== <span class="tok-string">"string"</span> || !body.error_type.<span class="tok-name">trim</span>()) throw err;
+<span class="tok-name">if</span> (typeof body?.error_type !== <span class="tok-string">"string"</span> || !body.error_type.<span class="tok-name">trim</span>()) {
+  throw err;
+}
+
 <span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="lookup" aria-expanded="false" aria-controls="result-fields">failure</button> = decline.plaid.<span class="tok-name">authError</span>({ <span class="tok-name">error_code</span>: body.error_code });
-<span class="tok-name">if</span> (<button type="button" class="result-var" data-fields="lookup" aria-expanded="false" aria-controls="result-fields">failure</button>.error) throw err;</code></pre></div>
+<span class="tok-name">if</span> (<span class="tok-string">"error"</span> in <button type="button" class="result-var" data-fields="lookup" aria-expanded="false" aria-controls="result-fields">failure</button>) {
+  throw err;
+}</code></pre></div>
 <p>With <a href="https://github.com/plaid/plaid-python/blob/00e9611950656a60d72bc2b46f113ca2670321c3/MIGRATION.md#update-error-handling" target="_blank" rel="noopener noreferrer" aria-describedby="external">plaid-python 48.0.0</a>, pass the exception from <code>client.auth.get</code> or its parsed <code>PlaidError</code> body to <code>decline.plaid.auth_error</code>. The helper reads the published error code locally.</p>
-<div class="code-block" data-run="plaid-error"><div class="code-head"><span>Plaid · Python</span></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> decline
+<div class="code-block" data-language="python" data-run="plaid-error"><div class="code-head"><span>Plaid · Python</span></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> decline
 <span class="tok-keyword">from</span> plaid.core.api_error <span class="tok-keyword">import</span> ApiError
 
 try:
@@ -292,11 +462,12 @@ except ApiError as error:
 <p>For <code>ITEM_LOGIN_REQUIRED</code>, the result has <code>reason = authentication_required</code> and <code>baseAction = reconnect_bank</code>. A valid, unmapped code keeps its original value and returns <code>reason = unknown</code>.</p>
 <h3 id="dwolla-transfer-failure">Read the reason for a failed Dwolla bank transfer</h3>
 <p>Use your <a href="https://developers.dwolla.com/docs/sdks-tools/python#tokens" target="_blank" rel="noopener noreferrer" aria-describedby="external">dwollav2 2.3.0 application token</a> and the transfer URL from your payment record. For a verified <code>customer_transfer_failed</code> webhook, use <code>event["_links"]["resource"]["href"]</code> as the transfer URL. The event topic tells you that the transfer failed. The <a href="https://developers.dwolla.com/docs/transfer-failures" target="_blank" rel="noopener noreferrer" aria-describedby="external">failure resource</a> contains the bank’s return code.</p>
-<div class="code-block" data-run="dwolla-failure"><div class="code-head"><span>Dwolla · Python</span></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> decline
+<div class="code-block" data-language="python" data-run="dwolla-failure"><div class="code-head"><span>Dwolla · Python</span></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> decline
 
 transfer = app_token.<span class="tok-name">get</span>(transfer_url).body
 <button type="button" class="result-var" data-fields="lookup" aria-expanded="false" aria-controls="result-fields">state</button> = decline.dwolla.<span class="tok-name">transfer</span>(transfer)
 <button type="button" class="result-var" data-fields="optional-provider" aria-expanded="false" aria-controls="result-fields">failure</button> = None
+
 if transfer[<span class="tok-string">"status"</span>] == <span class="tok-string">"failed"</span>:
     failure_url = transfer.<span class="tok-name">get</span>(<span class="tok-string">"_links"</span>, {}).<span class="tok-name">get</span>(<span class="tok-string">"failure"</span>, {}).<span class="tok-name">get</span>(<span class="tok-string">"href"</span>)
     if failure_url:
@@ -304,14 +475,23 @@ if transfer[<span class="tok-string">"status"</span>] == <span class="tok-string
 <p><code>state</code> describes the transfer. Without a failure link, <code>failure</code> stays <code>None</code>. For <code>R01</code>, <code>failure["reason"]</code> is <code>insufficient_funds</code>. An unmapped return code keeps its value and gives <code>reason = unknown</code>. A <a href="https://developers.dwolla.com/docs/api-reference/transfers/retrieve-a-transfer-failure-reason" target="_blank" rel="noopener noreferrer" aria-describedby="external">403 or 404 response</a> raises <code>dwollav2.Error</code> in your request handler.</p>
 <h3 id="adyen-checkout">Read an Adyen Checkout payment response</h3>
 <p>Pass the <code>paymentResponse</code> returned by <code>PaymentsApi.payments()</code> or <code>PaymentsApi.paymentsDetails()</code> in <a href="https://github.com/Adyen/adyen-node-api-library/blob/71f66e15a6aa41e7aee7b7ec4e11d58d0a0566c6/src/services/checkout/paymentsApi.ts" target="_blank" rel="noopener noreferrer" aria-describedby="external">Adyen Node 32.3.0 (Checkout v72)</a>.</p>
-<div class="code-block" data-run="adyen-payment"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">const</span> { <button type="button" class="result-var" data-fields="primary" aria-expanded="false" aria-controls="result-fields">primary</button>, <button type="button" class="result-var" data-fields="signals" aria-expanded="false" aria-controls="result-fields">signals</button> } = decline.<span class="tok-name">inspect</span>({
-  <span class="tok-name">processor</span>: <span class="tok-string">"adyen"</span>, <span class="tok-name">operation</span>: <span class="tok-string">"payment"</span>, <span class="tok-name">response</span>: paymentResponse
-});</code></pre></div>
+<div class="code-block" data-language="javascript" data-run="adyen-payment"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">const</span> report = decline.<span class="tok-name">inspect</span>({
+  <span class="tok-name">processor</span>: <span class="tok-string">"adyen"</span>,
+  <span class="tok-name">operation</span>: <span class="tok-string">"payment"</span>,
+  <span class="tok-name">response</span>: paymentResponse,
+});
+
+<span class="tok-name">if</span> (<span class="tok-string">"error"</span> in report) {
+  console.<span class="tok-name">error</span>(<span class="tok-string">"Inspection failed"</span>, report.error);
+} else {
+  <span class="tok-keyword">const</span> { <button type="button" class="result-var" data-fields="primary" aria-expanded="false" aria-controls="result-fields">primary</button>, <button type="button" class="result-var" data-fields="signals" aria-expanded="false" aria-controls="result-fields">signals</button> } = report;
+  console.<span class="tok-name">log</span>(<button type="button" class="result-var" data-fields="primary" aria-expanded="false" aria-controls="result-fields">primary</button>?.reason, <button type="button" class="result-var" data-fields="signals" aria-expanded="false" aria-controls="result-fields">signals</button>.length);
+}</code></pre></div>
 <p>For <code>resultCode="Refused"</code>, <code>primary.reason</code> is <code>payment_declined</code>. A <code>refusalReasonCode</code> of <code>"12"</code> adds an <code>insufficient_funds</code> signal. Handle the authorization outcome in your verified <a href="https://docs.adyen.com/development-resources/webhooks/webhook-types" target="_blank" rel="noopener noreferrer" aria-describedby="external">Standard webhook</a> using the <code>AUTHORISATION</code> event’s <code>success</code> field.</p></section>
 <section id="response-contract"><h2>Response contract &amp; integration patterns</h2>
 <p>See the <a href="reference.html#outputs">API Reference for output fields, enums and errors</a>.</p>
 <h3 id="lookup-result">Result for the request above</h3>
-<div class="code-block"><div class="code-head"><span>JSON</span></div><pre><code>{
+<div class="code-block" data-language="json"><div class="code-head"><span>JSON</span></div><pre><code>{
   <span class="tok-name">"processor"</span>: <span class="tok-string">"authorize.net"</span>,
   <span class="tok-name">"api"</span>: <span class="tok-string">"json"</span>,
   <span class="tok-name">"field"</span>: <span class="tok-string">"transactionResponse.responseCode"</span>,
@@ -342,34 +522,70 @@ if transfer[<span class="tok-string">"status"</span>] == <span class="tok-string
 <p><a href="v1/authorize.net/json/transactionResponse.responseCode/4/index.json">Open this response as JSON</a></p>
 <h3>Route a lookup result</h3>
 <p>Pass the lookup result and your app’s handlers for the current transaction. If a response helper finds several matches, select the relevant one. For a matched code, apply any saved-card instruction, then route the payment action.</p>
-<div class="code-block"><div class="code-head"><span>JavaScript</span></div><pre><code>export async function <span class="tok-name">routePayment</span>(payment, app) {
-  <span class="tok-name">if</span> (payment.error === <span class="tok-string">"multiple_matches"</span>) <span class="tok-keyword">return</span> app.<span class="tok-name">selectResponseMatch</span>(payment);
-  <span class="tok-name">if</span> (payment.error === <span class="tok-string">"invalid_input"</span>) <span class="tok-keyword">return</span> app.<span class="tok-name">fixLookupInput</span>(payment);
-  <span class="tok-name">if</span> (!(<span class="tok-string">"baseAction"</span> in payment)) <span class="tok-keyword">return</span> app.<span class="tok-name">reviewUnmappedCode</span>(payment);
+<div class="code-block" data-language="javascript" data-example="routing"><div class="code-head"><span>JavaScript</span></div><pre><code>/** @<span class="tok-keyword">import</span> { ResponseResult, Matched, InvalidInput } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span> */
 
-  <span class="tok-name">if</span> (payment.cardStatus === <span class="tok-string">"retire"</span>) await app.<span class="tok-name">retireSavedCard</span>();
-  <span class="tok-name">if</span> (payment.cardStatus === <span class="tok-string">"reverify"</span>) await app.<span class="tok-name">flagCardForVerification</span>();
+/**
+ * @param {ResponseResult} payment
+ * @param {object} app
+ * @param {(<span class="tok-name">result</span>: ResponseResult) =&gt; unknown} app.selectResponseMatch
+ * @param {(<span class="tok-name">error</span>: InvalidInput) =&gt; unknown} app.fixLookupInput
+ * @param {(<span class="tok-name">result</span>: ResponseResult) =&gt; unknown} app.reviewUnmappedCode
+ * @param {() =&gt; unknown} app.retireSavedCard
+ * @param {() =&gt; unknown} app.flagCardForVerification
+ * @param {() =&gt; unknown} app.checkPaymentStatus
+ * @param {() =&gt; unknown} app.contactCustomer
+ * @param {() =&gt; unknown} app.completeAuthentication
+ * @param {(<span class="tok-name">payment</span>: Matched) =&gt; unknown} app.handleOtherAction
+ */
+export async function <span class="tok-name">routePayment</span>(payment, app) {
+  <span class="tok-name">if</span> (<span class="tok-string">"error"</span> in payment) {
+    <span class="tok-name">if</span> (payment.error === <span class="tok-string">"multiple_matches"</span>) {
+      <span class="tok-keyword">return</span> app.<span class="tok-name">selectResponseMatch</span>(payment);
+    }
+    <span class="tok-name">if</span> (payment.error === <span class="tok-string">"invalid_input"</span>) {
+      <span class="tok-keyword">return</span> app.<span class="tok-name">fixLookupInput</span>(payment);
+    }
+  }
+  <span class="tok-name">if</span> (!(<span class="tok-string">"baseAction"</span> in payment)) {
+    <span class="tok-keyword">return</span> app.<span class="tok-name">reviewUnmappedCode</span>(payment);
+  }
+
+  <span class="tok-name">if</span> (payment.cardStatus === <span class="tok-string">"retire"</span>) {
+    await app.<span class="tok-name">retireSavedCard</span>();
+  }
+  <span class="tok-name">if</span> (payment.cardStatus === <span class="tok-string">"reverify"</span>) {
+    await app.<span class="tok-name">flagCardForVerification</span>();
+  }
 
   <span class="tok-name">switch</span> (payment.baseAction) {
-    case <span class="tok-string">"check_status_first"</span>: <span class="tok-keyword">return</span> app.<span class="tok-name">checkPaymentStatus</span>();
-    case <span class="tok-string">"contact_customer"</span>: <span class="tok-keyword">return</span> app.<span class="tok-name">contactCustomer</span>();
-    case <span class="tok-string">"complete_authentication"</span>: <span class="tok-keyword">return</span> app.<span class="tok-name">completeAuthentication</span>();
-    <span class="tok-name">default</span>: <span class="tok-keyword">return</span> app.<span class="tok-name">handleOtherAction</span>(payment);
+    case <span class="tok-string">"check_status_first"</span>:
+      <span class="tok-keyword">return</span> app.<span class="tok-name">checkPaymentStatus</span>();
+    case <span class="tok-string">"contact_customer"</span>:
+      <span class="tok-keyword">return</span> app.<span class="tok-name">contactCustomer</span>();
+    case <span class="tok-string">"complete_authentication"</span>:
+      <span class="tok-keyword">return</span> app.<span class="tok-name">completeAuthentication</span>();
+    <span class="tok-name">default</span>:
+      <span class="tok-keyword">return</span> app.<span class="tok-name">handleOtherAction</span>(payment);
   }
 }</code></pre></div>
 <h3 id="merchant-test-vectors">Test payment handling in your app</h3>
 <p>Download the <a href="merchant-test-vectors.json" download>merchant test vectors (JSON)</a>. Pin the fixture file and the client to the same Git commit in CI. Each case gives the method, input, expected fields and origin. Compare error objects and unknown-code results in full. For HTTP, CLI and MCP, remove <code>code</code> from expected unmapped results, including those in signals. For other objects, match the listed fields recursively. Arrays must match in order and length. For lookups, <code>codeRange</code> appears only on range matches. Cases with <code>httpStatus</code> also run through GET lookup. Inspection cases run through POST on the self-hosted API.</p>
 <p>The ACH pairs show how to keep sources attached to the right response. Dwolla and Nacha each explain <code>R01</code>. In these fixtures, Dwolla returns unknown for <code>R24</code>. The separate Nacha return record identifies a duplicate entry.</p>
-<div class="code-block" data-run="merchant-vector"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> assert <span class="tok-keyword">from</span> <span class="tok-string">"node:assert/strict"</span>;
+<div class="code-block" data-language="javascript" data-run="merchant-vector"><div class="code-head"><span>JavaScript</span></div><pre><code><span class="tok-keyword">import</span> assert <span class="tok-keyword">from</span> <span class="tok-string">"node:assert/strict"</span>;
 <span class="tok-keyword">import</span> { readFileSync } <span class="tok-keyword">from</span> <span class="tok-string">"node:fs"</span>;
 <span class="tok-keyword">import</span> { lookup } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
-<span class="tok-keyword">const</span> suite = JSON.<span class="tok-name">parse</span>(<span class="tok-name">readFileSync</span>(<span class="tok-string">"merchant-test-vectors.json"</span>, <span class="tok-string">"utf8"</span>));
-<span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="hold" aria-expanded="false" aria-controls="result-fields">hold</button> = suite.cases.<span class="tok-name">find</span>(test =&gt; test.id === <span class="tok-string">"authorize-net-hold"</span>);
-assert.<span class="tok-name">ok</span>(<button type="button" class="result-var" data-fields="hold" aria-expanded="false" aria-controls="result-fields">hold</button>);
-<span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button> = <span class="tok-name">lookup</span>(<button type="button" class="result-var" data-fields="hold" aria-expanded="false" aria-controls="result-fields">hold</button>.input);
+<span class="tok-keyword">const</span> file = <span class="tok-name">readFileSync</span>(<span class="tok-string">"merchant-test-vectors.json"</span>, <span class="tok-string">"utf8"</span>);
+<span class="tok-keyword">const</span> { cases, dataVersion } = JSON.<span class="tok-name">parse</span>(file);
+assert.<span class="tok-name">ok</span>(Array.<span class="tok-name">isArray</span>(cases));
 
-assert.<span class="tok-name">equal</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.dataVersion, suite.dataVersion);
+<span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="hold" aria-expanded="false" aria-controls="result-fields">hold</button> = cases.<span class="tok-name">find</span>((test) =&gt; test.id === <span class="tok-string">"authorize-net-hold"</span>);
+assert.<span class="tok-name">ok</span>(<button type="button" class="result-var" data-fields="hold" aria-expanded="false" aria-controls="result-fields">hold</button>);
+
+<span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button> = <span class="tok-name">lookup</span>(<button type="button" class="result-var" data-fields="hold" aria-expanded="false" aria-controls="result-fields">hold</button>.input);
+assert.<span class="tok-name">ok</span>(<span class="tok-string">"baseAction"</span> in <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>);
+
+assert.<span class="tok-name">equal</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.dataVersion, dataVersion);
 assert.<span class="tok-name">equal</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.baseAction, <button type="button" class="result-var" data-fields="hold" aria-expanded="false" aria-controls="result-fields">hold</button>.expected.baseAction);</code></pre></div>
 <p>These 31 cases exercise 18 of 104 reasons and 10 of 19 actions in the catalog.</p>
 <details><summary>Catalog outcomes outside this sample</summary>

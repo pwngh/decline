@@ -46,7 +46,10 @@ class CbomAudit(unittest.TestCase):
         source = (ROOT / "examples" / example).read_text()
         self.assertNotRegex(source, r"TLSv1[._]2|CERT_NONE|_create_unverified_context")
         if example.startswith("js/"):
-            self.assertIn('minVersion: "TLSv1.3", rejectUnauthorized: true', source)
+            self.assertRegex(
+                source,
+                r'httpsRequest\(\s*url,\s*\{[^{}]*\bminVersion:\s*"TLSv1\.3",\s*rejectUnauthorized:\s*true\b',
+            )
             self.assertIn("transport = httpsTransport", source)
             self.assertNotRegex(source, r"\bfetch\s*\(")
         elif example.startswith("php/"):

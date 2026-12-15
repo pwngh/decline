@@ -279,16 +279,21 @@ venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/data/merchant-
 
 if [[ $types == true ]]; then
     python3 -I "$root/test/readme-examples.py"
+    python3 -I "$root/test/guide-examples.py"
     cp "$root/test/types/javascript/consumer.mts" .
+    tsc=$(command -v "${TSC:-tsc}")
+    type_roots=$(dirname "$tsc")/../@types
     for exact in false true; do
-        "${TSC:-tsc}" --strict --exactOptionalPropertyTypes "$exact" --noEmit --module NodeNext --moduleResolution NodeNext consumer.mts readme-decision.mts readme-status.mts
+        "$tsc" --strict --exactOptionalPropertyTypes "$exact" --noEmit --module NodeNext --moduleResolution NodeNext \
+            --allowJs --typeRoots "$type_roots" --types node consumer.mts readme-*.mts guide_*.mts
     done
-    cp "$root/test/types/python/"*.py .
+    "$tsc" --strict --noEmit --module NodeNext --allowJs --checkJs guide_*.mjs braintree-advice.mjs
+    cp "$root/test/types/python/"*.py "$root/test/types/python/pyrightconfig.json" .
     venv/bin/python -I positive.py
-    "${MYPY:-mypy}" --strict --warn-unused-ignores --python-executable "$PWD/venv/bin/python" positive.py negative.py readme.py
-    "${PYRIGHT:-pyright}" -p "$root/test/types/python/pyrightconfig.json" --pythonpath "$PWD/venv/bin/python" readme.py
-    sh "$root/test/types/php/check.sh" "$PWD/readme.php"
-    sh "$root/test/types/psalm/check.sh" "$PWD/readme.php"
+    "${MYPY:-mypy}" --strict --warn-unused-ignores --python-executable "$PWD/venv/bin/python" positive.py negative.py readme.py guide_*.py
+    "${PYRIGHT:-pyright}" -p pyrightconfig.json --pythonpath "$PWD/venv/bin/python" readme.py guide_*.py
+    sh "$root/test/types/php/check.sh" "$PWD/readme.php" "$PWD"/guide_*.php
+    sh "$root/test/types/psalm/check.sh" "$PWD/readme.php" "$PWD"/guide_*.php
 fi
 
 if [[ -n $artifacts ]]; then
