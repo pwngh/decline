@@ -14,7 +14,7 @@ parameters:
     level: max
 EOF
 stan=${PHPSTAN_BIN:-"$consumer/vendor/bin/phpstan"}
-"$stan" analyse --no-progress -c "$scratch/phpstan.neon" "$scratch/consumer.php"
+"$stan" analyse --no-progress -c "$scratch/phpstan.neon" "$scratch/consumer.php" "$@"
 if "$stan" analyse --no-progress -c "$scratch/phpstan.neon" --error-format=json "$scratch/invalid.php" > "$scratch/errors.json" 2> "$scratch/stderr" ; then
     echo "PHPStan accepted the invalid calls." >&2
     exit 1

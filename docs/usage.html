@@ -155,19 +155,33 @@ python3 <span class="tok-string">scripts/http_pins.py</span> compose <span class
 <div class="code-block" data-run="hold-status"><div class="code-head"><h3>JavaScript</h3></div><pre><code><span class="tok-keyword">import</span> { decline } <span class="tok-keyword">from</span> <span class="tok-string">"@pwngh/decline"</span>;
 
 <span class="tok-keyword">const</span> <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button> = decline.authorizeNet.<span class="tok-name">status</span>({ <span class="tok-name">code</span>: <span class="tok-string">"4"</span> });
-<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.reason;     <span class="tok-comment">// "held_for_review"</span>
-<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.baseAction; <span class="tok-comment">// "check_status_first"</span></code></pre></div>
+<span class="tok-name">if</span> (<span class="tok-string">"error"</span> in <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>) {
+  console.<span class="tok-name">error</span>(<span class="tok-string">"Lookup failed"</span>, <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.error);
+} else <span class="tok-name">if</span> (<span class="tok-string">"sources"</span> in <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>) {
+  console.<span class="tok-name">log</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.reason, <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>.baseAction); <span class="tok-comment">// held_for_review check_status_first</span>
+} else {
+  console.<span class="tok-name">log</span>(<span class="tok-string">"Unknown status"</span>);
+}</code></pre></div>
 <div class="code-block" data-run="hold-status"><div class="code-head"><h3>Python</h3></div><pre><code><span class="tok-keyword">from</span> decline <span class="tok-keyword">import</span> decline
 
 <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button> = decline.authorize_net.<span class="tok-name">status</span>({<span class="tok-string">"code"</span>: <span class="tok-string">"4"</span>})
-<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>[<span class="tok-string">"reason"</span>]      <span class="tok-comment"># "held_for_review"</span>
-<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>[<span class="tok-string">"baseAction"</span>]  <span class="tok-comment"># "check_status_first"</span></code></pre></div>
+if <span class="tok-string">"error"</span> in <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>:
+    <span class="tok-name">print</span>(<span class="tok-string">"Lookup failed"</span>)
+elif <span class="tok-string">"sources"</span> in <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>:
+    <span class="tok-name">print</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>[<span class="tok-string">"reason"</span>], <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">payment</button>[<span class="tok-string">"baseAction"</span>])  <span class="tok-comment"># held_for_review check_status_first</span>
+else:
+    <span class="tok-name">print</span>(<span class="tok-string">"Unknown status"</span>)</code></pre></div>
 <div class="code-block" data-run="hold-status"><div class="code-head"><h3>PHP</h3></div><pre><code><span class="tok-keyword">&lt;?php</span>
 <span class="tok-keyword">require_once</span> <span class="tok-value">__DIR__</span> . <span class="tok-string">'/vendor/autoload.php'</span> ;
 
 <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button> = \Decline\<span class="tok-name">decline</span>()-&gt;authorizeNet-&gt;<span class="tok-name">status</span>([<span class="tok-string">'code'</span> =&gt; <span class="tok-string">'4'</span>]) ;
-<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button>[<span class="tok-string">'reason'</span>] ;     <span class="tok-comment">// 'held_for_review'</span>
-<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button>[<span class="tok-string">'baseAction'</span>] ; <span class="tok-comment">// 'check_status_first'</span></code></pre></div>
+<span class="tok-name">if</span> (<span class="tok-name">isset</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button>[<span class="tok-string">'error'</span>])) {
+    echo <span class="tok-string">'Lookup failed'</span>, PHP_EOL ;
+} <span class="tok-name">elseif</span> (<span class="tok-name">isset</span>(<button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button>[<span class="tok-string">'sources'</span>])) {
+    echo <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button>[<span class="tok-string">'reason'</span>], <span class="tok-string">' '</span>, <button type="button" class="result-var" data-fields="hold-payment" aria-expanded="false" aria-controls="result-fields">$payment</button>[<span class="tok-string">'baseAction'</span>], PHP_EOL ; <span class="tok-comment">// held_for_review check_status_first</span>
+} else {
+    echo <span class="tok-string">'Unknown status'</span>, PHP_EOL ;
+}</code></pre></div>
 </div>
 <p>The installed packages include TypeScript declarations, Python type hints and PHPStan signatures. See the <a href="https://github.com/pwngh/decline/blob/main/docs/javascript.md#type-checking" target="_blank" rel="noopener noreferrer" aria-describedby="external">type-checking guide</a> for narrowing matched, unknown and invalid results.</p></section>
 <section id="mcp"><h2>Use Decline with an MCP client</h2>

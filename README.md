@@ -9,18 +9,21 @@ Braintree declined a recurring payment. The processor code explains this attempt
 ```js
 import { decline } from "@pwngh/decline";
 
-const { primary, signals } = decline.inspect({
+const result = decline.decide({
   processor: "braintree",
   response: { processorResponseCode: "2001", merchantAdviceCode: "21" }
 });
 
-primary?.reason;     // "insufficient_funds"
-primary?.baseAction; // "contact_customer"
-const advice = signals.find(s => s.field === "merchantAdviceCode");
-advice?.result.baseAction; // "stop_recurring"
+if ("error" in result) {
+  console.error("Decision failed", result.error);
+} else {
+  const primary = result.primaryDecision;
+  if (primary && "action" in primary) console.log(primary.reason, primary.action);
+  for (const stop of result.stops) console.log(stop.action);
+}
 ```
 
-Here, `primary.audience` is `"merchant"` and `primary.cardStatus` is `"unknown"`. Contact the customer and stop the affected recurring payment. The response gives no instruction to retire the card.
+Code `2001` returns `insufficient_funds` and `contact_customer`. Advice `21` adds `stop_recurring` for the affected agreement. Check `stops` even if the primary outcome is unresolved. An empty list never authorizes a retry.
 
 ## Quick start
 
@@ -32,8 +35,13 @@ Authorize.net returned transaction status `"4"`. Here’s how to read it in each
 import { decline } from "@pwngh/decline";
 
 const payment = decline.authorizeNet.status({ code: "4" });
-payment.reason;     // "held_for_review"
-payment.baseAction; // "check_status_first"
+if ("error" in payment) {
+  console.error("Lookup failed", payment.error);
+} else if ("sources" in payment) {
+  console.log(payment.reason, payment.baseAction); // held_for_review check_status_first
+} else {
+  console.log("Unknown status");
+}
 ```
 
 ### Python
@@ -42,8 +50,12 @@ payment.baseAction; // "check_status_first"
 from decline import decline
 
 payment = decline.authorize_net.status({"code": "4"})
-payment["reason"]      # "held_for_review"
-payment["baseAction"]  # "check_status_first"
+if "error" in payment:
+    print("Lookup failed")
+elif "sources" in payment:
+    print(payment["reason"], payment["baseAction"])  # held_for_review check_status_first
+else:
+    print("Unknown status")
 ```
 
 ### PHP
@@ -53,8 +65,13 @@ payment["baseAction"]  # "check_status_first"
 require_once __DIR__ . '/vendor/autoload.php' ;
 
 $payment = \Decline\decline()->authorizeNet->status(['code' => '4']) ;
-$payment['reason'] ;     // 'held_for_review'
-$payment['baseAction'] ; // 'check_status_first'
+if (isset($payment['error'])) {
+    echo 'Lookup failed', PHP_EOL ;
+} elseif (isset($payment['sources'])) {
+    echo $payment['reason'], ' ', $payment['baseAction'], PHP_EOL ; // held_for_review check_status_first
+} else {
+    echo 'Unknown status', PHP_EOL ;
+}
 ```
 
 Use the exact code the gateway sent. `"04"` is unknown and numeric `4` is invalid. If you have the whole response body, pass it to the [provider’s transaction helper](https://github.com/pwngh/decline/blob/main/docs/javascript.md).
@@ -135,7 +152,7 @@ The 0.73.0 client packages bundle catalog 0.73.0. The JavaScript package name is
 
 ## How it stays accurate
 
-Every entry cites the public source it was read from, with the date and the quoted text. A [weekly audit](https://github.com/pwngh/decline/actions/workflows/source-audit.yml) reads each provider’s pages again and flags any that changed.
+Every entry cites the public source it was read from, with the date and the quoted text. A [weekly audit](https://github.com/pwngh/decline/actions/workflows/source-audit.yml) checks provider data against live pages and pinned references. A [separate audit](https://github.com/pwngh/decline/actions/workflows/citation-audit.yml) checks quotes and links on supported pages.
 
 ## What it does not do
 

@@ -152,7 +152,7 @@ In both languages, the generic `lookup` takes a map with `processor`, `api`, `fi
 
 ## Type checking
 
-The npm package includes TypeScript declarations. The Python wheel includes annotated dictionary shapes and a `py.typed` marker. In each language, check for `sources` before reading `baseAction`: an unmapped lookup carries its original code and catalog version. For `decide`, check for `action` on a match, `error` on an invalid or unavailable decision, and `reason: "unknown"` with `dataVersion` on an unmapped decision.
+The npm package includes TypeScript declarations. The Python wheel includes annotated dictionary shapes and a `py.typed` marker. Handle `error` first, then check for `sources` before reading `baseAction`. In Python, use `if "error" in payment` followed by `elif "sources" in payment` so both type checkers can narrow the result. An unmapped offline lookup carries its original code and catalog version. For `decide`, check for `action` on a match, `error` on an invalid or unavailable decision, and `reason: "unknown"` with `dataVersion` on an unmapped decision.
 
 For Psalm, add the installed stub to your project's `psalm.xml` and run your normal analysis command. It describes the provider helpers and the generic calls, including error and unknown results.
 

@@ -278,15 +278,17 @@ PY
 venv/bin/python -I "$root/test/replay-merchant-vectors.py" "$root/data/merchant-test-vectors.json"
 
 if [[ $types == true ]]; then
+    python3 -I "$root/test/readme-examples.py"
     cp "$root/test/types/javascript/consumer.mts" .
     for exact in false true; do
-        "${TSC:-tsc}" --strict --exactOptionalPropertyTypes "$exact" --noEmit --module NodeNext --moduleResolution NodeNext consumer.mts
+        "${TSC:-tsc}" --strict --exactOptionalPropertyTypes "$exact" --noEmit --module NodeNext --moduleResolution NodeNext consumer.mts readme-decision.mts readme-status.mts
     done
     cp "$root/test/types/python/"*.py .
     venv/bin/python -I positive.py
-    "${MYPY:-mypy}" --strict --warn-unused-ignores --python-executable "$PWD/venv/bin/python" positive.py negative.py
-    sh "$root/test/types/php/check.sh"
-    sh "$root/test/types/psalm/check.sh"
+    "${MYPY:-mypy}" --strict --warn-unused-ignores --python-executable "$PWD/venv/bin/python" positive.py negative.py readme.py
+    "${PYRIGHT:-pyright}" -p "$root/test/types/python/pyrightconfig.json" --pythonpath "$PWD/venv/bin/python" readme.py
+    sh "$root/test/types/php/check.sh" "$PWD/readme.php"
+    sh "$root/test/types/psalm/check.sh" "$PWD/readme.php"
 fi
 
 if [[ -n $artifacts ]]; then
