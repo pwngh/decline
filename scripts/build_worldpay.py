@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NS = {"processor": "worldpay", "api": "access-card-payments-v7"}
 DOCS = "https://docs.worldpay.com/access/"
 SPEC_URL = DOCS + "_bundle/products/card-payments/@v7/openapi.json?download="
-SPEC_SHA = "7b7d5fb4060f4b33e349f4a761cc701d0e07c3f804521f9a5cfdc6ae3295d563"
+RESPONSE_SHA = "b738107f776b3dbff056fc536018efcbbc0dfdce32db1c864695826417da5a98"
 MEDIA = "application/vnd.worldpay.payments-v7+json"
 REF = "#/components/schemas/"
 ADVICE = "advice.code"
@@ -51,13 +51,36 @@ def cite(url, quote):
     return {"url": url, "quote": quote, "checkedAt": "2026-12-03"}
 
 
+def response_digest(spec):
+    """Pin both HTTP 201 definitions, examples and the schemas they reference transitively."""
+    responses = {}
+    for endpoint, _, _, _ in OPERATIONS:
+        post = spec["paths"]["/cardPayments/" + endpoint]["post"]
+        responses[endpoint] = {"operationId": post["operationId"], "201": post["responses"]["201"]}
+
+    schemas = {}
+    pending = [responses]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, dict):
+            pending.extend(node.values())
+        elif isinstance(node, list):
+            pending.extend(node)
+        elif isinstance(node, str) and node.startswith(REF) and node not in schemas:
+            # The discriminator mappings also refer to schemas outside a $ref key.
+            schemas[node] = spec["components"]["schemas"][node[len(REF):]]
+            pending.append(schemas[node])
+
+    scoped = {"responses": responses, "schemas": schemas}
+    return hashlib.sha256(json.dumps(scoped, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def authorization_responses(cache):
-    raw = read_source(cache, "card-payments-v7.json", SPEC_URL)
-    if hashlib.sha256(raw).hexdigest() != SPEC_SHA:
-        raise ValueError("The reviewed Worldpay v7 OpenAPI description changed")
-    spec = json.loads(raw)
+    spec = json.loads(read_source(cache, "card-payments-v7.json", SPEC_URL))
     if (spec["openapi"], spec["info"]["title"], spec["info"]["version"]) != ("3.0.1", "Card Payments", "7"):
         raise ValueError("Unexpected Worldpay API version")
+    if response_digest(spec) != RESPONSE_SHA:
+        raise ValueError("The Worldpay v7 authorization responses or their schemas changed. Review before updating RESPONSE_SHA.")
     schemas = spec["components"]["schemas"]
     responses = {}
     for endpoint, operation_id, suffix, guide in OPERATIONS:
