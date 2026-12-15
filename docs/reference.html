@@ -165,7 +165,7 @@
 </section>
 <section><h2 id="outputs">Output Fields, Enums &amp; Error Shapes</h2>
 <h3>Returned fields</h3>
-<p>A matched lookup returns the hydrated catalog entry plus <code>dataVersion</code>. An unknown lookup returns <code>{reason: "unknown", code, dataVersion}</code>. An unknown field decision returns <code>{reason: "unknown", dataVersion}</code>.</p>
+<p>A matched lookup returns the hydrated catalog entry plus <code>dataVersion</code>. An unmapped offline lookup returns <code>{reason: "unknown", code, dataVersion}</code>. HTTP, CLI, MCP and field decisions return <code>{reason: "unknown", dataVersion}</code> for unmapped codes. Inspection signals retain their field and any item index.</p>
 <div class="table-scroll" role="region" aria-label="Returned fields"><table role="table"><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Meaning</th></tr></thead><tbody>
 <tr><th scope="row"><code>processor</code></th><td data-label="Type">string</td><td data-label="Meaning">Catalog processor identifier.</td></tr>
 <tr><th scope="row"><code>api</code></th><td data-label="Type">string</td><td data-label="Meaning">Catalog API profile for the response field.</td></tr>

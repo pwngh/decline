@@ -20,6 +20,7 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from catalog_fixture import fixture_catalog
+from http_fixture import http_expected
 from catalog_ranges import field_count
 from catalog_format import catalog_entries
 
@@ -334,7 +335,7 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                     with api.getresponse() as response:
                         self.assertEqual(response.status, 400 if "error" in want else 200)
                         self.assertEqual(response.headers.get_content_type(), "application/json")
-                        self.assertEqual(json.load(response), want)
+                        self.assertEqual(json.load(response), http_expected(want))
 
     def test_affinipay_failed_charge_event(self):
         def row(field, code):
@@ -2549,7 +2550,7 @@ for (const input of [null, {}, Object.create({ code: "4" }), { code: "4", extra:
                         response = error
                     with response:
                         self.assertEqual(response.status, case["status"])
-                        self.assertEqual(json.load(response), expected(case))
+                        self.assertEqual(json.load(response), http_expected(expected(case)))
             with self.assertRaises(HTTPError) as caught:
                 urlopen(url + "/v1/processors?extra=sample", timeout=5)
             with caught.exception as error:

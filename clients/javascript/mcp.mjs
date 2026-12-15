@@ -1,6 +1,7 @@
 import {pipeline} from 'node:stream/promises';
 import manifest from '../../package.json' with {type: 'json'};
 import {detectAndInspect, inspect, inspectBatch, lookup} from './index.mjs';
+import {transportResult} from './transport-result.mjs';
 import {inspectToolSchema} from './inspect-schema.mjs';
 
 const current = '2026-07-28';
@@ -58,7 +59,7 @@ function failure(id, code, message, data) {
 }
 
 function toolResult(name, args) {
-  const result = actions[name](args);
+  const result = transportResult(actions[name](args));
   const value = Array.isArray(result) ? {results: result} : result;
   return {
     content: [{type: 'text', text: JSON.stringify(value)}],

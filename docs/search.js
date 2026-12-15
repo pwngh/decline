@@ -240,8 +240,8 @@
         const value = scopeValue(sample, key);
         return key + ":" + (/\s/.test(value) ? '"' + value + '"' : value);
       });
-      // A recognized spelling can change ranking. Keep its case and separators.
-      if (text) terms.push(text);
+      // Normalized search terms may still be unknown to exact lookup.
+      if (text) terms.push(sample.codeWords === needle ? sample.code : sample.reason);
       shareQuery = terms.join(" ");
     }
   }

@@ -9,13 +9,16 @@ from contextlib import closing
 from datetime import date
 from http.client import HTTPConnection
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from catalog_format import catalog_entries
 from threading import Timer
 from urllib.parse import quote
 
 from decline import inspect, lookup
+
+# The installed-client test runs with python -I, which omits the script directory.
+test_dir = Path(__file__).resolve().parent
+sys.path[:0] = [str(test_dir), str(test_dir.parent / "scripts")]
+from catalog_format import catalog_entries
+from http_fixture import http_expected
 
 
 JS = """import {inspect, lookup} from '@pwngh/decline';
@@ -62,7 +65,7 @@ def check_http(port, method, path, status, result, *, payload=None):
         with connection.getresponse() as response:
             compare(status, response.status, "HTTP status")
             compare("application/json", response.headers.get_content_type(), "HTTP content type")
-            compare(result, json.load(response), "HTTP body")
+            compare(http_expected(result), json.load(response), "HTTP body")
 
 
 def check_catalog_decision(entries, version, scope, expected, actual):

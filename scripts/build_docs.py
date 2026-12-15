@@ -835,8 +835,9 @@ def api_reference(schema, decision_schema, bindings, context):
         f'<section><h2 id="{outputs}">{escape(outputs_title)}</h2>',
         '<h3>Returned fields</h3>',
         '<p>A matched lookup returns the hydrated catalog entry plus <code>dataVersion</code>. '
-        'An unknown lookup returns <code>{reason: "unknown", code, dataVersion}</code>. An '
-        'unknown field decision returns <code>{reason: "unknown", dataVersion}</code>.</p>',
+        'An unmapped offline lookup returns <code>{reason: "unknown", code, dataVersion}</code>. '
+        'HTTP, CLI, MCP and field decisions return <code>{reason: "unknown", dataVersion}</code> '
+        'for unmapped codes. Inspection signals retain their field and any item index.</p>',
         reference_table("Returned fields", ("Field", "Type", "Meaning"), REFERENCE_FIELDS),
         '<h3 id="enums">Enum values</h3>',
         '<p class="reference-inspection-help" hidden>Select a value or error to see its JSON and rule. '

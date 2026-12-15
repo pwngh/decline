@@ -116,7 +116,7 @@ In another terminal, look up a code by its exact field.
 curl http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4
 ```
 
-The API returns `200` for a match, `404` for an unknown code, and `400` for invalid input.
+The API returns `200` for a match, `404` for an unknown code, and `400` for invalid input. HTTP, CLI and MCP results omit unmapped code values. Keep sensitive input out of URLs because access logs can record them.
 
 ## Coverage
 

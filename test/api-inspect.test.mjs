@@ -9,6 +9,7 @@ import {after, before, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {detectAndInspect, inspect, inspectBatch, lookup, processors} from '@pwngh/decline';
+import {detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
 import {loadChangelogs} from '../api/catalog.mjs';
 import entry from '../contracts/entry.schema.json' with {type: 'json'};
 import bindings from '../clients/operations.json' with {type: 'json'};
@@ -42,6 +43,7 @@ after(async () => {
     await exited;
   }
   assert.equal(logs.includes(marker), false);
+  assert.doesNotMatch(logs, /4242424242424242|tok_private_test/u);
 });
 
 async function post(body, headers = jsonHeaders) {
@@ -62,14 +64,31 @@ test('POST returns complete public inspection results for recognized, unknown an
     }}],
     [200, {processor: 'authorize.net', operation: 'transaction', response: {transactionResponse: {
       responseCode: '2', errors: [{errorCode: '9999'}, {errorCode: '27'}],
-    }}}],
+    }}}, 1],
     [200, {processor: 'stripe', response: {unrelated: marker}}],
     [400, {processor: 'authorize.net', response: {}}],
     [400, {processor: 'invalid', response: {}}],
     [400, null],
   ];
-  for (const [status, input] of cases) {
-    await assertReply(await post(JSON.stringify(input)), status, inspect(input));
+  for (const [status, input, unknownIndex] of cases) {
+    const expected = inspect(input);
+    if (unknownIndex !== undefined) expected.signals[unknownIndex].result = unknown;
+    await assertReply(await post(JSON.stringify(input)), status, expected);
+  }
+});
+
+test('HTTP omits unknown codes while the offline client retains them', async () => {
+  assert.deepEqual(lookup(unlisted), {...unknown, code: unlisted.code});
+  assert.equal(inspect(payload).signals[1].result.code, payload.response.error.code);
+  const {processor, api, field, code} = unlisted;
+  await assertReply(await fetch(address + `/v1/${processor}/${api}/${field}/${code}`), 404, unknown);
+  for (const [path, body, expected] of [
+    ['', payload, report], ['/batch', [payload], [report]], ['/detect', payload.response, detected],
+  ]) {
+    const reply = await fetch(address + '/v1/inspect' + path, {
+      method: 'POST', headers: jsonHeaders, body: JSON.stringify(body),
+    });
+    await assertReply(reply, 200, expected);
   }
 });
 
@@ -167,14 +186,13 @@ test('successful GET representations have distinct validators and support weak c
 
 test('unknown lookups return a non-storable 404 with or without a conditional request', async () => {
   const field = 'transactionResponse.responseCode';
-  const expected = lookup({processor: 'authorize.net', api: 'json', field, code: '04'});
   for (const path of ['/v1/authorize.net/json/', '/v1/authorize.net/']) {
     for (const headers of [{}, {'if-none-match': '*'}]) {
-      const unknown = await fetch(address + path + field + '/04', {headers});
-      assert.equal(unknown.status, 404);
-      assert.equal(unknown.headers.get('cache-control'), 'no-store');
-      assert.equal(unknown.headers.get('etag'), null);
-      assert.deepEqual(await unknown.json(), expected);
+      const reply = await fetch(address + path + field + '/04', {headers});
+      assert.equal(reply.status, 404);
+      assert.equal(reply.headers.get('cache-control'), 'no-store');
+      assert.equal(reply.headers.get('etag'), null);
+      assert.deepEqual(await reply.json(), unknown);
     }
   }
 });
@@ -302,7 +320,9 @@ test('the Nacha inspection schema describes decoded returns and type-99 records'
     }
     assert.equal(accepted, status === 200, JSON.stringify(response));
     const input = {processor: 'nacha', response};
-    await assertReply(await post(JSON.stringify(input)), status, inspect(input));
+    const expected = inspect(input);
+    if (response.returnCode === 'R00') expected.signals[0].result = unknown;
+    await assertReply(await post(JSON.stringify(input)), status, expected);
   }
 });
 
@@ -322,6 +342,9 @@ test('OpenAPI describes exact lookup fields, processor operation choices and ins
     assert.equal(spec.paths[path].get.responses[404].headers['Cache-Control'].schema.const, 'no-store');
   }
   const shapes = spec.components.schemas;
+  assert.deepEqual(shapes.Unknown.required, ['reason', 'dataVersion']);
+  assert.equal(shapes.Unknown.additionalProperties, false);
+  assert.equal(Object.hasOwn(shapes.Unknown.properties, 'code'), false);
   assert.equal(shapes.Version.properties.changelog.format, 'uri-reference');
   assert.deepEqual(shapes.Changelog.required, ['before', 'after', 'entries', 'fields']);
   assert.equal(spec.paths['/v1/changelogs/{file}'].get.responses[404].headers['Cache-Control'].schema.const, 'no-store');

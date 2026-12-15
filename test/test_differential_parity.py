@@ -8,6 +8,7 @@ import subprocess
 import unittest
 
 from conformance import ROOT, client_commands, local_api
+from http_fixture import http_expected
 
 SEED = 0xDEC11E
 SAFE_INTEGER = 2**53 - 1
@@ -111,7 +112,7 @@ def offline_result(command, payloads):
 
 
 class DifferentialParity(unittest.TestCase):
-    def test_four_boundaries_emit_identical_json(self):
+    def test_offline_parity_and_http_privacy(self):
         inputs = cases()
         self.assertGreaterEqual(sum(map(len, inputs.values())), 500)
         with local_api() as port, closing(HTTPConnection("127.0.0.1", port, timeout=5)) as http:
@@ -129,8 +130,9 @@ class DifferentialParity(unittest.TestCase):
                                      {"Content-Type": "application/json"})
                         response = http.getresponse()
                         raw = response.read()
-                        self.assertEqual(raw, native[index].encode("utf-8"), "HTTP")
                         js = json.loads(native[index])
+                        expected_body = json.dumps(http_expected(js), ensure_ascii=False, separators=(",", ":"))
+                        self.assertEqual(raw, expected_body.encode("utf-8"), "HTTP")
                         self.assertEqual(response.status, 413 if operation == "inspectBatch" and
                                          isinstance(payload, list) and len(payload) > 1000 else
                                          400 if isinstance(js, dict) and "error" in js else 200)

@@ -88,7 +88,7 @@ function components() {
     ...decision.$defs,
     Matched: { ...matched, title: "Matched lookup", required: [...matched.required, "dataVersion"],
       properties: { ...matched.properties, dataVersion: text } },
-    Unknown: object({ reason: { const: "unknown" }, code: text, dataVersion: text }),
+    Unknown: decision.$defs.DecisionUnknown,
     Invalid: error("invalid_input"),
     OperationRequired: object({ error: { const: "operation_required" }, operations: array(text) }),
     Profile: object({

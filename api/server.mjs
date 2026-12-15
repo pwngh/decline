@@ -5,6 +5,7 @@ import { detectAndInspect, inspect, inspectBatch, lookup } from "@pwngh/decline"
 import { withCatalog } from "../clients/javascript/catalog-integrity.mjs";
 import { decideIn } from "../clients/javascript/decision.mjs";
 import { maxBatchItems } from "../clients/javascript/inspection.mjs";
+import { transportResult } from "../clients/javascript/transport-result.mjs";
 import { loadChangelogs, processorCodeLists, vocabulary } from "./catalog.mjs";
 import { openApi } from "./openapi.mjs";
 
@@ -145,7 +146,7 @@ async function inspection(request, response, handler) {
   if (handler === inspectBatch && Array.isArray(input) && input.length > maxBatchItems) {
     return json(response, 413, { error: "invalid_input" });
   }
-  const result = handler(input);
+  const result = transportResult(handler(input));
   return json(response, result.error === "catalog_integrity_failed" ? 503 : result.error ? 400 : 200, result);
 }
 
@@ -190,7 +191,7 @@ const server = createServer((request, response) => {
         response.setHeader("Cache-Control", "no-store");
         return json(response, 404, { error: "unknown_processor" });
       }
-      const result = lookup(input);
+      const result = transportResult(lookup(input));
       if (result.error) return json(response, 400, result);
       if (!result.sources) {
         response.setHeader("Cache-Control", "no-store");

@@ -37,6 +37,13 @@ def check(page, url):
         page.goto(link)
         expect(query).to_have_value(canonical)
 
+    # Search is forgiving, but shared links contain only exact catalog spellings.
+    query.fill("processor:adyen field:resultCode AUTHORISED")
+    expect(codes.first).to_have_text("Authorised")
+    reopen("processor:adyen field:resultCode Authorised")
+    query.fill("processor:stripe field:error.decline_code LOST--CARD")
+    reopen("processor:stripe field:error.decline_code lost_card")
+
     field = "processor:authorize.net field:payload.responseCode"
     query.fill(f"{field} 1")
     expect(warning).to_contain_text("processor, API and field")
