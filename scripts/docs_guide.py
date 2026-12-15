@@ -320,8 +320,8 @@ echo $result['action'] ; // check_status_first""", "php", "PHP",
         '<p><code>usedContext</code> lists the inputs that contributed to the answer. '
         '<code>wouldChangeWith</code> names the fields that additional context could refine. '
         'The current catalog supplies base actions. Retry schedules require an applicable rule. '
-        'Use <code>action</code> to route the result. <code>customerText: null</code> means this field alone '
-        'supplies no checkout wording.</p>',
+        'The decision includes <code>processorDeclineType</code> and <code>networkDeclineCategory</code> '
+        'when the matched field supplies them. Use the separate <code>customerText</code> helper for checkout wording.</p>',
         '<h3 id="response-decision">Get the primary decision from a response</h3>',
         '<p>In any offline client, pass the response and the same processor and operation you use for '
         '<code>inspect</code>. A held transaction with an address mismatch still needs a status check.</p>',
@@ -340,6 +340,14 @@ report.signals.length;       // 2''', "javascript", "JavaScript",
         'primary. Check for an <code>error</code> on the outer result when processing arbitrary input. '
         'A decision that requires an unsupported rule has <code>error: "decision_unavailable"</code>. '
         'The raw response stays in your process.</p>',
+        '<p>Check <code>stops</code> even if the primary decision is null. Each <code>stop</code> or '
+        '<code>stop_recurring</code> action points to its evidence at <code>report.signals[stop.signalIndex]</code>. '
+        'For example, Braintree processor response 2001 says to contact the customer, while merchant advice 21 '
+        'says to stop recurring payments. An empty list gives no permission to retry.</p>',
+        '<p>Only those two actions appear in <code>stops</code>. Check each signal’s result separately for '
+        '<code>baseAction: "pause_customer_transfers"</code> and <code>cardStatus: "retire"</code>. '
+        'For example, Stripe’s <code>lost_card</code> calls for a new card and retirement of the old one '
+        'even when the stop list is empty.</p>',
         '<p>A decision describes the selected field. For example, Authorize.net response code 1 reports an '
         'approval, but an outer <code>messages.resultCode</code> of <code>Error</code> can make the operation '
         'a request error. Use <a href="#http-inspect">POST /v1/inspect</a> with the complete response '

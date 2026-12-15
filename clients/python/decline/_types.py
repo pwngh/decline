@@ -125,12 +125,23 @@ class DecisionInput(_DecisionInputOptions):
     code: str
 
 
+DecisionStopAction = Literal["stop", "stop_recurring"]
+
+
+@final
+class DecisionStop(TypedDict):
+    signalIndex: int
+    action: DecisionStopAction
+
+
 class WouldChangeWithItem(TypedDict):
     field: Literal["avs"]
     changes: List[Union[Literal["staffText"], Literal["sources"]]]
 
 
 class _DecisionOptions(TypedDict, total=False):
+    processorDeclineType: ProcessorDeclineType
+    networkDeclineCategory: NetworkDeclineCategory
     tested: Tested
 
 
@@ -145,11 +156,9 @@ class Decision(_DecisionOptions):
     audience: Audience
     cardStatus: CardStatus
     action: BaseAction
-    appliedRules: List[NoReturn]
     usedContext: List[Literal["avs"]]
     wouldChangeWith: List[WouldChangeWithItem]
     staffText: str
-    customerText: None
     sources: List[Source]
     dataVersion: str
 
@@ -273,6 +282,7 @@ DetectionResult = Union[DetectedInspection, DetectedInvalid, UnrecognizedOperati
 class ResponseDecision(TypedDict):
     report: Inspection
     primaryDecision: Optional[Union[Decision, DecisionUnavailable]]
+    stops: List[DecisionStop]
 
 
 ResponseDecisionResult = Union[ResponseDecision, OperationRequired, InvalidInput, CatalogIntegrityFailed]

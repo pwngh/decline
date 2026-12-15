@@ -166,9 +166,13 @@ Composer includes PHPStan signatures for the named helpers and generic lookup. P
 
 ## Decide what to do with one field
 
-Call `decide(input)` in JavaScript or Python, or `\Decline\decide($input)` in PHP, with the same processor, field and string code you would send to `GET /v1/decide`. The offline result includes the suggested `action`, its explanation and dated sources. For instance, Nacha `R24` returns `duplicate` and `check_status_first`. [Copy an example for your language](usage.html#offline-decide).
+Call `decide(input)` in JavaScript or Python, or `\Decline\decide($input)` in PHP, with the same processor, field and string code you would send to `GET /v1/decide`. The offline result includes the suggested `action`, its explanation and dated sources. When available, `processorDeclineType` and `networkDeclineCategory` preserve the published classification of the matched code. For instance, Nacha `R24` returns `duplicate` and `check_status_first`. [Copy an example for your language](usage.html#offline-decide).
 
 With a response in hand, pass the usual inspection input to the same offline call. It returns the full inspection in `report` and the decision for its primary field in `primaryDecision`. A null primary leaves the decision null. The report keeps separate advice, unknown codes and conflicting signals. [See the Authorize.net example](usage.html#response-decision).
+
+On a successful response decision, check `stops` even when `primaryDecision` is null. Each item has an `action` of `stop` or `stop_recurring` and a zero-based `signalIndex` into `report.signals`. Use that signal’s field and sources to establish the scope of the stop. An empty list gives no permission to retry.
+
+Only explicit `stop` and `stop_recurring` actions appear in `stops`. Check every signal’s `result.baseAction` for other restrictions such as Dwolla’s `pause_customer_transfers`. Check `result.cardStatus` separately. For example, Stripe’s `lost_card` asks for a new card and marks the old card `retire`, even when `stops` is empty.
 
 ## Inspect all fields in a response
 

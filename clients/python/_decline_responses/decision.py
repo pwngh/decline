@@ -80,9 +80,14 @@ def response_decision(report, load_policy):
     """Describe the inspected primary field, retaining every signal and its scope."""
     if "error" in report:
         return report
+    stops = []
+    for index, signal in enumerate(report["signals"]):
+        action = signal["result"].get("baseAction")
+        if action in ("stop", "stop_recurring"):
+            stops.append({"signalIndex": index, "action": action})
     primary = report["primary"]
     if primary is None:
-        return {"report": report, "primaryDecision": None}
+        return {"report": report, "primaryDecision": None, "stops": stops}
 
     policy = load_policy()
     decision = _base_decision(primary, policy)
@@ -90,7 +95,7 @@ def response_decision(report, load_policy):
         observations = [s["result"] for s in report["signals"] if s["field"] == policy["field"]]
         if len(observations) == 1 and "sources" in observations[0]:
             decision = _apply_avs(decision, primary, observations[0], policy)
-    return {"report": report, "primaryDecision": decision}
+    return {"report": report, "primaryDecision": decision, "stops": stops}
 
 
 def _supports_avs(entry, policy):
@@ -106,12 +111,13 @@ def _base_decision(entry, policy):
         return {"error": "decision_unavailable"}
     decision = {
         **{key: entry[key] for key in _ENTRY_FIELDS},
-        "action": entry["baseAction"], "appliedRules": [], "usedContext": [], "wouldChangeWith": [],
-        "staffText": entry["processorText"], "customerText": None,
+        "action": entry["baseAction"], "usedContext": [], "wouldChangeWith": [],
+        "staffText": entry["processorText"],
         "sources": deepcopy(entry["sources"]), "dataVersion": entry["dataVersion"],
     }
-    if "tested" in entry:
-        decision["tested"] = deepcopy(entry["tested"])
+    for key in ("processorDeclineType", "networkDeclineCategory", "tested"):
+        if key in entry:
+            decision[key] = deepcopy(entry[key])
     if _supports_avs(entry, policy):
         decision["wouldChangeWith"].append({"field": "avs", "changes": ["staffText", "sources"]})
     return decision

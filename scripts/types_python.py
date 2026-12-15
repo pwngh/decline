@@ -45,9 +45,12 @@ def catalog_types(schema, decisions):
             target = schema["$defs"][key]
             return "str" if target.get("type") == "string" else type_name(key)
         if "enum" in node:
+            name = node.get("title", name)
             definitions.append(f"{name} = {literal(node['enum'])}")
             return name
         kind = node["type"]
+        if kind == "integer":
+            return "int"
         if kind == "null":
             return "None"
         if kind == "string":
@@ -177,6 +180,7 @@ DetectionResult = Union[DetectedInspection, DetectedInvalid, UnrecognizedOperati
 class ResponseDecision(TypedDict):
     report: Inspection
     primaryDecision: Optional[Union[Decision, DecisionUnavailable]]
+    stops: List[DecisionStop]
 
 
 ResponseDecisionResult = Union[ResponseDecision, OperationRequired, InvalidInput, CatalogIntegrityFailed]

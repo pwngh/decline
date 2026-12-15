@@ -69,7 +69,10 @@ decision = decide({"processor": "nacha", "code": "R24"})
 decline.decide({"processor": "authorize.net", "api": "json", "field": "transactionResponse.responseCode", "code": "4", "avs": "A"})
 if "error" not in decision and "action" in decision:
     next_step: BaseAction = decision["action"]
-    payer_text: None = decision["customerText"]
+    if "processorDeclineType" in decision:
+        classification: Literal["hard", "soft"] = decision["processorDeclineType"]
+    if "networkDeclineCategory" in decision:
+        category: Literal[1, 2, 3] = decision["networkDeclineCategory"]
     decision_checked: str = decision["sources"][0]["checkedAt"]
     for hint in decision["wouldChangeWith"]:
         avs: Literal["avs"] = hint["field"]
@@ -85,6 +88,9 @@ else:
 raw = decide({"processor": "square", "operation": "error", "response": {"errors": []}})
 if "error" not in raw:
     signals: List[Signal] = raw["report"]["signals"]
+    for stop in raw["stops"]:
+        stop_action: Literal["stop", "stop_recurring"] = stop["action"]
+        stop_field: str = signals[stop["signalIndex"]]["field"]
     primary = raw["primaryDecision"]
     if primary is not None:
         if "error" in primary:

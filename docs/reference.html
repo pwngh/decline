@@ -205,13 +205,14 @@
 <tr><th scope="row"><code>report</code></th><td data-label="Type">inspection</td><td data-label="Meaning">Full inspection included with a response decision.</td></tr>
 <tr><th scope="row"><code>primaryDecision</code></th><td data-label="Type">decision, error, or null</td><td data-label="Meaning">Decision or <code>decision_unavailable</code> for the primary entry, or null when the report has no primary entry.</td></tr>
 <tr><th scope="row"><code>action</code></th><td data-label="Type">enum</td><td data-label="Meaning">Decision’s next step, using the same values as <code>baseAction</code>.</td></tr>
-<tr><th scope="row"><code>appliedRules</code></th><td data-label="Type">empty array</td><td data-label="Meaning">Reserved for applied rule references.</td></tr>
+<tr><th scope="row"><code>stops[]</code></th><td data-label="Type">object array</td><td data-label="Meaning">Explicit stop actions from all signals in report order, even when the primary is unresolved.</td></tr>
+<tr><th scope="row"><code>stops[].signalIndex</code></th><td data-label="Type">integer</td><td data-label="Meaning">Zero-based position in <code>report.signals</code> for the field, scope and citations.</td></tr>
+<tr><th scope="row"><code>stops[].action</code></th><td data-label="Type">enum</td><td data-label="Meaning">The signal’s <code>stop</code> or <code>stop_recurring</code> base action. An empty list gives no permission to retry.</td></tr>
 <tr><th scope="row"><code>usedContext</code></th><td data-label="Type">array of enum values</td><td data-label="Meaning">Empty or contains <code>avs</code> when address verification was used.</td></tr>
 <tr><th scope="row"><code>wouldChangeWith</code></th><td data-label="Type">object array</td><td data-label="Meaning">Empty or lists context that could change the decision’s explanation.</td></tr>
 <tr><th scope="row"><code>wouldChangeWith[].field</code></th><td data-label="Type">enum</td><td data-label="Meaning">Context key that would change the explanation, currently <code>avs</code>.</td></tr>
 <tr><th scope="row"><code>wouldChangeWith[].changes</code></th><td data-label="Type">array of enum values</td><td data-label="Meaning">The pair <code>staffText</code> and <code>sources</code>.</td></tr>
 <tr><th scope="row"><code>staffText</code></th><td data-label="Type">string</td><td data-label="Meaning">Staff-facing explanation drawn from the cited result and applied context.</td></tr>
-<tr><th scope="row"><code>customerText</code></th><td data-label="Type">null</td><td data-label="Meaning">Decision field. The standalone <code>customerText</code> helper returns a string or null.</td></tr>
 <tr><th scope="row"><code>fields</code></th><td data-label="Type">map of string to integer</td><td data-label="Meaning">In a processor profile, the number of code values per field path.</td></tr>
 <tr><th scope="row"><code>codePatterns</code></th><td data-label="Type">map of string to string, optional</td><td data-label="Meaning">In a processor profile, regex patterns for fields with custom code grammar.</td></tr>
 </tbody></table></div>

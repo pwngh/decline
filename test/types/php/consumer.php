@@ -83,6 +83,10 @@ if (!isset($raw['error']))
     {
         echo $signal['field'] ;
     }
+    foreach ($raw['stops'] as $stop)
+    {
+        echo $stop['action'], $raw['report']['signals'][$stop['signalIndex']]['field'] ;
+    }
     $primary = $raw['primaryDecision'] ;
     if ($primary !== null && !isset($primary['error']))
     {
