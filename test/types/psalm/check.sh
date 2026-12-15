@@ -15,7 +15,7 @@ cat > psalm.xml <<'XML'
 </psalm>
 XML
 checker=${PSALM_BIN:-"$consumer/vendor/bin/psalm"}
-"$checker" --no-cache --no-progress consumer.php
+"$checker" --no-cache --no-progress consumer.php "$@"
 if "$checker" --no-cache --no-progress --output-format=json invalid.php > errors.json; then
     echo "Psalm accepted invalid Decline calls." >&2
     exit 1

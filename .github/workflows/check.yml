@@ -25,7 +25,7 @@ jobs:
         run: |
           tools="$RUNNER_TEMP/decline-types"
           mkdir -p "$tools/php"
-          npm install --prefix "$tools/js" --no-audit --no-fund --ignore-scripts typescript@5.9.3
+          npm install --prefix "$tools/js" --no-audit --no-fund --ignore-scripts typescript@5.9.3 pyright@1.1.414
           python3 -m venv "$tools/python"
           "$tools/python/bin/pip" install mypy==2.4.1
           composer require --working-dir="$tools/php" --no-interaction --no-plugins --no-scripts phpstan/phpstan:2.4.0
@@ -44,6 +44,7 @@ jobs:
       - name: Build, test and sign the release bundle
         env:
           TSC: ${{ runner.temp }}/decline-types/js/node_modules/.bin/tsc
+          PYRIGHT: ${{ runner.temp }}/decline-types/js/node_modules/.bin/pyright
           MYPY: ${{ runner.temp }}/decline-types/python/bin/mypy
           PSALM_BIN: ${{ runner.temp }}/decline-types/php/psalm
           PHPSTAN_BIN: ${{ runner.temp }}/decline-types/php/vendor/bin/phpstan

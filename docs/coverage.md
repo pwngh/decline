@@ -13,7 +13,7 @@ Use `authorize.net / json` for server responses. Start with the field for the qu
 | Did the API request succeed? | `messages.resultCode` | 2 |
 | Which messages did the gateway return? | `messages.message[].code` | 95 |
 | What happened to this payment attempt? | `transactionResponse.responseCode` | 5 |
-| What detail accompanied it? | `transactionResponse.messages[].code` / `transactionResponse.errors[].errorCode` | 4 / 20 |
+| What detail accompanied it? | `transactionResponse.messages[].code` / `transactionResponse.errors[].errorCode` | 4 / 21 |
 | What did each verification check report? | `transactionResponse.avsResultCode` / `transactionResponse.cvvResultCode` / `transactionResponse.cavvResultCode` | 13 / 5 / 10 |
 | What reason and lifecycle state does the stored transaction report? | `transaction.responseReasonCode` / `transaction.transactionStatus` | 192 / 19 |
 
