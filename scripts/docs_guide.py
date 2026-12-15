@@ -49,7 +49,9 @@ def fences(section):
     return re.findall(r"^```\w*\n(.*?)\n```$", section, re.MULTILINE | re.DOTALL)
 
 
-def overview(readme, _catalog):
+def overview(readme, catalog):
+    count = sum(sum(profile["fields"].values()) for profile in catalog["processors"])
+    processors = len({profile["processor"] for profile in catalog["processors"]})
     parts = readme_sections(readme)
     install = []
     for line in parts["Install"].splitlines():
@@ -64,15 +66,39 @@ def overview(readme, _catalog):
     setup, request = fences(service)
     offline_commands, = fences(offline)
     return "\n".join([
-        f'<p class="lead">{inline(parts[""])}</p>',
+        f"""<div class="hero">
+<div><h1 id="page-heading">Tell a hold from a <em>decline.</em></h1>
+<p>Debug payment failures locally. Get the reason, next step and source.</p></div>
+<div class="finder interactive"><label for="f"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg></label>
+<input id="f" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search {count:,} codes · 4, R10…" aria-label="Find an exact code">
+<button class="search-trigger" aria-label="Search codes" title="Search codes and meanings" hidden>/</button><div id="hits" aria-live="polite" hidden></div></div>
+</div>
+<div class="examples interactive" role="group" aria-label="Example responses"><button data-demo="0" aria-pressed="true">Braintree <b>2001 + 21</b></button><button data-demo="1" aria-pressed="false">Authorize.net <b>4</b></button><button data-demo="2" aria-pressed="false">Stripe <b>card_error</b></button><button data-demo="3" aria-pressed="false">Nacha <b>R10 / R11</b></button></div>
+<div class="bench">
+<section class="editor interactive">
+<div class="top"><strong>Paste response</strong><select id="op" aria-label="Provider and operation"><option value="">Auto-detect</option></select></div>
+<textarea id="raw" aria-label="Redacted payment response" placeholder="Paste a redacted JSON response" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+<div class="foot"><span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="7" width="11" height="8" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg> Stays in this tab</span><button id="clear">Clear</button><button id="go">Inspect <span>→</span></button></div>
+</section>
+<section class="slip" aria-live="polite" id="slip"><h2>Insufficient funds</h2><p>Braintree 2001 · Contact the customer.</p><strong>21 · Stop the affected recurring payment.</strong><noscript>Enable JavaScript to inspect another response.</noscript></section>
+</div>
+<div id="codebox" hidden><div class="tabs"><div id="lang" role="group" aria-label="Integration language"></div><button id="copy">Copy code</button></div><code id="out"></code></div>
+""",
+        '<button id="offline" class="interactive">Load the catalog for offline use in this tab</button>',
+        '<section id="install"><h2>Run it offline.</h2>',
+        f'<p>{count:,} field-specific codes · {processors} processors and standards · '
+        '<a href="reference.html">API reference</a></p>',
+        '<div class="example-grid install-grid">', *install, '</div>',
+        '<a href="usage.html#mcp">Connect an agent using MCP →</a></section>',
+        '<details><summary>Make a decision in JavaScript</summary>',
         '<section><h2>Inspect a gateway response</h2>',
         f'<p>{inline(intro.strip())}</p>',
         code_example(sample.rstrip(), "javascript", "JavaScript", key="inspect-payment"),
         f'<p>{inline(interpretation.strip())}</p>',
         '<p><a href="usage.html#braintree-sale">Inspect a Braintree SDK result</a> · '
         '<a href="usage.html#response-decision">Use decide() for the primary next step</a></p></section>',
-        '<section><h2>Install</h2>',
-        '<div class="example-grid install-grid">', *install, '</div></section>',
+        '</details>',
+        '<details><summary>Local checkout and self-hosted API</summary>',
         '<section><h2>Install offline</h2>',
         f'<p>{inline(offline.splitlines()[0])}</p>',
         code_example(offline_commands, "shell", "Shell"), '</section>',
@@ -81,7 +107,7 @@ def overview(readme, _catalog):
         '<p>In another terminal, look up a code by its exact field.</p>',
         code_example(request, "shell", "curl"),
         '<p><a href="usage.html">See the lookup parameters, client calls and response fields.</a></p>',
-        '</section>',
+        '</section></details>',
     ])
 
 

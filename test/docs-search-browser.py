@@ -9,7 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 def check(page, url):
     page.goto(url)
     page.get_by_role("button", name="Search codes").click()
-    query = page.get_by_role("combobox")
+    query = page.get_by_role("dialog").get_by_role("combobox")
     codes = page.locator("[role=option] .search-code")
     warning = page.locator(".search-warning")
 
@@ -101,8 +101,8 @@ def check_linked_codes(browser, url):
             search = page.locator(".search-trigger").bounding_box()
             assert current.bounding_box()["y"] >= search["y"] + search["height"]
             row.locator(".same-code").click()
-            expect(page.get_by_role("combobox")).to_have_value("processor:authorize.net 4")
-            expect(page.get_by_role("option")).to_have_count(8)
+            expect(page.get_by_role("dialog").get_by_role("combobox")).to_have_value("processor:authorize.net 4")
+            expect(page.get_by_role("dialog").get_by_role("option")).to_have_count(8)
             expect(page.locator(".search-warning")).to_be_visible()
         page.close()
 
