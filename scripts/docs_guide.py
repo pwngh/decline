@@ -541,6 +541,7 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         '<p>Expect insufficient funds and advice to contact the customer. The second answer must also say to '
         '<strong>stop the affected recurring payment</strong>. Check <code>dataVersion</code> against your pin.</p>',
         '<h3>Read all the signals</h3>',
+        '<p>Check the server’s catalog version. The published 0.73.0 pin does not include the 0.74.0 advice fields.</p>',
         '<p><code>lookup</code> takes an exact field and string code. <code>inspect</code> takes a processor, '
         'its response, and an operation when required. <code>inspect_batch</code> takes <code>{items}</code> '
         'and returns <code>{results}</code> in the same order. <code>detect_and_inspect</code> takes <code>{response}</code> '
@@ -566,7 +567,8 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         '<th scope="col">Call in your handler</th></tr></thead><tbody>',
         '<tr><th scope="row">Stripe 23.3.0</th><td><code>sdk.stripeCard(err, Stripe)</code><br>'
         'Pass your Stripe import with the caught card error. The recipe reads <code>err.raw</code>. '
-        'The exception alone produces no signals. Review any additional issuer advice.</td></tr>',
+        'The exception alone produces no signals. Mapping <code>error.advice_code</code> requires 0.74.0. '
+        'With 0.73.0 the recipe marks advice incomplete. Check every stop and review raw network codes separately.</td></tr>',
         '<tr><th scope="row">Braintree 3.41.1</th><td><code>sdk.braintreeSale(sale)</code><br>'
         'Pass the failed sale result. For local batch inspection or detection use <code>sdk.braintreeFields(sale)</code>. '
         'A spread can carry a reference to the gateway.</td></tr>',
@@ -596,7 +598,7 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         code_example(webhook, "javascript", "Stripe · JavaScript", run="stripe-webhook"),
         '<p>A matched result includes <code>reason</code>, <code>baseAction</code> and <code>cardStatus</code>. '
         'Other events, unexpected objects and missing errors return <code>null</code>.</p>',
-        '<p>For all three fields, call <code>decline.inspect({ processor: "stripe", response: event })</code> '
+        '<p>To include <code>error.advice_code</code>, call <code>decline.inspect({ processor: "stripe", response: event })</code> '
         'with the decoded, verified full snapshot or pass the decoded PaymentIntent as <code>response</code>. '
         'Use a dictionary in Python or a decoded associative array or <code>stdClass</code> in PHP. '
         '<code>last_payment_error</code> describes the previous confirmation. Read the PaymentIntent’s '
@@ -608,6 +610,9 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         'Python’s <code>err.json_body</code> already includes the outer <code>error</code> key. '
         'Pass that dictionary as one argument.</p>',
         '<div class="example-grid">', *stripe_catch_examples(), '</div>',
+        '<p>The webhook and exception examples each return one lookup. Before a retry, get a '
+        '<a href="#response-decision">response decision</a> for the original Stripe reply and read <code>stops</code>. '
+        'A separate <code>error.advice_code</code> can prohibit another attempt on this payment.</p>',
         '<p>Tested with '
         '<a href="https://github.com/stripe/stripe-node/blob/v23.2.0/src/Error.ts" target="_blank" '
         'rel="noopener noreferrer" aria-describedby="external">stripe-node 23.2.0</a>, '

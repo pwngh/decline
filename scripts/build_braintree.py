@@ -1,6 +1,7 @@
 """Rebuild the Braintree Node transaction profile from its SDK and public reference."""
 import argparse
 from catalog_format import catalog_entries
+from citation_excerpts import with_excerpts
 import csv
 import hashlib
 import html
@@ -277,7 +278,7 @@ def build(cache):
             row["codeRange"] = bounds
     counts = {field: field_count((row for row in entries if row["field"] == field), pattern)
               for field, pattern in PATTERNS.items()}
-    return {"processors": [{**NS, "fields": counts, "codePatterns": PATTERNS}], "entries": entries}
+    return {"processors": [{**NS, "fields": counts, "codePatterns": PATTERNS}], "entries": with_excerpts(entries)}
 
 
 def other_sdk_reasons(cache, node_values, field_url):

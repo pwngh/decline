@@ -1,6 +1,7 @@
 """Generate Stripe card and local payment decline codes from reviewed sources."""
 import argparse
 from catalog_format import catalog_entries
+from citation_excerpts import with_excerpts
 import csv
 import hashlib
 import json
@@ -123,7 +124,7 @@ def generate(cache):
                         "cardStatus": row["cardStatus"], "baseAction": row["baseAction"],
                         "rules": [], "sources": sources})
     return {"processors": [{**NS, "fields": {FIELD: len(entries)},
-                            "codePatterns": {FIELD: "[a-z]+(?:_[a-z]+)*"}}], "entries": entries}
+                            "codePatterns": {FIELD: "[a-z]+(?:_[a-z]+)*"}}], "entries": with_excerpts(entries)}
 
 
 def main():

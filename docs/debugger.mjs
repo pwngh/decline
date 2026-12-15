@@ -219,6 +219,12 @@ function render(report, args, extra) {
     for (const s of r.sources)
       more.append(place(el("p"), link(s.url, s.checkedAt + " · “" + s.quote + "” ↗")));
   }
+  if (mapped.some((r) =>
+    (r.processor === "stripe" && r.field === "error.advice_code") ||
+    (r.processor === "checkout.com" && r.field.startsWith("processing.")),
+  )) {
+    target.append(el("p", "This advice requires decline 0.74.0 or later. Check the installed dataVersion."));
+  }
   target.append(more);
   const lines = [
     primary

@@ -107,6 +107,8 @@ export function replay(inspect, report) {
     if (path[0] in Object.prototype || Object.hasOwn(obj, path[0])) return;
     obj[path[0]] = s.result.code;
   }
+  // This field is required to qualify payment advice and is not itself a catalog code.
+  if (processor === "checkout.com" && response.processing) response.approved = false;
   const args = { processor, operation, response },
     again = inspect(args);
   if (

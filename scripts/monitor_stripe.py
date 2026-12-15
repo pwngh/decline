@@ -3,7 +3,7 @@ import json
 
 from advice_sources import properties, response_schema, run, table, verify
 from build_stripe import FIELD, ROOT
-from build_stripe_errors import error_properties
+from build_stripe_errors import advice_entries, error_properties
 
 FIELDS = "e3ca314fb5dd660e0735031497a26bf3130a4090bde19b99cd525342e65109a8"
 ADVICE = "8b9750ac2ee1be42a68ab262ac36ac9bf10750fbebded972f4e8c7f8c77fcca2"
@@ -40,12 +40,20 @@ def check_fields(text):
     return "Verified error.decline_code, error.advice_code, PaymentIntent.last_payment_error and charge advice enum."
 
 
+def validate_quotes(rows):
+    by_code = {row[0].strip("`"): row[1:] for row in rows}
+    for row in advice_entries():
+        if not any(row["sources"][0]["quote"] in cell for cell in by_code[row["code"]]):
+            raise ValueError("Stripe advice quote missing for " + row["code"])
+
+
 def check_advice(text):
     # Stripe publishes two column labels but three body cells. Check both prose cells.
     rows = table(text, "## Declined card retries", ["Advice code", "Next steps"], width=3)
     if {row[0] for row in rows} != {f"`{code}`" for code in CODES}:
         raise ValueError("Stripe advice codes differ from the reviewed charge enum")
     verify("Stripe card advice", rows, ADVICE)
+    validate_quotes(rows)
     return f"Verified {len(rows)} Stripe advice rows."
 
 

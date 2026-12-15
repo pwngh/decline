@@ -46,6 +46,7 @@ class TableParser(HTMLParser):
         self.tree.start("document", {})
         self.table_depth = 0
         self.headings = {}
+        self.descriptions = {}
         self.heading = None
         # A hidden element still has a document id, but template contents live in a separate fragment.
         self.stack = [("", False, False)]
@@ -104,6 +105,11 @@ class TableParser(HTMLParser):
         if self.table_depth and not self.stack[-1][1]:
             self.tree.data(data)
 
+    def description(self, anchor, code, cell):
+        # Retain only the description column of a recognized identifier row.
+        if cell.find(".//omitted") is None and cell.find(".//table") is None:
+            self.descriptions[anchor, code] = " ".join("".join(cell.itertext()).split())
+
     def tables(self):
         if self.table_depth:
             raise ValueError("incomplete citation table")
@@ -132,6 +138,7 @@ class StripeDirectory(TableParser):
                 value = "".join(codes[0].itertext())
                 if re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*", value) and "".join(first.itertext()).strip() == value:
                     cells[anchor] = [value]
+                    self.description(anchor, value, row[1])
         if not cells:
             raise ValueError("Stripe directory has no recognizable anchored identifier cells")
         return cells
@@ -164,6 +171,7 @@ class DwollaReturns(TableParser):
                     value = "".join(first.itertext()).strip()
                     if re.fullmatch(r"R[0-9]{2}", value):
                         codes.append(value)
+                        self.description(section, value, row[1])
             cells[section] = codes
         if not cells:
             raise ValueError("no Dwolla return-code tables under the published section headings")

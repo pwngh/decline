@@ -9,7 +9,7 @@ import {after, before, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {detectAndInspect, inspect, inspectBatch, lookup, processors} from '@pwngh/decline';
-import {detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
+import {adviceReports, detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
 import {loadChangelogs} from '../api/catalog.mjs';
 import entry from '../contracts/entry.schema.json' with {type: 'json'};
 import bindings from '../clients/operations.json' with {type: 'json'};
@@ -75,6 +75,16 @@ test('POST returns complete public inspection results for recognized, unknown an
     if (unknownIndex !== undefined) expected.signals[unknownIndex].result = unknown;
     await assertReply(await post(JSON.stringify(input)), status, expected);
   }
+});
+
+test('HTTP detects both decline advice shapes and preserves their field order in a batch', async () => {
+  const send = (path, value) => fetch(address + '/v1/inspect/' + path, {
+    method: 'POST', headers: jsonHeaders, body: JSON.stringify(value),
+  });
+  for (const {input, detected} of adviceReports) {
+    await assertReply(await send('detect', input.response), 200, detected);
+  }
+  await assertReply(await send('batch', adviceReports.map(item => item.input)), 200, adviceReports.map(item => item.report));
 });
 
 test('HTTP omits unknown codes while the offline client retains them', async () => {

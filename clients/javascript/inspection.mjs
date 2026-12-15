@@ -1,4 +1,4 @@
-import {presentIndices, responseFields} from './responses.mjs';
+import {fieldApplies, presentIndices, responseFields} from './responses.mjs';
 import {decodeBody, readRequest, unreadable} from './wire.mjs';
 
 function readSignals(name, binding, response, field, values, lookup) {
@@ -148,15 +148,16 @@ function detectionValue(input, path) {
   }
 }
 
-function detectionMatch(input, conditions) {
+function detectionMatch(input, conditions, binding) {
   return Object.entries(conditions).every(([path, expected]) => {
+    if (binding && !fieldApplies(input, binding, path)) return false;
     const value = detectionValue(input, path);
     return expected === true ? value !== undefined && value !== null : value === expected;
   });
 }
 
 function detectsOperation(input, spec) {
-  if (spec.detect?.some(rule => detectionMatch(input, rule))) return true;
+  if (spec.detect?.some(rule => detectionMatch(input, rule, spec))) return true;
   const wrappers = spec.inspectWrappers ?? (spec.wrapper ? {[spec.wrapper]: true} : {});
   for (const [name, rule] of Object.entries(wrappers)) {
     const wrapped = detectionValue(input, name);

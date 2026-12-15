@@ -186,6 +186,32 @@ function trap() {
   throw new Error(f.privateText);
 }
 const raw = f.stripeError.raw;
+const advised = sdk.stripeCard(
+  new CardError({ ...raw, advice_code: "do_not_try_again" }),
+  Stripe,
+);
+checkSafe(advised);
+assert.equal(advised.incomplete, false);
+assert.equal(advised.primary.reason, "do_not_honor");
+assert.deepEqual(advised.stops, [{ signalIndex: 3, action: "stop" }]);
+const stop = { type: "card_error", advice_code: "do_not_try_again" };
+for (const error of [stop, { ...stop, code: null }]) {
+  const result = sdk.stripeCard(new CardError(error), Stripe);
+  assert.deepEqual(result.stops, [{ signalIndex: 1, action: "stop" }]);
+  checkSafe(result);
+}
+const partial = sdk.stripeCard(
+  new CardError({ ...stop, code: "card_declined", decline_code: 42 }),
+  Stripe,
+);
+assert.equal(partial.incomplete, true);
+assert.deepEqual(partial.stops, [{ signalIndex: 2, action: "stop" }]);
+const conflict = sdk.stripeCard(
+  new CardError({ ...stop, code: "expired_card" }),
+  Stripe,
+);
+assert.equal(conflict.incomplete, true);
+assert.deepEqual(conflict.stops, []);
 const badCard = Object.defineProperty(new CardError(raw), "raw", { get: trap });
 const badSale = Object.defineProperty(
   { status: "processor_declined" },
@@ -201,10 +227,8 @@ for (const result of [
     new CardError({ ...raw, decline_code: f.privateText }),
     Stripe,
   ),
-  sdk.stripeCard(
-    new CardError({ ...raw, advice_code: "do_not_try_again" }),
-    Stripe,
-  ),
+  sdk.stripeCard(new CardError({ ...raw, advice_code: "future_code" }), Stripe),
+  sdk.stripeCard(new CardError({ ...raw, network_advice_code: "03" }), Stripe),
   sdk.braintreeSale({ transaction: badSale }),
   sdk.braintreeSale({
     transaction: new Proxy(f.transaction, { getOwnPropertyDescriptor: trap }),

@@ -8,6 +8,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {runInNewContext} from 'node:vm';
 
 import {decide, inspect, lookup} from '@pwngh/decline';
+import {advice} from './transport-fixture.mjs';
 import {decideIn} from '../clients/javascript/decision.mjs';
 import catalog from '../data/catalog.json' with {type: 'json'};
 
@@ -136,6 +137,20 @@ test('response decisions expose every explicit stop without changing the primary
   assert.equal(alone.primaryDecision, null);
   assert.deepEqual(alone.stops, [{signalIndex: 0, action: 'stop'}]);
   assert.deepEqual(braintree({processorResponseCode: '2001', merchantAdviceCode: '99'}).stops, []);
+});
+
+test('qualified advice adds stop positions while the original outcome stays primary', async () => {
+  for (const {input, query, answer, report} of advice) {
+    assert.equal(answer.baseAction, 'stop');
+    const res = await get(query);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), expected(answer));
+    const decision = decide(input);
+    assert.deepEqual(decision.report, report);
+    assert.deepEqual(decision.primaryDecision, expected(report.primary));
+    const indices = input.processor === 'stripe' ? [1] : [2, 3];
+    assert.deepEqual(decision.stops, indices.map(signalIndex => ({signalIndex, action: 'stop'})));
+  }
 });
 
 test('customer pauses and card retirement retain their separate scopes', () => {

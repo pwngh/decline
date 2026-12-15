@@ -3,7 +3,7 @@ import json
 import re
 
 from advice_sources import properties, response_schema, run, table, verify
-from build_checkout import SPEC
+from build_checkout import RECOMMENDATION, SPEC, advice_entries
 
 FIELDS = "36045e2fba4500d4d50d4e9964a0c71003364b35f63f491fb27e2cededf4e65f"
 SCOPE = "64ba0ce884d2ae912b0b8de64477113b2fc63b3fe6a7d1a75d8d1d43948228f4"
@@ -51,6 +51,11 @@ def check_advice(text):
         raise ValueError("Checkout.com processing advice example changed")
     verify("Checkout.com recommendation rows", recommendations, RECOMMENDATIONS)
     verify("Checkout.com Mastercard advice rows", mastercard, MASTERCARD)
+    for row in advice_entries():
+        table_rows = recommendations if row["field"] == RECOMMENDATION else mastercard
+        key = "`" + row["code"] + "`"
+        if not any(code == key and label == row["sources"][0]["quote"] for code, label, _ in table_rows):
+            raise ValueError("Missing stop guidance for " + row["field"] + " " + row["code"])
     return f"Verified {len(recommendations)} recommendation and {len(mastercard)} Mastercard advice rows."
 
 

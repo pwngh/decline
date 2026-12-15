@@ -72,7 +72,10 @@ _BraintreeTransactionField = Literal[
     "merchantAdviceCode", "achReturnCode",
 ]
 
-_CheckoutPaymentField = Literal["response_code", "status"]
+_CheckoutPaymentField = Literal[
+    "response_code", "status", "processing.recommendation_code",
+    "processing.partner_merchant_advice_code",
+]
 
 _CloverChargeErrorField = Literal["error.code", "error.type"]
 
@@ -116,7 +119,7 @@ _SquareErrorField = Literal["errors[].code", "errors[].category"]
 
 _StaxTransactionField = Literal["status", "success", "message"]
 
-_StripeErrorField = Literal["error.decline_code", "error.code", "error.type"]
+_StripeErrorField = Literal["error.decline_code", "error.code", "error.type", "error.advice_code"]
 
 _UsaEpayTransactionField = Literal[
     "result_code", "errorcode", "error_code", "status_code", "avs.result_code",

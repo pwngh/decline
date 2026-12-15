@@ -1,4 +1,4 @@
-"""Check cited GitHub lines and identifiers in Stripe and Dwolla documentation tables."""
+"""Check cited GitHub lines and row-level evidence in Stripe and Dwolla documentation tables."""
 import argparse
 from catalog_format import catalog_entries
 from collections import Counter, defaultdict
@@ -101,7 +101,32 @@ def check_document(path, citations, fetch):
     return results
 
 
-def check_directory(pairs, fetch, parser_type):
+def check_description(descriptions, locations, anchor, quote, references):
+    """A section can list several codes. Require the excerpt in every cited code's own row."""
+    excerpt = " ".join(quote.split())
+    if not excerpt:
+        return "missing_quote", {}
+    pattern = re.compile(r"(?<!\w)" + re.escape(excerpt) + r"(?!\w)")
+    for code in sorted({key[3] for key in references}):
+        if len(locations[code]) > 1:
+            return "invalid_anchor", {"detail": "code occurs in multiple rows", "code": code}
+        if not locations[code]:
+            return "missing_quote", {"detail": "missing identifier row", "code": code}
+        if anchor not in locations[code]:
+            return "outside_anchor", {"matchingAnchors": locations[code], "code": code}
+        body = descriptions.get((anchor, code))
+        if body is None:
+            return "unsupported", {"detail": "hidden or nested description content", "code": code}
+        if not pattern.search(body):
+            elsewhere = [{"anchor": section, "code": other} for (section, other), text in descriptions.items()
+                         if pattern.search(text)]
+            if elsewhere:
+                return "outside_anchor", {"matchingRows": elsewhere, "code": code}
+            return "missing_quote", {"code": code}
+    return "matched", {}
+
+
+def check_directory(pairs, fetch, parser_type, references):
     try:
         parser = parser_type()
         parser.feed(fetch().decode("utf-8-sig"))
@@ -140,6 +165,8 @@ def check_directory(pairs, fetch, parser_type):
             detail["detail"] = "no recognized return-code table under the cited section"
         elif anchor not in cells:
             status = "invalid_anchor"
+        elif any(c.isspace() for c in quote):
+            status, detail = check_description(parser.descriptions, locations, anchor, quote, references[pair])
         else:
             status = "missing_quote"
         results.append((pair, status, detail))
@@ -191,9 +218,9 @@ def audit(catalog, fetch=fetch_document, stripe_fetch=fetch_stripe_directory, dw
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = [pool.submit(check_document, path, citations, fetch) for path, citations in groups.items()]
         if stripe_pairs:
-            futures.append(pool.submit(check_directory, stripe_pairs, stripe_fetch, StripeDirectory))
+            futures.append(pool.submit(check_directory, stripe_pairs, stripe_fetch, StripeDirectory, references))
         if dwolla_pairs:
-            futures.append(pool.submit(check_directory, dwolla_pairs, dwolla_fetch, DwollaReturns))
+            futures.append(pool.submit(check_directory, dwolla_pairs, dwolla_fetch, DwollaReturns, references))
         for future in futures:
             for pair, status, detail in future.result():
                 counts[status] += 1

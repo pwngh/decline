@@ -72,6 +72,23 @@ class PaymentSafety(unittest.TestCase):
                         # The publisher forbids a retry. The stored quote is just the code.
                         self.assertIn("prohibits another attempt on this transaction", result["processorText"])
 
+    def test_secondary_stops_survive_an_unmapped_primary(self):
+        stripe = {"processor": "stripe", "response": {"error": {
+            "type": "card_error", "code": "card_declined", "decline_code": "private_future",
+            "advice_code": "do_not_try_again",
+        }}}
+        checkout = {"processor": "checkout.com", "response": {
+            "approved": False, "status": "Declined", "response_code": "99999",
+            "processing": {"recommendation_code": "03", "partner_merchant_advice_code": "21"},
+        }}
+        for language, command in client_commands("decide").items():
+            results = client_results(command, [stripe, checkout], ROOT)
+            for decision, positions in zip(results, ([3], [2, 3]), strict=True):
+                with self.subTest(language=language, positions=positions):
+                    self.assertIsNone(decision["primaryDecision"])
+                    self.assertEqual(decision["stops"],
+                                     [{"signalIndex": i, "action": "stop"} for i in positions])
+
     def test_catalog_semantics(self):
         catalog = json.loads((ROOT / "data/catalog.json").read_bytes())
         for entry in catalog_entries(catalog):

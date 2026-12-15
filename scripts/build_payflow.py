@@ -1,6 +1,7 @@
 """Rebuild the Payflow gateway results, transaction states and verification fields."""
 import argparse
 from catalog_format import catalog_collection
+from citation_excerpts import with_excerpts
 import csv
 import hashlib
 import json
@@ -210,7 +211,7 @@ def build(directory=None):
         fields[field] = fields.get(field, 0) + 1
         patterns[field] = "[A-Z]"
     return {"processors": [{**SCOPE, "fields": fields, "codePatterns": patterns}, raw_profile],
-            "entries": entries + state_entries + verification_entries + raw_entries}
+            "entries": with_excerpts(entries) + state_entries + verification_entries + raw_entries}
 
 
 if __name__ == "__main__":

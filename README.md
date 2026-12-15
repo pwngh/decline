@@ -192,7 +192,7 @@ The API returns `200` for a match, `404` for an unknown code, and `400` for inva
 
 See the [field reference](https://github.com/pwngh/decline/blob/main/docs/coverage.md) for supported operations. Check your integration with the [merchant fixtures](https://pwngh.github.io/decline/usage.html#merchant-test-vectors) or [test your own retry and fulfillment rules](https://github.com/pwngh/decline/tree/main/examples/safety) against 11 offline scenarios. Found a missing code? [Open an issue](https://github.com/pwngh/decline/issues/new) with the processor, response field, code, and a public source.
 
-The 0.73.0 client packages bundle catalog 0.73.0. The packages take the catalog’s version number, which is why the first release is not 0.1.0. The JavaScript package name is `@pwngh/decline`. Existing projects importing `"decline"` can install it under that alias with `npm install decline@npm:@pwngh/decline`.
+The published packages bundle catalog 0.73.0. This checkout contains the 0.74.0 candidate. Check `dataVersion` before relying on newer fields. The JavaScript package name is `@pwngh/decline`. Existing projects importing `"decline"` can install it under that alias with `npm install decline@npm:@pwngh/decline`.
 
 ## How it stays accurate
 

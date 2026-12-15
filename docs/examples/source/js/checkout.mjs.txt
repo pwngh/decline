@@ -148,6 +148,13 @@ export function normalize(body, status = 200, secondaryAction = false) {
   const declined =
     row?.errorKind === "issuer_decline" || row?.errorKind === "payment_decline";
   const usable = success || (declined && [400, 402, 422].includes(status));
+  const stopPayment =
+    usable &&
+    !secondaryAction &&
+    signals.some(
+      ({ field, result }) =>
+        field.startsWith("processing.") && result?.baseAction === "stop",
+    );
   const reason = row?.reason ?? null;
   const failure = status ? "http_error" : "transport_error";
   const outcome = usable
@@ -158,7 +165,7 @@ export function normalize(body, status = 200, secondaryAction = false) {
     ok: outcome === "approved" || outcome === "captured",
     outcome,
     reason,
-    nextStep: row?.baseAction ?? null,
+    nextStep: stopPayment ? "stop" : (row?.baseAction ?? null),
     retireCard: usable && row?.cardStatus === "retire",
     reverifyCard: usable && row?.cardStatus === "reverify",
     stopRecurring:

@@ -104,7 +104,19 @@ Each entry carries Visa’s category as `networkDeclineCategory` and names it in
 
 Use `stripe / v1 / error.decline_code` for failed card and local payment method requests. The [card table](https://docs.stripe.com/declines/codes#card-decline-codes) lists 50 identifiers and the [local payment method table](https://docs.stripe.com/declines/codes#lpm-decline-codes) lists 27, with six shared values.
 
-Preserve the exact string. An unfamiliar, valid identifier returns unknown. Stripe marks `do_not_try_again` and `try_again_later` as deprecated.
+Preserve the exact string. An unfamiliar, valid identifier returns unknown. Stripe deprecated `do_not_try_again` and `try_again_later` as decline codes. Both remain current [card advice](https://docs.stripe.com/declines/card).
+
+### Stripe card advice
+
+Starting in 0.74.0, `inspect` reads `error.advice_code` from a `card_error` with `code` equal to `card_declined`, absent or null. The same rule applies to the last payment error in a PaymentIntent or its failed snapshot event. Advice is a separate signal. It never replaces the primary decline.
+
+| Advice | Action |
+| --- | --- |
+| `do_not_try_again` | `stop` for this transaction. Read `stops` even if the primary code is unknown. |
+| `confirm_card_data` | `reverify_card` with the customer. |
+| `try_again_later` | `check_status_first`. Check the payment and other restrictions before asking the customer to try again. |
+
+The raw `network_advice_code` and `network_decline_code` fields use different values and remain outside this mapping.
 
 For `klarna_payment_declined`, a Charge’s `outcome.reason` distinguishes a provider decline, cancellation or expired checkout. If no Charge exists, check the original payment or checkout. Network decline codes and advice have separate fields.
 
@@ -261,6 +273,8 @@ Preserve the leading zero in Mastercard `merchantAdviceCode` values `01`–`04`.
 Pass the code to lookup as an exact string. The [operation example](https://api-reference.checkout.com/v1/swagger.json) shows numeric `10000`, while the schema and SDK examples use strings. For a pending payment or scheduled retry, retrieve the original payment. Confirm capture before fulfilling an order.
 
 The [response-code table](https://www.checkout.com/docs/developer-resources/codes/api-response-codes) includes payouts, captures and refunds. The initial-payment profile covers approval `10000`, 34 soft declines, 15 hard declines and 26 risk responses with payment evidence. Other valid five-character identifiers remain unknown.
+
+Starting in 0.74.0, `inspect` also reads [follow-up guidance](https://www.checkout.com/docs/developer-resources/codes/recommendation-codes) on a response with `approved: false` and `status: "Declined"`. Preserve leading zeros and field names. The POST /payments schema and guidance use strings. An authorized response example includes the number `2`. Never infer a string code by padding a number. Code `"03"` in `processing.recommendation_code` or `processing.partner_merchant_advice_code` means `stop`. Mastercard `"21"` in the latter field also means `stop`. Confirm the cancellation scope before changing future billing. These signals never replace the primary outcome or authorize a retry.
 
 Codes `30016`–`30019` concern payouts or original credits, and `30401`–`30403` concern capture. Results under HTTP 202 and codes inside action, scheme or API-error objects have their own response contracts.
 
@@ -428,6 +442,8 @@ Nuvei groups both under [HTTP 200 issuer declines](https://docs.nuvei.com/docume
 
 ## Reproducing & Auditing the Dataset
 
+When the field-specific code count changes, run `python3 -B scripts/render_social_card.py` with the browser tests’ Playwright and Chromium, then check the full image and thumbnail before rebuilding the site.
+
 ### Audit lookup and inspection coverage
 
 Run either report from the repository root. Omit `--processor` to audit every provider.
@@ -465,15 +481,19 @@ The command builds committed `HEAD` in a clean local checkout and installs all f
 
 ### Verify a cited passage
 
-The weekly citation report checks excerpts in commit-pinned GitHub line ranges, Stripe error-code identifiers and Dwolla ACH return-code tables. For Stripe, the fragment must identify a unique first-column cell under the Error code and Description headers. The audit reads the complete identifier from its code element in the server-rendered HTML. It decodes entities and joins text across optional word breaks. Forced line breaks split an identifier. The parser reads static HTML. It preserves visible text marked `aria-hidden` and skips identifier cells containing omitted or hidden markup. Its description and the catalog’s merchant guidance still need human review. The summary counts each source separately and includes pairs outside the pilot, such as PDF citations. Download the JSON artifact for affected fields and codes. [Weekly citation report](https://github.com/pwngh/decline/actions/workflows/citation-audit.yml) · [Stripe error codes](https://docs.stripe.com/error-codes)
+New and edited entries need at least one descriptive publisher quote. Keep the identifier when it binds the field to the code and add the shortest excerpt that explains the result. Run `git show origin/main:data/catalog.json | python3 -B scripts/check_citation_floor.py` before opening a PR. This checks the shape of the quote. Review the source separately. For supplemental excerpts, update `scripts/citation_excerpts.tsv` and rerun the relevant builder.
+
+The weekly citation report checks excerpts in commit-pinned GitHub line ranges, Stripe error-code rows and Dwolla ACH return-code tables. For Stripe, the fragment must identify a unique first-column cell under the Error code and Description headers. The audit reads the complete identifier from its code element in the server-rendered HTML. It decodes entities and joins text across optional word breaks. Forced line breaks split an identifier. The parser reads static HTML. It preserves visible text marked `aria-hidden` and skips identifier cells containing omitted or hidden markup. A quoted description must appear in the row for each cited Stripe or Dwolla code. A reviewer still checks whether the passage supports the guidance. The summary counts each source separately and includes pairs outside the pilot, such as PDF citations. Download the JSON artifact for affected fields and codes. [Weekly citation report](https://github.com/pwngh/decline/actions/workflows/citation-audit.yml) · [Stripe error codes](https://docs.stripe.com/error-codes)
 
 Dwolla return codes must appear in the Code column under the cited Administrative, Unauthorized or General Returns heading. The weekly check follows the visible HTML table on the [transfer-failure guide](https://developers.dwolla.com/docs/transfer-failures).
 
-Run `python3 -B scripts/audit_citations.py` locally, or add `--json` for the full report. A quote found outside its cited lines or in another supported provider table or Stripe identifier cell is reported as `outside_anchor`. Missing or ambiguous targets are reported as `invalid_anchor`, and a changed excerpt at a valid target as `missing_quote`. Any of these findings sets the audit status to `contradicted`.
+Run `python3 -B scripts/audit_citations.py` locally, or add `--json` for the full report. A quote found outside its cited lines or in another supported provider row is reported as `outside_anchor`. Missing or ambiguous targets are reported as `invalid_anchor`, and a changed excerpt at a valid target as `missing_quote`. Any of these findings sets the audit status to `contradicted`.
 
 The workflow saves the report, then fails unless the status is `passed`. If a source cannot be read, the status is `unavailable`. An unrecognized Stripe or Dwolla table gives `unsupported`. If any of the three groups has no citations to check, the status is `incomplete`. When issues overlap, the report keeps all counts and gives priority to `contradicted`, then `unavailable`, `unsupported` and `incomplete`.
 
 Unsupported pinned GitHub formats and out-of-scope URLs count toward the unsupported pair total without failing the workflow. A reviewer updates `checkedAt` after confirming the passage supports the mapping.
+
+The weekly source audit also checks the Stripe decline and advice tables, the Adyen Mastercard guidance, and the two Checkout.com processing advice tables. It verifies the corresponding API response definitions. These checks run separately from the weekly citation report.
 
 ### Rebuild a processor dataset
 

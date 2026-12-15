@@ -1,6 +1,6 @@
 # Decline
 
-> Offline payment response lookup. Catalog 0.73.0 uses the processor, API, field, and exact code string to identify each result.
+> Offline payment response lookup. Catalog 0.74.0 uses the processor, API, field, and exact code string to identify each result.
 
 ## Agent use
 
@@ -9,6 +9,8 @@ Launch `npx -y @pwngh/decline@0.73.0 --mcp` over stdio with Node 22.12+. The fir
 Use `lookup` for an exact field and string code. Use `inspect` for related fields from one response, `inspect_batch` for independent responses and `detect_and_inspect` for an unknown operation. MCP, HTTP and CLI omit unmapped codes. Identify unknown signals by field and index. Leave a null primary unresolved.
 
 Read every `signals[].result.baseAction` and cite its sources. Report each `stop` or `stop_recurring` even on a secondary signal. Braintree `2001` means contact the customer. Advice `21` also stops the affected recurring payment. Offline response decisions include `stops`. An empty list never permits a retry. Check `cardStatus` and `pause_customer_transfers` separately.
+
+Check the installed catalog before diagnosing advice. From `0.74.0`, include Stripe’s `error.advice_code` with the card error, and keep Checkout.com’s `approved` and `status` with both `processing` advice fields. The published `0.73.0` server cannot interpret these fields. Review missing advice against the provider’s guidance before acting.
 
 ## Guides
 

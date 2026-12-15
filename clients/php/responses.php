@@ -87,7 +87,20 @@ function readResponse(string $operation, array $binding, mixed $body = null, mix
         return $invalid ;
     }
     $nativeArrays = is_array($body) ;
-    $body = responseBody($operation, $binding, $body) ;
+    $field = $options['field'] ?? null;
+    if (isset($binding['extraWhen']) && in_array($field, $binding['extra'], true))
+    {
+        require_once __DIR__ . '/inspection.php';
+        $body = inspectionBody($operation, $binding, $body);
+        if (!fieldApplies($body, $binding, $field))
+        {
+            return $invalid;
+        }
+    }
+    else
+    {
+        $body = responseBody($operation, $binding, $body);
+    }
     if (!isRecord($body))
     {
         return $invalid ;

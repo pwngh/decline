@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {PassThrough, Readable, Writable} from 'node:stream';
 import test from 'node:test';
 import {detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
-import {detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
+import {adviceReports, detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
 import {openApi} from '../api/openapi.mjs';
 import {serveMcp} from '../clients/javascript/mcp.mjs';
 
@@ -34,6 +34,12 @@ test('modern requests are independent and return the full public lookup and insp
     },
   };
   const cases = [
+    ...adviceReports.flatMap(({input, query, answer, report, detected}) => [
+      ['lookup', query, answer],
+      ['inspect', input, report],
+      ['detect_and_inspect', {response: input.response}, detected],
+    ]),
+    ['inspect_batch', {items: adviceReports.map(item => item.input)}, {results: adviceReports.map(item => item.report)}],
     ['lookup', exact, lookup(exact)],
     ['lookup', {...exact, code: '04'}, unknown],
     ['lookup', {...exact, code: 4}, {error: 'invalid_input'}],
@@ -61,6 +67,7 @@ test('modern requests are independent and return the full public lookup and insp
     assert.equal(result.isError, Boolean(expected.error));
     assert.equal(result.cacheScope, undefined);
     assert.ok(!JSON.stringify(result).includes('receipt-private-marker'));
+    assert.doesNotMatch(JSON.stringify(result), /private-inspection-fixture|tok_private_test/u);
   });
 });
 

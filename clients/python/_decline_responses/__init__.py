@@ -337,6 +337,23 @@ def _multiple_matches(field, indices):
     return result
 
 
+def _field_applies(body, spec, field):
+    """A null alternative also allows absence. Compare types so 0 never stands in for False."""
+    if "extraWhen" not in spec or field not in spec["extra"]:
+        return True
+    for path, allowed in spec["extraWhen"].items():
+        value, = _values(body, path)
+        if value is _MISSING:
+            value = None
+        if not any(type(value) is type(item) and value == item for item in allowed):
+            return False
+    if field.startswith("processing."):
+        processing, = _values(body, "processing")
+        if processing is None or (type(processing) is list and not processing):
+            return False
+    return True
+
+
 def _operation(name, spec, lookup):
     scope = {"processor": spec["processor"], "api": spec["api"]}
     primary = spec["primary"]
@@ -365,8 +382,9 @@ def _operation(name, spec, lookup):
         ):
             return {"error": "invalid_input"}
 
-        body = _response_body(name, spec, body)
-        if not isinstance(body, dict):
+        scoped = "extraWhen" in spec and field in spec["extra"]
+        body = _response_body(name, spec, body, inspection=scoped)
+        if not isinstance(body, dict) or not _field_applies(body, spec, field):
             return {"error": "invalid_input"}
 
         automatic = field is _MISSING
@@ -455,6 +473,8 @@ def _inspect_response(name, spec, body, lookup):
     signals = []
 
     for field in fields:
+        if not _field_applies(body, spec, field):
+            continue
         indexed = "[]" in field or (name == "paypal.order" and field != "status")
         field_signals = []
         values = read(body, field)
@@ -539,8 +559,10 @@ def _detection_value(body, path):
     return body
 
 
-def _detection_match(body, conditions):
+def _detection_match(body, conditions, spec=None):
     for path, expected in conditions.items():
+        if spec and not _field_applies(body, spec, path):
+            return False
         value = _detection_value(body, path)
         if expected is True:
             if value is _MISSING or value is None:
@@ -551,7 +573,7 @@ def _detection_match(body, conditions):
 
 
 def _detects_operation(body, spec):
-    if any(_detection_match(body, rule) for rule in spec.get("detect", ())):
+    if any(_detection_match(body, rule, spec) for rule in spec.get("detect", ())):
         return True
     wrappers = spec.get("inspectWrappers", {spec["wrapper"]: True} if "wrapper" in spec else {})
     for name, rule in wrappers.items():
