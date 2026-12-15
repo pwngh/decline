@@ -106,6 +106,19 @@ def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
     return filename
 
 
+class _SourceFile(tarfile.TarInfo):
+    def tobuf(self, *args, **kwargs):
+        # Python 3.8 writes octal zeros in unused device fields on regular files.
+        # Normalize the file header and, for long paths, the leading PAX header.
+        blocks = bytearray(super().tobuf(*args, **kwargs))
+        for offset in {0, len(blocks) - tarfile.BLOCKSIZE}:
+            header = memoryview(blocks)[offset:offset + tarfile.BLOCKSIZE]
+            header[329:345] = bytes(16)
+            header[148:156] = b" " * 8
+            header[148:156] = b"%06o\0 " % sum(header)
+        return bytes(blocks)
+
+
 def build_sdist(sdist_directory, config_settings=None):
     filename = f"{DISTRIBUTION}.tar.gz"
     sources = [path for path, _ in _client_files()]
@@ -122,10 +135,10 @@ def build_sdist(sdist_directory, config_settings=None):
     contents.append(("PKG-INFO", _metadata()))
     stamp = _source_date_epoch()
     with (Path(sdist_directory) / filename).open("wb") as out, \
-            gzip.GzipFile(filename="", mode="wb", fileobj=out, mtime=stamp) as gz:
-        with tarfile.open(fileobj=gz, mode="w") as tar:
+            gzip.GzipFile(filename="", mode="wb", fileobj=out, mtime=stamp, compresslevel=9) as gz:
+        with tarfile.open(fileobj=gz, mode="w", format=tarfile.PAX_FORMAT) as tar:
             for name, data in contents:
-                member = tarfile.TarInfo(f"{DISTRIBUTION}/{name}")
+                member = _SourceFile(f"{DISTRIBUTION}/{name}")
                 member.size = len(data)
                 member.mtime = stamp
                 tar.addfile(member, io.BytesIO(data))

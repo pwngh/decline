@@ -22,6 +22,7 @@ ARCHIVE_FORMATS = {
 }
 
 SOURCE_FILES = ("data/catalog.json", "data/merchant-test-vectors.json", "THIRD_PARTY_NOTICES.md", "LICENSE")
+BUNDLE_FILES = (*SOURCE_FILES, "manifest.json", "cbom.json")
 SIGNATURE_FILES = {
     "SLH-DSA-SHA2-128s": "RELEASE_ATTESTATION.slh-dsa-sha2-128s.sig",
     "ML-DSA-65": "RELEASE_ATTESTATION.ml-dsa-65.sig",
@@ -39,7 +40,7 @@ def attestation_digests(path):
 
 
 def write_attestation(bundle, source_root, manifest):
-    """Stage the exact source inputs alongside the tested archives."""
+    """Stage the source inputs and return the inventory covered by the attestation."""
     for name in SOURCE_FILES:
         target = bundle / name
         target.parent.mkdir(exist_ok=True)
@@ -50,12 +51,26 @@ def write_attestation(bundle, source_root, manifest):
         "sourceCommit": manifest["sourceCommit"],
         "archives": archives,
         "digests": {name: attestation_digests(bundle / name)
-                    for name in (*SOURCE_FILES, *archives.values())},
+                    for name in (*BUNDLE_FILES, *archives.values())},
         "signatures": SIGNATURE_FILES,
     }
     (bundle / ATTESTATION_NAME).write_text(
         json.dumps(attestation, indent=2, sort_keys=True) + "\n", encoding="utf-8",
     )
+    return tuple(attestation["digests"])
+
+
+def write_verification_zip(bundle, covered_files, version):
+    """Preserve the paths needed by the verifier without sweeping up unrelated files."""
+    if not re.fullmatch(r"[0-9][0-9A-Za-z.+-]*", version):
+        raise ValueError("Invalid release version for verification archive")
+    names = (*covered_files, ATTESTATION_NAME, *SIGNATURE_FILES.values())
+    with zipfile.ZipFile(bundle / f"decline-{version}-verification.zip", "x") as archive:
+        for name in sorted(names):
+            info = zipfile.ZipInfo(name)  # Fixed timestamp regardless of the build host.
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, (bundle / name).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
 
 
 def _one(items, label):
