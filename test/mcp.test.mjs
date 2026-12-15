@@ -42,6 +42,10 @@ test('modern requests are independent and return the full public lookup and insp
     ['inspect_batch', {items: {}}, {error: 'invalid_input'}],
     ['inspect_batch', {items: Array(1001).fill(null)}, {error: 'invalid_input'}],
     ['detect_and_inspect', {response: payload.response}, detectAndInspect(payload.response)],
+    ['detect_and_inspect', {response: {last_payment_error: {decline_code: 'lost_card'}}},
+      {error: 'unrecognized_operation'}],
+    ['inspect', {processor: 'plaid', response: {webhook_type: 'AUTH', webhook_code: 'AUTOMATICALLY_VERIFIED'}},
+      {error: 'operation_required', operations: ['authError', 'authWebhook']}],
     ['detect_and_inspect', {response: {status: 'declined'}}, {error: 'unrecognized_operation'}],
     ['inspect', {processor: 'authorize.net', response: {}}, inspect({processor: 'authorize.net', response: {}})],
   ];

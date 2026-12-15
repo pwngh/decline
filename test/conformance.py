@@ -777,6 +777,15 @@ class Inspection(DecisionExpectations, unittest.TestCase):
         def auth(code, **members):
             return {"webhook_type": "AUTH", "webhook_code": code, "item_id": "synthetic", "account_id": "synthetic", **members}
 
+        tagged = auth("AUTOMATICALLY_VERIFIED")
+        for body in (tagged, json.dumps(tagged), {"webhook_type": "AUTH"}, {**tagged, **stored}):
+            self.cases.append(("Auth webhook without an operation", {"processor": "plaid", "response": body},
+                               {"error": "operation_required", "operations": ["authError", "authWebhook"]}))
+        case("explicit error operation stays scoped to errors", tagged, [], operation="authError")
+        self.cases.append(("malformed JSON does not select an operation",
+                           {"processor": "plaid", "response": '{"webhook_type":"AUTH"'},
+                           {"error": "invalid_input"}))
+
         def hook_case(label, body, signals, primary):
             case(label, body, signals, primary, operation="authWebhook", api=webhooks, reads="authWebhook")
 
@@ -1169,13 +1178,72 @@ if (Decline\detectAndInspect(new class extends stdClass {}) !== ['error' => 'inv
 
 
 class InspectionDetection(unittest.TestCase):
+    def test_stripe_error_sources_require_their_own_object_kind(self):
+        error = {"last_payment_error": {"decline_code": "lost_card"}}
+        intent = {"object": "payment_intent", **error}
+        event = {"type": "payment_intent.payment_failed", "data": {"object": intent}}
+        plaid = {"webhook_type": "AUTH", "webhook_code": "AUTOMATICALLY_VERIFIED"}
+        unrecognized = [error, {**error, "object": "setup_intent"}, event, {**event, "object": "charge"},
+                        {"object": "payment_intent", "last_payment_error": None}]
+        cases = [*unrecognized, {**intent, "error": {"type": "api_error"}}, {**intent, **plaid}]
+        expected = [{"error": "unrecognized_operation"} for _ in unrecognized] + [
+            {"error": "invalid_input", "detectedOperation": "stripe.error"},
+            {"error": "ambiguous_operation", "candidates": ["plaid.authWebhook", "stripe.error"]},
+        ]
+        for language, command in client_commands("detectAndInspect").items():
+            with self.subTest(language=language):
+                self.assertEqual(client_results(command, cases, ROOT), expected)
+
+    def test_nested_errors_need_a_projected_signal_for_detection(self):
+        stripe = {"processor": "stripe", "api": "v1", "operation": "error"}
+        plaid = {"processor": "plaid", "api": "auth-get-2020-09-14", "operation": "authError"}
+        invalid = {"error": "invalid_input"}
+        future = {"reason": "unknown", "code": "future_code", "dataVersion": VERSION}
+        stored = {"item": {"error": {"error_code": "FUTURE_CODE"}}}
+        hook = {"webhook_type": "ITEM", "webhook_code": "ERROR"}
+
+        def intent(error):
+            return {"object": "payment_intent", "last_payment_error": error}
+
+        def event(error):
+            return {"object": "event", "type": "payment_intent.payment_failed", "data": {
+                "object": intent(error), "previous_attributes": {"last_payment_error": {"decline_code": "lost_card"}}}}
+
+        cases = [
+            (stripe, intent({}), []),
+            (stripe, event([]), []),
+            (stripe, event({"message": "private", "code": None, "decline_code": None}), []),
+            (plaid, {"item": {"error": {}}}, []),
+            (plaid, {**hook, "error": {"message": "private"}}, []),
+            (stripe, intent({"type": None}), [signal("error.type", invalid)]),
+            (stripe, event({"decline_code": 4}), [signal("error.decline_code", invalid)]),
+            (plaid, {**hook, "error": {"error_code": None}}, [signal("error_code", invalid)]),
+            (plaid, stored, [signal("error_code", {**future, "code": "FUTURE_CODE"})]),
+            (stripe, {**intent({"code": "future_code"}), "item": {"error": {"message": "metadata"}}},
+             [signal("error.code", future)]),
+        ]
+        explicit = [{"processor": op["processor"], "operation": op["operation"], "response": body}
+                    for op, body, _ in cases]
+        reports = [{**op, "primary": None, "signals": signals} for op, _, signals in cases]
+        inputs = [body for _, body, _ in cases]
+        detected = [{**r, "detectedOperation": r["processor"] + "." + r["operation"]}
+                    if r["signals"] else {"error": "unrecognized_operation"} for r in reports]
+        inputs.append({**intent({"decline_code": 4}), **stored})
+        detected.append({"error": "ambiguous_operation", "candidates": ["plaid.authError", "stripe.error"]})
+        for method, requests, expected in [("inspect", explicit, reports), ("detectAndInspect", inputs, detected)]:
+            for language, command in client_commands(method).items():
+                with self.subTest(language=language, method=method):
+                    self.assertEqual(client_results(command, requests, ROOT), expected)
+
     def test_detected_matches_equal_explicit_inspection(self):
         held = {"transactionResponse": {"responseCode": "4"}}
         inputs = [
             ("authorizeNet.transaction", "authorize.net", {"createTransactionResponse": held}),
             ("authorizeNet.getTransactionDetails", "authorize.net",
              {"getTransactionDetailsResponse": {"transaction": {"transactionStatus": "settledSuccessfully"}}}),
-            ("stripe.error", "stripe", {"type": "payment_intent.payment_failed", "data": {"object": {
+            ("stripe.error", "stripe", {"object": "payment_intent",
+                                        "last_payment_error": {"decline_code": "insufficient_funds"}}),
+            ("stripe.error", "stripe", {"object": "event", "type": "payment_intent.payment_failed", "data": {"object": {
                 "object": "payment_intent", "last_payment_error": {"decline_code": "insufficient_funds"}}}}),
             ("affiniPay.charge", "affinipay", {"type": "transaction.failed", "data": {
                 "type": "CHARGE", "status": "FAILED", "failure_code": "card_declined"}}),
@@ -1190,7 +1258,7 @@ class InspectionDetection(unittest.TestCase):
         explicit = [{"processor": processor, "operation": name.split(".")[1], "response": payload}
                     for name, processor, payload in inputs]
         results = client_results(client_commands("inspect")["JavaScript"], explicit, ROOT)
-        self.assertTrue(all("signals" in item for item in results))
+        self.assertTrue(all(item["signals"] for item in results))
         expected = [{**result, "detectedOperation": name} for (name, _, _), result in zip(inputs, results)]
         cases = [payload for _, _, payload in inputs]
         cases.extend([{**held, "error": {"decline_code": "insufficient_funds"}},

@@ -57,9 +57,21 @@ function detectsOperation(mixed $input, array $binding): bool
     }
     foreach ([...array_values($binding['inspectErrorSources'] ?? []), ...($binding['inspectNestedErrors'] ?? [])] as $source)
     {
-        if (isRecord(detectionValue($input, $source['path'])) && detectionMatches($input, $source['when'] ?? []))
+        $error = detectionValue($input, $source['path']) ;
+        if (!isRecord($error) || !detectionMatches($input, $source['when'] ?? []))
         {
-            return true ;
+            continue ;
+        }
+        // Empty or diagnostic-only errors cannot distinguish operations. Unknown and invalid values can.
+        $body = isset($binding['inspectErrorSources']) ? ['error' => $error] : $error ;
+        foreach ($binding['primary'] as $field)
+        {
+            $value = detectionValue($body, $field) ;
+            if ($value !== ResponseSlot::Missing
+                && ($value !== null || !in_array($field, $binding['nullable'] ?? [], true)))
+            {
+                return true ;
+            }
         }
     }
     return false ;
@@ -163,7 +175,6 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
         {
             [, $method] = explode('.', $name, 2) ;
             $operations[$method] = $name ;
-            // A processor that gains a second operation keeps reading its original shape when none is named.
             if ($binding['defaultOperation'] ?? false)
             {
                 $fallback = $method ;
@@ -174,9 +185,24 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
     {
         return $invalid ;
     }
-    if (!$explicit && count($operations) > 1 && $fallback === null)
+    $response = $input['response'] ;
+    if (!$explicit && count($operations) > 1)
     {
-        return ['error' => 'operation_required', 'operations' => array_keys($operations)] ;
+        $required = ['error' => 'operation_required', 'operations' => array_keys($operations)] ;
+        if ($fallback === null)
+        {
+            return $required ;
+        }
+        // A tagged webhook must not fall through to the default API error reader.
+        $response = decodeBody($response, 'json') ;
+        foreach ($operations as $method => $name)
+        {
+            $rule = $bindings[$name]['require'] ?? null ;
+            if ($method !== $fallback && $rule && detectionMatches($response, $rule))
+            {
+                return $required ;
+            }
+        }
     }
     $method = $input['operation'] ?? $fallback ?? array_key_first($operations) ;
     if (!isset($operations[$method]))
@@ -186,7 +212,7 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
     $name = $operations[$method] ;
     $binding = $bindings[$name] ;
     $nativeArrays = is_array($input['response']) ;
-    $body = inspectionBody($name, $binding, $input['response']) ;
+    $body = inspectionBody($name, $binding, $response) ;
     if (!isRecord($body))
     {
         return $invalid ;

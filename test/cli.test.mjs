@@ -42,6 +42,20 @@ test('scoped inspect retains matched and unmapped signals and operation errors',
   assert.equal(unspecified.stderr, 'input: operation_required\n');
 });
 
+test('response routing errors survive CLI detection and inspection', () => {
+  const hook = {webhook_type: 'AUTH', webhook_code: 'AUTOMATICALLY_VERIFIED'};
+  const error = {last_payment_error: {decline_code: 'lost_card'}};
+  for (const [args, input, expected] of [
+    [['detect-and-inspect'], error, {error: 'unrecognized_operation'}],
+    [['inspect', '--processor', 'plaid'], hook, {error: 'operation_required', operations: ['authError', 'authWebhook']}],
+  ]) {
+    const result = run(args, JSON.stringify(input));
+    assert.equal(result.status, 1);
+    assert.deepEqual(JSON.parse(result.stdout), expected);
+    assert.equal(result.stderr, 'input: ' + expected.error + '\n');
+  }
+});
+
 test('unknown codes stay out of stdout and stderr', () => {
   for (const [args, input, expected] of [
     [['lookup'], unlisted, unknown],
