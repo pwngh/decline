@@ -277,7 +277,11 @@ summary { color: var(--accent); }
 #codebox { margin-top: 20px; overflow-wrap: anywhere; }
 #codebox summary { display: flex; align-items: center; justify-content: center; min-height: 44px; font-weight: 600; font-size: 14px; }
 #codebox[open] { background: white; padding: 12px 16px; border-radius: 8px; }
-#lang { gap: 18px; }
+#lang { gap: 20px; flex-wrap: wrap; border-bottom: 1px solid var(--rule); font-size: 14px; font-weight: 600; }
+#server-start, #cli-start { font-size: 14px; line-height: 1.5; margin-top: 16px; }
+#server-start p + p { margin-top: .5rem; }
+#server-start .code-block, #cli-start .code-block { margin-bottom: 0; }
+#how { flex: 1; padding-block: 9px; font-size: 13px; color: var(--muted); font-weight: 500; }
 .tabs { flex-wrap: wrap; font-weight: 600; font-size: 14px; }
 #lang button { min-height: 44px; border-bottom: 2px solid transparent; }
 #lang button[aria-pressed="true"] { color: var(--red); border-color: var(--red); }
@@ -326,7 +330,7 @@ footer a, main > details a, #install a { color: var(--accent); }
   .alert b, .alert p { font-size: 14px; }
   .signal { font-size: 14px; }
   .brief { font-size: 13px; }
-  #lang { gap: 13px; }
+  #lang { gap: 0 8px; justify-content: space-between; font-size: 13px; }
   .tabs { gap: 6px; font-size: 13px; }
   #install { margin-top: 28px; }
 }
@@ -336,6 +340,7 @@ footer a, main > details a, #install a { color: var(--accent); }
   .brand img { width: 84px; }
   .examples button { font-size: 12px; }
   .hero p { font-size: 13px; text-wrap: balance; }
+  #lang { font-size: 12px; column-gap: 5px; }
   .ticket::after { flex-basis: 42px; }
   .ticket span { letter-spacing: .04em; }
   #compose svg { display: none; }

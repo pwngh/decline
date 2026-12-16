@@ -1,6 +1,7 @@
 """Execute the public guide in the installed consumer and keep its sources for strict checks."""
 
 import json
+import os
 from pathlib import Path
 import re
 import shlex
@@ -156,7 +157,32 @@ def check_debugger():
         assert json.loads(run(["php", path.with_suffix(".php")])) == expected
         args = json.loads(tabs["MCP"])["params"]["arguments"]
         assert json.loads(shlex.split(tabs["curl"])[-1]) == args
-    print(f"Executed {len(demos)} debugger demos in all three clients.")
+        command, body = tabs["CLI"].split(" <<'JSON'\n")
+        assert command.startswith("npx -y @pwngh/decline@0.73.0 inspect ")
+        assert body.endswith("\nJSON")
+        assert json.loads(body[:-5]) == args["response"]
+        # CI uses the built package. The published CLI has its own version and sources.
+        assert json.loads(run([cli, *shlex.split(command)[3:]], body[:-5])) == expected
+
+    # Exercise the copied request against the real loopback service on a free port.
+    server = subprocess.Popen(
+        ["node", package / "api/server.mjs"],
+        env=dict(os.environ, HOST="127.0.0.1", PORT="0"),
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        url = server.stdout.readline().split()[-1]
+        assert url.startswith("http://127.0.0.1:")
+        for tabs, expected in demos:
+            command = tabs["curl"].replace("http://127.0.0.1:3000", url)
+            args = shlex.split(command.replace("\\\n", ""))
+            assert args[:3] == ["curl", "-sS", url + "/v1/inspect"]
+            assert json.loads(run(args)) == expected
+    finally:
+        server.terminate()
+        server.wait()
+    print(f"Executed {len(demos)} debugger demos in all three clients, the CLI and curl.")
 
 
 write_fixtures()

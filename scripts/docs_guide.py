@@ -34,13 +34,28 @@ def inline(text):
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
 
 
+CLONE = "git clone --depth 1 https://github.com/pwngh/decline.git"
+
+
+def server_start():
+    command = f"{CLONE} && npm --prefix decline start"
+    return (
+        '<p>Leave the API running in your first terminal. Use Node 22.12+ and Git. '
+        'Already in the checkout? Run <code>npm start</code> instead.</p>'
+        + code_example(command, "shell", "Terminal 1 · Start the API")
+    )
+
+
 def code_example(source, language, label, *, heading=False, source_urls=(), variables=None, run=None, key=None):
     tag = "h3" if heading else "span"
     runnable = f' data-run="{escape(run, quote=True)}"' if run else ""
     identity = f' data-example="{escape(key, quote=True)}"' if key else ""
     rendered = highlight(source, language, source_urls=source_urls, variables=variables)
+    hint = ""
+    if language == "shell" and source.startswith("curl ") and "/v1@" not in source:
+        hint = '<p class="curl-hint">Terminal 2 · <a href="#local-api">Start the local API first</a></p>'
     return (
-        f'<div class="code-block" data-language="{language}"{identity}{runnable}>'
+        hint + f'<div class="code-block" data-language="{language}"{identity}{runnable}>'
         f'<div class="code-head"><{tag}>{escape(label)}</{tag}></div>'
         f'<pre><code>{rendered}</code></pre></div>'
     )
@@ -115,7 +130,16 @@ def overview(readme, catalog, paths, actions):
 </section>
 <details id="codebox" hidden>
 <summary>Integration code</summary>
-<div class="tabs"><div id="lang" role="group" aria-label="Integration language"></div><button id="copy">Copy code</button></div>
+<div id="lang" role="group" aria-label="Integration language"></div>
+<div id="cli-start" hidden>
+<p>This field needs the 0.74.0 checkout. New to the project? Run this once in a fresh folder.</p>
+{code_example(CLONE + " && cd decline", "shell", "Get the source")}
+</div>
+<div id="server-start" hidden>
+<p>This page inspects in your browser. The curl command needs a server on your computer.</p>
+{server_start()}
+</div>
+<div class="tabs"><span id="how"></span><button id="copy">Copy code</button></div>
 <code id="out"></code>
 </details>
 </div>""",
@@ -142,7 +166,7 @@ def overview(readme, catalog, paths, actions):
         '<section><h2>Install offline</h2>',
         f'<p>{inline(offline.splitlines()[0])}</p>',
         code_example(offline_commands, "shell", "Shell"), '</section>',
-        '<section><h2>Run the HTTP API</h2>',
+        '<section id="local-api"><h2>Run the HTTP API</h2>',
         f'<p>{inline(service.splitlines()[0])}</p>', code_example(setup, "shell", "Shell"),
         '<p>In another terminal, look up a code by its exact field.</p>',
         code_example(request, "shell", "curl"),
@@ -388,6 +412,10 @@ def usage(readme, schema, decision_schema, catalog, responses):
     return "\n".join([
         '<p class="lead">Look up the code in the field that produced it. '
         'The local HTTP API and offline clients return the same match.</p>',
+        '<section id="local-api"><h2>Start the local API</h2>',
+        '<p><strong>Run</strong> uses example data in this tab. To use curl, start the server on your computer. '
+        'GitHub Pages serves the debugger and static files only.</p>',
+        server_start(), '</section>',
         '<section><h2>REST request</h2>',
         code_example('GET /v1/{processor}/{api}/{field}/{code}', "http", "HTTP"),
         '<p>Supply the exact processor, response field and code as strings. '
