@@ -40,6 +40,10 @@ def check(browser, url):
     def section(name):
         return pane.get_by_role("heading", name=name, exact=True).locator("xpath=following-sibling::ul[1]")
 
+    run("square.error", '{"errors":[{"code":"CARD_DECLINED"},{"code":"CARD_EXPIRED"}]}')
+    expect(pane.locator(".paste-alert strong")).to_have_text("RETIRE CARD · CARD_EXPIRED · Item 2")
+    expect(section("Matched fields")).to_contain_text('errors[].code [item 2] = "CARD_EXPIRED"')
+
     for code, outcome in [("4", "held_for_review"), ("04", "Unknown code"), (4, "Invalid for this field")]:
         run("authorizeNet.transaction", json.dumps({"transactionResponse": {"responseCode": code}}))
         expect(pane.locator(".paste-results")).to_contain_text(outcome)
@@ -47,7 +51,7 @@ def check(browser, url):
         "messages": {"resultCode": "Error", "message": {"code": "E00027", "text": marker}},
         "transactionResponse": {"responseCode": "2", "avsResultCode": "", "cvvResultCode": " ", "private": ""}
     }))
-    expect(section("Matched fields")).to_contain_text('messages.message[].code [item 0] = "E00027"')
+    expect(section("Matched fields")).to_contain_text('messages.message[].code [item 1] = "E00027"')
     expect(section("Unresolved codes")).to_contain_text("transactionResponse.cvvResultCode")
     expect(section("Unmatched fields").locator("li")).to_have_text(["messages.message.text", "transactionResponse.private"])
     expect(pane.locator(".paste-results")).not_to_contain_text(marker)
@@ -58,7 +62,7 @@ def check(browser, url):
     matches = section("Matched fields").locator("li")
     expect(matches.filter(has_text='failure_code = "settlement_failed"')).to_contain_text("Primary · settlement_failure")
     expect(matches).to_have_count(3)
-    expect(section("Unresolved codes")).to_contain_text('messages[].code [item 1] = "new_gateway_message"')
+    expect(section("Unresolved codes")).to_contain_text('messages[].code [item 2] = "new_gateway_message"')
     unmatched = section("Unmatched fields")
     for path in ("id", "data.id", "data.messages[].message"):
         expect(unmatched.get_by_text(path, exact=True)).to_have_count(1)
@@ -116,7 +120,7 @@ def check(browser, url):
     run("authorizeNet.getTransactionDetails", json.dumps({"ErrorResponse": {
         "messages": {"resultCode": "Error", "message": {"code": "E00007", "text": marker}},
     }}))
-    expect(section("Matched fields")).to_contain_text('messages.message[].code [item 0] = "E00007"')
+    expect(section("Matched fields")).to_contain_text('messages.message[].code [item 1] = "E00007"')
     expect(section("Unmatched fields")).to_have_text("ErrorResponse.messages.message.text")
     expect(pane.locator(".paste-results")).not_to_contain_text(marker)
     run("nmi.payment", "response_code=201&response=2")
@@ -157,6 +161,8 @@ def check(browser, url):
         expect(section("Matched fields")).to_contain_text('error_code = "ITEM_LOGIN_REQUIRED"')
         expect(section("Unmatched fields")).to_contain_text(prefix + ".error_message")
         expect(section("Unmatched fields")).not_to_contain_text(prefix + ".error_code")
+    run("dwolla.event", '{"topic":"customer_suspended"}')
+    expect(pane.locator(".paste-alert strong")).to_have_text("PAUSE_CUSTOMER_TRANSFERS · customer_suspended")
     run("braintree.transaction", '{"status":"processor_declined","processorResponseCode":"2001","merchantAdviceCode":"03"}')
     items = section("Matched fields").locator("li")
     expect(items.filter(has_text='processorResponseCode = "2001"')).to_contain_text("Primary · insufficient_funds")
@@ -168,14 +174,24 @@ def check(browser, url):
                 "merchantAdviceCode": "21", "cvvResponseCode": marker, "id": marker}
     run("braintree.transaction", json.dumps(response))
     expect(status).to_have_text("3 matched fields. Review stop_recurring below.")
+    receipt = pane.locator(".paste-verdict")
+    expect(receipt.locator("h3")).to_contain_text("Insufficient funds")
+    expect(receipt.locator(".paste-alert strong")).to_have_text("STOP_RECURRING · 21")
+    expect(receipt.locator(".paste-alert")).to_be_in_viewport(ratio=1)
+    expect(receipt.get_by_role("link")).to_have_attribute("target", "_blank")
+    expect(receipt).not_to_contain_text(marker)
     expect(status).to_be_in_viewport(ratio=1)
     expect(items.filter(has_text="Primary ·")).to_contain_text("contact_customer")
     run("braintree.transaction", json.dumps({
         **response, "processorResponseCode": "2012", "processorResponseType": "hard_declined",
     }))
     expect(status).to_have_text("4 matched fields. Review stop and stop_recurring below.")
+    expect(receipt.locator(".paste-alert strong")).to_have_text([
+        "STOP · 2012", "STOP · hard_declined", "STOP_RECURRING · 21",
+    ])
     run("braintree.transaction", '{"status":"processor_declined","processorResponseCode":"2001"}')
     expect(status).to_have_text("2 matched fields.")
+    expect(receipt.locator(".paste-alert")).to_have_count(0)
     page.set_viewport_size({"width": 390, "height": 844})
     run("stripe.error", '{"error":{"unknown_field":"' + marker + '"}}')
     expect(section("Unmatched fields")).to_have_text("error.unknown_field")
@@ -218,6 +234,8 @@ def check(browser, url):
     token = "tok_private_test"
     run("stripe.error", json.dumps({"error": {"decline_code": "lost_card", "code": token}}))
     expect(section("Unresolved codes")).to_contain_text(token)
+    expect(receipt.locator(".paste-alert strong")).to_have_text("RETIRE CARD · lost_card")
+    expect(receipt).not_to_contain_text(token)
     pane.get_by_text("Preview sanitized example link").click()
     pane.get_by_role("button", name="Copy sanitized example link").click()
     copied = page.evaluate("window.clipboardWrites.at(-1)")
@@ -244,6 +262,7 @@ def check(browser, url):
     expect(shared).to_contain_text('merchantAdviceCode = "03"')
     expect(shared.locator(".paste-layout [role=status]")).to_contain_text("Review stop below.")
     expect(shared.get_by_role("listitem").filter(has_text="merchantAdviceCode")).to_contain_text(" · stop")
+    expect(shared.locator(".paste-alert strong")).to_contain_text("STOP · 03")
     expect(shared.get_by_label("Response", exact=True)).to_have_value("")
     expect(shared).not_to_contain_text(marker)
     recipient.goto(url.split("#")[0] + "#inspect=" + "9" * 2050)

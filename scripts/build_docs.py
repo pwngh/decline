@@ -97,7 +97,8 @@ CATEGORIES = {
 
 
 def label(value):
-    return value.replace("_", " ").capitalize()
+    text = value.replace("_", " ").capitalize()
+    return re.sub(r"^(Avs|Cvv|Cavv|Ach) ", lambda m: m.group().upper(), text)
 
 
 def provider_directory(ids):
@@ -196,7 +197,8 @@ def document(page, title, section, description, body, menu, version):
         example_assets += ('\n<link rel="modulepreload" href="debugger-data.mjs">'
                            '\n<link rel="modulepreload" href="debugger-code.mjs">'
                            '\n<script type="module" src="debugger.mjs"></script>')
-    main_class = ' class="reference-page"' if page == "reference.html" else ""
+    page_type = {"usage.html": "guide", "reference.html": "reference"}.get(page, "catalog")
+    main_class = f' class="{page_type}-page"'
     heading = (f'<header class="page-header"><p class="eyebrow">{escape(section)}</p>'
                f'<h1 id="page-heading">{escape(title)}</h1></header>')
     if home:
@@ -292,8 +294,9 @@ def source_links(sources):
         if parts.scheme not in ("http", "https") or not parts.hostname:
             raise ValueError(f"Invalid citation URL: {url}")
         items.append(f'<li><a href="{escape(url)}" target="_blank" rel="noopener noreferrer" '
-                     f'aria-describedby="external" title="{escape(source["quote"])}">'
-                     f'{escape(parts.hostname)}</a> <time>{escape(source["checkedAt"])}</time></li>')
+                     f'aria-describedby="external">'
+                     f'{escape(parts.hostname)}</a> <time>{escape(source["checkedAt"])}</time>'
+                     f'<q>{escape(source["quote"])}</q></li>')
     return '<ul class="source-list">' + "".join(items) + "</ul>"
 
 
@@ -323,22 +326,30 @@ def table_row(code, row, categories, anchor, provider_path, version, scope_label
         "body": f"Catalog {version}\nhttps://pwngh.github.io/decline/{provider_path}#{anchor}",
     })
     code_text = escape(code)
+    display_code = code_text.replace("_", "_<wbr>")
     permalink = (f'<a class="row-link" href="../{escape(provider_path)}#{anchor}">'
-                 f'<code class="key">{code_text}</code></a>')
+                 f'<code class="key">{display_code}</code></a>')
     copy = (f'<button type="button" class="row-copy" aria-label="Copy link to code {code_text}" '
             'title="Copy row link">#</button>')
     report = (f'<a class="row-report" href="https://github.com/pwngh/decline/issues/new?{escape(issue)}" '
               'target="_blank" rel="noopener noreferrer" aria-describedby="external">Report outdated code</a>')
-    return (f'<tr id="{anchor}"><th scope="row" data-label="Code">{permalink} {copy}{scope_label}</th>'
-            f'<td data-label="Meaning">{escape(row["processorText"])}</td>'
-            f'<td data-label="Category"><div class="category-list">{classification}'
-            f'<span class="normalized-reason">{reason}</span></div></td>'
-            f'<td data-label="Next step"><code>{escape(row["baseAction"])}</code></td>'
-            f'<td data-label="Sources">{source_links(row["sources"])}{report}</td></tr>')
+    action = row["baseAction"]
+    card = row["cardStatus"]
+    stop = action in ("stop", "stop_recurring", "pause_customer_transfers") or card == "retire"
+    warning = ' class="warning"' if stop else ""
+    card_note = ""
+    if card == "retire" or (card == "reverify" and action != "reverify_card"):
+        card_note = f'<span>{escape(ENUM_MEANINGS["cardStatus"][card])}</span>'
+    return (f'<tr id="{anchor}"{warning}><th scope="row">{permalink} {copy}{scope_label}{classification}</th>'
+            f'<td class="meaning"><strong>{reason}</strong> {escape(row["processorText"])}</td>'
+            f'<td class="action"><span>{escape(ENUM_MEANINGS["baseAction"][action])}</span> {card_note}'
+            f' <code data-label="Next step">{escape(action)}</code></td>'
+            f'<td class="sources"><button type="button" aria-expanded="false">Sources ({len(row["sources"])})</button>'
+            f'{source_links(row["sources"])}{report}</td></tr>')
 
 
 def code_table(rows, title):
-    columns = ("Code", "Meaning", "Category", "Next step", "Sources")
+    columns = ("Code", "Reason", "Next step", "Evidence")
     head = "".join(f'<th scope="col">{col}</th>' for col in columns)
     return (f'<div class="table-scroll" role="region" aria-label="{escape(title)}">'
             f'<table class="code-table" role="table"><thead><tr>{head}</tr></thead><tbody>\n'
@@ -349,26 +360,47 @@ def official_links(links):
     """Link a page to its publisher's own pages. scripts/site_links.json holds the reviewed addresses."""
     if not links:
         return ""
-    return '<p class="official-links"><strong>Official resources</strong> ' + " · ".join(
+    return '<p class="official-links">' + "".join(
         f'<a href="{escape(url)}" target="_blank" rel="noopener noreferrer" aria-describedby="external">{escape(text)}</a>'
         for text, url in links) + "</p>"
 
 
-def provider_body(sections):
-    by_api = groupby(sections, key=lambda section: section[0])
+def provider_body(sections, resources):
     parts = []
-    links = []
+    jumps = []
+    by_api = groupby(sections, key=lambda section: section[0])
     for i, (api, group) in enumerate(by_api, 1):
-        field_list = list(group)
-        links.append(f'<a href="#api-{i}">{escape(api)}</a>')
-        parts.append(f'<section class="field-group" id="api-{i}"><h2>{escape(api)}</h2>')
-        for _, field, anchor, rows in field_list:
-            parts.append(f'<h3 id="{anchor}"><code>{escape(field)}</code></h3>' + code_table(rows, api + " / " + field))
+        jumps.append(f'<a href="#api-{i}">{escape(api)}</a>')
+        parts.append(f'<section class="field-group" id="api-{i}"><h2>API · {escape(api)}</h2>')
+        for _, field, anchor, rows in group:
+            path = escape(field).replace(".", ".<wbr>")
+            parts.append(f'<h3 id="{anchor}"><code>{path}</code><span>{len(rows):,}</span></h3>'
+                         + code_table(rows, api + " / " + field))
         parts.append("</section>")
+    directory = ""
+    if len(jumps) > 1:
+        directory = '<p class="official-links">APIs ' + " ".join(jumps) + '</p>'
+    if resources or directory:
+        resources = ('<details class="resources"><summary>Developer resources</summary>'
+                     + directory + resources + '</details>')
     count = sum(len(rows) for _, _, _, rows in sections)
-    lead = f'<p class="lead">{count:,} code values, grouped by API and response field.</p>'
-    jumps = '<p class="profile-links">' + " · ".join(links) + "</p>" if len(links) > 1 else ""
-    return lead + jumps + "\n".join(parts)
+    fields = len(sections)
+    options = "".join(
+        f'<option value="{anchor}">{escape(api)} / {escape(field)}</option>'
+        for api, field, anchor, _ in sections
+    )
+    picker = (f'<select aria-label="Response field"><option value="">All fields</option>{options}</select>'
+              if fields > 1 else "")
+    return (
+        f'<p class="catalog-meta">{count:,} code{"s" if count != 1 else ""} · '
+        f'{fields} response field{"s" if fields != 1 else ""}</p>'
+        '<div id="filter" hidden>'
+        '<label><input type="search" placeholder="Filter codes or meanings" aria-label="Filter codes or meanings" '
+        'spellcheck="false" autocapitalize="off" autocomplete="off"></label>'
+        f'{picker}<button type="button" hidden>Reset</button></div>'
+        '<p class="matches" role="status"></p>'
+        + resources + "\n".join(parts)
+    )
 
 
 def status_responses(fields, version):
@@ -948,9 +980,9 @@ def pages(catalog, schema, decision_schema, bindings, context, readme, fields, r
             file = examples[provider]
             language = {"js": "JavaScript", "php": "PHP", "python": "Python"}[file.split("/")[0]]
             path = href(paths[provider], f"examples/source/{file}.txt")
-            example = f'<p><a href="{escape(path)}">View the standalone {language} example for {escape(name)}</a></p>'
-        bodies[paths[provider]] = (name, "Providers & Standards", description,
-                                   example + official_links(links["providers"].get(provider)) + provider_body(sections))
+            example = f'<a href="{escape(path)}">{language} example</a>'
+        resources = example + official_links(links["providers"].get(provider))
+        bodies[paths[provider]] = (name, "Providers & Standards", description, provider_body(sections, resources))
 
     for slug, (title, field, value, guidance) in CATEGORIES.items():
         providers = category_parts[slug]

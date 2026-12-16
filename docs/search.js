@@ -51,19 +51,37 @@
         <h2 id="search-title">Search codes</h2>
         <div class="search-tools">
           <button type="button" data-paste>Paste response</button>
-          <button type="button" data-close aria-label="Close search">Close</button>
+          <button type="button" data-close aria-label="Close search">×</button>
         </div>
       </div>
-      <input type="search" aria-label="Code or meaning" role="combobox" autocomplete="off"
-             autocapitalize="none" spellcheck="false" maxlength="256"
-             aria-controls="code-results" aria-autocomplete="list" aria-expanded="false"
-             aria-describedby="search-help" placeholder="Code or meaning">
-      <p id="search-help">Combine filters, for example <code>processor:stripe api:v1 cardStatus:retire</code>.
-        Also filter by <code>field</code>, <code>reason</code>, <code>baseAction</code>, <code>audience</code> or <code>errorKind</code>.</p>
+      <div class="search-input">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/>
+        </svg>
+        <input type="search" aria-label="Code or meaning" role="combobox" autocomplete="off"
+               autocapitalize="none" spellcheck="false" maxlength="256"
+               aria-controls="code-results" aria-autocomplete="list" aria-expanded="false"
+               placeholder="Code or meaning">
+        <button type="button" data-filters aria-expanded="false" aria-controls="search-help">Filters</button>
+      </div>
+      <div id="search-help" hidden>
+        <p>Combine a code or phrase with <code>processor:</code>, <code>api:</code>, <code>field:</code>,
+           <code>reason:</code>, <code>baseAction:</code>, <code>cardStatus:</code>, <code>audience:</code> or <code>errorKind:</code></p>
+        <button type="button" data-example-query>processor:stripe cardStatus:retire</button>
+      </div>
+      <div class="search-meta">
+        <span class="search-count" role="status"></span>
+        <button type="button" data-share>Copy search link</button>
+      </div>
+      <div class="search-samples" hidden>
+        <button type="button" data-example-query>4</button>
+        <button type="button" data-example-query>2001</button>
+        <button type="button" data-example-query>R10</button>
+        <button type="button" data-example-query>do_not_honor</button>
+      </div>
       <p class="search-warning" role="status" hidden></p>
-      <div class="search-count" role="status"></div>
-      <ul class="search-guides" aria-label="Matching documentation" hidden></ul>
       <div class="search-scroll">
+        <ul class="search-guides" aria-label="Matching documentation" hidden></ul>
         <ul id="code-results" role="listbox" aria-label="Matching codes"></ul>
         <button type="button" data-more hidden>Show more results</button>
         <button type="button" data-retry hidden>Retry loading codes</button>
@@ -71,15 +89,16 @@
       <div class="search-actions">
         <button type="button" data-open>Open row</button>
         <button type="button" data-summary title="Ctrl or Cmd + Enter">Copy summary</button>
-        <button type="button" data-share>Copy search link</button>
-        <button type="button" data-add>Add to comparison</button>
+        <button type="button" data-add aria-label="Add to comparison">+ Compare</button>
       </div>
       <div class="compare-picks" hidden>
         <div role="group" aria-label="Selected for comparison"></div>
         <button type="button" data-compare></button>
       </div>
-      <div class="search-note"><span>Search runs in your browser.</span>
-        <span class="search-feedback" role="status"></span></div>
+      <div class="search-note">
+        <span class="search-feedback" role="status"></span>
+        <span class="search-tip">Search runs in this tab.</span>
+      </div>
     </div>`;
   document.body.append(dialog);
 
@@ -115,6 +134,7 @@
 
   function backToSearch(reason) {
     showSearchLayout();
+    showFilters(false);
     feedback.textContent = "";
     if (reason) {
       input.value = "reason:" + reason;
@@ -187,6 +207,11 @@
   const count = dialog.querySelector(".search-count");
   const guideList = dialog.querySelector(".search-guides");
   const warning = dialog.querySelector(".search-warning");
+  const help = dialog.querySelector("#search-help");
+  const filters = dialog.querySelector("[data-filters]");
+  const samples = dialog.querySelector(".search-samples");
+  const actions = layout.querySelector(".search-actions");
+  const tip = layout.querySelector(".search-tip");
   const feedback = dialog.querySelector(".search-feedback");
   const more = dialog.querySelector("[data-more]");
   const retry = dialog.querySelector("[data-retry]");
@@ -321,8 +346,11 @@
     chips.replaceChildren();
     for (const row of picks) {
       const label = [row.display, row.api, row.field, row.code].join(" ");
-      const duplicateCode = picks.some(other => other !== row && other.display === row.display && other.code === row.code);
-      const chip = duplicateCode ? label : row.display + " " + row.code;
+      const peers = picks.filter(other => other !== row && other.display === row.display && other.code === row.code);
+      // Use the shortest unambiguous field or API when provider and code repeat.
+      const names = [r => r.display, r => r.field.split(".").at(-1), r => r.api, r => r.field];
+      const distinct = names.find(name => peers.every(other => name(other) !== name(row)));
+      const chip = distinct ? distinct(row) + " " + row.code : label;
       const remove = part("button", chip + " ×", "compare-chip");
       remove.type = "button";
       remove.title = label;
@@ -343,10 +371,30 @@
   }
 
   function clearSearch() {
+    showFilters(false);
     incomingComparison = null;
     picks.length = 0;
     updatePicks();
     showSearchLayout();
+  }
+
+  function human(value) {
+    return value.replaceAll("_", " ").replace(/^./, c => c.toUpperCase())
+      .replace(/^(Avs|Cvv|Cavv|Ach) /, s => s.toUpperCase());
+  }
+
+  function nextStep(r) {
+    const action = {
+      ask_new_card: "Ask for a different card",
+      ask_new_bank: "Ask for another bank account",
+      stop: "Stop the attempt",
+      stop_recurring: "Stop affected recurring payments",
+      treat_as_dispute: "Treat as a dispute",
+      no_action: "No action indicated",
+    }[r.action] ?? human(r.action);
+    if (r.card === "retire") return action + " · Retire card";
+    if (r.card === "reverify" && r.action !== "reverify_card") return action + " · Reverify card";
+    return action;
   }
 
   function appendOptions() {
@@ -360,12 +408,17 @@
       option.setAttribute("aria-setsize", String(matches.length));
       option.id = "search-result-" + i;
       option.dataset.index = String(i);
-      option.append(
-        part("code", r.code, "search-code"),
-        part("span", r.display + " · " + r.api + " · " + r.field, "search-scope"),
-        part("span", r.meaning, "search-meaning"),
-        part("span", r.reason + " · Next step: " + r.action, "search-action")
-      );
+      const scope = part("span", r.display, "search-scope");
+      scope.append(part("code", r.api + " / " + r.field, "search-field"),
+        part("code", r.code, "search-code"));
+      const verdict = part("span", human(r.reason), "search-action");
+      verdict.title = r.reason + " · Next step: " + r.action;
+      verdict.append(part("span", " → " + nextStep(r), "search-step"));
+      if (r.card === "retire" || ["stop", "stop_recurring", "pause_customer_transfers"].includes(r.action)) {
+        option.classList.add("search-risk");
+      }
+      option.append(scope, verdict,
+        part("span", r.meaning, "search-meaning"));
       fragment.append(option);
     }
     list.append(fragment);
@@ -405,6 +458,12 @@
     renderGuides(query);
     setSelected(matches.length ? 0 : -1);
     share.disabled = !shareQuery;
+    share.hidden = !query;
+    actions.hidden = !matches.length;
+    samples.hidden = !records || !!query;
+    tip.textContent = !query
+      ? "Use + Compare to select two or three codes."
+      : "Search runs in this tab.";
     if (!records) {
       if (retry.hidden) count.textContent = "Loading codes…";
       else if (root.protocol === "file:") {
@@ -476,7 +535,9 @@
     const record = matches[selected];
     if (!record) return;
     dialog.close();
-    location.assign(fragmentUrl(record, root));
+    const url = fragmentUrl(record, root);
+    if (url.href === location.href) document.dispatchEvent(new Event("reveal-row"));
+    location.assign(url);
   }
 
   async function copy(text, success) {
@@ -507,6 +568,22 @@
     copy(terms.join(" · "), "Ticket summary copied.");
   }
 
+  function showFilters(open) {
+    filters.setAttribute("aria-expanded", String(open));
+    help.hidden = !open;
+  }
+
+  filters.addEventListener("click", () => showFilters(help.hidden));
+  for (const sample of layout.querySelectorAll("[data-example-query]")) {
+    sample.addEventListener("click", () => {
+      incomingComparison = null;
+      input.value = sample.textContent;
+      showFilters(false);
+      render();
+      input.focus();
+    });
+  }
+
   trigger.hidden = false;
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-keyshortcuts", "Control+k Meta+k /");
@@ -530,6 +607,7 @@
   });
   window.addEventListener("pagehide", () => { if (dialog.open) dialog.close(); clearSearch(); });
   input.addEventListener("input", () => {
+    showFilters(false);
     incomingComparison = null;
     render();
   });
@@ -553,7 +631,7 @@
   list.addEventListener("click", event => {
     const option = event.target.closest("[role=option]");
     if (option) {
-      setSelected(Number(option.dataset.index));
+      setSelected(Number(option.dataset.index), true);
       input.focus({ preventScroll: true });
     }
   });

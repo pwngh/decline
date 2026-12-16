@@ -1,9 +1,16 @@
 import { loadCatalog } from "./load-catalog.mjs";
+import { actions } from "./debugger-data.mjs";
 
 const fields = [
-  ["Processor", "processor"], ["API", "api"], ["Field", "field"], ["Meaning", "meaning"],
-  ["Reason", "reason"], ["Next step", "action"], ["Error kind", "kind"],
-  ["Card status", "card"], ["Audience", "audience"],
+  ["Next step", "action"],
+  ["Card status", "card"],
+  ["Meaning", "meaning"],
+  ["Reason", "reason"],
+  ["Field", "field"],
+  ["API", "api"],
+  ["Processor", "processor"],
+  ["Error kind", "kind"],
+  ["Audience", "audience"],
 ];
 
 function element(tag, text) {
@@ -18,23 +25,84 @@ function rowHeading(row, label) {
   row.append(header);
 }
 
+function codeLink(record, root, close) {
+  const link = document.createElement("a");
+  const url = new URL(record.path, root);
+  url.hash = record.anchor;
+  link.href = url;
+  link.setAttribute(
+    "aria-label",
+    [record.display, record.api, record.field, record.code].join(" "),
+  );
+  link.addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (url.href === location.href) document.dispatchEvent(new Event("reveal-row"));
+    close();
+  });
+  link.append(element("code", record.code));
+  return link;
+}
+
+function nextStep({ action, card }) {
+  const step = element("p", actions[action]);
+  step.className = "compare-step";
+  if (card === "retire") step.append(" Retire the card.");
+  if (card === "reverify" && action !== "reverify_card") step.append(" " + actions.reverify_card);
+  if (
+    card === "retire" ||
+    ["stop", "stop_recurring", "pause_customer_transfers"].includes(action)
+  ) {
+    step.classList.add("compare-warning");
+  }
+  return step;
+}
+
+function overview(records, root, close) {
+  const panel = document.createElement("div");
+  panel.className = "compare-overview";
+  // A matching base action alone can hide a different saved-card instruction.
+  const [first] = records;
+  const shared = records.every((r) => r.action === first.action && r.card === first.card);
+  if (shared) {
+    const step = nextStep(first);
+    step.prepend(element("b", "Same next step"));
+    panel.append(step);
+  }
+  for (const record of records) {
+    const article = document.createElement("article");
+    const heading = element("h3", record.display);
+    heading.append(codeLink(record, root, close));
+    const reason = record.reason
+      .replaceAll("_", " ")
+      .replace(/^./, (c) => c.toUpperCase())
+      .replace(/^(Avs|Cvv|Cavv|Ach) /, (word) => word.toUpperCase());
+    article.append(
+      heading,
+      element("code", record.api + " / " + record.field),
+      element("strong", reason),
+      element("div", record.meaning),
+    );
+    if (!shared) article.append(nextStep(record));
+    panel.append(article);
+  }
+  return panel;
+}
+
 function comparisonTable(records, root, findReason, close) {
   const table = document.createElement("table");
   table.setAttribute("aria-label", "Code comparison");
   const header = table.createTHead().insertRow();
   header.append(element("th", "Code"));
-  for (const record of records) {
-    const cell = element("th", record.display);
+  const labels = records.map((record) => {
+    const duplicate = records.some(
+      (r) => r !== record && r.processor === record.processor && r.code === record.code,
+    );
+    return duplicate ? [record.display, record.api, record.field].join(" · ") : record.display;
+  });
+  for (const [i, record] of records.entries()) {
+    const cell = element("th", labels[i]);
     cell.scope = "col";
-    const link = document.createElement("a");
-    const url = new URL(record.path, root);
-    url.hash = record.anchor;
-    link.href = url;
-    link.addEventListener("click", event => {
-      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) close();
-    });
-    link.append(element("code", record.code));
-    cell.append(link);
+    cell.append(codeLink(record, root, close));
     header.append(cell);
   }
 
@@ -63,7 +131,14 @@ function comparisonTable(records, root, findReason, close) {
   }
   const sources = body.insertRow();
   rowHeading(sources, "Sources");
-  return { table, cells: records.map(() => sources.insertCell()) };
+  const cells = records.map(() => sources.insertCell());
+  // On narrow screens a field spans several lines. Label every value with its own code.
+  for (const row of body.rows) {
+    records.forEach((record, i) => {
+      row.cells[i + 1].dataset.record = labels[i] + " · " + record.code;
+    });
+  }
+  return { table, cells };
 }
 
 function citations(sources) {
@@ -92,9 +167,13 @@ export function createCompareView(dialog, { back, close, findReason, shareLink, 
     <div class="search-heading">
       <h2 id="compare-title" tabindex="-1">Compare codes</h2>
       <div class="search-tools">
-        <button type="button" data-back>Back to search</button>
-        <button type="button" data-close>Close</button>
+        <button type="button" data-back aria-label="Back to search">Back<span> to search</span></button>
+        <button type="button" data-close aria-label="Close">×</button>
       </div>
+    </div>
+    <div class="compare-modes" role="group" aria-label="Comparison view">
+      <button type="button" data-overview>Overview</button>
+      <button type="button" data-fields>Fields &amp; sources</button>
     </div>
     <div class="compare-scroll" role="region" aria-label="Compared codes" tabindex="0"></div>
     <div class="search-actions">
@@ -108,7 +187,19 @@ export function createCompareView(dialog, { back, close, findReason, shareLink, 
   const status = pane.querySelector(".compare-status");
   const feedback = pane.querySelector(".search-feedback");
   const retry = pane.querySelector("[data-retry]");
+  const summary = pane.querySelector("[data-overview]");
+  const fieldsButton = pane.querySelector("[data-fields]");
   let selection;
+
+  function showFields(on) {
+    summary.setAttribute("aria-pressed", String(!on));
+    fieldsButton.setAttribute("aria-pressed", String(on));
+    selection.overview.hidden = on;
+    selection.table.hidden = !on;
+    container.scrollTo(0, 0);
+  }
+  summary.addEventListener("click", () => showFields(false));
+  fieldsButton.addEventListener("click", () => showFields(true));
 
   async function loadSources(catalogRequest = loadCatalog()) {
     const current = selection;
@@ -118,7 +209,8 @@ export function createCompareView(dialog, { back, close, findReason, shareLink, 
       const { catalog, lookup } = await catalogRequest;
       if (selection !== current) return;
       if (catalog.dataVersion !== current.version) {
-        status.textContent = "The catalog version changed. Reload this page to see matching sources.";
+        status.textContent =
+          "The catalog version changed. Reload this page to see matching sources.";
         return;
       }
       current.records.forEach(({ processor, api, field, code }, i) => {
@@ -162,11 +254,18 @@ export function createCompareView(dialog, { back, close, findReason, shareLink, 
   return {
     open(records, version, catalogRequest) {
       const { table, cells } = comparisonTable(records, root, findReason, close);
-      selection = { records: [...records], version, cells };
-      container.replaceChildren(table);
+      selection = {
+        records: [...records],
+        version,
+        cells,
+        table,
+        overview: overview(records, root, close),
+      };
+      container.classList.toggle("compare-two", records.length === 2);
+      container.replaceChildren(selection.overview, table);
+      showFields(false);
       feedback.replaceChildren();
       pane.hidden = false;
-      container.scrollTo(0, 0);
       pane.querySelector("#compare-title").focus();
       loadSources(catalogRequest);
     },

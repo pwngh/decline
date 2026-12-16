@@ -2,6 +2,7 @@ import { encodeReference, decodeReference } from "./share-inspection.mjs";
 import { inspectResponse } from "./inspect/inspection.mjs";
 import * as responses from "./inspect/responses.mjs";
 import { loadCatalog } from "./load-catalog.mjs";
+import { actions } from "./debugger-data.mjs";
 
 function element(tag, text) {
   const result = document.createElement(tag);
@@ -22,7 +23,7 @@ function group(container, title, rows) {
 }
 
 function signalLabel({field, index, result}) {
-  const position = index === undefined ? "" : " [item " + index + "]";
+  const position = index == null ? "" : " [item " + (index + 1) + "]";
   return field + position + (result.code === undefined ? "" : " = " + JSON.stringify(result.code));
 }
 
@@ -30,6 +31,43 @@ function summarizeStops(status, matched) {
   const stops = ["stop", "stop_recurring"].filter(action =>
     matched.some(signal => signal.result.baseAction === action));
   if (stops.length) status.append(" ", element("strong", "Review " + stops.join(" and ") + " below."));
+}
+
+// Keep independent stops visible even when the first matched field looks routine.
+function showVerdict(container, signals, primary) {
+  const receipt = document.createElement("div");
+  receipt.className = "paste-verdict";
+  if (primary) {
+    const heading = element("h3", primary.reason.replaceAll("_", " ").replace(/^./, c => c.toUpperCase()));
+    heading.append(element("code", primary.code));
+    receipt.append(heading);
+  }
+  const stops = r => ["stop", "stop_recurring", "pause_customer_transfers"].includes(r.baseAction);
+  for (const {result, index} of signals) {
+    if (!stops(result) && result.cardStatus !== "retire") continue;
+    const alert = document.createElement("div");
+    alert.className = "paste-alert";
+    const action = stops(result) ? result.baseAction : "retire card";
+    const item = index == null ? "" : " · Item " + (index + 1);
+    const retire = stops(result) && result.cardStatus === "retire";
+    alert.append(element("strong", action.toUpperCase() + " · " + result.code + item),
+      element("p", result.processorText + (retire ? " Retire the card." : "")));
+    receipt.append(alert);
+  }
+  if (primary) {
+    if (!stops(primary)) {
+      const reverify = primary.cardStatus === "reverify" && primary.baseAction !== "reverify_card";
+      receipt.append(element("p", actions[primary.baseAction] + (reverify ? " " + actions.reverify_card : "")));
+    }
+    const source = element("a", "Primary source ↗");
+    source.href = primary.sources[0].url;
+    source.title = primary.sources[0].quote;
+    source.target = "_blank";
+    source.rel = "noopener noreferrer";
+    source.setAttribute("aria-describedby", "external");
+    receipt.append(source);
+  }
+  if (receipt.childElementCount) container.append(receipt);
 }
 
 // Label submitted paths independently of interpretation. Values come only from inspectResponse.
@@ -219,6 +257,7 @@ function renderResponse(container, status, data, name, raw) {
     inspected?.error ? "This response does not match the selected operation." : "No catalog match.";
   if (matched.length && !inspected.primary) status.textContent += " No primary outcome was selected.";
   summarizeStops(status, matched);
+  showVerdict(container, matched, inspected?.primary);
   if ((errorPath || nestedPath) && signals.length) {
     container.append(element("p", "Catalog error fields read from " + (errorPath || nestedPath) + "."));
   }
@@ -267,15 +306,19 @@ export function createPasteView(dialog, back, close) {
       <h2 id="paste-title">Paste response</h2>
       <div class="search-tools">
         <button type="button" data-back>Back to search</button>
-        <button type="button" data-close>Close</button>
+        <button type="button" data-close aria-label="Close">×</button>
       </div>
     </div>
-    <p class="paste-note" id="paste-help">Pasted responses stay in this browser. Closing this view clears your input.</p>
-    <label>Provider and operation<select disabled><option value="">Choose an operation</option></select></label>
-    <label>Response<textarea rows="5" spellcheck="false" autocomplete="off"
-      autocapitalize="none" aria-describedby="paste-help" placeholder="Paste a response or a field and value"></textarea></label>
-    <div class="search-actions"><button type="button" data-inspect disabled>Inspect response</button>
-      <button type="button" data-retry hidden>Retry loading catalog</button></div>
+    <div class="paste-editor">
+      <label>Provider and operation<select disabled><option value="">Choose an operation</option></select></label>
+      <label>Response<textarea rows="4" spellcheck="false" autocomplete="off"
+        autocapitalize="none" aria-describedby="paste-help" placeholder="Paste redacted JSON or one field and value"></textarea></label>
+      <div class="search-actions">
+        <p class="paste-note" id="paste-help">Stays in this tab. Cleared on close.</p>
+        <button type="button" data-inspect disabled>Inspect response</button>
+        <button type="button" data-retry hidden>Retry loading catalog</button>
+      </div>
+    </div>
     <p role="status" class="paste-note"></p><div class="paste-results"></div>`;
   dialog.append(pane);
   const scope = pane.querySelector("select");
@@ -287,6 +330,13 @@ export function createPasteView(dialog, back, close) {
   let data;
   let pendingHash;
 
+  function revealOutcome() {
+    const outcome = results.querySelector(".paste-verdict") ?? status;
+    if (outcome.getBoundingClientRect().bottom > pane.getBoundingClientRect().bottom) {
+      status.scrollIntoView({ block: "start" });
+    }
+  }
+
   function showShared() {
       if (!pendingHash || !data || pane.hidden) return;
       const signals = decodeReference(data.catalog, pendingHash);
@@ -295,10 +345,12 @@ export function createPasteView(dialog, back, close) {
         "This example link is invalid or belongs to a different catalog version.";
       if (!signals) return;
       summarizeStops(status, signals);
+      showVerdict(results, signals);
       group(results, "Shared catalog fields", signals.map(signal => [
         signalLabel(signal),
         signal.result.processor + " / " + signal.result.api + " · " + signal.result.reason + " · " + signal.result.baseAction,
       ]));
+      revealOutcome();
   }
 
   async function load() {
@@ -332,9 +384,10 @@ export function createPasteView(dialog, back, close) {
     results.replaceChildren();
     if (input.value.length > 32768) {
       status.textContent = "Use a response of 32,768 characters or fewer.";
-      return;
+    } else {
+      renderResponse(results, status, data, scope.value, input.value);
     }
-    renderResponse(results, status, data, scope.value, input.value);
+    revealOutcome();
   }
 
   pane.querySelector("[data-back]").addEventListener("click", back);
