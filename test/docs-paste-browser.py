@@ -22,7 +22,7 @@ def check(browser, url):
     page.keyboard.press("/")
     expect(page.get_by_text("Enter a code or meaning to search the catalog.")).to_be_visible()
     assert not any("/inspect/" in path or "paste.mjs" in path for path, _ in requests)
-    page.get_by_role("button", name="Paste response").click()
+    page.get_by_role("dialog").get_by_role("button", name="Paste response").click()
     pane = page.get_by_role("dialog", name="Paste response")
     scope = pane.get_by_label("Provider and operation")
     body = pane.get_by_label("Response", exact=True)
@@ -197,7 +197,7 @@ def check(browser, url):
     page.get_by_role("button", name="Copy summary").click()
     assert page.evaluate("window.clipboardWrites.length === 1 && !window.clipboardWrites[0].includes('PRIVATE_PASTE')")
     for dismissal in ("Escape", "Close"):
-        page.get_by_role("button", name="Paste response").click()
+        page.get_by_role("dialog").get_by_role("button", name="Paste response").click()
         expect(body).to_have_value("")
         expect(scope).to_have_value("")
         expect(pane.locator(".paste-results")).to_be_empty()
@@ -213,7 +213,7 @@ def check(browser, url):
     assert all(urlsplit(path).netloc == urlsplit(url).netloc for path, _ in requests)
     pane_open = pane.is_visible()
     if not pane_open:
-        page.get_by_role("button", name="Paste response").click()
+        page.get_by_role("dialog").get_by_role("button", name="Paste response").click()
     # A valid unknown code can contain an identifier even in a recognized response field.
     token = "tok_private_test"
     run("stripe.error", json.dumps({"error": {"decline_code": "lost_card", "code": token}}))

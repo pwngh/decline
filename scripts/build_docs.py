@@ -193,7 +193,9 @@ def document(page, title, section, description, body, menu, version):
     home = page == "index.html"
     stylesheet = "debugger.css" if home else href(page, "style.css")
     if home:
-        example_assets += '\n<script type="module" src="debugger.mjs"></script>'
+        example_assets += ('\n<link rel="modulepreload" href="debugger-data.mjs">'
+                           '\n<link rel="modulepreload" href="debugger-code.mjs">'
+                           '\n<script type="module" src="debugger.mjs"></script>')
     main_class = ' class="reference-page"' if page == "reference.html" else ""
     heading = (f'<header class="page-header"><p class="eyebrow">{escape(section)}</p>'
                f'<h1 id="page-heading">{escape(title)}</h1></header>')
@@ -202,7 +204,9 @@ def document(page, title, section, description, body, menu, version):
                 '<a class="brand" href="./"><img src="wordmark.webp" width="135" height="33" alt="Decline"></a>'
                 f'<span class="version">v{escape(version)}</span>'
                 '<nav aria-label="Main"><a href="usage.html">Docs</a><a href="#compare">Compare</a><a href="#install">Install</a>'
-                f'<a href="{REPOSITORY_URL}">GitHub ↗</a></nav></div></header>')
+                f'<a class="repo-link" href="{REPOSITORY_URL}" aria-label="Decline on GitHub">'
+                f'<svg viewBox="0 0 16 16" width="21" height="21" aria-hidden="true"><path d="{GITHUB_MARK}"/></svg>'
+                '</a></nav></div></header>')
         main_class = ' class="wrap"'
         heading = ""
     return f"""<!doctype html>
@@ -975,7 +979,7 @@ def pages(catalog, schema, decision_schema, bindings, context, readme, fields, r
 
     guides = (
         ("Debug payment failures locally. Look up an exact code or inspect a redacted gateway response for cited next steps.",
-         overview(readme, catalog, paths)),
+         overview(readme, catalog, paths, ENUM_MEANINGS["baseAction"])),
         ("Look up an exact processor field, inspect a response and use its cited result in your application.",
          usage(readme, schema, decision_schema, catalog, responses)),
         ("SDK signatures, parameters, outputs, enums and deterministic errors.",
@@ -1085,6 +1089,8 @@ def build(check):
     output["debugger-data.mjs"] = subprocess.check_output(
         ["node", ROOT / "scripts/docs_demos.mjs"], text=True, encoding="utf-8"
     )
+    actions = json.dumps(ENUM_MEANINGS["baseAction"], ensure_ascii=False, separators=(",", ":"))
+    output["debugger-data.mjs"] += f"export const actions = {actions};\n"
     output["merchant-test-vectors.json"] = (ROOT / "data/merchant-test-vectors.json").read_text(encoding="utf-8")
     output["llms.txt"] = llms_index(catalog["dataVersion"], readme)
     output["search-index.json"] = json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n"
