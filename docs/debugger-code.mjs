@@ -30,8 +30,12 @@ function literal(value, lang, depth = 0) {
   return [open, ...entries, indent + close].join("\n");
 }
 
-export function snippetsFor(args) {
+export function snippetsFor(args, checkout = false) {
   const method = args.response ? "inspect" : "lookup";
+  const cli = checkout ? "node bin/decline.mjs" : "npx -y @pwngh/decline@0.73.0";
+  const command = args.response
+    ? `inspect --processor ${args.processor} --operation ${args.operation}`
+    : "lookup";
   const url = "http://127.0.0.1:3000/v1/";
   const shell = (s) => "'" + s.replaceAll("'", "'\\''") + "'";
   const json = JSON.stringify(args, null, 2).replaceAll("\n", "\n  ");
@@ -51,6 +55,10 @@ export function snippetsFor(args) {
   };
 
   return {
+    CLI: `${cli} ${command} <<'JSON'
+${JSON.stringify(args.response ?? args, null, 2)}
+JSON`,
+
     JavaScript: `import { ${method} } from "@pwngh/decline";
 
 const report = ${method}(${literal(args, "JavaScript")});

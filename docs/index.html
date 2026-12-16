@@ -80,7 +80,16 @@
 </section>
 <details id="codebox" hidden>
 <summary>Integration code</summary>
-<div class="tabs"><div id="lang" role="group" aria-label="Integration language"></div><button id="copy">Copy code</button></div>
+<div id="lang" role="group" aria-label="Integration language"></div>
+<div id="cli-start" hidden>
+<p>This field needs the 0.74.0 checkout. New to the project? Run this once in a fresh folder.</p>
+<div class="code-block" data-language="shell"><div class="code-head"><span>Get the source</span></div><pre><code>git clone <span class="tok-option">--depth</span> 1 <span class="tok-string">https://github.com/pwngh/decline.git</span> &amp;&amp; cd decline</code></pre></div>
+</div>
+<div id="server-start" hidden>
+<p>This page inspects in your browser. The curl command needs a server on your computer.</p>
+<p>Leave the API running in your first terminal. Use Node 22.12+ and Git. Already in the checkout? Run <code>npm start</code> instead.</p><div class="code-block" data-language="shell"><div class="code-head"><span>Terminal 1 · Start the API</span></div><pre><code>git clone <span class="tok-option">--depth</span> 1 <span class="tok-string">https://github.com/pwngh/decline.git</span> &amp;&amp; <span class="tok-keyword">npm</span> <span class="tok-option">--prefix</span> decline start</code></pre></div>
+</div>
+<div class="tabs"><span id="how"></span><button id="copy">Copy code</button></div>
 <code id="out"></code>
 </details>
 </div>
@@ -154,11 +163,11 @@
 <span class="tok-keyword">composer</span> config repositories.decline path <span class="tok-string">/path/to/decline</span>
 <span class="tok-name">COMPOSER_DISABLE_NETWORK</span>=<span class="tok-value">1</span> <span class="tok-name">COMPOSER_MIRROR_PATH_REPOS</span>=<span class="tok-value">1</span> <span class="tok-keyword">composer</span> require <span class="tok-string">'pwngh/decline:@dev'</span></code></pre></div>
 </section>
-<section><h2>Run the HTTP API</h2>
+<section id="local-api"><h2>Run the HTTP API</h2>
 <p>From the checkout root, start the API with Node 22.12+.</p>
 <div class="code-block" data-language="shell"><div class="code-head"><span>Shell</span></div><pre><code><span class="tok-keyword">npm</span> start</code></pre></div>
 <p>In another terminal, look up a code by its exact field.</p>
-<div class="code-block" data-language="shell"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
+<p class="curl-hint">Terminal 2 · <a href="#local-api">Start the local API first</a></p><div class="code-block" data-language="shell"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
 <p><a href="usage.html">See the lookup parameters, client calls and response fields.</a></p>
 </section></details>
 <footer>Catalog <code>0.74.0</code> · <a href="https://github.com/pwngh/decline/issues/new" target="_blank" rel="noopener noreferrer" aria-describedby="external">Report a problem</a> · <a href="https://github.com/pwngh/decline/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" aria-describedby="external">License</a> · <a href="https://github.com/pwngh/decline/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener noreferrer" aria-describedby="external">Third-party notices</a></footer>

@@ -55,7 +55,8 @@ const fields = (r) =>
     .map((k) => k + " " + r[k]);
 const short = (r) => name(r.processor) + " · " + r.api + " / " + r.field + " " + r.code;
 let revision = 0,
-  language = "JavaScript",
+  language = "CLI",
+  checkoutOnly = false,
   snippets = {},
   demoIndex,
   engine;
@@ -110,9 +111,22 @@ const copy = async (button, text) => {
 };
 function showLang() {
   $("out").textContent = snippets[language] || "";
+  $("server-start").hidden = language !== "curl";
+  $("cli-start").hidden = language !== "CLI" || !checkoutOnly;
+  const help = {
+    CLI: checkoutOnly
+      ? "Run from the 0.74.0 checkout · Node 22.12+"
+      : "Published CLI 0.73.0 · Node 22.12+ · No server needed",
+    curl: "Terminal 2 · Send the request",
+    JavaScript: "Node 22.12+ · Save as example.mjs",
+    Python: "Run with the decline package installed",
+    PHP: "Save beside the Composer vendor directory",
+    MCP: "Send through an initialized MCP client",
+  };
+  $("how").textContent = help[language];
   for (const b of $("lang").children) press(b, b.textContent === language);
 }
-for (const lang of ["JavaScript", "Python", "PHP", "curl", "MCP"])
+for (const lang of ["CLI", "curl", "JavaScript", "Python", "PHP", "MCP"])
   $("lang").append(
     btn(lang, () => {
       language = lang;
@@ -120,10 +134,11 @@ for (const lang of ["JavaScript", "Python", "PHP", "curl", "MCP"])
     }),
   );
 $("copy").onclick = () => copy($("copy"), $("out").textContent);
-function code(args) {
+function code(args, checkout = false) {
+  checkoutOnly = checkout;
   $("codebox").open = false;
   $("codebox").hidden = !args;
-  snippets = args ? snippetsFor(args) : {};
+  snippets = args ? snippetsFor(args, checkout) : {};
   showLang();
 }
 function selectDemo(i) {
@@ -300,7 +315,13 @@ function render(report, args, extra) {
       ? "Example"
       : (report.operation || report.api).replace(/([a-z])([A-Z])/g, "$1 $2");
   place(target, ticket);
-  code(args);
+  // The published CLI cannot yet see these secondary stop instructions.
+  const needsCheckout = known.some(
+    ({ result: r }) =>
+      (r.processor === "stripe" && r.field === "error.advice_code") ||
+      (r.processor === "checkout.com" && r.field.startsWith("processing.")),
+  );
+  code(args, needsCheckout);
   if (!known.length) {
     ticket.append(el("strong", provider), el("span", scope));
     target.append(
@@ -350,13 +371,7 @@ function render(report, args, extra) {
       ),
     );
   }
-  if (
-    mapped.some(
-      (r) =>
-        (r.processor === "stripe" && r.field === "error.advice_code") ||
-        (r.processor === "checkout.com" && r.field.startsWith("processing.")),
-    )
-  )
+  if (needsCheckout)
     target.append(
       el(
         "p",

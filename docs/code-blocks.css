@@ -139,3 +139,6 @@
   .code-head { min-height: 2.9rem; }
   .code-head button { min-height: 2.125rem; }
 }
+
+.curl-hint { font-size: .875rem; color: var(--muted); }
+.curl-hint a { color: var(--accent); }
