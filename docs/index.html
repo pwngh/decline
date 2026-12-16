@@ -26,6 +26,8 @@
 <link rel="stylesheet" href="debugger.css">
 <link rel="stylesheet" href="code-blocks.css">
 <script src="copy-code.js" defer></script>
+<link rel="modulepreload" href="debugger-data.mjs">
+<link rel="modulepreload" href="debugger-code.mjs">
 <script type="module" src="debugger.mjs"></script>
 <link rel="stylesheet" href="search.css">
 <script src="search.js" defer></script>
@@ -36,27 +38,52 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <span id="external" hidden>Opens in a new tab.</span>
 <div class="layout">
-<header class="mast"><div class="wrap"><a class="brand" href="./"><img src="wordmark.webp" width="135" height="33" alt="Decline"></a><span class="version">v0.74.0</span><nav aria-label="Main"><a href="usage.html">Docs</a><a href="#compare">Compare</a><a href="#install">Install</a><a href="https://github.com/pwngh/decline">GitHub ↗</a></nav></div></header>
+<header class="mast"><div class="wrap"><a class="brand" href="./"><img src="wordmark.webp" width="135" height="33" alt="Decline"></a><span class="version">v0.74.0</span><nav aria-label="Main"><a href="usage.html">Docs</a><a href="#compare">Compare</a><a href="#install">Install</a><a class="repo-link" href="https://github.com/pwngh/decline" aria-label="Decline on GitHub"><svg viewBox="0 0 16 16" width="21" height="21" aria-hidden="true"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg></a></nav></div></header>
 <main id="content" class="wrap">
 
 <div class="hero">
-<div><h1 id="page-heading">Tell a hold from a <em>decline.</em></h1>
-<p>Debug payment failures locally. Get the reason, next step and source.</p></div>
-<div class="finder interactive"><label for="f"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg></label>
-<input id="f" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search 3,565 codes · 4, R10…" aria-label="Find an exact code">
-<button class="search-trigger" aria-label="Search codes" title="Search codes and meanings" hidden>/</button><div id="hits" aria-live="polite" hidden></div></div>
+<h1 id="page-heading">Tell a hold from a <em>decline.</em></h1>
+<p>3,565 payment codes. Cited next steps. Runs locally.</p>
 </div>
-<div class="examples interactive" role="group" aria-label="Example responses"><button data-demo="0" aria-pressed="true">Braintree <b>2001 + 21</b></button><button data-demo="1" aria-pressed="false">Authorize.net <b>4</b></button><button data-demo="2" aria-pressed="false">Stripe <b>card_error</b></button><button data-demo="3" aria-pressed="false">Nacha <b>R10 / R11</b></button></div>
-<div class="bench">
-<section class="editor interactive">
-<div class="top"><strong>Paste response</strong><select id="op" aria-label="Provider and operation"><option value="">Auto-detect</option></select></div>
-<textarea id="raw" aria-label="Redacted payment response" placeholder="Paste a redacted JSON response" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-<div class="foot"><span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="7" width="11" height="8" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg> Stays in this tab</span><button id="clear">Clear</button><button id="go">Inspect <span>→</span></button></div>
+<div class="workbench">
+<div class="tools interactive">
+<div class="finder">
+<label for="f"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg></label>
+<input id="f" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Find a code" aria-label="Find an exact code" aria-controls="hits">
+<button class="search-trigger" aria-label="Search codes" title="Search codes and meanings" hidden>/</button>
+<div id="hits" aria-live="polite" hidden></div></div>
+<button id="compose" aria-expanded="false" aria-controls="editor"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 4H4q-1 0-1 1v12q0 1 1 1h12q1 0 1-1V5q0-1-1-1h-2"/><rect x="7" y="2" width="6" height="4" rx="1"/><path d="M7 10h6m-6 4h4"/></svg>Paste response</button>
+</div>
+<section id="editor" aria-label="Inspect a payment response" hidden>
+<div class="top"><label for="raw">Payment response</label><button id="close-editor" aria-label="Close editor">×</button></div>
+<select id="op" aria-label="Provider and operation"><option value="">Auto-detect provider</option></select>
+<textarea id="raw" aria-describedby="input-error" aria-label="Redacted payment response" placeholder="Paste redacted JSON or choose a provider for other formats" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+<p id="input-error" role="alert"></p>
+<div class="foot"><span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="7" width="11" height="8" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg> Stays in this tab</span><button id="clear">Clear</button><button id="go">Inspect →</button></div>
 </section>
-<section class="slip" aria-live="polite" id="slip"><h2>Insufficient funds</h2><p>Braintree 2001 · Contact the customer.</p><strong>21 · Stop the affected recurring payment.</strong><noscript>Enable JavaScript to inspect another response.</noscript></section>
+<div class="examples interactive" role="group" aria-label="Example responses">
+<span>Examples</span>
+<button data-demo="0" aria-pressed="true">Braintree</button>
+<button data-demo="1" aria-pressed="false">Authorize.net</button>
+<button data-demo="2" aria-pressed="false">Stripe</button>
+<button data-demo="3" aria-pressed="false">Nacha</button>
 </div>
-<div id="codebox" hidden><div class="tabs"><div id="lang" role="group" aria-label="Integration language"></div><button id="copy">Copy code</button></div><code id="out"></code></div>
-
+<section id="slip" tabindex="-1" aria-label="Payment result" aria-live="polite">
+<div class="ticket">
+<strong><a href="https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses" target="_blank" rel="noopener noreferrer" aria-describedby="external">Braintree ↗</a></strong>
+<span>Example</span>
+</div>
+<div class="outcome"><h2>Insufficient funds</h2><code class="short">2001</code></div>
+<div class="alert"><b>STOP_RECURRING · 21</b><p>Stop the recurring payment covered by this Mastercard instruction. Identify the corresponding billing arrangement before changing its scheduled payments.</p></div>
+<div class="next"><strong>Next step</strong><p>Contact the customer about the payment or authorization.</p></div>
+<noscript>Enable JavaScript to inspect another response.</noscript>
+</section>
+<details id="codebox" hidden>
+<summary>Integration code</summary>
+<div class="tabs"><div id="lang" role="group" aria-label="Integration language"></div><button id="copy">Copy code</button></div>
+<code id="out"></code>
+</details>
+</div>
 <button id="offline" class="interactive">Load the catalog for offline use in this tab</button>
 <section id="compare" aria-labelledby="compare-heading"><div class="pair-heading"><h2 id="compare-heading">One outcome, different fields.</h2><button type="button" id="more" aria-haspopup="dialog" hidden>Compare any codes ↗</button></div><div class="pair-options" role="group" aria-label="Compare by outcome">
 <input type="radio" id="outcome-0" name="outcome" aria-controls="pair-0" checked><label for="outcome-0">Held for review</label><div class="compare-pair" id="pair-0">

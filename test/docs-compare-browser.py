@@ -178,7 +178,7 @@ def check(browser, url, width=1280):
         assert not any("/inspect/" in req or "load-catalog.mjs" in req for req in requests[before:])
         page.goto(root + "?q=R01")
         expect(page.get_by_role("dialog").get_by_role("combobox")).to_have_value("R01")
-        page.get_by_role("button", name="Paste response").click()
+        page.get_by_role("dialog").get_by_role("button", name="Paste response").click()
         expect(page.get_by_label("Response", exact=True)).to_be_visible()
     finally:
         context.close()

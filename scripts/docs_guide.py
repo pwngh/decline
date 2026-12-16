@@ -50,7 +50,23 @@ def fences(section):
     return re.findall(r"^```\w*\n(.*?)\n```$", section, re.MULTILINE | re.DOTALL)
 
 
-def overview(readme, catalog, paths):
+def initial_receipt(catalog, actions):
+    """Paint the first example immediately, including when scripting is disabled."""
+    decline = exact_catalog_entry(catalog, ("braintree", "node", "processorResponseCode"), "2001")
+    advice = exact_catalog_entry(catalog, ("braintree", "node", "merchantAdviceCode"), "21")
+    url = escape(decline["sources"][0]["url"], quote=True)
+    title = escape(decline["reason"].replace("_", " ").capitalize())
+    return f"""<div class="ticket">
+<strong><a href="{url}" target="_blank" rel="noopener noreferrer" aria-describedby="external">Braintree ↗</a></strong>
+<span>Example</span>
+</div>
+<div class="outcome"><h2>{title}</h2><code class="short">2001</code></div>
+<div class="alert"><b>{escape(advice["baseAction"].upper())} · 21</b><p>{escape(advice["processorText"])}</p></div>
+<div class="next"><strong>Next step</strong><p>{escape(actions[decline["baseAction"]])}</p></div>
+<noscript>Enable JavaScript to inspect another response.</noscript>"""
+
+
+def overview(readme, catalog, paths, actions):
     count = sum(sum(profile["fields"].values()) for profile in catalog["processors"])
     processors = len({profile["processor"] for profile in catalog["processors"]})
     parts = readme_sections(readme)
@@ -68,23 +84,41 @@ def overview(readme, catalog, paths):
     offline_commands, = fences(offline)
     return "\n".join([
         f"""<div class="hero">
-<div><h1 id="page-heading">Tell a hold from a <em>decline.</em></h1>
-<p>Debug payment failures locally. Get the reason, next step and source.</p></div>
-<div class="finder interactive"><label for="f"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg></label>
-<input id="f" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search {count:,} codes · 4, R10…" aria-label="Find an exact code">
-<button class="search-trigger" aria-label="Search codes" title="Search codes and meanings" hidden>/</button><div id="hits" aria-live="polite" hidden></div></div>
+<h1 id="page-heading">Tell a hold from a <em>decline.</em></h1>
+<p>{count:,} payment codes. Cited next steps. Runs locally.</p>
 </div>
-<div class="examples interactive" role="group" aria-label="Example responses"><button data-demo="0" aria-pressed="true">Braintree <b>2001 + 21</b></button><button data-demo="1" aria-pressed="false">Authorize.net <b>4</b></button><button data-demo="2" aria-pressed="false">Stripe <b>card_error</b></button><button data-demo="3" aria-pressed="false">Nacha <b>R10 / R11</b></button></div>
-<div class="bench">
-<section class="editor interactive">
-<div class="top"><strong>Paste response</strong><select id="op" aria-label="Provider and operation"><option value="">Auto-detect</option></select></div>
-<textarea id="raw" aria-label="Redacted payment response" placeholder="Paste a redacted JSON response" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-<div class="foot"><span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="7" width="11" height="8" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg> Stays in this tab</span><button id="clear">Clear</button><button id="go">Inspect <span>→</span></button></div>
+<div class="workbench">
+<div class="tools interactive">
+<div class="finder">
+<label for="f"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg></label>
+<input id="f" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Find a code" aria-label="Find an exact code" aria-controls="hits">
+<button class="search-trigger" aria-label="Search codes" title="Search codes and meanings" hidden>/</button>
+<div id="hits" aria-live="polite" hidden></div></div>
+<button id="compose" aria-expanded="false" aria-controls="editor"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 4H4q-1 0-1 1v12q0 1 1 1h12q1 0 1-1V5q0-1-1-1h-2"/><rect x="7" y="2" width="6" height="4" rx="1"/><path d="M7 10h6m-6 4h4"/></svg>Paste response</button>
+</div>
+<section id="editor" aria-label="Inspect a payment response" hidden>
+<div class="top"><label for="raw">Payment response</label><button id="close-editor" aria-label="Close editor">×</button></div>
+<select id="op" aria-label="Provider and operation"><option value="">Auto-detect provider</option></select>
+<textarea id="raw" aria-describedby="input-error" aria-label="Redacted payment response" placeholder="Paste redacted JSON or choose a provider for other formats" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+<p id="input-error" role="alert"></p>
+<div class="foot"><span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="7" width="11" height="8" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg> Stays in this tab</span><button id="clear">Clear</button><button id="go">Inspect →</button></div>
 </section>
-<section class="slip" aria-live="polite" id="slip"><h2>Insufficient funds</h2><p>Braintree 2001 · Contact the customer.</p><strong>21 · Stop the affected recurring payment.</strong><noscript>Enable JavaScript to inspect another response.</noscript></section>
+<div class="examples interactive" role="group" aria-label="Example responses">
+<span>Examples</span>
+<button data-demo="0" aria-pressed="true">Braintree</button>
+<button data-demo="1" aria-pressed="false">Authorize.net</button>
+<button data-demo="2" aria-pressed="false">Stripe</button>
+<button data-demo="3" aria-pressed="false">Nacha</button>
 </div>
-<div id="codebox" hidden><div class="tabs"><div id="lang" role="group" aria-label="Integration language"></div><button id="copy">Copy code</button></div><code id="out"></code></div>
-""",
+<section id="slip" tabindex="-1" aria-label="Payment result" aria-live="polite">
+{initial_receipt(catalog, actions)}
+</section>
+<details id="codebox" hidden>
+<summary>Integration code</summary>
+<div class="tabs"><div id="lang" role="group" aria-label="Integration language"></div><button id="copy">Copy code</button></div>
+<code id="out"></code>
+</details>
+</div>""",
         '<button id="offline" class="interactive">Load the catalog for offline use in this tab</button>',
         comparison_examples(catalog, paths),
         '<section id="install"><h2>Run it offline.</h2>',
