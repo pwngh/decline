@@ -26,6 +26,29 @@ def check_table(page, keys):
     catalog = json.loads((Path(__file__).resolve().parents[1] / "data/catalog.json").read_bytes())
     rows = {tuple(row[k] for k in ("processor", "api", "field", "code")): row for row in catalog_entries(catalog)}
     pane = page.get_by_role("dialog", name="Compare codes")
+    overview = pane.get_by_role("button", name="Overview")
+    fields_button = pane.get_by_role("button", name="Fields & sources")
+    expect(overview).to_have_attribute("aria-pressed", "true")
+    cards = pane.get_by_role("article")
+    expect(cards).to_have_count(len(keys))
+    for card, key in zip(cards.all(), keys):
+        expect(card.get_by_role("link")).to_have_text(key[3])
+        expect(card.get_by_role("link")).to_have_attribute("href", re.compile(re.escape("#code:" + ":".join(key)) + "$"))
+        expect(card).to_contain_text(rows[key]["processorText"])
+    shared = len({(rows[key]["baseAction"], rows[key]["cardStatus"]) for key in keys}) == 1
+    expect(pane.locator(".compare-step")).to_have_count(1 if shared else len(keys))
+    expect(pane.locator(".compare-overview > .compare-step")).to_have_count(int(shared))
+    if keys[0][2] == "merchantAdviceCode":
+        warning = pane.locator(".compare-warning")
+        expect(warning).to_contain_text("Stop the affected recurring payments")
+        expect(warning).to_be_in_viewport(ratio=1)
+    expect(pane.get_by_role("table")).to_have_count(0)
+    region = pane.get_by_role("region", name="Compared codes")
+    assert region.evaluate("e => e.scrollWidth <= e.clientWidth")
+    fields_button.press("Enter")
+    expect(fields_button).to_have_attribute("aria-pressed", "true")
+    expect(overview).to_have_attribute("aria-pressed", "false")
+    assert region.evaluate("e => e.scrollWidth <= e.clientWidth")
     table = pane.get_by_role("table")
     expect(table).to_be_visible()
     expect(table.locator("thead a")).to_have_text([key[3] for key in keys])
@@ -158,6 +181,7 @@ def check(browser, url, width=1280):
         expect(retry).to_be_visible()
         assert requests[before:].count(catalog) == 1
         retry.click()
+        page.get_by_role("button", name="Fields & sources").click()
         expect(page.locator(".compare-scroll blockquote").first).to_be_visible()
         assert requests[before:].count(catalog) == 2
 
@@ -176,6 +200,13 @@ def check(browser, url, width=1280):
             expect(page.get_by_role("button", name="Compare 1 code")).to_be_disabled()
             expect(page.get_by_role("dialog")).not_to_contain_text("missing-code-id")
         assert not any("/inspect/" in req or "load-catalog.mjs" in req for req in requests[before:])
+        collision = [
+            ("authorize.net", "json", "transactionResponse.responseCode", "4"),
+            ("authorize.net", "json", "transactionResponse.cavvResultCode", "4"),
+        ]
+        page.goto(root + "?" + urlencode([("compare", "code:" + ":".join(key)) for key in collision]))
+        pane = check_table(page, collision)
+        expect(pane.locator("thead th[scope=col]")).to_contain_text([key[2] for key in collision])
         page.goto(root + "?q=R01")
         expect(page.get_by_role("dialog").get_by_role("combobox")).to_have_value("R01")
         page.get_by_role("dialog").get_by_role("button", name="Paste response").click()
@@ -208,12 +239,20 @@ def check_examples(browser, url):
             for card in cards.all():
                 expect(card.locator("strong")).to_have_text(re.compile(f" → {action}$"))
                 expect(card.locator(".pair-source a")).to_have_attribute("href", re.compile("^https://"))
+                expect(card.locator("details")).to_have_js_property("open", False)
+                expect(card.locator(":scope > p")).to_be_visible()
+                if label == "Recurring stop":
+                    expect(card.locator(".pair-warning")).to_have_text("Stop affected recurring payments")
+                if label == "Lost or stolen":
+                    expect(cards.nth(1).locator(".pair-warning")).to_contain_text("Retire the card")
                 anchors.append(urlsplit(card.locator("a").first.get_attribute("href")).fragment)
             detail = pair.locator(":scope > a")
             assert parse_qsl(urlsplit(detail.get_attribute("href")).query) == [("compare", a) for a in anchors]
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             if label == "Lost or stolen":
                 expect(cards).to_contain_text(["cardStatus unknown", "cardStatus retire"])
+        cards.first.locator("summary").press("Enter")
+        expect(cards.first.locator("blockquote")).to_be_visible()
         if js:
             section.get_by_role("button", name="Compare any codes").click()
             expect(page.get_by_role("dialog", name="Search codes")).to_be_visible()
@@ -225,6 +264,16 @@ def check_examples(browser, url):
                 ("braintree", "node", "merchantAdviceCode", "21"),
                 ("worldpay", "access-card-payments-v7", "advice.code", "21"),
             ])
+            check_focus_clearance(page.get_by_role("dialog").get_by_role("table"))
+            page.get_by_role("button", name="Overview").press("Enter")
+            expect(page.locator(".compare-overview")).to_be_visible()
+            page.keyboard.press("Escape")
+            section.get_by_text("Lost or stolen", exact=True).click()
+            section.get_by_role("link", name="Compare full entries").click()
+            pane = page.get_by_role("dialog", name="Compare codes")
+            expect(pane.locator(".compare-warning")).to_have_count(2)
+            expect(pane.locator(".compare-warning").last).to_contain_text("Retire the card")
+            expect(pane.locator(".compare-warning").first).not_to_contain_text("Retire the card")
         else:
             expect(detail).to_be_hidden()
             expect(section.locator("#more")).to_be_hidden()
