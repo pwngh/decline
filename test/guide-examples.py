@@ -102,8 +102,7 @@ def check_cli(examples):
             assert args[0] == cli
             replies.append(json.loads(run(args, body)))
     sale, next_step, iso, hold = replies
-    assert sale["signals"][1]["result"]["baseAction"] == "stop_recurring"
-    assert next_step["stops"] == [{"signalIndex": 1, "action": "stop_recurring"}]
+    assert sale == next_step and sale["stops"] == [{"signalIndex": 1, "action": "stop_recurring"}]
     assert iso["reason"] == "do_not_honor"
     assert hold["primary"]["reason"] == "held_for_review"
 
@@ -142,7 +141,7 @@ def check_skill(examples):
     ]
 
 
-def check_debugger():
+def check_debugger(decision):
     """Keep the actual copyable tabs in the strict consumer checker globs."""
     code = f"""
         import {{ demos }} from "{(ROOT / "docs/debugger-data.mjs").as_uri()}";
@@ -181,6 +180,10 @@ def check_debugger():
             args = shlex.split(command.replace("\\\n", ""))
             assert args[:3] == ["curl", "-sS", url + "/v1/inspect"]
             assert json.loads(run(args)) == expected
+        command, body = decision.source.split(" <<'JSON'\n")
+        reply = json.loads(run(shlex.split(command.replace("http://127.0.0.1:3000", url)), body.removesuffix("\nJSON")))
+        assert reply["primaryDecision"]["action"] == "contact_customer"
+        assert reply["stops"] == [{"signalIndex": 1, "action": "stop_recurring"}]
     finally:
         server.terminate()
         server.wait()
@@ -188,12 +191,13 @@ def check_debugger():
 
 
 write_fixtures()
-check_debugger()
+examples = list(public_examples())
+readme_decision, = (e for e in examples if e.path == ROOT / "README.md" and "/v1/decide" in e.source)
+check_debugger(readme_decision)
 shutil.copy(ROOT / "docs/examples/braintree-advice.mjs", ".")
 shutil.copy(ROOT / "examples/js/iso8583.mjs", ".")
 Path("js").mkdir(exist_ok=True)
 shutil.copy(ROOT / "examples/js/stripe.mjs", "js")
-examples = list(public_examples())
 count = 0
 for example in examples:
     if example.path.suffix not in (".md", ".html") or example.language not in ("js", "python", "php"):

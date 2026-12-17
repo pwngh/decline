@@ -49,7 +49,7 @@
 <div class="code-block" data-language="http"><div class="code-head"><span>HTTP</span></div><pre><code><span class="tok-keyword">GET</span> /v1/<span class="tok-name">{processor}</span>/<span class="tok-name">{api}</span>/<span class="tok-name">{field}</span>/<span class="tok-name">{code}</span></code></pre></div>
 <p>Supply the exact processor, response field and code as strings. Preserve case, spaces and leading zeros. Percent-encode each path segment. You can omit the API segment when the field identifies one profile for that processor. <code>GET /v1/processors</code> lists the profiles and their fields.</p>
 <p class="curl-hint">Terminal 2 · <a href="#local-api">Start the local API first</a></p><div class="code-block" data-language="shell" data-run="hold-lookup"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
-<p>The API returns <code>200</code> for a match, <code>404</code> for an unknown code, and <code>400</code> for invalid input. HTTP, CLI and MCP results omit unmapped code values. Keep sensitive input out of URLs because access logs can record them.</p>
+<p>A lookup returns <code>200</code> for a match, <code>404</code> for an unknown code, and <code>400</code> for invalid input. A decision on a whole response returns <code>200</code> even when a field is unmapped. HTTP, CLI and MCP results omit unmapped code values. Keep sensitive input out of URLs because access logs can record them.</p>
 </section>
 <section id="catalog-discovery"><h2>Discover codes and vocabulary</h2>
 <p>On the self-hosted API, <code>GET /v1/{processor}/codes</code> returns <code>processor</code>, <code>dataVersion</code> and <code>profiles</code>. Each profile names its <code>api</code> and maps each exact field to a sorted list of code strings, including every value in a documented range. An unknown processor returns <code>404</code>.</p>
@@ -327,16 +327,16 @@ else:
 <p>The installed packages include TypeScript declarations, Python type hints and PHPStan signatures. See the <a href="https://github.com/pwngh/decline/blob/main/docs/javascript.md#type-checking" target="_blank" rel="noopener noreferrer" aria-describedby="external">type-checking guide</a> for narrowing matched, unknown and invalid results.</p></section>
 <section id="mcp"><h2>Use Decline with an MCP client</h2>
 <p>Use Node 22.12 or later. Choose one client. The first <code>npx</code> run may download the package. The server handles requests locally over stdio. Send only the response fields needed for diagnosis.</p>
-<div class="code-block" data-language="shell"><div class="code-head"><span>Codex</span></div><pre><code>codex mcp add decline <span class="tok-option">--</span> npx <span class="tok-option">-y</span> <span class="tok-string">@pwngh/decline@0.73.0</span> <span class="tok-option">--mcp</span>
+<div class="code-block" data-language="shell"><div class="code-head"><span>Codex</span></div><pre><code>codex mcp add decline <span class="tok-option">--</span> npx <span class="tok-option">-y</span> <span class="tok-string">@pwngh/decline@0.74.0</span> <span class="tok-option">--mcp</span>
 codex mcp get decline</code></pre></div>
-<div class="code-block" data-language="shell"><div class="code-head"><span>Claude Code</span></div><pre><code>claude mcp add <span class="tok-option">--transport</span> stdio <span class="tok-option">--scope</span> user decline <span class="tok-option">--</span> npx <span class="tok-option">-y</span> <span class="tok-string">@pwngh/decline@0.73.0</span> <span class="tok-option">--mcp</span>
+<div class="code-block" data-language="shell"><div class="code-head"><span>Claude Code</span></div><pre><code>claude mcp add <span class="tok-option">--transport</span> stdio <span class="tok-option">--scope</span> user decline <span class="tok-option">--</span> npx <span class="tok-option">-y</span> <span class="tok-string">@pwngh/decline@0.74.0</span> <span class="tok-option">--mcp</span>
 claude mcp get decline</code></pre></div>
 <p>For Cursor or Claude Desktop, merge this entry into your existing <code>mcpServers</code> configuration. Keep other servers in place.</p>
 <div class="code-block" data-language="json"><div class="code-head"><span>Cursor and Claude Desktop</span></div><pre><code>{
   <span class="tok-name">"mcpServers"</span>: {
     <span class="tok-name">"decline"</span>: {
       <span class="tok-name">"command"</span>: <span class="tok-string">"npx"</span>,
-      <span class="tok-name">"args"</span>: [<span class="tok-string">"-y"</span>, <span class="tok-string">"@pwngh/decline@0.73.0"</span>, <span class="tok-string">"--mcp"</span>]
+      <span class="tok-name">"args"</span>: [<span class="tok-string">"-y"</span>, <span class="tok-string">"@pwngh/decline@0.74.0"</span>, <span class="tok-string">"--mcp"</span>]
     }
   }
 }</code></pre></div>
@@ -345,7 +345,7 @@ claude mcp get decline</code></pre></div>
 <ol><li>“What does Braintree processor response code <code>2001</code> mean?”</li><li>“The same transaction has merchant advice <code>21</code>. Inspect both fields and cite both sources.”</li></ol>
 <p>Expect insufficient funds and advice to contact the customer. The second answer must also say to <strong>stop the affected recurring payment</strong>. Check <code>dataVersion</code> against your pin.</p>
 <h3>Read all the signals</h3>
-<p>Check the server’s catalog version. The published 0.73.0 pin does not include <code>decide</code> or the 0.74.0 advice fields.</p>
+<p>Check the server’s catalog version. Servers before 0.74.0 have no <code>decide</code> tool and cannot read the 0.74.0 advice fields.</p>
 <p><code>lookup</code> takes an exact field and string code. <code>decide</code> and <code>inspect</code> take a processor, its response, and an operation when required. <code>decide</code> returns the suggested next step and every stop ahead of the inspection. <code>inspect_batch</code> takes <code>{items}</code> and returns <code>{results}</code> in the same order. <code>detect_and_inspect</code> takes <code>{response}</code> and reports an explicit diagnostic when the parsed response does not identify a single operation. The tools read the installed catalog and reply over stdio. Unmapped results omit the code in both text and structured content. On a field error, use the returned <code>choices</code> to select a field and API for that processor.</p>
 <p>Check every signal’s <code>result.baseAction</code>, even when <code>primary</code> is null. Report each <code>stop</code> and <code>stop_recurring</code> with its scope and source. Neither a missing stop nor a soft decline authorizes a retry. Check <code>cardStatus</code> and <code>pause_customer_transfers</code> separately.</p>
 <p>Send at most 1,000 items per batch. Each complete JSON-RPC request fits on one line of up to 65,536 UTF-8 bytes. The limit excludes the terminating LF and counts any preceding CR. For larger requests, the server returns <code>-32600</code> with the request ID when it can read the outer envelope. Malformed or excessively large envelopes may prevent identification. Split large batches and omit unrelated data.</p></section>

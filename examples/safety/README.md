@@ -17,7 +17,7 @@ Expect `11 of 11 merchant scenarios passed.` To see a failure, change the sample
 Copy this folder from GitHub to `examples/safety` in your app. Install the pinned client if you don’t already use it.
 
 ```sh
-npm install --save-dev --save-exact @pwngh/decline@0.73.0
+npm install --save-dev --save-exact @pwngh/decline@0.74.0
 ```
 
 Create `my-policy.mjs` with a default function that calls the same decision logic as your worker. It receives one object with `processor`, `operation`, the synthetic `response`, Decline’s `decision`, a synthetic `agreement` ID and a separate `settled` flag. Keep queue writes, gateway calls and shipping disabled.

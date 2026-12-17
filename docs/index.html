@@ -148,7 +148,7 @@
 </details>
 <details><summary>Local checkout and self-hosted API</summary>
 <section><h2>Install offline</h2>
-<p>For an offline install, run the commands for your language in your app directory. Replace <code>/path/to/decline</code> with the downloaded checkout. For PHP, start in a project with a <code>composer.json</code>.</p>
+<p>Run the commands for your language in your app directory. They need no network access.</p>
 <div class="code-block" data-language="shell"><div class="code-head"><span>Shell</span></div><pre><code><span class="tok-comment"># JavaScript</span>
 <span class="tok-keyword">npm</span> install <span class="tok-option">--offline</span> <span class="tok-option">--install-links</span> <span class="tok-string">/path/to/decline</span>
 
@@ -160,7 +160,7 @@
 <span class="tok-name">COMPOSER_DISABLE_NETWORK</span>=<span class="tok-value">1</span> <span class="tok-name">COMPOSER_MIRROR_PATH_REPOS</span>=<span class="tok-value">1</span> <span class="tok-keyword">composer</span> require <span class="tok-string">'pwngh/decline:@dev'</span></code></pre></div>
 </section>
 <section id="local-api"><h2>Run the HTTP API</h2>
-<p>From the checkout root, start the API with Node 22.12+.</p>
+<p>Start the API from a checkout with Node 22.12+.</p>
 <div class="code-block" data-language="shell"><div class="code-head"><span>Shell</span></div><pre><code><span class="tok-keyword">npm</span> start</code></pre></div>
 <p>In another terminal, look up a code by its exact field.</p>
 <p class="curl-hint">Terminal 2 · <a href="#local-api">Start the local API first</a></p><div class="code-block" data-language="shell"><div class="code-head"><span>curl</span></div><pre><code><span class="tok-keyword">curl</span> <span class="tok-string">http://127.0.0.1:3000/v1/authorize.net/json/transactionResponse.responseCode/4</span></code></pre></div>
