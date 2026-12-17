@@ -28,6 +28,7 @@
             "/docs",
             "/examples",
             "/PLAN.md",
+            "/site",
             "/test",
             "/scripts/*",
             "!/scripts/build_python.py",
