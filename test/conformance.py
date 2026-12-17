@@ -354,6 +354,9 @@ class Inspection(DecisionExpectations, unittest.TestCase):
             add(f"one {status} capture", funds, payment(status, "5120"))
         add("one DENIED authorization", match("9500"), authorizations=[payment("DENIED", "9500")])
         add("two refusals with one cause", funds, payment("DECLINED", "5120"), payment("DECLINED", "5120"))
+        # Every decline in https://developer.paypal.com/tools/sandbox/card-testing/
+        for code in ("0500", "9500", "5400", "5180", "5120", "9520", "1330", "5100", "00N7"):
+            add(f"sandbox decline {code}", match(code), payment("DECLINED", code))
 
         # No single reason covers the order, and "complete" would hide the refusal.
         refused = payment("DECLINED", "5120")
@@ -370,6 +373,8 @@ class Inspection(DecisionExpectations, unittest.TestCase):
             ("code that points to another field", payment("DECLINED", "PPAV")),
             ("voided code", payment("FAILED", "PPS2")),
             ("canceled code", payment("DECLINED", "0R00")),
+            ("outstanding condition", payment("FAILED", "PCNR")),
+            ("code PayPal could not identify", payment("DECLINED", "9600")),
         ):
             add(f"refused, {label}", None, *captures)
         add("refused capture of an authorization", None, refused, authorizations=[payment("CAPTURED", "0000")])
