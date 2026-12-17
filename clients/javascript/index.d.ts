@@ -176,9 +176,9 @@ export type DetectionResult = ((Inspection | InvalidInput) & { detectedOperation
     | { error: "ambiguous_operation"; candidates: string[] };
 
 export interface ResponseDecision {
-  report: Inspection;
   primaryDecision: Decision | DecisionUnavailable | null;
   stops: DecisionStop[];
+  report: Inspection;
 }
 export type ResponseDecisionResult = ResponseDecision | OperationRequired | CatalogIntegrityFailed | (InvalidInput & { issue?: "invalid_parameters" });
 export type FieldDecisionInput = DecisionInput & { operation?: never; response?: never };

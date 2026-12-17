@@ -111,7 +111,7 @@ if <span class="tok-string">"action"</span> in <button type="button" class="resu
 <span class="tok-name">if</span> (<span class="tok-string">"error"</span> in result) {
   console.<span class="tok-name">error</span>(<span class="tok-string">"Decision failed"</span>, result.error);
 } else {
-  <span class="tok-keyword">const</span> { <button type="button" class="result-var" data-fields="decision-report" aria-expanded="false" aria-controls="result-fields">report</button>, <button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button>, stops } = result;
+  <span class="tok-keyword">const</span> { <button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button>, stops, <button type="button" class="result-var" data-fields="decision-report" aria-expanded="false" aria-controls="result-fields">report</button> } = result;
 
   <span class="tok-name">if</span> (<button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button> &amp;&amp; <span class="tok-string">"action"</span> in <button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button>) {
     console.<span class="tok-name">log</span>(<button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button>.action, <button type="button" class="result-var" data-fields="primary-decision" aria-expanded="false" aria-controls="result-fields">primaryDecision</button>.usedContext);

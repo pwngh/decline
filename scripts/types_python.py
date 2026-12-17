@@ -178,9 +178,9 @@ DetectionResult = Union[DetectedInspection, DetectedInvalid, UnrecognizedOperati
 
 @final
 class ResponseDecision(TypedDict):
-    report: Inspection
     primaryDecision: Optional[Union[Decision, DecisionUnavailable]]
     stops: List[DecisionStop]
+    report: Inspection
 
 
 ResponseDecisionResult = Union[ResponseDecision, OperationRequired, InvalidInput, CatalogIntegrityFailed]

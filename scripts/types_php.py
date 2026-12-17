@@ -91,8 +91,8 @@ def render(schema, operations, decisions):
     # PHPStan permits wider shapes. An array typed with code may also carry response,
     # which the raw inspector rejects as a bare invalid_input.
     aliases["DeclineFieldDecision"] = "DeclineDecisionResult|DeclineInvalid"
-    aliases["DeclineInspectedDecision"] = ("array{report: DeclineReport, primaryDecision: DeclineDecision|DeclineDecisionUnavailable|null, "
-                                          "stops: list<DeclineDecisionStop>}")
+    aliases["DeclineInspectedDecision"] = ("array{primaryDecision: DeclineDecision|DeclineDecisionUnavailable|null, "
+                                          "stops: list<DeclineDecisionStop>, report: DeclineReport}")
     aliases["DeclineResponseDecision"] = "DeclineInspectedDecision|DeclineInvalid|DeclineOperationRequired|DeclineCatalogIntegrityFailed"
     inputs = []
     for (provider, body), names in methods.items():

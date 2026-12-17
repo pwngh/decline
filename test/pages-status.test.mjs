@@ -119,7 +119,7 @@ test("usage examples expose field previews for the local variables in each snipp
     ["error: err.raw", {payment: "lookup"}],
     ["err.json_body", {payment: "lookup"}],
     ["getJsonBody())", {$payment: "lookup"}],
-    ["const { report, primaryDecision, stops }", {report: "decision-report", primaryDecision: "primary-decision"}],
+    ["const { primaryDecision, stops, report }", {report: "decision-report", primaryDecision: "primary-decision"}],
     ['"affinipay"', {report: "inspection"}],
     ["PlaidError", {failure: "lookup"}],
     ["plaid.core.api_error", {failure: "lookup"}],

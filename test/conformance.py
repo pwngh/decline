@@ -177,7 +177,7 @@ class DecisionExpectations:
         stops = [{"signalIndex": i, "action": s["result"]["baseAction"]}
                  for i, s in enumerate(report["signals"])
                  if s["result"].get("baseAction") in {"stop", "stop_recurring"}]
-        return {"report": report, "primaryDecision": decision, "stops": stops}
+        return {"primaryDecision": decision, "stops": stops, "report": report}
 
 
 class Decisions(DecisionExpectations, unittest.TestCase):
@@ -332,6 +332,8 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                 for (label, _, report), result in zip(self.cases, results):
                     with self.subTest(method=method, client=client, case=label):
                         self.assertEqual(result, report if method == "inspect" else self.raw_decision(report))
+                        if method == "decide" and "error" not in report:
+                            self.assertEqual(list(result), ["primaryDecision", "stops", "report"])
 
         with local_api() as port:
             for label, payload, want in self.cases:

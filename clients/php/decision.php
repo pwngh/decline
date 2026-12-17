@@ -168,7 +168,7 @@ function responseDecision(array $report): array
     $entry = $report['primary'] ;
     if ($entry === null)
     {
-        return ['report' => $report, 'primaryDecision' => null, 'stops' => $stops] ;
+        return ['primaryDecision' => null, 'stops' => $stops, 'report' => $report] ;
     }
 
     $policy = decisionContext()['avs'] ;
@@ -183,7 +183,7 @@ function responseDecision(array $report): array
             $decision = applyDecisionAvs($decision, $observations[0]['result'], $policy) ;
         }
     }
-    return ['report' => $report, 'primaryDecision' => $decision, 'stops' => $stops] ;
+    return ['primaryDecision' => $decision, 'stops' => $stops, 'report' => $report] ;
 }
 
 function supportsDecisionAvs(array $entry, array $policy): bool

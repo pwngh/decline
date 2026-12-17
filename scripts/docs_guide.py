@@ -508,7 +508,7 @@ const result = decide({
 if ("error" in result) {
   console.error("Decision failed", result.error);
 } else {
-  const { report, primaryDecision, stops } = result;
+  const { primaryDecision, stops, report } = result;
 
   if (primaryDecision && "action" in primaryDecision) {
     console.log(primaryDecision.action, primaryDecision.usedContext);
