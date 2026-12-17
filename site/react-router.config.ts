@@ -6,6 +6,8 @@ export default {
   basename: "/decline/",
   ssr: false,
   prerender: [
+    "/docs/",
+    "/reference/",
     ...PROVIDERS.map(({ slug }) => `/providers/${slug}/`),
     ...Object.keys(CATEGORIES).map((slug) => `/categories/${slug}/`),
   ],

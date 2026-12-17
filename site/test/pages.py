@@ -21,7 +21,14 @@ POLICY = {
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 INLINE = {"a", "abbr", "code", "em", "kbd", "span", "strong", "wbr"}
 # Pages that later changes add. A link to one of these is right but has no target yet.
-PLANNED = {"", "docs/", "reference/", "llms.txt"}
+PLANNED = {"", "llms.txt"}
+# Wording that differs from the published pages on purpose.
+REWORDED = {
+    "Run uses example data in this tab.": "Open Example result to see what the library returns for sample data.",
+    "The published 0.73.0 pin does not include decide or the 0.74.0 advice fields.":
+        "Servers before 0.74.0 have no decide tool and cannot read the 0.74.0 advice fields.",
+    "for the separate merchant advice 03 says": "for the separate merchant advice. Advice 03 says",
+}
 
 
 class Page(HTMLParser):
@@ -34,6 +41,8 @@ class Page(HTMLParser):
         self.inline_scripts, self.policies = [], []
         self.unsafe, self.loaded_early = [], []
         self.links = {"nav": [], "main": [], None: []}
+        self.explained, self.code = [], []
+        self.preload_priorities = set()
         self._text = {"nav": [], "main": [], None: []}
         self._open = []
         self.feed(html)
@@ -42,23 +51,33 @@ class Page(HTMLParser):
         return " ".join("".join(self._text[region]).split())
 
     def _region(self):
+        if any(silent for _, _, silent in self._open):
+            return None
         return next((region for _, region, _ in reversed(self._open) if region), None)
 
     def _add_text(self, text):
-        if not any(silent for _, _, silent in self._open):
-            self._text[self._region()].append(text)
+        self._text[self._region()].append(text)
 
     def handle_starttag(self, tag, pairs):
         attrs = dict(pairs)
         if tag not in VOID:
             region = tag if tag == "main" or attrs.get("id") == "sections" else None
-            # A control that starts hidden says nothing until a script shows it.
-            silent = tag in ("script", "style", "title") or (tag == "button" and "hidden" in attrs)
+            # The published pages add Copy buttons and example results with scripts, or hide a control
+            # until its script runs. None of that is in their HTML.
+            silent = (tag in ("script", "style", "title") or (tag == "button" and "hidden" in attrs)
+                      or attrs.get("class") in ("copy", "result"))
             self._open.append((tag, region, silent))
         if tag not in INLINE:
             self._add_text(" ")
         if "id" in attrs:
             self.ids.append(attrs["id"])
+        if tag == "pre" and not any(silent for _, _, silent in self._open):
+            self.code.append("")
+        # A name with a preview, such as a variable in a code sample.
+        if preview := attrs.get("data-fields") or attrs.get("data-field-preview"):
+            self.explained.append("fields-" + preview)
+        if "explained" in attrs.get("class", "").split():
+            self.explained.append(attrs["popovertarget"])
         if tag == "a" and "href" in attrs:
             self.links[self._region()].append(urljoin(self.address, attrs["href"]))
         if tag == "script" and "src" not in attrs:
@@ -71,6 +90,8 @@ class Page(HTMLParser):
             self.policies.append(attrs["content"])
         if tag == "meta" and (name := attrs.get("name") or attrs.get("property")):
             self.head[name] = attrs["content"]
+        if tag == "link" and attrs["rel"] == "modulepreload":
+            self.preload_priorities.add(attrs.get("fetchpriority"))
         if tag == "link" and attrs["rel"] == "canonical":
             self.head["canonical"] = attrs["href"]
 
@@ -82,6 +103,8 @@ class Page(HTMLParser):
 
     def handle_data(self, data):
         self._add_text(data)
+        if any(tag == "pre" for tag, _, _ in self._open) and not any(silent for _, _, silent in self._open):
+            self.code[-1] += data
         tag = self._open[-1][0] if self._open else None
         if tag == "title":
             self.head["title"] = data
@@ -118,10 +141,15 @@ class BuiltPages(unittest.TestCase):
                 self.assertEqual(rules.pop("script-src"), ["'self'", *hashes])
                 self.assertEqual(rules, POLICY)
 
+    def test_scripts_wait_for_text_and_styles(self):
+        for path, page in self.pages.items():
+            self.assertEqual(page.preload_priorities, {"low"}, path)
+
     def test_every_link_reaches_a_page_and_anchor(self):
         anchors = {page.address: set(page.ids) for page in self.pages.values()}
         for path, page in self.pages.items():
             self.assertEqual(len(page.ids), len(set(page.ids)), f"{path} repeats an id")
+            self.assertEqual(set(page.explained) - set(page.ids), set(), f"{path} lacks a preview")
             for link in {link for links in page.links.values() for link in links}:
                 url = urlsplit(link)
                 self.assertEqual(url.scheme, "https", f"{path} links to {link}")
@@ -136,18 +164,24 @@ class BuiltPages(unittest.TestCase):
                     self.assertTrue((BUILD / target.removeprefix(BASE)).is_file(), f"{path} links to {link}")
 
     def test_published_pages_keep_their_text_anchors_and_links(self):
-        published = [*DOCS.glob("providers/*.html"), *DOCS.glob("categories/*.html")]
-        self.assertTrue(published)
+        published = [DOCS / "usage.html", DOCS / "reference.html",
+                     *DOCS.glob("providers/*.html"), *DOCS.glob("categories/*.html")]
         for file in sorted(published):
             path = file.relative_to(DOCS).as_posix()
             old = Page(file.read_text(encoding="utf-8"), BASE + path)
             with self.subTest(path=path):
-                new = self.pages[path.replace(".html", "/index.html")]
+                new = self.pages[moved(old.address).removeprefix(BASE) + "index.html"]
                 self.assertEqual(new.address, moved(old.address))
                 self.assertEqual(new.head, {name: moved(value) for name, value in old.head.items()})
-                self.assertLessEqual(set(old.ids), set(new.ids))
+                # One empty panel used to show every preview. Nothing links to it.
+                self.assertEqual(set(old.ids) - set(new.ids) - {"result-fields"}, set())
+                self.assertEqual(new.explained, old.explained)
+                self.assertEqual(new.code, old.code)
                 for region in ("nav", "main"):
-                    self.assertEqual(new.text(region), old.text(region))
+                    text = old.text(region)
+                    for before, after in REWORDED.items():
+                        text = text.replace(before, after)
+                    self.assertEqual(new.text(region), text)
                     self.assertEqual([unquote_plus(link) for link in new.links[region]],
                                      [moved(link) for link in old.links[region]])
 

@@ -88,6 +88,9 @@ function readSections() {
 
 const allSections = readSections();
 
+/** Every published code. */
+export const allRows = [...allSections.values()].flat().flatMap(({ rows }) => rows);
+
 /** A provider's response fields, grouped by API. */
 export function providerApis({ id }: Provider) {
   const groups = Map.groupBy(allSections.get(id)!, ({ api }) => api);

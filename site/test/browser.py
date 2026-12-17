@@ -1,6 +1,7 @@
 """Serve the built site as GitHub Pages does and use it in Chromium."""
 
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
 from pathlib import Path
 import re
 from threading import Thread
@@ -32,8 +33,8 @@ def started(page):
 
 
 def check_every_page(browser, site):
-    """Each page starts without an error, a blocked resource or a request to another server."""
-    page = browser.new_page()
+    """Each page starts without an error, a blocked resource or a request to another server, and fits a phone."""
+    page = browser.new_page(viewport={"width": 320, "height": 844})
     problems = []
     page.on("console", lambda message: problems.append(message.text) if message.type in ("error", "warning") else None)
     page.on("pageerror", lambda error: problems.append(str(error)))
@@ -43,6 +44,7 @@ def check_every_page(browser, site):
         page.goto(site + path)
         started(page)
         assert not problems, (path, problems)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), path
     page.close()
 
 
@@ -165,6 +167,54 @@ def check_copied_link(browser, site):
     context.close()
 
 
+def check_code_samples(browser, site):
+    """Copy takes the whole sample, including names that open a preview, and a result is valid JSON."""
+    context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+    page = context.new_page()
+    page.goto(site + "docs/")
+    sample = page.locator(".code-block").filter(has=page.get_by_text("Python", exact=True)).first
+    sample.get_by_role("button", name="Copy Python").click()
+    expect(page.get_by_text("Python copied.", exact=True)).to_be_visible()
+    copied = page.evaluate("navigator.clipboard.readText()")
+    assert copied == sample.locator("pre").text_content()
+    compile(copied, "Python sample", "exec")
+
+    result = page.locator(".result").first
+    copy = result.get_by_role("button", name="Copy payment")
+    expect(copy).to_be_hidden()
+    result.get_by_text("Example result").click()
+    copy.click()
+    expect(page.get_by_text("payment copied.", exact=True)).to_be_visible()
+    assert json.loads(page.evaluate("navigator.clipboard.readText()"))["reason"] == "held_for_review"
+    context.close()
+
+
+def check_previews(browser, site):
+    """A name opens its preview inside the window. Arrow keys step through the reference values."""
+    for width, scripts in ((320, False), (390, True), (1280, True)):
+        page = browser.new_page(viewport={"width": width, "height": 700}, java_script_enabled=scripts)
+        page.goto(site + "docs/")
+        preview = page.locator(".preview:popover-open")
+        for name in (page.locator("pre .explained").first, page.locator("pre .explained").last):
+            name.click()
+            expect(preview).to_have_attribute("id", name.get_attribute("popovertarget"))
+            expect(preview).to_be_in_viewport(ratio=1)
+            page.keyboard.press("Escape")
+            expect(preview).to_have_count(0)
+            expect(name).to_be_focused()
+
+        page.goto(site + "reference/")
+        page.get_by_role("button", name="ask_new_card", exact=True).press("Enter")
+        expect(preview.locator("pre")).to_contain_text('"baseAction": "ask_new_card"')
+        expect(preview).to_be_in_viewport(ratio=1)
+        if scripts:
+            page.keyboard.press("ArrowDown")
+            expect(preview.locator("pre")).to_contain_text('"baseAction": "reverify_card"')
+            page.keyboard.press("ArrowUp")
+            expect(preview.locator("pre")).to_contain_text('"baseAction": "ask_new_card"')
+        page.close()
+
+
 def check_menu(browser, site):
     for width, scripts in ((320, False), (390, True)):
         page = browser.new_page(viewport={"width": width, "height": 844}, java_script_enabled=scripts)
@@ -210,7 +260,7 @@ def main():
         with sync_playwright() as driver:
             browser = driver.chromium.launch()
             for check in (check_every_page, check_filter, check_early_typing, check_row_links, check_copied_link,
-                          check_menu, check_current_page_in_sidebar):
+                          check_code_samples, check_previews, check_menu, check_current_page_in_sidebar):
                 check(browser, site)
                 print(check.__name__.replace("_", " "), "passed")
             browser.close()

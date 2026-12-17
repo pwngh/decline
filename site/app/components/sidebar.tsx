@@ -25,8 +25,53 @@ export function GitHubLink() {
   );
 }
 
+/** The sections the sidebar lists while one of these pages is open. */
+const ON_PAGE: Record<string, Record<string, Record<string, string>>> = {
+  "docs/": {
+    "SDK recipes": {
+      "Node SDK inputs": "sdk-replies",
+      Stripe: "stripe-snapshot",
+      Braintree: "braintree-sale",
+      Square: "square-payment-errors",
+      AffiniPay: "affinipay-failed-charge",
+      Plaid: "plaid-auth-error",
+      Dwolla: "dwolla-transfer-failure",
+      Adyen: "adyen-checkout",
+    },
+    "Usage reference": {
+      "Decide a next step": "http-decide",
+      "Inspect a response": "http-inspect",
+      "MCP setup": "mcp",
+      "Integration patterns": "response-contract",
+      "Merchant test vectors": "merchant-test-vectors",
+    },
+  },
+  "reference/": {
+    Functions: {
+      lookup: "lookup",
+      inspect: "inspect",
+      inspectBatch: "inspect-batch",
+      detectAndInspect: "detect-and-inspect",
+      decide: "decide",
+      customerText: "customer-text",
+      processors: "processors",
+    },
+    Contract: {
+      "Returned fields": "outputs",
+      "Enum values": "enums",
+      "Error shapes": "errors",
+      "Provider operations": "provider-operations",
+    },
+  },
+};
+
+/** The open page's address, relative to the site root. */
+function usePage() {
+  return useLocation().pathname.slice(1);
+}
+
 function SidebarLink({ path, children }: { path: string; children: string }) {
-  const current = useLocation().pathname === `/${path}`;
+  const current = usePage() === path;
   return (
     <a href={to(path)} aria-current={current ? "page" : undefined}>
       {children}
@@ -49,6 +94,7 @@ function NavSection({ title, children }: { title: string; children: React.ReactN
  */
 export function Sidebar() {
   const nav = useRef<HTMLElement>(null);
+  const page = usePage();
 
   // Browsers without `scroll-initial-target` start long lists at the top. Center the current page.
   useEffect(() => {
@@ -92,14 +138,28 @@ export function Sidebar() {
           <SidebarLink path="">Overview &amp; Installation</SidebarLink>
           <SidebarLink path="docs/">API &amp; Client Usage</SidebarLink>
           <SidebarLink path="reference/">API Reference</SidebarLink>
-          <ul>
-            <li>
-              <a href={to("reference/#calls")}>Public Calls &amp; Parameters</a>
-            </li>
-            <li>
-              <a href={to("reference/#outputs")}>Output Fields, Enums &amp; Error Shapes</a>
-            </li>
-          </ul>
+          {page !== "reference/" && (
+            <ul>
+              <li>
+                <a href={to("reference/#calls")}>Public Calls &amp; Parameters</a>
+              </li>
+              <li>
+                <a href={to("reference/#outputs")}>Output Fields, Enums &amp; Error Shapes</a>
+              </li>
+            </ul>
+          )}
+          {Object.entries(ON_PAGE[page] ?? {}).map(([title, links]) => (
+            <div key={title} className="on-page">
+              <h3>{title}</h3>
+              <ul>
+                {Object.entries(links).map(([text, anchor]) => (
+                  <li key={anchor}>
+                    <a href={`#${anchor}`}>{text}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </NavSection>
         <NavSection title="Decline Categories">
           {Object.entries(CATEGORIES).map(([slug, { title }]) => (

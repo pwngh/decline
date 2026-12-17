@@ -28,9 +28,10 @@ export function useCopy() {
       {notice.manual && (
         <label>
           Use your system copy command.{" "}
-          <input
+          <textarea
             readOnly
             autoFocus
+            rows={1}
             value={notice.manual}
             onFocus={(event) => event.target.select()}
             onBlur={() => setNotice({})}
