@@ -308,7 +308,8 @@
   "stax.transaction": {
     "processor": "stax",
     "api": "stax-pay",
-    "primary": ["status", "success", "message"]
+    "primary": ["status", "success", "message"],
+    "nullable": ["message"]
   },
   "stripe.error": {
     "detect": [

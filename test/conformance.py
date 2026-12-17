@@ -682,6 +682,18 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                         {"processor": processor, "operation": operation, "response": body} for body in bodies], ROOT)
                     self.assertEqual(blanks, [absent, absent])
 
+    def test_stax_completed_payment_has_a_null_message(self):
+        # https://docs.staxpayments.com/reference/get-a-transactions-information
+        bodies = [{"success": True}, {"status": "SUCCESS", "success": True}]
+        requests = [{"processor": "stax", "response": response}
+                    for body in bodies for response in (body, {**body, "message": None})]
+        for client, command in client_commands("inspect").items():
+            results = client_results(command, requests, ROOT)
+            for body, absent, null in zip(bodies, results[::2], results[1::2], strict=True):
+                with self.subTest(client=client, body=body):
+                    self.assertEqual([signal["field"] for signal in absent["signals"]], list(body))
+                    self.assertEqual(null, absent)
+
     def test_stripe_card_error_advice_across_envelopes(self):
         def matched(field, code):
             return {**PUBLISHED["stripe", "v1", field, code], "dataVersion": VERSION}
