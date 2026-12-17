@@ -383,6 +383,7 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
             </button>
             <button
               type="button"
+              className="search-summary"
               disabled={!current}
               title="Ctrl or Cmd + Enter"
               aria-keyshortcuts="Control+Enter Meta+Enter"

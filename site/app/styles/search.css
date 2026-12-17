@@ -194,6 +194,8 @@
   font-size: .9rem;
 }
 .search-actions { padding-top: .65rem; border-top: 1px solid var(--rule); }
+/* Copy summary counts only its longest word when the row breaks, so the buttons keep one row and its label wraps first. */
+.search-actions .search-summary { flex: 1 1 0; max-width: max-content; }
 .search-dialog :is(.search-open, .search-compare):enabled {
   border-color: transparent;
   background: var(--ink);

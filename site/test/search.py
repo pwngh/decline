@@ -1084,7 +1084,8 @@ def main():
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
             # Playwright turns off the back-forward cache. Browsers keep it on, and search must start closed after it.
-            browser = driver.chromium.launch(ignore_default_args=["--disable-back-forward-cache"])
+            # Chromium's headless shell restores no page from that cache, so this runs the full browser.
+            browser = driver.chromium.launch(channel="chromium", ignore_default_args=["--disable-back-forward-cache"])
             for check in CHECKS:
                 name = check.__name__.replace("_", " ")
                 try:
