@@ -53,6 +53,8 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState(0);
+  // Counts requests to bring the selected result into view, which can repeat for the same result.
+  const [reveals, setReveals] = useState(0);
   const [limit, setLimit] = useState(PAGE);
   const [picks, setPicks] = useState<SearchRecord[]>([]);
   const [filters, setFilters] = useState(false);
@@ -101,7 +103,7 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
     if (!reveal.current) return;
     reveal.current = false;
     document.getElementById(`search-result-${selected}`)?.scrollIntoView({ block: "nearest" });
-  }, [selected, limit]);
+  }, [selected, limit, reveals]);
 
   useEffect(() => {
     if (feedback.manual === undefined) return;
@@ -130,6 +132,7 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
 
   function choose(position: number, scroll = false) {
     reveal.current = scroll;
+    if (scroll) setReveals((count) => count + 1);
     setSelected(position);
     say("");
   }
@@ -237,7 +240,10 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
         event.preventDefault();
         close();
       }}
-      onClose={() => onClose(false)}
+      onClose={(event) => {
+        // In development React opens the dialog twice. The first close event arrives after the second open.
+        if (!event.currentTarget.open) onClose(false);
+      }}
     >
       <div className="search-layout">
         <div className="search-heading">
@@ -359,7 +365,13 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
             </button>
           )}
           {failed && (
-            <button type="button" onClick={() => setAttempt(attempt + 1)}>
+            <button
+              type="button"
+              onClick={() => {
+                input.current!.focus();
+                setAttempt(attempt + 1);
+              }}
+            >
               Retry loading codes
             </button>
           )}
@@ -381,11 +393,10 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
             <button
               type="button"
               className="search-add"
-              aria-label="Add to comparison"
               disabled={!current || picks.length === 3 || picks.includes(current)}
               onClick={addPick}
             >
-              + Compare
+              <span aria-hidden="true">+ </span>Compare
             </button>
           </div>
         )}
@@ -400,7 +411,7 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
                     type="button"
                     className="compare-chip"
                     title={full}
-                    aria-label={`Remove ${full}`}
+                    aria-label={`Remove ${short}`}
                     onClick={() => removePick(record)}
                   >
                     {`${short} ×`}

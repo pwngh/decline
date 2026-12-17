@@ -6,14 +6,26 @@ let dialogModule: Promise<ComponentType<SearchDialogProps>> | undefined;
 
 /** The dialog's code arrives the first time someone reaches for search. */
 function loadDialog() {
-  dialogModule ??= import("./search-dialog.tsx").then(
-    (module) => module.default,
-    (error: unknown) => {
-      dialogModule = undefined;
-      throw error;
-    },
-  );
+  if (!dialogModule) {
+    const loading = import("./search-dialog.tsx").then((module) => module.default);
+    // A failed load, of the code or of its styles, is forgotten so the next try asks again.
+    loading.catch(() => {
+      if (dialogModule === loading) dialogModule = undefined;
+    });
+    dialogModule = loading;
+  }
   return dialogModule;
+}
+
+/** The narrow screen menu, when it is open. Opening a modal dialog closes it. */
+function openMenu() {
+  try {
+    const menu = document.getElementById("sections");
+    return menu?.matches(":popover-open") ? menu : null;
+  } catch {
+    // A browser without popovers shows the menu in the page.
+    return null;
+  }
 }
 
 /** Opens code search from anywhere on the page, with a query or codes to compare already filled in. */
@@ -28,7 +40,9 @@ export function openSearch(request: Partial<SearchRequest> = {}) {
 export function SearchButton() {
   const button = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const menu = useRef<HTMLElement | null>(null);
   const isOpen = useRef(false);
+  const [ready, setReady] = useState(false);
   const [request, setRequest] = useState<SearchRequest | null>(null);
   const [Dialog, setDialog] = useState<ComponentType<SearchDialogProps> | null>(null);
   const [failed, setFailed] = useState(false);
@@ -36,7 +50,11 @@ export function SearchButton() {
   const close = useCallback((restoreFocus: boolean) => {
     isOpen.current = false;
     setRequest(null);
-    if (restoreFocus) returnFocus.current?.focus({ preventScroll: true });
+    const reopen = menu.current;
+    menu.current = null;
+    if (!restoreFocus) return;
+    if (reopen?.isConnected && !reopen.matches(":popover-open")) reopen.showPopover();
+    returnFocus.current?.focus({ preventScroll: true });
   }, []);
 
   const open = useCallback(
@@ -47,6 +65,7 @@ export function SearchButton() {
       }
       const active = document.activeElement;
       returnFocus.current = active instanceof HTMLElement && active !== document.body ? active : button.current;
+      menu.current = openMenu();
       isOpen.current = true;
       setFailed(false);
       setRequest({ query: "", picks: [], ...next });
@@ -60,6 +79,8 @@ export function SearchButton() {
     },
     [close],
   );
+
+  useEffect(() => setReady(true), []);
 
   useEffect(() => {
     if (!failed) return;
@@ -107,10 +128,11 @@ export function SearchButton() {
         className="search-trigger"
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+K Meta+K /"
+        data-ready={ready ? "" : undefined}
         onClick={() => open()}
         onPointerEnter={() => void loadDialog().catch(() => {})}
       >
-        Search codes <kbd aria-hidden="true">/</kbd>
+        Search<span className="search-more"> codes</span> <kbd aria-hidden="true">/</kbd>
       </button>
       <span className="copy-notice search-notice" role="status">
         {failed && "Search could not load. Try again, or reload the page."}

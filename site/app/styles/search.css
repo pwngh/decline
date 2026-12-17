@@ -27,7 +27,7 @@
   font: 600 .875rem/1.35 system-ui, sans-serif;
   cursor: pointer;
 }
-.search-dialog button:enabled:hover { background: var(--wash); }
+.search-dialog button:where(:enabled:hover) { background: var(--wash); }
 .search-dialog button:disabled { opacity: .55; cursor: default; }
 .search-layout {
   display: flex;
@@ -249,4 +249,14 @@
   .search-note { padding-top: 0; }
   .search-layout .search-actions { padding-top: .35rem; }
   .compare-picks [role=group] { max-height: 4.75rem; overflow-y: auto; }
+}
+
+@media (forced-colors: active) {
+  .search-dialog { border: 1px solid CanvasText; }
+  #code-results [role=option] { border-inline-start-color: Canvas; }
+  #code-results [aria-selected=true], #code-results [aria-selected=true]:hover {
+    border-inline-start-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }

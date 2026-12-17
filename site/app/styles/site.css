@@ -375,12 +375,13 @@ tbody > tr:target { background: #edf6ef; }
   color: white;
   font-size: .88rem;
 }
+.no-script { display: none; }
 @media (scripting: none) {
   .row-copy, #filter, .same-code, .copy, .step-help, .search-trigger, .script-only { display: none; }
+  .no-script { display: block; }
 }
-@media (scripting: enabled) {
-  .no-script { display: none; }
-}
+/* The button shows once its script can open search. */
+.search-trigger:not([data-ready]) { visibility: hidden; }
 @media (hover: hover) {
   .row-copy { opacity: 0; }
   .code-table tr:is(:hover, :focus-within, :target) .row-copy { opacity: 1; }
@@ -744,6 +745,19 @@ a[target="_blank"]:active { color: #0c3c34; }
   }
   .search-trigger kbd { display: none; }
   .wordmark { width: 6.1rem; }
+  @media (max-width: 23rem) {
+    .sidebar { gap: .45rem; }
+    .brand-row { gap: .3rem; }
+    .wordmark { width: 5.4rem; }
+    .search-trigger .search-more {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
   .menu-toggle {
     display: block;
     min-height: 2.65rem;
