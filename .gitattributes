@@ -6,6 +6,7 @@
 /docs export-ignore
 /examples export-ignore
 /PLAN.md export-ignore
+/site export-ignore
 /test export-ignore
 
 # Retain the Python backend, HTTP pinning tools and attestation verifier.
