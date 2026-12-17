@@ -56,7 +56,6 @@ const fields = (r) =>
 const short = (r) => name(r.processor) + " · " + r.api + " / " + r.field + " " + r.code;
 let revision = 0,
   language = "CLI",
-  checkoutOnly = false,
   snippets = {},
   demoIndex,
   engine;
@@ -112,11 +111,8 @@ const copy = async (button, text) => {
 function showLang() {
   $("out").textContent = snippets[language] || "";
   $("server-start").hidden = language !== "curl";
-  $("cli-start").hidden = language !== "CLI" || !checkoutOnly;
   const help = {
-    CLI: checkoutOnly
-      ? "Run from the 0.74.0 checkout · Node 22.12+"
-      : "Published CLI 0.73.0 · Node 22.12+ · No server needed",
+    CLI: "Published CLI 0.74.0 · Node 22.12+ · No server needed",
     curl: "Terminal 2 · Send the request",
     JavaScript: "Node 22.12+ · Save as example.mjs",
     Python: "Run with the decline package installed",
@@ -134,11 +130,10 @@ for (const lang of ["CLI", "curl", "JavaScript", "Python", "PHP", "MCP"])
     }),
   );
 $("copy").onclick = () => copy($("copy"), $("out").textContent);
-function code(args, checkout = false) {
-  checkoutOnly = checkout;
+function code(args) {
   $("codebox").open = false;
   $("codebox").hidden = !args;
-  snippets = args ? snippetsFor(args, checkout) : {};
+  snippets = args ? snippetsFor(args) : {};
   showLang();
 }
 function selectDemo(i) {
@@ -315,13 +310,13 @@ function render(report, args, extra) {
       ? "Example"
       : (report.operation || report.api).replace(/([a-z])([A-Z])/g, "$1 $2");
   place(target, ticket);
-  // The published CLI cannot yet see these secondary stop instructions.
-  const needsCheckout = known.some(
+  // Clients before 0.74.0 cannot see these secondary stop instructions.
+  const newAdvice = known.some(
     ({ result: r }) =>
       (r.processor === "stripe" && r.field === "error.advice_code") ||
       (r.processor === "checkout.com" && r.field.startsWith("processing.")),
   );
-  code(args, needsCheckout);
+  code(args);
   if (!known.length) {
     ticket.append(el("strong", provider), el("span", scope));
     target.append(
@@ -371,7 +366,7 @@ function render(report, args, extra) {
       ),
     );
   }
-  if (needsCheckout)
+  if (newAdvice)
     target.append(
       el(
         "p",

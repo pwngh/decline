@@ -131,10 +131,6 @@ def overview(readme, catalog, paths, actions):
 <details id="codebox" hidden>
 <summary>Integration code</summary>
 <div id="lang" role="group" aria-label="Integration language"></div>
-<div id="cli-start" hidden>
-<p>This field needs the 0.74.0 checkout. New to the project? Run this once in a fresh folder.</p>
-{code_example(CLONE + " && cd decline", "shell", "Get the source")}
-</div>
 <div id="server-start" hidden>
 <p>This page inspects in your browser. The curl command needs a server on your computer.</p>
 {server_start()}

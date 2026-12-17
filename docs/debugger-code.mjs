@@ -30,9 +30,8 @@ function literal(value, lang, depth = 0) {
   return [open, ...entries, indent + close].join("\n");
 }
 
-export function snippetsFor(args, checkout = false) {
+export function snippetsFor(args) {
   const method = args.response ? "inspect" : "lookup";
-  const cli = checkout ? "node bin/decline.mjs" : "npx -y @pwngh/decline@0.73.0";
   const command = args.response
     ? `inspect --processor ${args.processor} --operation ${args.operation}`
     : "lookup";
@@ -55,7 +54,7 @@ export function snippetsFor(args, checkout = false) {
   };
 
   return {
-    CLI: `${cli} ${command} <<'JSON'
+    CLI: `npx -y @pwngh/decline@0.74.0 ${command} <<'JSON'
 ${JSON.stringify(args.response ?? args, null, 2)}
 JSON`,
 

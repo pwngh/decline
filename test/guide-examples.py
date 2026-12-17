@@ -160,7 +160,7 @@ def check_debugger():
         args = json.loads(tabs["MCP"])["params"]["arguments"]
         assert json.loads(shlex.split(tabs["curl"])[-1]) == args
         command, body = tabs["CLI"].split(" <<'JSON'\n")
-        assert command.startswith("npx -y @pwngh/decline@0.73.0 inspect ")
+        assert command.startswith("npx -y @pwngh/decline@0.74.0 inspect ")
         assert body.endswith("\nJSON")
         assert json.loads(body[:-5]) == args["response"]
         # CI uses the built package. The published CLI has its own version and sources.
