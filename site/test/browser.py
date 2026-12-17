@@ -1,0 +1,221 @@
+"""Serve the built site as GitHub Pages does and use it in Chromium."""
+
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import re
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+BUILD = Path(__file__).resolve().parents[1] / "build/client"
+BASE = "/decline/"
+
+
+class Pages(SimpleHTTPRequestHandler):
+    def translate_path(self, path):
+        return super().translate_path(path.removeprefix("/decline"))
+
+    def __init__(self, *args):
+        super().__init__(*args, directory=BUILD)
+
+    def log_message(self, *args):
+        pass
+
+
+def started(page):
+    """Wait until React has taken over the page. The page's policy rules out wait_for_function."""
+    for _ in range(500):
+        if page.evaluate("Object.keys(document.querySelector('h1')).some(key => key.startsWith('__react'))"):
+            return
+        page.wait_for_timeout(20)
+    raise AssertionError(f"React did not start on {page.url}")
+
+
+def check_every_page(browser, site):
+    """Each page starts without an error, a blocked resource or a request to another server."""
+    page = browser.new_page()
+    problems = []
+    page.on("console", lambda message: problems.append(message.text) if message.type in ("error", "warning") else None)
+    page.on("pageerror", lambda error: problems.append(str(error)))
+    page.on("request", lambda request: None if request.url.startswith((site, "data:")) else problems.append(request.url))
+    for file in sorted(BUILD.rglob("index.html")):
+        path = file.relative_to(BUILD).as_posix().removesuffix("index.html")
+        page.goto(site + path)
+        started(page)
+        assert not problems, (path, problems)
+    page.close()
+
+
+def check_filter(browser, site):
+    provider = site + "providers/braintree/"
+    for width in (390, 1440):
+        page = browser.new_page(viewport={"width": width, "height": 844})
+        page.goto(provider)
+        query = page.get_by_role("searchbox", name="Filter codes or meanings")
+        field = page.get_by_role("combobox", name="Response field")
+        status = page.locator(".matches")
+        advice = page.locator('tr[id="code:braintree:node:merchantAdviceCode:21"]')
+
+        query.fill("2001")
+        expect(status).to_have_text("1 exact match")
+        expect(page.locator(".code-table tbody tr:visible .key")).to_have_text(["2001"])
+        field.select_option(label="node / merchantAdviceCode")
+        expect(status).to_contain_text("No matches")
+        expect(page.locator(".field-group:visible")).to_have_count(0)
+        query.fill("")
+        expect(page.locator(".field-group h3:visible code")).to_have_text(["merchantAdviceCode"])
+        expect(advice).to_be_visible()
+        query.fill("private-search-example")
+        expect(status).to_contain_text("No matches")
+        expect(page).to_have_url(provider)
+        page.get_by_role("button", name="Reset").click()
+        expect(query).to_have_value("")
+        expect(query).to_be_focused()
+        expect(field).to_have_value("")
+        expect(status).to_be_empty()
+        query.fill("2001")
+        query.press("Escape")
+        expect(query).to_have_value("")
+
+        # A link to a filtered-out row brings it back.
+        query.fill("2001")
+        expect(advice).to_be_hidden()
+        page.evaluate("location.hash = 'code:braintree:node:merchantAdviceCode:21'")
+        expect(query).to_have_value("")
+        expect(advice).to_be_in_viewport()
+        expect(advice.locator(".action code")).to_have_text("stop_recurring")
+        expect(page.locator("tr.warning:target")).to_be_visible()
+
+        source = advice.locator(".source-list li").first
+        expect(source).to_be_hidden()
+        advice.get_by_text("Sources (").click()
+        expect(source.locator("q")).not_to_be_empty()
+        expect(source.locator("time")).to_have_text(re.compile(r"^\d{4}-\d{2}-\d{2}$"))
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        advice.get_by_text("Sources (").click()
+        expect(source).to_be_hidden()
+
+        query.fill("2001")
+        page.go_back()
+        expect(page).to_have_url(provider)
+        page.go_forward()
+        expect(advice).to_be_in_viewport()
+        page.close()
+
+
+def check_early_typing(browser, site):
+    """Text typed while the scripts are still loading filters the page once they arrive."""
+    page = browser.new_page()
+    held = []
+    page.route("**/entry.client-*.js", held.append)
+    with page.expect_request("**/entry.client-*.js"):
+        page.goto(site + "providers/stripe/", wait_until="commit")
+    query = page.get_by_role("searchbox", name="Filter codes or meanings")
+    query.fill("lost_card")
+    expect(page.locator(".matches")).to_be_empty()
+    held.pop().continue_()
+    started(page)
+    expect(query).to_have_value("lost_card")
+    expect(page.locator(".matches")).to_have_text("1 exact match")
+    page.close()
+
+
+def check_row_links(browser, site):
+    for width, scripts in ((320, False), (390, True), (1280, True)):
+        page = browser.new_page(viewport={"width": width, "height": 844}, java_script_enabled=scripts)
+        for api, field, action in (("card-present-nvp", "Reason Code", "stop"),
+                                   ("json", "transactionResponse.responseCode", "check_status_first")):
+            anchor = f"code:authorize.net:{api}:{field.replace(' ', '~20')}:4"
+            page.goto(f"{site}providers/authorize-net/#{anchor}")
+            row = page.locator("tr:target")
+            context = row.locator(".row-scope")
+            expect(context).to_contain_text(f"Authorize.net · {api}")
+            expect(context.locator("code")).to_have_text(field)
+            expect(context).to_be_in_viewport(ratio=1)
+            step = row.locator('[data-label="Next step"]')
+            expect(step).to_have_text(action)
+            expect(step).to_be_in_viewport(ratio=1)
+            row.get_by_text("Sources (").click()
+            expect(row.locator(".sources q").first).to_be_visible()
+            expect(row.locator(".row-copy")).to_be_visible(visible=scripts)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.close()
+
+
+def check_copied_link(browser, site):
+    context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+    page = context.new_page()
+    page.goto(site + "categories/insufficient-funds/")
+    row = page.locator("tr[id]").first
+    row.get_by_role("button", name="Copy link to code").click()
+    expect(page.get_by_text("Row link copied.", exact=True)).to_be_visible()
+    link = page.evaluate("navigator.clipboard.readText()")
+    page.goto(link)
+    expect(page.locator("tr:target")).to_be_in_viewport()
+    assert "/providers/" in link
+
+    # A browser can still refuse. The link is then offered for a manual copy.
+    page.evaluate("void (navigator.clipboard.writeText = () => Promise.reject(new Error()))")
+    page.locator("tr:target").get_by_role("button", name="Copy link to code").click()
+    manual = page.get_by_label("Use your system copy command.")
+    expect(manual).to_be_focused()
+    expect(manual).to_have_value(link)
+    manual.blur()
+    expect(manual).to_have_count(0)
+    context.close()
+
+
+def check_menu(browser, site):
+    for width, scripts in ((320, False), (390, True)):
+        page = browser.new_page(viewport={"width": width, "height": 844}, java_script_enabled=scripts)
+        page.goto(site + "providers/stripe/")
+        menu = page.get_by_role("button", name="Menu")
+        nav = page.locator("#sections")
+        expect(page.get_by_role("link", name="Decline on GitHub")).to_be_in_viewport(ratio=1)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        expect(nav).to_be_hidden()
+        menu.press("Enter")
+        expect(nav).to_be_visible()
+        expect(nav.locator('[aria-current="page"]')).to_have_text("Stripe")
+        page.keyboard.press("Escape")
+        expect(nav).to_be_hidden()
+        expect(menu).to_be_focused()
+        menu.click()
+        nav.get_by_role("link", name="Hard Declines").click()
+        expect(page).to_have_url(site + "categories/hard-decline/")
+        if scripts:
+            menu.click()
+            page.set_viewport_size({"width": 1440, "height": 900})
+            expect(menu).to_be_hidden()
+            expect(nav).to_be_visible()
+            page.set_viewport_size({"width": width, "height": 844})
+            expect(nav).to_be_hidden()
+        page.close()
+
+
+def check_current_page_in_sidebar(browser, site):
+    page = browser.new_page(viewport={"width": 1440, "height": 600})
+    page.goto(site + "providers/visa/")
+    expect(page.locator('.sidebar [aria-current="page"]')).to_be_in_viewport(ratio=1)
+    assert page.evaluate("scrollY") == 0
+    page.close()
+
+
+def main():
+    # A cold page requests more assets at once than the default backlog on older Python runtimes.
+    ThreadingHTTPServer.request_queue_size = 128
+    with ThreadingHTTPServer(("127.0.0.1", 0), Pages) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        site = f"http://127.0.0.1:{server.server_port}{BASE}"
+        with sync_playwright() as driver:
+            browser = driver.chromium.launch()
+            for check in (check_every_page, check_filter, check_early_typing, check_row_links, check_copied_link,
+                          check_menu, check_current_page_in_sidebar):
+                check(browser, site)
+                print(check.__name__.replace("_", " "), "passed")
+            browser.close()
+        server.shutdown()
+
+
+if __name__ == "__main__":
+    main()

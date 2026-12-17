@@ -1,0 +1,156 @@
+"""Check the built pages: their security policy, their links, and nothing lost from the published ones."""
+
+from base64 import b64encode
+from hashlib import sha256
+from html.parser import HTMLParser
+from pathlib import Path
+import re
+import unittest
+from urllib.parse import unquote, unquote_plus, urljoin, urlsplit
+
+SITE = Path(__file__).resolve().parents[1]
+BUILD = SITE / "build/client"
+DOCS = SITE.parent / "docs"
+ORIGIN = "https://pwngh.github.io"
+BASE = ORIGIN + "/decline/"
+
+POLICY = {
+    "default-src": ["'self'"], "connect-src": ["'self'"], "img-src": ["'self'", "data:"],
+    "object-src": ["'none'"], "base-uri": ["'none'"], "form-action": ["'none'"],
+}
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+INLINE = {"a", "abbr", "code", "em", "kbd", "span", "strong", "wbr"}
+# Pages that later changes add. A link to one of these is right but has no target yet.
+PLANNED = {"", "docs/", "reference/", "llms.txt"}
+
+
+class Page(HTMLParser):
+    """What readers, links and browsers depend on in one page."""
+
+    def __init__(self, html, address):
+        super().__init__()
+        self.address = address
+        self.head, self.ids = {}, []
+        self.inline_scripts, self.policies = [], []
+        self.unsafe, self.loaded_early = [], []
+        self.links = {"nav": [], "main": [], None: []}
+        self._text = {"nav": [], "main": [], None: []}
+        self._open = []
+        self.feed(html)
+
+    def text(self, region):
+        return " ".join("".join(self._text[region]).split())
+
+    def _region(self):
+        return next((region for _, region, _ in reversed(self._open) if region), None)
+
+    def _add_text(self, text):
+        if not any(silent for _, _, silent in self._open):
+            self._text[self._region()].append(text)
+
+    def handle_starttag(self, tag, pairs):
+        attrs = dict(pairs)
+        if tag not in VOID:
+            region = tag if tag == "main" or attrs.get("id") == "sections" else None
+            # A control that starts hidden says nothing until a script shows it.
+            silent = tag in ("script", "style", "title") or (tag == "button" and "hidden" in attrs)
+            self._open.append((tag, region, silent))
+        if tag not in INLINE:
+            self._add_text(" ")
+        if "id" in attrs:
+            self.ids.append(attrs["id"])
+        if tag == "a" and "href" in attrs:
+            self.links[self._region()].append(urljoin(self.address, attrs["href"]))
+        if tag == "script" and "src" not in attrs:
+            self.inline_scripts.append("")
+        if tag in ("script", "link", "style") and not self.policies:
+            self.loaded_early.append(tag)
+        if tag == "style" or any(name == "style" or name.startswith("on") for name in attrs):
+            self.unsafe.append(self.get_starttag_text())
+        if tag == "meta" and attrs.get("http-equiv") == "Content-Security-Policy":
+            self.policies.append(attrs["content"])
+        if tag == "meta" and (name := attrs.get("name") or attrs.get("property")):
+            self.head[name] = attrs["content"]
+        if tag == "link" and attrs["rel"] == "canonical":
+            self.head["canonical"] = attrs["href"]
+
+    def handle_endtag(self, tag):
+        if tag not in INLINE:
+            self._add_text(" ")
+        if tag not in VOID:
+            assert self._open.pop()[0] == tag, f"{self.address} closes {tag} out of order"
+
+    def handle_data(self, data):
+        self._add_text(data)
+        tag = self._open[-1][0] if self._open else None
+        if tag == "title":
+            self.head["title"] = data
+        if tag == "script" and data:
+            self.inline_scripts[-1] += data
+
+
+def moved(address):
+    """The new address for an old one, including an old address quoted inside another link."""
+    address = re.sub(r"(/decline/)index\.html", r"\1", unquote_plus(address))
+    address = re.sub(r"(/decline/)usage\.html", r"\1docs/", address)
+    return re.sub(r"(/decline/(?:reference|(?:providers|categories)/[\w-]+))\.html", r"\1/", address)
+
+
+class BuiltPages(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pages = {}
+        for file in sorted(BUILD.rglob("*.html")):
+            path = file.relative_to(BUILD).as_posix()
+            cls.pages[path] = Page(file.read_text(encoding="utf-8"), BASE + path.removesuffix("index.html"))
+
+    def test_only_the_expected_inline_scripts_can_run(self):
+        self.assertTrue(self.pages)
+        for path, page in self.pages.items():
+            with self.subTest(path=path):
+                self.assertEqual(page.loaded_early, [])
+                self.assertEqual(page.unsafe, [])
+                self.assertEqual(page.head["referrer"], "no-referrer")
+                policy, = page.policies
+                rules = {name: values for name, *values in (rule.split() for rule in policy.split(";"))}
+                hashes = [f"'sha256-{b64encode(sha256(code.encode()).digest()).decode()}'"
+                          for code in page.inline_scripts]
+                self.assertEqual(rules.pop("script-src"), ["'self'", *hashes])
+                self.assertEqual(rules, POLICY)
+
+    def test_every_link_reaches_a_page_and_anchor(self):
+        anchors = {page.address: set(page.ids) for page in self.pages.values()}
+        for path, page in self.pages.items():
+            self.assertEqual(len(page.ids), len(set(page.ids)), f"{path} repeats an id")
+            for link in {link for links in page.links.values() for link in links}:
+                url = urlsplit(link)
+                self.assertEqual(url.scheme, "https", f"{path} links to {link}")
+                if not link.startswith(ORIGIN):
+                    continue
+                self.assertTrue(link.startswith(BASE), f"{path} links outside the site: {link}")
+                target = link.partition("#")[0].partition("?")[0]
+                if target in anchors:
+                    if url.fragment:
+                        self.assertIn(unquote(url.fragment), anchors[target], f"{path} links to {link}")
+                elif target.removeprefix(BASE) not in PLANNED:
+                    self.assertTrue((BUILD / target.removeprefix(BASE)).is_file(), f"{path} links to {link}")
+
+    def test_published_pages_keep_their_text_anchors_and_links(self):
+        published = [*DOCS.glob("providers/*.html"), *DOCS.glob("categories/*.html")]
+        self.assertTrue(published)
+        for file in sorted(published):
+            path = file.relative_to(DOCS).as_posix()
+            old = Page(file.read_text(encoding="utf-8"), BASE + path)
+            with self.subTest(path=path):
+                new = self.pages[path.replace(".html", "/index.html")]
+                self.assertEqual(new.address, moved(old.address))
+                self.assertEqual(new.head, {name: moved(value) for name, value in old.head.items()})
+                self.assertLessEqual(set(old.ids), set(new.ids))
+                for region in ("nav", "main"):
+                    self.assertEqual(new.text(region), old.text(region))
+                    self.assertEqual([unquote_plus(link) for link in new.links[region]],
+                                     [moved(link) for link in old.links[region]])
+
+
+if __name__ == "__main__":
+    unittest.main()
