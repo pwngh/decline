@@ -20,6 +20,7 @@ CODES = (
     SAFE_INTEGER + 2, 2**64, 4.5, [], [[]], {"extra": "4"},
 )
 METHOD_PATHS = {
+    "decide": "/v1/decide",
     "inspect": "/v1/inspect",
     "detectAndInspect": "/v1/inspect/detect",
     "inspectBatch": "/v1/inspect/batch",
@@ -41,7 +42,7 @@ def cases():
     auth = lambda value: {"transactionResponse": {"responseCode": value}}
     stripe = lambda value: {"error": {"decline_code": value, "code": "card_declined"}}
     malformed = [None, [], [[]], True, "text", {"processor": {}}, {"response": {}}]
-    grouped = {method: [] for method in METHOD_PATHS}
+    grouped = {method: [] for method in METHOD_PATHS if method != "decide"}
 
     for value in CODES:
         held = auth(value)
@@ -109,6 +110,7 @@ def cases():
         polluted = {**auth("4"), "metadata": {key: {"responseCode": "2"}}}
         grouped["detectAndInspect"].append(polluted)
         grouped["inspectBatch"].append([request("authorize.net", "transaction", polluted)])
+    grouped["decide"] = grouped["inspect"]
     return grouped
 
 

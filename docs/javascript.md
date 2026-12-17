@@ -60,9 +60,16 @@ Here `unknown.code` stays `"04"` and `unknown.reason` is `"unknown"`. The same s
 
 ## Terminal
 
-After installing the npm package locally, pipe an exact lookup request or gateway response to the included command.
+After installing the npm package locally, pipe a gateway response or an exact lookup request to the included command.
 
 ```sh
+./node_modules/.bin/decline decide --processor braintree <<'JSON'
+{
+  "processorResponseCode": "2001",
+  "merchantAdviceCode": "21"
+}
+JSON
+
 ./node_modules/.bin/decline lookup <<'JSON'
 {
   "processor": "iso8583",
@@ -78,6 +85,8 @@ JSON
 }
 JSON
 ```
+
+`decide` and `inspect` take the same flags. Add `--operation` when the processor has several, such as Authorize.net. `decide` returns `primaryDecision`, then `stops`, then the same inspection as `report`.
 
 In updated builds, HTTP, CLI and MCP return only `reason: "unknown"` and `dataVersion` for an unmapped code. Inspection signals keep the field and any item index. Use the offline clients if you need the original value. Retained HTTP images at `/v1@…/` keep their original response format and may return the submitted code.
 
@@ -228,7 +237,7 @@ Composer includes PHPStan signatures for the named helpers and generic lookup. P
 
 Call `decide(input)` in JavaScript or Python, or `\Decline\decide($input)` in PHP, with the same processor, field and string code you would send to `GET /v1/decide`. The offline result includes the suggested `action`, its explanation and dated sources. When available, `processorDeclineType` and `networkDeclineCategory` preserve the published classification of the matched code. For instance, Nacha `R24` returns `duplicate` and `check_status_first`. [Copy an example for your language](usage.html#offline-decide).
 
-With a response in hand, pass the usual inspection input to the same offline call. It returns the decision for the primary field in `primaryDecision`, then `stops`, then the full inspection in `report`. A null primary leaves the decision null. The report keeps separate advice, unknown codes and conflicting signals. [See the Authorize.net example](usage.html#response-decision).
+With a response in hand, pass the usual inspection input to the same call. The [command line](#terminal), `POST /v1/decide` and the MCP `decide` tool read the same response. Each returns the decision for the primary field in `primaryDecision`, then `stops`, then the full inspection in `report`. A null primary leaves the decision null. The report keeps separate advice, unknown codes and conflicting signals. [See the Authorize.net example](usage.html#response-decision).
 
 On a successful response decision, check `stops` even when `primaryDecision` is null. Each item has an `action` of `stop` or `stop_recurring` and a zero-based `signalIndex` into `report.signals`. Use that signal’s field and sources to establish the scope of the stop. An empty list gives no permission to retry.
 

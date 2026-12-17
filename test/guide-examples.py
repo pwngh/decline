@@ -101,15 +101,16 @@ def check_cli(examples):
                 args[:2] = [cli]
             assert args[0] == cli
             replies.append(json.loads(run(args, body)))
-    sale, iso, hold = replies
+    sale, next_step, iso, hold = replies
     assert sale["signals"][1]["result"]["baseAction"] == "stop_recurring"
+    assert next_step["stops"] == [{"signalIndex": 1, "action": "stop_recurring"}]
     assert iso["reason"] == "do_not_honor"
     assert hold["primary"]["reason"] == "held_for_review"
 
 
 def check_skill(examples):
     arguments = [json.loads(e.source) for e in examples if e.path.name == "SKILL.md" and e.language == "json"]
-    tools = ["lookup", "inspect", "detect_and_inspect", "inspect_batch"]
+    tools = ["lookup", "decide", "detect_and_inspect", "inspect_batch"]
     assert len(arguments) == len(tools)
     frames = []
     for i, (name, args) in enumerate(zip(tools, arguments)):
@@ -127,7 +128,8 @@ def check_skill(examples):
         r["result"]["structuredContent"] for r in sorted(replies, key=lambda r: r["id"])
     ]
     assert exact["reason"] == "insufficient_funds"
-    assert [s["result"]["baseAction"] for s in sale["signals"]] == ["contact_customer", "stop_recurring"]
+    assert sale["primaryDecision"]["action"] == "contact_customer"
+    assert [stop["action"] for stop in sale["stops"]] == ["stop_recurring"]
     assert (
         hold["detectedOperation"] == "authorizeNet.transaction"
         and hold["primary"]["reason"] == "held_for_review"

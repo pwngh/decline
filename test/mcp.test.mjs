@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {PassThrough, Readable, Writable} from 'node:stream';
 import test from 'node:test';
-import {detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
-import {adviceReports, detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
+import {decide, detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
+import {adviceReports, decision, detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
 import {openApi} from '../api/openapi.mjs';
 import {serveMcp} from '../clients/javascript/mcp.mjs';
 
@@ -34,8 +34,9 @@ test('modern requests are independent and return the full public lookup and insp
     },
   };
   const cases = [
-    ...adviceReports.flatMap(({input, query, answer, report, detected}) => [
+    ...adviceReports.flatMap(({input, query, answer, decision, report, detected}) => [
       ['lookup', query, answer],
+      ['decide', input, decision],
       ['inspect', input, report],
       ['detect_and_inspect', {response: input.response}, detected],
     ]),
@@ -43,6 +44,12 @@ test('modern requests are independent and return the full public lookup and insp
     ['lookup', exact, lookup(exact)],
     ['lookup', {...exact, code: '04'}, unknown],
     ['lookup', {...exact, code: 4}, {error: 'invalid_input'}],
+    ['decide', payload, decide(payload)],
+    // A single code belongs to lookup. Never answer it from the whole-response tool.
+    ['decide', {processor: 'nacha', code: 'R24'}, {error: 'invalid_input'}],
+    ['decide', {...exact, response: payload.response}, {error: 'invalid_input'}],
+    ['decide', {processor: 'plaid', response: {webhook_type: 'AUTH', webhook_code: 'AUTOMATICALLY_VERIFIED'}},
+      {error: 'operation_required', operations: ['authError', 'authWebhook']}],
     ['inspect', payload, inspect(payload)],
     ['inspect_batch', {items: [payload, null]}, {results: inspectBatch([payload, null])}],
     ['inspect_batch', {items: {}}, {error: 'invalid_input'}],
@@ -74,6 +81,7 @@ test('modern requests are independent and return the full public lookup and insp
 test('unknown codes stay out of MCP text and structured content', async () => {
   const cases = [
     ['lookup', unlisted, unknown],
+    ['decide', payload, decision],
     ['inspect', payload, report],
     ['inspect_batch', {items: [payload]}, {results: [report]}],
     ['detect_and_inspect', {response: payload.response}, detected],
@@ -105,7 +113,8 @@ test('handshake clients and modern metadata select the right protocol on each re
   assert.deepEqual(results.map(({id}) => id), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.equal(results[0].error.code, -32602);
   assert.equal(results[1].result.protocolVersion, '2025-11-25');
-  assert.deepEqual(results[2].result.tools.map(tool => tool.name), ['lookup', 'inspect', 'inspect_batch', 'detect_and_inspect']);
+  assert.deepEqual(results[2].result.tools.map(tool => tool.name),
+      ['lookup', 'decide', 'inspect', 'inspect_batch', 'detect_and_inspect']);
   assert.equal(results[2].result.resultType, undefined);
   assert.deepEqual(results[3].result.supportedVersions, ['2026-07-28', '2025-11-25']);
   assert.equal(results[3].result.cacheScope, 'public');
@@ -119,6 +128,7 @@ test('handshake clients and modern metadata select the right protocol on each re
 test('MCP names its input fields and describes every bound processor and operation', async () => {
   const [{result}] = await exchange([request(1, 'tools/list', {_meta: meta})]);
   const {inputSchema: schema} = result.tools.find(tool => tool.name === 'inspect');
+  assert.deepEqual(result.tools.find(tool => tool.name === 'decide').inputSchema, schema);
   assert.equal(schema.type, 'object');
   assert.deepEqual(Object.keys(schema.properties), ['processor', 'operation', 'response']);
   assert.deepEqual(schema.required, ['processor', 'response']);
@@ -143,7 +153,8 @@ test('MCP advertises frame and batch limits and calls out secondary stops', asyn
   for (const tool of result.tools) {
     assert.match(tool.description, /65536 UTF-8 bytes/u);
     assert.match(tool.description, /Unmapped results omit the code/u);
-    if (tool.name !== 'lookup') assert.match(tool.description, /stop and stop_recurring on secondary signals/u);
+    if (tool.name === 'decide') assert.match(tool.description, /every stops\[\]\.action .* even if primaryDecision is null/u);
+    else if (tool.name !== 'lookup') assert.match(tool.description, /stop and stop_recurring on secondary signals/u);
   }
   const batch = result.tools.find(tool => tool.name === 'inspect_batch');
   assert.equal(batch.inputSchema.properties.items.maxItems, 1000);

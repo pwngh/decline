@@ -336,9 +336,12 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                             self.assertEqual(list(result), ["primaryDecision", "stops", "report"])
 
         with local_api() as port:
-            for label, payload, want in self.cases:
-                with self.subTest(client="HTTP", case=label), closing(HTTPConnection("127.0.0.1", port, timeout=5)) as api:
-                    api.request("POST", "/v1/inspect", json.dumps(payload), {"Content-Type": "application/json"})
+            for label, payload, want, path in (
+                (label, payload, want, path) for label, payload, report in self.cases
+                for path, want in (("/v1/inspect", report), ("/v1/decide", self.raw_decision(report)))
+            ):
+                with self.subTest(client="HTTP", case=label, path=path), closing(HTTPConnection("127.0.0.1", port, timeout=5)) as api:
+                    api.request("POST", path, json.dumps(payload), {"Content-Type": "application/json"})
                     with api.getresponse() as response:
                         self.assertEqual(response.status, 400 if "error" in want else 200)
                         self.assertEqual(response.headers.get_content_type(), "application/json")

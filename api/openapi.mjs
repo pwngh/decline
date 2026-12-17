@@ -58,18 +58,22 @@ function changelogRoute() {
   return { get };
 }
 
-function decisionRoute(input) {
+function decisionRoute(input, limit) {
   const parameters = Object.entries(input.properties).map(([name, schema]) => ({
     name, in: "query", required: input.required.includes(name), schema,
   }));
   const get = read("Get the cited next step for one response field.", ref("Decision"), parameters);
-  get.description = input.description + " For the outcome of a complete response, send it to POST /v1/inspect.";
+  get.description = input.description + " To decide on a complete response, send it to POST /v1/decide.";
   get["x-query-schema"] = ref("DecisionInput");
   get.responses[400] = noStoreReply("Invalid, ambiguous or unsupported input.", ref("DecisionInvalid"));
   get.responses[404] = noStoreReply("Code absent from the selected field.", ref("DecisionUnknown"));
-  get.responses[405] = noStoreReply("Use GET.", error("method_not_allowed"), { Allow: allow("GET") });
   get.responses[422] = noStoreReply("This entry requires a decision rule the service cannot apply.", ref("DecisionUnavailable"));
-  return { get };
+  const { post } = inspectionRoute("Get the next step, explicit stops and full inspection for a complete response.",
+    ref("InspectInput"), ref("ResponseDecision"), [ref("Invalid"), ref("OperationRequired")], limit);
+  post.responses[200].description = "The decision, including when the primary outcome is unresolved.";
+  get.responses[405] = post.responses[405] =
+    noStoreReply("Use GET or POST.", error("method_not_allowed"), { Allow: allow("GET, POST") });
+  return { get, post };
 }
 
 function noStoreReply(description, schema, headers = {}) {
@@ -108,6 +112,10 @@ function components() {
     InspectInput: inspectInputSchema(),
     Signal: object({ field: text, index: { type: "integer", minimum: 0 },
       result: oneOf(ref("Matched"), ref("Unknown"), ref("Invalid")) }, ["field", "result"]),
+    ResponseDecision: object({
+      primaryDecision: oneOf(ref("Decision"), ref("DecisionUnavailable"), { type: "null" }),
+      stops: array(ref("DecisionStop")), report: ref("Inspection"),
+    }),
     Inspection: object({ processor: text, api: text, operation: text,
       primary: oneOf(ref("Matched"), { type: "null" }), signals: array(ref("Signal")) }),
     InspectionItem: oneOf(ref("Inspection"), ref("Invalid"), ref("OperationRequired")),
@@ -152,7 +160,7 @@ export function openApi(dataVersion, inspectionLimit, maxBatchItems) {
       "/openapi.json": { get: read("Read the OpenAPI description.", { type: "object" }) },
       "/v1/processors": { get: read("List catalog profiles and field counts.", array(ref("Profile"))) },
       "/v1/{processor}/codes": codeListRoute(),
-      "/v1/decide": decisionRoute(schemas.DecisionInput),
+      "/v1/decide": decisionRoute(schemas.DecisionInput, inspectionLimit),
       "/v1/vocabulary": { get: read("List the entry schema's allowed vocabulary values.", ref("Vocabulary")) },
       "/v1/version": { get: read("Read the bundled data version and its changelog link.", ref("Version")) },
       "/v1/changelogs/{file}": changelogRoute(),

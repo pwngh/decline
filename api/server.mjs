@@ -5,7 +5,7 @@ import { detectAndInspect, inspect, inspectBatch, lookup } from "@pwngh/decline"
 import { withCatalog } from "../clients/javascript/catalog-integrity.mjs";
 import { decideIn } from "../clients/javascript/decision.mjs";
 import { maxBatchItems } from "../clients/javascript/inspection.mjs";
-import { transportResult } from "../clients/javascript/transport-result.mjs";
+import { decideResponse, transportResult } from "../clients/javascript/transport-result.mjs";
 import { loadChangelogs, processorCodeLists, vocabulary } from "./catalog.mjs";
 import { openApi } from "./openapi.mjs";
 
@@ -98,10 +98,12 @@ function decisionInput(query) {
   return input;
 }
 
+// GET answers for one field. POST reads a whole response, as inspection does.
 function decision(request, response) {
+  if (request.method === "POST") return inspection(request, response, decideResponse);
   response.setHeader("Cache-Control", "no-store");
   if (request.method !== "GET") {
-    response.setHeader("Allow", "GET");
+    response.setHeader("Allow", "GET, POST");
     return json(response, 405, { error: "method_not_allowed" });
   }
   const query = request.url.slice("/v1/decide".length);

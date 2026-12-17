@@ -268,8 +268,8 @@ test('GET revalidates the exact decision representation and other methods receiv
   assert.equal(changed.status, 200);
   assert.notEqual(changed.headers.get('etag'), tag);
   await changed.text();
-  const wrongMethod = await expectError(query, 405, {error: 'method_not_allowed'}, {method: 'POST'});
-  assert.equal(wrongMethod.headers.get('allow'), 'GET');
+  const wrongMethod = await expectError(query, 405, {error: 'method_not_allowed'}, {method: 'PUT'});
+  assert.equal(wrongMethod.headers.get('allow'), 'GET, POST');
 });
 
 test('a future context rule or retry cannot silently become a context-free decision', () => {

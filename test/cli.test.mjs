@@ -4,8 +4,8 @@ import {once} from 'node:events';
 import {createInterface} from 'node:readline';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
-import {adviceReports, detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
+import {decide, detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
+import {adviceReports, decision, detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
 
 const cli = fileURLToPath(new URL('../bin/decline.mjs', import.meta.url));
 const scope = {processor: 'authorize.net', api: 'json', field: 'transactionResponse.responseCode'};
@@ -42,12 +42,32 @@ test('scoped inspect retains matched and unmapped signals and operation errors',
   assert.equal(unspecified.stderr, 'input: operation_required\n');
 });
 
+test('decide leads with the next step and every stop, and takes the same flags as inspect', () => {
+  const response = {status: 'processor_declined', processorResponseCode: '2001', merchantAdviceCode: '21'};
+  for (const flags of [[], ['--operation', 'transaction']]) {
+    const result = run(['decide', '--processor', 'braintree', ...flags], JSON.stringify(response));
+    assert.deepEqual([result.status, result.stderr], [0, '']);
+    const value = JSON.parse(result.stdout);
+    assert.deepEqual(Object.keys(value), ['primaryDecision', 'stops', 'report']);
+    assert.equal(value.primaryDecision.action, 'contact_customer');
+    assert.deepEqual(value.stops, [{signalIndex: 2, action: 'stop_recurring'}]);
+    assert.deepEqual(value, decide({processor: 'braintree', operation: 'transaction', response}));
+  }
+  const alone = run(['decide', '--processor', 'braintree', '--ndjson'],
+      JSON.stringify({merchantAdviceCode: '03'}) + '\nnot json\n');
+  const [first, second] = alone.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual([first.primaryDecision, first.stops], [null, [{signalIndex: 0, action: 'stop'}]]);
+  assert.deepEqual([alone.status, second, alone.stderr], [1, {error: 'invalid_json'}, 'line 2: invalid JSON\n']);
+});
+
 test('response routing errors survive CLI detection and inspection', () => {
   const hook = {webhook_type: 'AUTH', webhook_code: 'AUTOMATICALLY_VERIFIED'};
   const error = {last_payment_error: {decline_code: 'lost_card'}};
   for (const [args, input, expected] of [
     [['detect-and-inspect'], error, {error: 'unrecognized_operation'}],
     [['inspect', '--processor', 'plaid'], hook, {error: 'operation_required', operations: ['authError', 'authWebhook']}],
+    [['decide', '--processor', 'plaid'], hook, {error: 'operation_required', operations: ['authError', 'authWebhook']}],
+    [['decide', '--processor', 'stripe'], null, {error: 'invalid_input'}],
   ]) {
     const result = run(args, JSON.stringify(input));
     assert.equal(result.status, 1);
@@ -58,13 +78,15 @@ test('response routing errors survive CLI detection and inspection', () => {
 
 test('advice keeps its field order and unknown codes stay out of stdout and stderr', () => {
   for (const [args, input, expected] of [
-    ...adviceReports.flatMap(({input, query, answer, report, detected}) => [
+    ...adviceReports.flatMap(({input, query, answer, decision, report, detected}) => [
       [['lookup'], query, answer],
+      [['decide', '--processor', input.processor], input.response, decision],
       [['inspect', '--processor', input.processor], input.response, report],
       [['detect-and-inspect'], input.response, detected],
     ]),
     [['inspect-batch'], adviceReports.map(item => item.input), adviceReports.map(item => item.report)],
     [['lookup'], unlisted, unknown],
+    [['decide', '--processor', 'stripe'], payload.response, decision],
     [['inspect', '--processor', 'stripe'], payload.response, report],
     [['inspect-batch'], [payload], [report]],
     [['detect-and-inspect', '--ndjson'], payload.response, detected],
@@ -73,6 +95,7 @@ test('advice keeps its field order and unknown codes stay out of stdout and stde
     assert.equal(result.status, 0);
     assert.equal(result.stderr, '');
     assert.deepEqual(JSON.parse(result.stdout), expected);
+    assert.doesNotMatch(result.stdout, /4242424242424242|tok_private_test/u);
   }
 });
 
@@ -105,7 +128,8 @@ test('NDJSON emits a result while stdin is still open', {timeout: 6000}, async t
 });
 
 test('bad options fail before reading input and empty NDJSON is a successful empty batch', () => {
-  for (const args of [[], ['inspect'], ['lookup', '--processor', 'private-value'],
+  for (const args of [[], ['inspect'], ['decide'], ['lookup', '--processor', 'private-value'],
+    ['decide', '--processor', 'private-value'], ['decide', '--processor', 'stripe', '--operation', 'private-value'],
     ['--mcp', '--ndjson'], ['--mcp', '--mcp'], ['--mcp', 'private-value', '--help'],
     ['inspect', '--processor', 'stripe', '--processor', 'other'], ['inspect', '--operation'],
     ['inspect', '--processor', 'private-value', '--ndjson'],

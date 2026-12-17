@@ -2,7 +2,7 @@ import {pipeline} from 'node:stream/promises';
 import manifest from '../../package.json' with {type: 'json'};
 import {detectAndInspect, inspect, inspectBatch, lookup, processors} from './index.mjs';
 import {maxBatchItems} from './inspection.mjs';
-import {transportResult} from './transport-result.mjs';
+import {decideResponse, transportResult} from './transport-result.mjs';
 import {inspectToolSchema} from './inspect-schema.mjs';
 
 const current = '2026-07-28';
@@ -17,8 +17,12 @@ const maxBytes = 64 * 1024;
 const frameLimit = `Limit the complete JSON-RPC request to ${maxBytes} UTF-8 bytes.`;
 const checkSignals = 'Read every signals[].result.baseAction, even if primary is null. ' +
   'Honor stop and stop_recurring on secondary signals within their scope.';
+const checkStops = 'Honor every stops[].action within its scope, even if primaryDecision is null. ' +
+  'An empty list never authorizes a retry. Check report.signals[].result for pause_customer_transfers and cardStatus retire.';
+const guidance = {lookup: '', decide: checkStops};
 const actions = {
   lookup: lookupWithHints,
+  decide: decideResponse,
   inspect,
   inspect_batch: (args) => inspectBatch(args?.items),
   detect_and_inspect: (args) => detectAndInspect(args?.response),
@@ -32,6 +36,11 @@ const tools = [
       type: 'object', additionalProperties: false, required: ['processor', 'field', 'code'],
       properties: {processor: string, api: string, field: string, code: string},
     },
+  },
+  {
+    name: 'decide',
+    description: 'Get the suggested next step for a processor response. Return primaryDecision, then every explicit stop, then the full inspection as report. Specify operation for processors with multiple bindings. Supply only relevant response fields.',
+    inputSchema: inspectToolSchema(),
   },
   {
     name: 'inspect',
@@ -52,7 +61,7 @@ const tools = [
   },
 ].map(tool => ({
   ...tool,
-  description: [tool.description, tool.name === 'lookup' ? '' : checkSignals,
+  description: [tool.description, guidance[tool.name] ?? checkSignals,
     'Unmapped results omit the code.', frameLimit].filter(Boolean).join(' '),
   annotations: {readOnlyHint: true, openWorldHint: false},
 }));
