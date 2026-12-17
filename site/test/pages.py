@@ -3,14 +3,18 @@
 from base64 import b64encode
 from hashlib import sha256
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 import re
+import sys
 import unittest
-from urllib.parse import unquote, unquote_plus, urljoin, urlsplit
+from urllib.parse import quote, unquote, unquote_plus, urljoin, urlsplit
 
 SITE = Path(__file__).resolve().parents[1]
 BUILD = SITE / "build/client"
 DOCS = SITE.parent / "docs"
+sys.path.insert(0, str(SITE.parent / "clients/python"))
+import decline  # noqa: E402  The library's Python client reads the same catalog.
 ORIGIN = "https://pwngh.github.io"
 BASE = ORIGIN + "/decline/"
 
@@ -112,11 +116,17 @@ class Page(HTMLParser):
             self.inline_scripts[-1] += data
 
 
-def moved(address):
-    """The new address for an old one, including an old address quoted inside another link."""
+def moved(address, here=None):
+    """The new address for an old one, including an old address quoted inside another link.
+
+    A search link on page `here` used to open the homepage. Search now opens on the page itself.
+    """
     address = re.sub(r"(/decline/)index\.html", r"\1", unquote_plus(address))
     address = re.sub(r"(/decline/)usage\.html", r"\1docs/", address)
-    return re.sub(r"(/decline/(?:reference|(?:providers|categories)/[\w-]+))\.html", r"\1/", address)
+    address = re.sub(r"(/decline/(?:reference|(?:providers|categories)/[\w-]+))\.html", r"\1/", address)
+    if here and address.startswith(BASE + "?q="):
+        address = here + address.removeprefix(BASE)
+    return address
 
 
 class BuiltPages(unittest.TestCase):
@@ -183,7 +193,33 @@ class BuiltPages(unittest.TestCase):
                         text = text.replace(before, after)
                     self.assertEqual(new.text(region), text)
                     self.assertEqual([unquote_plus(link) for link in new.links[region]],
-                                     [moved(link) for link in old.links[region]])
+                                     [moved(link, new.address) for link in old.links[region]])
+
+    def test_search_finds_every_row_on_its_page(self):
+        index = json.loads((BUILD / "search-index.json").read_text(encoding="utf-8"))
+        catalog = json.loads((BUILD / "catalog.json").read_text(encoding="utf-8"))
+        self.assertEqual(catalog["dataVersion"], index["dataVersion"])
+        expected = sum(sum(profile["fields"].values()) for profile in decline.processors())
+        self.assertEqual(sum(map(len, index["entriesByScope"].values())), expected)
+        unlisted = {path: [i for i in page.ids if i.startswith("code:")]
+                    for path, page in self.pages.items() if path.startswith("providers/")}
+        for scope, rows in index["entriesByScope"].items():
+            processor, api, field = scope.split("|")
+            name, path = index["scopes"][scope]
+            for code, *values in rows:
+                result = decline.lookup({"processor": processor, "api": api, "field": field, "code": code})
+                self.assertEqual(values, [result["reason"], result["processorText"], result["baseAction"],
+                                          result["audience"], result["errorKind"], result["cardStatus"]])
+                ids = unlisted[path + "index.html"]
+                anchor = row_id(processor, api, field, code)
+                self.assertIn(anchor, ids, f"{name} {code}")
+                ids.remove(anchor)
+        self.assertEqual({path: ids for path, ids in unlisted.items() if ids}, {})
+
+
+def row_id(*parts):
+    """The id of a code's row: its catalog key, escaped as the pages escape it."""
+    return "code:" + ":".join(quote(part, safe="-_.~").replace("%", "~") for part in parts)
 
 
 if __name__ == "__main__":

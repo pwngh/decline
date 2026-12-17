@@ -1,5 +1,6 @@
 // Everything on the catalog pages comes from calling the library itself while the site is built.
 import { lookup, processors, type Matched } from "@pwngh/decline";
+import type { IndexRow, SearchIndex } from "./search/search.ts";
 import { processorCodeLists } from "../../api/catalog.mjs";
 import catalog from "../../data/catalog.json";
 import { PROVIDERS, type Category, type Provider } from "./content/catalog.ts";
@@ -107,4 +108,48 @@ export function categoryProviders({ field, value }: Category) {
     const count = sections.reduce((sum, { rows }) => sum + rows.length, 0);
     return count ? [{ provider, sections, count }] : [];
   });
+}
+
+/** Every row the provider pages list, in the same order, with what the search dialog matches and filters on. */
+export function searchIndex(): SearchIndex {
+  const scopes: SearchIndex["scopes"] = {};
+  const entriesByScope: SearchIndex["entriesByScope"] = {};
+  for (const provider of PROVIDERS) {
+    for (const { api, field, rows } of allSections.get(provider.id)!) {
+      const scope = [provider.id, api, field].join("|");
+      scopes[scope] = [provider.name, `providers/${provider.slug}/`];
+      entriesByScope[scope] = rows.map(({ code }): IndexRow => {
+        const { reason, processorText, baseAction, audience, errorKind, cardStatus } = lookup({
+          processor: provider.id,
+          api,
+          field,
+          code,
+        }) as Matched;
+        return [code, reason, processorText, baseAction, audience, errorKind, cardStatus];
+      });
+    }
+  }
+  return {
+    dataVersion,
+    scopes,
+    entriesByScope,
+    guides: [
+      ["API Reference", "reference/", "SDK contract"],
+      [
+        "Public Calls & Parameters",
+        "reference/#calls",
+        "SDK signatures lookup inspect inspectBatch inspect_many detectAndInspect detect_and_inspect decide customerText customer_text processors provider operations",
+      ],
+      [
+        "Output Fields, Enums & Error Shapes",
+        "reference/#outputs",
+        "response fields catalog entry reason baseAction action cardStatus errorKind audience processorDeclineType networkDeclineCategory",
+      ],
+    ],
+  };
+}
+
+/** The catalog as the browser loads it for comparisons and inspection: the library's own file, without spaces. */
+export function catalogFile() {
+  return JSON.stringify(catalog);
 }

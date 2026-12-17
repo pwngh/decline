@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 import { CATEGORIES, PROVIDER_GROUPS, PROVIDERS } from "../content/catalog.ts";
 import { REPOSITORY_URL, to } from "../site.ts";
+import { SearchButton } from "./search.tsx";
 
 // GitHub's mark from Octicons 3f36397, icons/mark-github-16.svg. See THIRD_PARTY_NOTICES.md.
 const GITHUB_MARK =
@@ -120,6 +121,7 @@ export function Sidebar() {
         </a>
         <GitHubLink />
       </div>
+      <SearchButton />
       <button type="button" className="menu-toggle" popoverTarget="sections">
         Menu
       </button>
