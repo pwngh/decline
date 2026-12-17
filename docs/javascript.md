@@ -86,7 +86,7 @@ JSON
 JSON
 ```
 
-`decide` and `inspect` take the same flags. Add `--operation` when the processor has several, such as Authorize.net. `decide` returns `primaryDecision`, then `stops`, then the same inspection as `report`.
+`decide` needs 0.74.0 or later and takes the same flags as `inspect`. Add `--operation` when the processor has several, such as Authorize.net. `decide` returns `primaryDecision`, then `stops`, then the same inspection as `report`.
 
 In updated builds, HTTP, CLI and MCP return only `reason: "unknown"` and `dataVersion` for an unmapped code. Inspection signals keep the field and any item index. Use the offline clients if you need the original value. Retained HTTP images at `/v1@…/` keep their original response format and may return the submitted code.
 

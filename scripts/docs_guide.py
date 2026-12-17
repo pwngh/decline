@@ -527,7 +527,8 @@ if ("error" in result) {
             "response": {"transactionResponse": {"responseCode": "4", "avsResultCode": "N"}},
         }), "shell", "curl"),
         '<p>On the command line, pipe the bare response to <code>decline decide --processor ID</code>. '
-        'An <a href="#mcp">MCP client</a> calls the <code>decide</code> tool with the same three fields.</p>',
+        'An <a href="#mcp">MCP client</a> calls the <code>decide</code> tool with the same three fields. '
+        'All three need version 0.74.0 or later.</p>',
         '<p><code>report</code> contains the complete inspection, including unmapped codes and separate advice. '
         '<code>primaryDecision</code> describes the selected field and is <code>null</code> for an unresolved '
         'primary. Check for an <code>error</code> on the outer result when processing arbitrary input. '
@@ -609,7 +610,8 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         '<p>Expect insufficient funds and advice to contact the customer. The second answer must also say to '
         '<strong>stop the affected recurring payment</strong>. Check <code>dataVersion</code> against your pin.</p>',
         '<h3>Read all the signals</h3>',
-        '<p>Check the server’s catalog version. The published 0.73.0 pin does not include the 0.74.0 advice fields.</p>',
+        '<p>Check the server’s catalog version. The published 0.73.0 pin does not include '
+        '<code>decide</code> or the 0.74.0 advice fields.</p>',
         '<p><code>lookup</code> takes an exact field and string code. <code>decide</code> and '
         '<code>inspect</code> take a processor, its response, and an operation when required. '
         '<code>decide</code> returns the suggested next step and every stop ahead of the inspection. '
