@@ -325,6 +325,21 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
                 {
                     $primary = $candidate ;
                     $detailRule = primaryRule($binding, $primary) ;
+                    $refusal = $detailRule['refusal'] ?? null ;
+                    if ($refusal !== null)
+                    {
+                        // PayPal completes an order even when it refuses a payment. The order status is then no outcome.
+                        $statuses = responseValues($name, $body, $refusal['field'], $nativeArrays, strict: true) ?? [] ;
+                        $isRefusal = static fn (mixed $status): bool => in_array($status, $refusal['codes'], true) ;
+                        if (array_filter($statuses, $isRefusal))
+                        {
+                            $primary = null ;
+                        }
+                        else
+                        {
+                            $detailRule = null ;
+                        }
+                    }
                 }
             }
         }

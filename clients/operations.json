@@ -238,6 +238,13 @@
     "processor": "paypal",
     "api": "orders-v2",
     "primary": ["status"],
+    "detailPrimary": {
+      "whenField": "status",
+      "whenCodes": ["COMPLETED"],
+      "refusal": {"field": "payment.status", "codes": ["DECLINED", "DENIED", "FAILED"]},
+      "field": "processor_response.response_code",
+      "conflictingReasons": ["approved", "partial_approval", "api_information"]
+    },
     "extra": [
       "processor_response.response_code",
       "processor_response.avs_code",

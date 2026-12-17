@@ -194,7 +194,7 @@ When [handling a duplicate, referral or uncertain outcome](https://developer.squ
 
 ## PayPal Orders v2
 
-`paypal / orders-v2` covers six top-level `status` values. In a purchase unit’s authorization or capture, `processor_response` contains `response_code` (154 values), `avs_code` (24), `cvv_code` (13) and `payment_advice_code` (15). Preserve leading zeros. Even when the [order status](https://developer.paypal.com/api/orders/v2/definitions/order) is `COMPLETED`, inspect the individual [payment](https://developer.paypal.com/api/orders/v2/definitions/purchase_unit) before fulfillment.
+`paypal / orders-v2` covers six top-level `status` values. In a purchase unit’s authorization or capture, `processor_response` contains `response_code` (154 values), `avs_code` (24), `cvv_code` (13) and `payment_advice_code` (15). Preserve leading zeros. Even when the [order status](https://developer.paypal.com/api/orders/v2/definitions/order) is `COMPLETED`, inspect the individual [payment](https://developer.paypal.com/api/orders/v2/definitions/purchase_unit) before fulfillment. From 0.74.0, `decide` and `inspect` never report `COMPLETED` as the outcome of an order with a refused payment.
 
 In PayPal’s [card verification tables](https://developer.paypal.com/platforms/checkout/advanced/customize/card-decline-errors/), Maestro’s literal AVS string `"Null"` means a missing result. A missing field or JSON null provides no lookup key. The CVV table labels unlisted results “All others.” Network context matters for address checks and advice `02` and `03`.
 

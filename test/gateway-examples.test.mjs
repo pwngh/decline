@@ -24,7 +24,8 @@ for (const [processor, file] of Object.entries(files)) {
     assert.equal(result.reason, explanation?.reason ?? null);
     assert.deepEqual(result.sources, explanation?.sources ?? []);
     if (["issuer_decline", "payment_decline"].includes(explanation?.errorKind)) {
-      for (const status of [400, 402, 422]) {
+      // PayPal returns the order successfully even when it refused the capture inside it.
+      for (const status of processor === "paypal" ? [200, 201] : [400, 402, 422]) {
         const decline = mod.normalize(body, status);
         assert.equal(decline.outcome, "declined");
         assert.deepEqual(decline.signals, expected.signals);

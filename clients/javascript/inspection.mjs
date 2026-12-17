@@ -71,6 +71,13 @@ function inspectFields(name, binding, body, lookup, processor, operation) {
         response.permitsPrimary(field, items[0].result.code)) {
       primary = items[0].result;
       detailRule = primaryRule(binding, primary);
+      const refusal = detailRule?.refusal;
+      if (refusal) {
+        // PayPal completes an order even when it refuses a payment. The order status is then no outcome.
+        const refused = response.values(refusal.field, true)?.some(status => refusal.codes.includes(status));
+        if (refused) primary = null;
+        else detailRule = null;
+      }
     }
     for (const item of items) signals.push(item);
   }

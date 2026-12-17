@@ -323,6 +323,67 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                           [signal(field, advice)], processor=processor, api=api)
         self.assert_inspections()
 
+    def test_paypal_refused_payment_in_a_completed_order(self):
+        field = "processor_response.response_code"
+        complete = {**INDEX["paypal", "orders-v2", "status", "COMPLETED"], "dataVersion": VERSION}
+
+        def match(code, name=field):
+            row = INDEX.get(("paypal", "orders-v2", name, code), {"reason": "unknown", "code": code})
+            return {**row, "dataVersion": VERSION}
+
+        def payment(status, code=None, **other):
+            detail = {} if code is None else {"processor_response": {"response_code": code}}
+            return {"status": status, **detail, **other}
+
+        def add(label, want, *captures, authorizations=(), status="COMPLETED"):
+            payments = {"captures": list(captures)}
+            if authorizations:
+                payments = {"authorizations": list(authorizations), **payments}
+            order = match(status, "status")
+            listed = [item.get("processor_response", {}).get("response_code")
+                      for item in (*authorizations, *captures)]
+            signals = [signal("status", order), *(
+                signal(field, {"error": "invalid_input"} if type(code) is not str else match(code), index)
+                for index, code in enumerate(listed) if code not in (None, ""))]
+            self.add_case(label, "order", {"status": status, "purchase_units": [{"payments": payments}]}, signals,
+                          want, processor="paypal", api="orders-v2")
+
+        funds = match("5120")
+        self.assertEqual((funds["reason"], funds["baseAction"]), ("insufficient_funds", "contact_customer"))
+        for status in ("DECLINED", "FAILED"):
+            add(f"one {status} capture", funds, payment(status, "5120"))
+        add("one DENIED authorization", match("9500"), authorizations=[payment("DENIED", "9500")])
+        add("two refusals with one cause", funds, payment("DECLINED", "5120"), payment("DECLINED", "5120"))
+
+        # No single reason covers the order, and "complete" would hide the refusal.
+        refused = payment("DECLINED", "5120")
+        for label, *captures in (
+            ("another payment succeeded", refused, payment("COMPLETED", "0000")),
+            ("another payment has no code", refused, payment("COMPLETED")),
+            ("different causes", refused, payment("DECLINED", "5400")),
+            ("no code", payment("DECLINED")),
+            ("blank code", payment("DECLINED", "")),
+            ("unmapped code", payment("DECLINED", "ZZZZ")),
+            ("invalid code", payment("DECLINED", 5120)),
+            ("approval code", payment("DECLINED", "0000")),
+            ("partial approval code", payment("DECLINED", "1000")),
+            ("code that points to another field", payment("DECLINED", "PPAV")),
+        ):
+            add(f"refused, {label}", None, *captures)
+        add("refused capture of an authorization", None, refused, authorizations=[payment("CAPTURED", "0000")])
+
+        # Without a refusal the order status keeps its meaning.
+        for label, *captures in (
+            ("captured", payment("COMPLETED", "0000")), ("pending", payment("PENDING", "0000")),
+            ("no payment status", {"processor_response": {"response_code": "5120"}}),
+            ("unfamiliar payment status", payment("declined", "5120")),
+            ("unusable payment status", payment(["DECLINED"], "5120")), ("no payments",),
+        ):
+            add(label, complete, *captures)
+        for status in ("APPROVED", "SAVED", "VOIDED"):
+            add(f"{status} order with a refusal", match(status, "status"), refused, status=status)
+        self.assert_inspections()
+
     def assert_inspections(self):
         inputs = [request for _, request, _ in self.cases]
         for method in ("inspect", "decide"):

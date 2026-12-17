@@ -63,6 +63,7 @@ def _values(body, field, *, singleton_lists=(), optional=False):
 def _order_values(order, field, *, strict=False):
     if field == "status":
         return _values(order, field)
+    path = field.replace("payment.", "")
 
     # Every field below status is optional, so inspection skips a blank section.
     def blank(value):
@@ -92,7 +93,7 @@ def _order_values(order, field, *, strict=False):
             if not isinstance(payments[group], list):
                 return invalid_group
             for payment in payments[group]:
-                values.extend(_values(payment, field, optional=strict))
+                values.extend(_values(payment, path, optional=strict))
     return values
 
 
@@ -522,6 +523,14 @@ def _inspect_response(name, spec, body, lookup):
             if "sources" in result and result["code"].startswith(prefix_by_field.get(field, "")):
                 primary = result
                 detail_rule = _primary_rule(spec, primary)
+                refusal = detail_rule and detail_rule.get("refusal")
+                if refusal:
+                    # PayPal completes an order even when it refuses a payment. The order status is then no outcome.
+                    statuses = _order_values(body, refusal["field"], strict=True) or ()
+                    if any(status in refusal["codes"] for status in statuses):
+                        primary = None
+                    else:
+                        detail_rule = None
         signals.extend(field_signals)
 
     return {

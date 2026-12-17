@@ -61,6 +61,7 @@ function orderValues(order, field, strict = false) {
   if (field === 'status') {
     return valuesAt(order, field);
   }
+  const path = field.replace('payment.', '');
   // Every field below status is optional, so inspection skips a blank section.
   const has = (record, key) => Object.hasOwn(record, key) && !(strict && isBlank(record[key]));
   const units = own(order, 'purchase_units');
@@ -93,7 +94,7 @@ function orderValues(order, field, strict = false) {
         return strict ? undefined : [undefined];
       }
       for (const payment of group) {
-        values.push(...valuesAt(payment, field, undefined, strict));
+        values.push(...valuesAt(payment, path, undefined, strict));
       }
     }
   }

@@ -371,6 +371,7 @@ function orderValues(mixed $order, string $field, bool $nativeArrays, bool $stri
     {
         return valuesAt($order, $field, $nativeArrays) ;
     }
+    $path = str_replace('payment.', '', $field) ;
     // Every field below status is optional, so inspection skips a blank section.
     $blank = static fn (mixed $value): bool => $strict && ($value === null || $value === '') ;
     $units = property($order, 'purchase_units') ;
@@ -416,7 +417,7 @@ function orderValues(mixed $order, string $field, bool $nativeArrays, bool $stri
             }
             foreach ($records as $payment)
             {
-                foreach (valuesAt($payment, $field, $nativeArrays, optional: $strict) as $value)
+                foreach (valuesAt($payment, $path, $nativeArrays, optional: $strict) as $value)
                 {
                     $values[] = $value ;
                 }
