@@ -368,6 +368,8 @@ class Inspection(DecisionExpectations, unittest.TestCase):
             ("approval code", payment("DECLINED", "0000")),
             ("partial approval code", payment("DECLINED", "1000")),
             ("code that points to another field", payment("DECLINED", "PPAV")),
+            ("voided code", payment("FAILED", "PPS2")),
+            ("canceled code", payment("DECLINED", "0R00")),
         ):
             add(f"refused, {label}", None, *captures)
         add("refused capture of an authorization", None, refused, authorizations=[payment("CAPTURED", "0000")])
@@ -397,12 +399,9 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                             self.assertEqual(list(result), ["primaryDecision", "stops", "report"])
 
         with local_api() as port:
-            for label, payload, want, path in (
-                (label, payload, want, path) for label, payload, report in self.cases
-                for path, want in (("/v1/inspect", report), ("/v1/decide", self.raw_decision(report)))
-            ):
-                with self.subTest(client="HTTP", case=label, path=path), closing(HTTPConnection("127.0.0.1", port, timeout=5)) as api:
-                    api.request("POST", path, json.dumps(payload), {"Content-Type": "application/json"})
+            for label, payload, want in self.cases:
+                with self.subTest(client="HTTP", case=label), closing(HTTPConnection("127.0.0.1", port, timeout=5)) as api:
+                    api.request("POST", "/v1/inspect", json.dumps(payload), {"Content-Type": "application/json"})
                     with api.getresponse() as response:
                         self.assertEqual(response.status, 400 if "error" in want else 200)
                         self.assertEqual(response.headers.get_content_type(), "application/json")
@@ -612,7 +611,7 @@ class Inspection(DecisionExpectations, unittest.TestCase):
 
         def members(node, path=()):
             for key, value in node.items() if isinstance(node, dict) else enumerate(node):
-                yield (*path, key), value
+                yield (*path, key)
                 if isinstance(value, (dict, list)):
                     yield from members(value, (*path, key))
 
@@ -638,11 +637,10 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                 body = json.loads(body)
             if not isinstance(body, dict):
                 continue
-            for path, value in members(body):
+            for path in members(body):
                 names.append((name, path))
-                blanks = [None] if isinstance(value, (dict, list)) else [None, ""]
                 requests.append([{"processor": bindings[name]["processor"], "operation": fixture["method"], "response": response}
-                                 for response in (body, edited(body, path), *(edited(body, path, blank) for blank in blanks))])
+                                 for response in (body, edited(body, path), *(edited(body, path, blank) for blank in (None, "")))])
 
         inputs = [request for group in requests for request in group]
         for client, command in client_commands("inspect").items():

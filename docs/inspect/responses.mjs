@@ -292,7 +292,7 @@ export function fieldApplies(body, binding, field) {
     allowed.includes(dataAt(body, path, null)))) return false;
   if (field.startsWith('processing.')) {
     const processing = dataAt(body, 'processing');
-    if (processing === null || (Array.isArray(processing) && !processing.length)) return false;
+    if (isBlank(processing) || (Array.isArray(processing) && !processing.length)) return false;
   }
   return true;
 }
@@ -447,7 +447,7 @@ export function responseFields(name, binding, input, inspecting = false) {
     },
     values(field, strict = false) {
       if (!fieldApplies(body, binding, field)) return [];
-      // A main field, or the reason a request failed, stays visible when it is blank.
+      // A field that can decide the outcome stays visible when it is blank.
       const optional = strict && !binding.primary.includes(field) && !(failedRequest && envelope.fields.includes(field));
       if (binding.extraWhen && binding.extra.includes(field)) {
         const value = dataAt(body, field, missing);

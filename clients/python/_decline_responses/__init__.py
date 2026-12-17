@@ -471,7 +471,7 @@ def _inspect_response(name, spec, body, lookup):
     envelope = spec.get("requestEnvelope", {})
     envelope_fields = envelope.get("fields", ())
     prefix_by_field = {}
-    # A main field, or the reason a request failed, stays visible when it is blank.
+    # A field that can decide the outcome stays visible when it is blank.
     required = {*spec["primary"]}
     if envelope and envelope["status"].split(".", 1)[0] in body:
         status, = _values(body, envelope["status"])

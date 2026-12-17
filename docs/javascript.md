@@ -271,7 +271,7 @@ if ("error" in report) {
 
 Braintree selects the detail for the failed stage. On `processor_declined`, a consistent 2xxx authorization detail can become primary. Code `3000` describes a processing network failure, and refund code `1005` reports submission for settlement. In those cases the status stays primary and the code remains in `signals`. [Authorization response codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses/)
 
-Braintree inspection skips absent, null or empty AVS, CVV, merchant advice and ACH return codes. A populated code such as `"03"` remains a separate signal.
+From 0.74.0, inspection treats a null or empty optional field as absent for every processor. A blank Braintree AVS, CVV, merchant advice or ACH return code adds no signal. A populated code such as `"03"` remains a separate signal. A blank main field, such as a PayPal order `status`, stays in `signals` as `invalid_input`.
 
 PayPal marks an order `COMPLETED` even when it refused a payment in it. If a capture is `DECLINED` or `FAILED`, or an authorization is `DENIED`, the processor response code becomes primary when every payment carries the same one. Otherwise `primary` is null. The order status stays in `signals`. [PayPal order status](https://developer.paypal.com/api/orders/v2/definitions/order_status/)
 

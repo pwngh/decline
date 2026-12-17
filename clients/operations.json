@@ -243,7 +243,7 @@
       "whenCodes": ["COMPLETED"],
       "refusal": {"field": "payment.status", "codes": ["DECLINED", "DENIED", "FAILED"]},
       "field": "processor_response.response_code",
-      "conflictingReasons": ["approved", "partial_approval", "api_information"]
+      "conflictingReasons": ["approved", "partial_approval", "api_information", "voided", "payment_canceled"]
     },
     "extra": [
       "processor_response.response_code",

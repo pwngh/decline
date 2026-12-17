@@ -262,7 +262,7 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
         }
     }
 
-    // A main field, or the reason a request failed, stays visible when it is blank.
+    // A field that can decide the outcome stays visible when it is blank.
     $required = [...$binding['primary'], ...($requestError ? $envelope['fields'] : [])] ;
     $priority = $requestError && ($envelope['useRequestOutcome'] ?? false)
         ? $envelope['fields']
