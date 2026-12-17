@@ -8,11 +8,13 @@ const FILES = [
   "examples",
   "icon.png",
   "merchant-test-vectors.json",
-  "social-card.png",
   "v1",
   "wordmark.png",
   "wordmark.webp",
 ];
+
+/** The link preview image, drawn for the new homepage by social-card/render.py. */
+const CARD = join(import.meta.dirname, "social-card/social-card.png");
 
 /** Turn the build into the folder GitHub Pages serves at /decline/. */
 export async function finish(buildDirectory: string) {
@@ -31,4 +33,5 @@ export async function finish(buildDirectory: string) {
   await rm(join(out, ".vite"), { recursive: true, force: true });
 
   for (const name of FILES) await cp(join(DOCS, name), join(out, name), { recursive: true });
+  await cp(CARD, join(out, "social-card.png"));
 }

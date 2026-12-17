@@ -1,0 +1,215 @@
+/* The homepage keeps the paste box and the receipt on one reading axis. Only it has the cream glow. */
+.home {
+  min-height: 100vh;
+  background: radial-gradient(ellipse 75% 600px at 50% 12rem, #fffef9, transparent);
+}
+.home .wrap { width: min(70rem, 92%); margin-inline: auto; }
+.home main { container: none; max-width: none; padding: 0; }
+
+.mast .wrap { display: flex; align-items: center; gap: 1.1rem; min-height: 4.75rem; }
+.mast .brand { flex: none; }
+.mast .brand .wordmark { width: 8.45rem; }
+.mast .version {
+  padding-left: 1rem;
+  border-left: 1px solid var(--rule);
+  color: var(--muted);
+  font: .75rem var(--mono);
+}
+.mast nav { display: flex; gap: 1.85rem; margin-left: auto; font-size: .875rem; font-weight: 550; }
+.mast nav a { display: grid; place-items: center; min-height: 2.75rem; color: var(--ink); text-decoration: none; }
+.mast nav a:hover { color: var(--red); }
+.mast .search-trigger {
+  width: auto;
+  margin: 0;
+  padding: .45rem .65rem;
+  font-size: .8125rem;
+}
+.mast a.repo-link {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.75rem;
+  color: var(--ink);
+  font-size: .875rem;
+  font-weight: 550;
+  text-decoration: none;
+}
+.mast a.repo-link::after { content: none; }
+.mast a.repo-link:hover { color: var(--red); }
+
+.hero { margin: clamp(1.1rem, 2vw, 1.9rem) 0 1.4rem; text-align: center; }
+.home h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 5vw, 4.6rem);
+  font-weight: 690;
+  letter-spacing: -.055em;
+  line-height: 1.02;
+}
+.hero p { max-width: none; margin: .8rem 0 0; color: var(--muted); font-size: 1.0625rem; letter-spacing: -.018em; }
+.home .inspector { width: min(100%, 44.6rem); margin: auto; }
+
+/* The receipt's torn bottom edge and the barcode on its ticket line. */
+.receipt.decorated { border-radius: .35rem .35rem 0 0; box-shadow: none; filter: drop-shadow(0 1px 1px #1a2a2212) drop-shadow(0 7px 14px #312e1d10); }
+.receipt.decorated::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  inset-inline: 0;
+  height: 8px;
+  background: conic-gradient(from 315deg at 50% 100%, white 90deg, transparent 0) 0 0 / 16px 8px;
+}
+.receipt.decorated .ticket::after {
+  content: "";
+  flex: 0 1 5.9rem;
+  min-width: 1.25rem;
+  height: 1.4rem;
+  margin-left: auto;
+  background: repeating-linear-gradient(90deg, #243430 0 2px, transparent 2px 3px,
+    #243430 3px 4px, transparent 4px 7px, #243430 7px 11px, transparent 11px 13px,
+    #243430 13px 14px, transparent 14px 16px, #243430 16px 18px, transparent 18px 22px);
+}
+
+.home section { scroll-margin-top: 1.5rem; }
+.home main h2 {
+  margin: 0;
+  font-size: clamp(1.55rem, 3.5vw, 2.1rem);
+  font-weight: 670;
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+.home .more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--accent);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.home .more:hover { text-decoration: underline; }
+
+/* Each radio opens its panel, with or without scripts. */
+.radio-tabs { position: relative; display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: .55rem; }
+.radio-tabs > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.radio-tabs > label {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: .5rem .1rem;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: .9rem;
+  font-weight: 560;
+  cursor: pointer;
+}
+.radio-tabs > label:hover { color: var(--red); }
+.radio-tabs > input:focus-visible + label { outline: 3px solid #2478ae; outline-offset: 2px; }
+.radio-tabs > input:checked + label { border-color: var(--red); color: var(--red); font-weight: 670; }
+.radio-tabs > input:not(:checked) + label + .radio-panel { display: none; }
+.radio-panel { order: 1; flex-basis: 100%; min-width: 0; }
+
+#compare { max-width: 56rem; margin: 3.25rem auto; }
+#compare .radio-tabs { justify-content: space-between; }
+#compare .radio-panel { text-align: center; }
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-top: 1rem;
+  text-align: left;
+}
+.pair article {
+  display: flex;
+  flex-direction: column;
+  padding: 1.35rem 1.5rem .3rem;
+  border-radius: .3rem;
+  background: white;
+  box-shadow: 0 1px 2px #1a2a2212, 0 7px 24px #312e1d0a;
+  font-size: .94rem;
+  overflow-wrap: anywhere;
+}
+.home .pair h3 { margin: 0; font-size: 1.32rem; letter-spacing: -.035em; line-height: 1.15; }
+.pair h3 a { display: flex; justify-content: space-between; gap: .5rem; color: var(--ink); text-decoration: none; }
+.pair h3 a:hover { text-decoration: underline; }
+.pair h3 code { color: var(--accent); font-size: 1.12rem; }
+.pair article > code, .pair details code {
+  display: block;
+  margin-top: .25rem;
+  color: var(--muted);
+  font: .8rem/1.5 var(--mono);
+}
+.pair article > p {
+  margin: .8rem 0 .2rem;
+  padding-top: .75rem;
+  border-top: 1px dashed var(--rule);
+  color: var(--accent);
+  font-weight: 650;
+}
+.pair article > p.pair-warning { color: var(--red); }
+.pair article > div { flex: 1; color: #3d5049; }
+.pair details { margin-top: .85rem; border-top: 1px dashed var(--rule); }
+.pair summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  width: fit-content;
+  color: var(--accent);
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pair blockquote { margin: .5rem 0; font-size: .87rem; }
+
+#install { max-width: 56rem; margin: 2.25rem auto 2rem; }
+#install .status { margin: .75rem 0 0; color: var(--muted); }
+#install .radio-panel .code-block { max-width: 50rem; }
+#install .prints { margin: .25rem 0 0; color: var(--muted); font-size: .875rem; }
+#install .registries { margin: 1rem 0; font-size: .875rem; }
+#install h3 { margin: 1.75rem 0 .5rem; font-size: 1rem; }
+.coverage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem 0;
+  max-width: 56rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: .9375rem;
+}
+.coverage li:not(:last-child)::after { content: "·"; margin: 0 .55rem; color: var(--muted); }
+.home footer { margin: 1.5rem 0; padding: 1.4rem 0; border-top: 1px solid var(--rule); }
+
+@media (max-width: 52rem) {
+  .mast .repo-link span { display: none; }
+  .mast .search-trigger kbd { display: none; }
+}
+@media (max-width: 47rem) {
+  /* The links move to a second row under the wordmark, search and GitHub. */
+  .mast .wrap { flex-wrap: wrap; gap: 0 .7rem; min-height: 0; padding-top: .5rem; }
+  .mast .version { display: none; }
+  .mast .brand .wordmark { width: 6.25rem; }
+  .mast .search-trigger { margin-left: auto; }
+  .mast nav { order: 1; flex-basis: 100%; gap: 1.25rem; margin: 0; font-size: .8125rem; }
+  .hero { margin: 1.5rem 0 1.25rem; }
+  .home h1 { font-size: clamp(2.25rem, 10.6vw, 3.4rem); }
+  .hero p { margin-top: .7rem; font-size: .875rem; }
+  #compare { margin: 2rem auto; }
+  .radio-tabs { gap: 0 .9rem; }
+  .radio-tabs > label { font-size: .82rem; }
+  .pair { grid-template-columns: 100%; gap: .75rem; margin-top: .75rem; }
+  .pair article { padding: 1rem 1.2rem .1rem; font-size: .9rem; }
+  .pair article > p { margin-top: .6rem; padding-top: .6rem; }
+  #install { margin-top: 1.75rem; }
+}
+@media (max-width: 24rem) {
+  .mast .wrap { gap: 0 .5rem; }
+  .mast .brand .wordmark { width: 5.25rem; }
+  .hero p { font-size: .8125rem; text-wrap: balance; }
+  .ticket::after { flex-basis: 2.6rem; }
+}

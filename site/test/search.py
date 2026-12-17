@@ -645,6 +645,8 @@ def check_comparison_picks(browser, site):
     requests = []
     page.on("request", lambda request: requests.append(request.url))
     visit(page, site + "docs/")
+    # Only what choosing codes asks for. The page itself loads the labels module, catalog-*.js.
+    requests.clear()
     page.keyboard.press("/")
     dialog = page.get_by_role("dialog", name="Search codes")
     query = dialog.get_by_role("combobox")

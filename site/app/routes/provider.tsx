@@ -7,7 +7,7 @@ import { Breakable, CodeTable } from "../components/code-table.tsx";
 import { useCopy } from "../components/copy.tsx";
 import { OfficialLinks } from "../components/official-links.tsx";
 import { PageHeader } from "../components/page-header.tsx";
-import { PROVIDERS } from "../content/catalog.ts";
+import { ADDED_IN, PROVIDERS } from "../content/catalog.ts";
 import { filterRows } from "../filter.ts";
 import { pageMeta, to } from "../site.ts";
 import type { Route } from "./+types/provider";
@@ -175,6 +175,11 @@ export default function ProviderPage({ loaderData }: Route.ComponentProps) {
                   </code>
                   <span>{(visible?.size ?? section.rows.length).toLocaleString("en-US")}</span>
                 </h3>
+                {ADDED_IN[`${provider.id}|${section.api}|${section.field}`] && (
+                  <p className="since">
+                    {`This advice requires decline ${ADDED_IN[`${provider.id}|${section.api}|${section.field}`]} or later. Check the installed dataVersion.`}
+                  </p>
+                )}
                 <CodeTable
                   provider={provider}
                   section={section}

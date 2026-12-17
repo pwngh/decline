@@ -10,7 +10,7 @@
     "build": "react-router build",
     "typecheck": "react-router typegen && tsc",
     "test": "python3 -B test/pages.py",
-    "test:browser": "python3 -B test/browser.py && python3 -B test/search.py && python3 -B test/compare.py"
+    "test:browser": "python3 -B test/browser.py && python3 -B test/search.py && python3 -B test/compare.py && python3 -B test/home.py"
   },
   "dependencies": {
     "@pwngh/decline": "file:..",

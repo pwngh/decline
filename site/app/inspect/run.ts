@@ -1,0 +1,317 @@
+// Reads what someone pasted or typed and asks the library for a decision. Runs only in the browser,
+// inside routes/inspect.ts, so a pasted response never leaves the tab.
+import type { Decision, LookupInput, LookupResult, ResponseDecision } from "@pwngh/decline";
+import { storedEntries } from "../../../clients/javascript/catalog-format.mjs";
+import { PROVIDERS, rowId } from "../content/catalog.ts";
+import { MAX_INPUT } from "./limits.ts";
+import type { DecideCall, DecisionView, InspectorView, Match } from "./types.ts";
+
+interface Binding {
+  processor: string;
+  api: string;
+  format?: string;
+}
+
+interface Signal {
+  result: { sources?: unknown };
+}
+
+interface StoredRow {
+  processor: string;
+  api: string;
+  field: string;
+  code: string;
+  codeRange?: { first: string; last: string };
+}
+
+/** The library's functions, bound to the catalog this tab loaded. */
+export interface Engine {
+  bindings: Record<string, Binding>;
+  catalog: { dataVersion: string; entriesByScope: Record<string, unknown> };
+  /** Every `processor|api|field` the catalog has codes for. */
+  scopes: string[];
+  lookup: (input: LookupInput) => LookupResult;
+  decide: (input: object) => ResponseDecision | Decision | { error: string };
+  inspect: (input: object) => { signals?: Signal[]; error?: string };
+  detect: (input: unknown) => { detectedOperation?: string; error?: string; candidates?: string[] };
+}
+
+export interface Request {
+  text: string;
+  /** `processor operation`, or empty to detect it. */
+  operation: string;
+  /** A row id chosen from a list of matches. */
+  pick?: string;
+  /** An old `#inspect=` link. */
+  shared?: string;
+}
+
+/** The provider a processor id belongs to. */
+export function providerFor(processor: string) {
+  const provider = PROVIDERS.find(({ id }) => id === processor);
+  return { name: provider?.name ?? processor, slug: provider?.slug ?? "" };
+}
+
+export function operationLabel(name: string, binding: Binding) {
+  return `${providerFor(binding.processor).name} / ${name.split(".")[1]}`;
+}
+
+function decision(engine: Engine, call: DecideCall, response: unknown, found: DecisionView["found"]): InspectorView {
+  const result = engine.decide(response === undefined ? call : { ...call, response });
+  if ("error" in result) {
+    const text =
+      result.error === "operation_required"
+        ? "Choose the provider and operation for this response."
+        : "This response does not fit the chosen operation. Check the operation and the response.";
+    return { kind: "message", text };
+  }
+  return { kind: "decision", call, result, provider: providerFor(call.processor), found };
+}
+
+/** Parses JSON, or `"key": value` lines without their braces. Anything else is not JSON. */
+function parseJson(text: string): unknown {
+  for (const candidate of [text, `{${text}}`]) {
+    try {
+      return JSON.parse(candidate);
+    } catch {
+      // Try the next reading.
+    }
+  }
+  return undefined;
+}
+
+/** `field: value` or `field=value` on one line, as copied from a log. */
+function pair(text: string): Record<string, string> | undefined {
+  const match = /^([\w.[\]-]+)\s*[:=]\s*(.+)$/u.exec(text);
+  if (!match || text.includes("\n")) return;
+  let value = match[2]!.trim();
+  // `a=1&b=2` is a whole form response, read by the operation that sends it.
+  if (/[&=<>]/u.test(value)) return;
+  if (value.startsWith('"')) {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return;
+    }
+  }
+  return typeof value === "string" ? { [match[1]!]: value } : undefined;
+}
+
+function isWire(binding: Binding) {
+  return binding.format !== undefined;
+}
+
+function matched(engine: Engine, name: string, response: unknown) {
+  const binding = engine.bindings[name]!;
+  try {
+    const report = engine.inspect({ processor: binding.processor, operation: name.split(".")[1], response });
+    return report.signals?.filter(({ result }) => result.sources).length ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** The operations whose fields match the most codes in a response, when no key says which it is. */
+function bestOperations(engine: Engine, response: unknown, wire: boolean) {
+  let best = 0;
+  let names: string[] = [];
+  for (const name of Object.keys(engine.bindings).sort()) {
+    if (name === "authorizeNet.status" || isWire(engine.bindings[name]!) !== wire) continue;
+    const count = matched(engine, name, response);
+    if (count > best) [best, names] = [count, [name]];
+    else if (count && count === best) names.push(name);
+  }
+  return names;
+}
+
+function choose(engine: Engine, names: string[]): InspectorView {
+  return {
+    kind: "choose",
+    operations: names.map((name) => ({
+      value: `${engine.bindings[name]!.processor} ${name.split(".")[1]}`,
+      label: operationLabel(name, engine.bindings[name]!),
+    })),
+  };
+}
+
+function viaOperation(engine: Engine, name: string, response: unknown, found: DecisionView["found"]) {
+  const { processor } = engine.bindings[name]!;
+  return decision(engine, { processor, operation: name.split(".")[1] }, response, found);
+}
+
+function asMatch(processor: string, api: string, field: string, result: LookupResult): Match[] {
+  if (!("sources" in result)) return [];
+  const { name, slug } = providerFor(processor);
+  return [
+    {
+      id: rowId(processor, api, field, result.code),
+      processor,
+      provider: name,
+      slug,
+      api,
+      field,
+      code: result.code,
+      reason: result.reason,
+      action: result.baseAction,
+      card: result.cardStatus,
+    },
+  ];
+}
+
+function lastName(path: string) {
+  return path.replaceAll("[]", "").split(".").pop()!;
+}
+
+/** Every `[path, value]` with a string or number value, up to a limit. */
+function leaves(value: unknown, path = "", out: [string, string][] = [], depth = 0): [string, string][] {
+  if (out.length > 256 || depth > 32) return out;
+  if (typeof value === "string" || typeof value === "number") {
+    if (path) out.push([path, String(value)]);
+  } else if (Array.isArray(value)) {
+    for (const item of value) leaves(item, `${path}[]`, out, depth + 1);
+  } else if (value && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) leaves(child, path ? `${path}.${key}` : key, out, depth + 1);
+  }
+  return out;
+}
+
+/** Catalog rows whose field has the same name as a key in the snippet and whose code is its value. */
+function fieldMatches(engine: Engine, json: unknown) {
+  const found: Match[] = [];
+  for (const [path, value] of leaves(json)) {
+    const name = lastName(path);
+    for (const scope of engine.scopes) {
+      const [processor = "", api = "", field = ""] = scope.split("|");
+      if (lastName(field) !== name) continue;
+      for (const match of asMatch(processor, api, field, engine.lookup({ processor, api, field, code: value }))) {
+        if (!found.some(({ id }) => id === match.id)) found.push(match);
+      }
+    }
+  }
+  return found;
+}
+
+function codeMatches(engine: Engine, code: string) {
+  return engine.scopes.flatMap((scope) => {
+    const [processor = "", api = "", field = ""] = scope.split("|");
+    return asMatch(processor, api, field, engine.lookup({ processor, api, field, code }));
+  });
+}
+
+function fromMatches(engine: Engine, matches: Match[], bare: boolean): InspectorView | undefined {
+  if (matches.length > 1) return { kind: "matches", bare, matches };
+  const [only] = matches;
+  if (only) return decision(engine, { processor: only.processor, api: only.api, field: only.field, code: only.code }, undefined, "code");
+}
+
+/** A row id from a list of matches, read back into the call that decides it. */
+function picked(engine: Engine, id: string): InspectorView {
+  const [processor = "", api = "", field = "", code = ""] = id
+    .split(":")
+    .slice(1)
+    .map((part) => decodeURIComponent(part.replaceAll("~", "%")));
+  if (!engine.scopes.includes([processor, api, field].join("|")) || rowId(processor, api, field, code) !== id) {
+    return { kind: "message", text: "That code is not in this catalog." };
+  }
+  return decision(engine, { processor, api, field, code }, undefined, "code");
+}
+
+const SHARED = "#inspect=";
+const INVALID_LINK: InspectorView = {
+  kind: "message",
+  text: "This example link is invalid or belongs to a different catalog version.",
+};
+
+/**
+ * The rows an old `#inspect=` link names: `[1, dataVersion, [[row, code, item]]]`, where `row` counts
+ * the catalog's stored rows in order, and `code` is set only for a code inside a range row.
+ */
+function sharedView(engine: Engine, hash: string): InspectorView {
+  if (!hash.startsWith(SHARED) || hash.length > 2048) return INVALID_LINK;
+  let payload: unknown;
+  try {
+    payload = JSON.parse(decodeURIComponent(hash.slice(SHARED.length)));
+  } catch {
+    return INVALID_LINK;
+  }
+  if (!Array.isArray(payload) || payload.length !== 3 || payload[0] !== 1 || payload[1] !== engine.catalog.dataVersion) {
+    return INVALID_LINK;
+  }
+  const items: unknown = payload[2];
+  if (!Array.isArray(items) || !items.length || items.length > 64) return INVALID_LINK;
+  const rows = [...(storedEntries(engine.catalog) as Iterable<StoredRow>)];
+  const matches: Match[] = [];
+  for (const item of items) {
+    if (!Array.isArray(item) || item.length !== 3) return INVALID_LINK;
+    const [id, code, index] = item as unknown[];
+    if (!Number.isSafeInteger(id) || (id as number) < 0 || (id as number) >= rows.length) return INVALID_LINK;
+    const row = rows[id as number]!;
+    const range = row.codeRange;
+    const inRange =
+      typeof code === "string" && range && /^\d+$/.test(code) && code.length === range.first.length && range.first <= code && code <= range.last;
+    if (code !== null && !inRange) return INVALID_LINK;
+    if (index !== null && (!Number.isSafeInteger(index) || (index as number) < 0 || (index as number) > 2047)) return INVALID_LINK;
+    const value = (code as string | null) ?? row.code;
+    const { processor, api, field } = row;
+    for (const match of asMatch(processor, api, field, engine.lookup({ processor, api, field, code: value }))) {
+      if (!matches.some(({ id: other }) => other === match.id)) matches.push(match);
+    }
+  }
+  return matches.length ? { kind: "matches", bare: false, shared: true, matches } : INVALID_LINK;
+}
+
+const NO_MATCH = "No catalog match. Choose the provider and operation, or check the response.";
+
+export function inspectText(engine: Engine, { text, operation, pick, shared }: Request): InspectorView {
+  if (shared) return sharedView(engine, shared);
+  if (pick) {
+    try {
+      return picked(engine, pick);
+    } catch {
+      return { kind: "message", text: "That code is not in this catalog." };
+    }
+  }
+  const trimmed = text.trim();
+  if (!trimmed) return { kind: "message", text: "Paste a response or type a code." };
+  if (text.length > MAX_INPUT) return { kind: "message", text: "Use a redacted response up to 32,768 characters." };
+
+  const json = parseJson(trimmed) ?? pair(trimmed);
+  const structured = json !== null && typeof json === "object";
+
+  if (operation) {
+    const [processor = "", name = ""] = operation.split(" ");
+    const binding = Object.entries(engine.bindings).find(([key, b]) => b.processor === processor && key.endsWith(`.${name}`));
+    if (!binding) return { kind: "message", text: "Choose an operation from the list." };
+    return viaOperation(engine, binding[0], structured && !isWire(binding[1]) ? json : text, "chosen");
+  }
+
+  if (structured) {
+    const detected = engine.detect(json);
+    if (detected.detectedOperation && !detected.error) return viaOperation(engine, detected.detectedOperation, json, "detected");
+    if (detected.error === "ambiguous_operation" && detected.candidates?.length) return choose(engine, detected.candidates);
+    const best = bestOperations(engine, json, false);
+    if (best.length === 1) return viaOperation(engine, best[0]!, json, "fields");
+    if (best.length > 1) return choose(engine, best);
+    return fromMatches(engine, fieldMatches(engine, json), false) ?? { kind: "message", text: NO_MATCH };
+  }
+
+  // A code on its own: one word, as a gateway sends it.
+  if (/^\S{1,128}$/u.test(trimmed) && !/[<=&]/u.test(trimmed)) {
+    return (
+      fromMatches(engine, codeMatches(engine, trimmed), true) ?? {
+        kind: "message",
+        text: "No field has this exact code. Search codes and meanings instead.",
+        search: trimmed,
+      }
+    );
+  }
+
+  // Form fields, XML, a Nacha return entry or an ISO 8583 message.
+  const best = bestOperations(engine, text, true);
+  if (best.length === 1) return viaOperation(engine, best[0]!, text, "fields");
+  if (best.length > 1) return choose(engine, best);
+  if (/^[\w\s'-]{3,128}$/u.test(trimmed)) {
+    return { kind: "message", text: "No field has this exact code. Search codes and meanings instead.", search: trimmed };
+  }
+  return { kind: "message", text: NO_MATCH };
+}

@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+from struct import unpack_from
 import sys
 import unittest
 from urllib.parse import quote, unquote, unquote_plus, urljoin, urlsplit
@@ -25,7 +26,7 @@ POLICY = {
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 INLINE = {"a", "abbr", "code", "em", "kbd", "span", "strong", "wbr"}
 # Pages that later changes add. A link to one of these is right but has no target yet.
-PLANNED = {"", "llms.txt"}
+PLANNED = {"install/", "llms.txt"}
 # Wording that differs from the published pages on purpose.
 REWORDED = {
     "Run uses example data in this tab.": "Open Example result to see what the library returns for sample data.",
@@ -33,6 +34,8 @@ REWORDED = {
         "Servers before 0.74.0 have no decide tool and cannot read the 0.74.0 advice fields.",
     "for the separate merchant advice 03 says": "for the separate merchant advice. Advice 03 says",
 }
+# Sentences the new pages add. The old homepage showed this one with results from these fields.
+ADDED = ["This advice requires decline 0.74.0 or later. Check the installed dataVersion."]
 
 
 class Page(HTMLParser):
@@ -47,6 +50,7 @@ class Page(HTMLParser):
         self.links = {"nav": [], "main": [], None: []}
         self.explained, self.code = [], []
         self.preload_priorities = set()
+        self.headings = []
         self._text = {"nav": [], "main": [], None: []}
         self._open = []
         self.feed(html)
@@ -75,6 +79,8 @@ class Page(HTMLParser):
             self._add_text(" ")
         if "id" in attrs:
             self.ids.append(attrs["id"])
+        if re.fullmatch(r"h[1-6]", tag):
+            self.headings.append("")
         if tag == "pre" and not any(silent for _, _, silent in self._open):
             self.code.append("")
         # A name with a preview, such as a variable in a code sample.
@@ -109,6 +115,8 @@ class Page(HTMLParser):
         self._add_text(data)
         if any(tag == "pre" for tag, _, _ in self._open) and not any(silent for _, _, silent in self._open):
             self.code[-1] += data
+        if any(re.fullmatch(r"h[1-6]", tag) for tag, _, _ in self._open):
+            self.headings[-1] += data
         tag = self._open[-1][0] if self._open else None
         if tag == "title":
             self.head["title"] = data
@@ -151,6 +159,10 @@ class BuiltPages(unittest.TestCase):
                 self.assertEqual(rules.pop("script-src"), ["'self'", *hashes])
                 self.assertEqual(rules, POLICY)
 
+    def test_headings_end_without_a_period(self):
+        for path, page in self.pages.items():
+            self.assertFalse([heading for heading in page.headings if heading.strip().endswith(".")], path)
+
     def test_scripts_wait_for_text_and_styles(self):
         for path, page in self.pages.items():
             self.assertEqual(page.preload_priorities, {"low"}, path)
@@ -191,9 +203,31 @@ class BuiltPages(unittest.TestCase):
                     text = old.text(region)
                     for before, after in REWORDED.items():
                         text = text.replace(before, after)
-                    self.assertEqual(new.text(region), text)
+                    added = new.text(region)
+                    for sentence in ADDED:
+                        added = added.replace(sentence + " ", "")
+                    self.assertEqual(added, text)
                     self.assertEqual([unquote_plus(link) for link in new.links[region]],
                                      [moved(link, new.address) for link in old.links[region]])
+
+    def test_link_preview_image_shows_the_homepage_headline(self):
+        image = (BUILD / "social-card.png").read_bytes()
+        self.assertEqual(image[:16], b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
+        self.assertEqual(unpack_from(">II", image, 16), (1200, 630))
+        # social-card/render.py stores the card's text in a PNG description, so no fonts are needed here.
+        marker = b"tEXtDescription\0"
+        start = image.find(marker)
+        self.assertGreater(start, 0, "Run python3 -B site/social-card/render.py")
+        size, = unpack_from(">I", image, start - 4)
+        text = image[start + len(marker):start + 4 + size].decode("latin-1")
+        count = sum(sum(profile["fields"].values()) for profile in decline.processors())
+        self.assertIn(f"Tell a hold from a decline {count:,} codes. Cited next steps. Runs locally.", text,
+                      "Render the image again with python3 -B site/social-card/render.py")
+        self.assertIn("AUTHORIZE.NET RESPONSE 4 HELD FOR REVIEW", text)
+        self.assertIn("BRAINTREE ADVICE 21 STOP_RECURRING", text)
+        home = self.pages["index.html"]
+        self.assertEqual(home.headings[0], "Tell a hold from a decline")
+        self.assertEqual(home.head["og:image"], BASE + "social-card.png")
 
     def test_search_finds_every_row_on_its_page(self):
         index = json.loads((BUILD / "search-index.json").read_text(encoding="utf-8"))

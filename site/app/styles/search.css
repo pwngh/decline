@@ -17,7 +17,7 @@
 }
 .search-dialog::backdrop { background: #1023218c; }
 .search-dialog p, .search-dialog ul { margin: 0; }
-.search-dialog button {
+.search-dialog button:not(:where(.inspector button)) {
   min-height: 40px;
   padding: .45rem .8rem;
   border: 1px solid var(--rule);
@@ -27,8 +27,15 @@
   font: 600 .875rem/1.35 system-ui, sans-serif;
   cursor: pointer;
 }
-.search-dialog button:where(:enabled:hover) { background: var(--wash); }
+.search-dialog button:where(:enabled:hover):not(:where(.inspector button)) { background: var(--wash); }
 .search-dialog button:disabled { opacity: .55; cursor: default; }
+.search-tools { display: flex; align-items: center; gap: .45rem; }
+.search-inspect .inspector { margin-top: .75rem; }
+.search-inspect .inspector-form { border-radius: .55rem; }
+.search-inspect .receipt { box-shadow: none; border: 1px solid var(--rule); }
+.search-inspect .inspector-status:not(:empty) { margin-top: .75rem; }
+.search-inspect .matches { margin-top: .75rem; }
+.search-inspect .matches ul, .search-inspect .operations { margin-bottom: .75rem; }
 .search-layout {
   display: flex;
   flex-direction: column;
@@ -45,6 +52,8 @@
 }
 .search-heading, .search-meta { justify-content: space-between; }
 .search-heading h2 { margin: 0; font-size: 1.4rem; line-height: 1.2; letter-spacing: -.04em; }
+/* The heading counts only its longest word when the row breaks, so it wraps before the buttons beside it do. */
+.search-heading h2 { flex: 1 1 0; }
 .search-dialog .search-close, .search-meta button {
   border: 0;
   background: transparent;
