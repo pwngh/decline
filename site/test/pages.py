@@ -42,6 +42,7 @@ class Page(HTMLParser):
         self.unsafe, self.loaded_early = [], []
         self.links = {"nav": [], "main": [], None: []}
         self.explained, self.code = [], []
+        self.preload_priorities = set()
         self._text = {"nav": [], "main": [], None: []}
         self._open = []
         self.feed(html)
@@ -89,6 +90,8 @@ class Page(HTMLParser):
             self.policies.append(attrs["content"])
         if tag == "meta" and (name := attrs.get("name") or attrs.get("property")):
             self.head[name] = attrs["content"]
+        if tag == "link" and attrs["rel"] == "modulepreload":
+            self.preload_priorities.add(attrs.get("fetchpriority"))
         if tag == "link" and attrs["rel"] == "canonical":
             self.head["canonical"] = attrs["href"]
 
@@ -137,6 +140,10 @@ class BuiltPages(unittest.TestCase):
                           for code in page.inline_scripts]
                 self.assertEqual(rules.pop("script-src"), ["'self'", *hashes])
                 self.assertEqual(rules, POLICY)
+
+    def test_scripts_wait_for_text_and_styles(self):
+        for path, page in self.pages.items():
+            self.assertEqual(page.preload_priorities, {"low"}, path)
 
     def test_every_link_reaches_a_page_and_anchor(self):
         anchors = {page.address: set(page.ids) for page in self.pages.values()}
