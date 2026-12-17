@@ -82,13 +82,13 @@ function responseDecision(inspect, input) {
     if (action === "stop" || action === "stop_recurring") stops.push({ signalIndex, action });
   }
   const entry = report.primary;
-  if (!entry) return { report, primaryDecision: null, stops };
+  if (!entry) return { primaryDecision: null, stops, report };
 
   const observations = supportsAvs(entry) ?
       report.signals.filter(signal => signal.field === avsPolicy.field) : [];
   const avs = observations.length === 1 ? observations[0].result : null;
   const decision = decisionFor(entry, avs?.sources ? avs : undefined);
-  return { report, primaryDecision: structuredClone(decision), stops };
+  return { primaryDecision: structuredClone(decision), stops, report };
 }
 
 function decisionFor(entry, avs) {

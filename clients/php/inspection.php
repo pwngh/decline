@@ -262,6 +262,8 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
         }
     }
 
+    // A field that can decide the outcome stays visible when it is blank.
+    $required = [...$binding['primary'], ...($requestError ? $envelope['fields'] : [])] ;
     $priority = $requestError && ($envelope['useRequestOutcome'] ?? false)
         ? $envelope['fields']
         : inspectionFields($name, $body, $binding['primary']) ;
@@ -280,7 +282,8 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
         $start = count($signals) ;
         $indexed = str_contains($field, '[]') || ($name === 'paypal.order' && $field !== 'status') ;
         $values = responseValues($name, $body, $field, $nativeArrays,
-                                 strict: true, singletonLists: $binding['singletonLists'] ?? []) ;
+                                 strict: true, singletonLists: $binding['singletonLists'] ?? [],
+                                 optional: !in_array($field, $required, true)) ;
         if ($values === null)
         {
             return $invalid ;
@@ -322,6 +325,21 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
                 {
                     $primary = $candidate ;
                     $detailRule = primaryRule($binding, $primary) ;
+                    $refusal = $detailRule['refusal'] ?? null ;
+                    if ($refusal !== null)
+                    {
+                        // PayPal completes an order even when it refuses a payment. The order status is then no outcome.
+                        $statuses = responseValues($name, $body, $refusal['field'], $nativeArrays, strict: true) ?? [] ;
+                        $isRefusal = static fn (mixed $status): bool => in_array($status, $refusal['codes'], true) ;
+                        if (array_filter($statuses, $isRefusal))
+                        {
+                            $primary = null ;
+                        }
+                        else
+                        {
+                            $detailRule = null ;
+                        }
+                    }
                 }
             }
         }
@@ -584,10 +602,6 @@ function inspectionValue(array $binding, string $field, mixed $value): mixed
     {
         return ResponseSlot::Missing ;
     }
-    if ($value === '' && in_array($field, $binding['ignoreEmptyString'] ?? [], true))
-    {
-        return ResponseSlot::Missing ;
-    }
     if (in_array($field, $binding['integerFields'] ?? [], true) && integerInRange($value, -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER))
     {
         return (string) (int) $value ;
@@ -606,7 +620,7 @@ function inspectionFields(string $name, mixed $body, array $primary): array
     {
         foreach (['gatewayRejectionReason', 'processorSettlementResponseCode', 'processorResponseType'] as $companion)
         {
-            if (optionalProperty($body, $companion) !== null)
+            if (!in_array(optionalProperty($body, $companion), [null, ''], true))
             {
                 return $fields ;
             }

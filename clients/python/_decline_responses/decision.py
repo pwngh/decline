@@ -87,7 +87,7 @@ def response_decision(report, load_policy):
             stops.append({"signalIndex": index, "action": action})
     primary = report["primary"]
     if primary is None:
-        return {"report": report, "primaryDecision": None, "stops": stops}
+        return {"primaryDecision": None, "stops": stops, "report": report}
 
     policy = load_policy()
     decision = _base_decision(primary, policy)
@@ -95,7 +95,7 @@ def response_decision(report, load_policy):
         observations = [s["result"] for s in report["signals"] if s["field"] == policy["field"]]
         if len(observations) == 1 and "sources" in observations[0]:
             decision = _apply_avs(decision, primary, observations[0], policy)
-    return {"report": report, "primaryDecision": decision, "stops": stops}
+    return {"primaryDecision": decision, "stops": stops, "report": report}
 
 
 def _supports_avs(entry, policy):

@@ -1,4 +1,4 @@
-import {lookup} from '@pwngh/decline';
+import {decide, lookup} from '@pwngh/decline';
 
 // Synthetic values that pass their fields' grammar but have no catalog entry.
 export const unlisted = {
@@ -15,6 +15,8 @@ export const report = {
   signals: [{field: 'error.decline_code', result: match}, {field: 'error.code', result: unknown}],
 };
 export const detected = {...report, detectedOperation: 'stripe.error'};
+// Every transport returns the offline decision around the redacted report.
+export const decision = {...decide(payload), report};
 
 // Keep expected signal order and unknown-code redaction independent of inspect().
 function adviceCase(operation, processor, api, response, codes) {
@@ -24,8 +26,10 @@ function adviceCase(operation, processor, api, response, codes) {
   }));
   const report = {processor, api, operation: name, primary: signals[0].result, signals};
   const [field, code] = codes.at(-1);
+  const input = {processor, operation: name, response};
   return {
-    input: {processor, operation: name, response},
+    input,
+    decision: {...decide(input), report},
     query: {processor, api, field, code},
     answer: signals.at(-1).result,
     report,

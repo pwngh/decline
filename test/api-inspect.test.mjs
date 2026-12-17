@@ -8,8 +8,8 @@ import {join} from 'node:path';
 import {after, before, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {detectAndInspect, inspect, inspectBatch, lookup, processors} from '@pwngh/decline';
-import {adviceReports, detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
+import {decide, detectAndInspect, inspect, inspectBatch, lookup, processors} from '@pwngh/decline';
+import {adviceReports, decision, detected, payload, report, unknown, unlisted} from './transport-fixture.mjs';
 import {loadChangelogs} from '../api/catalog.mjs';
 import entry from '../contracts/entry.schema.json' with {type: 'json'};
 import bindings from '../clients/operations.json' with {type: 'json'};
@@ -87,15 +87,51 @@ test('HTTP detects both decline advice shapes and preserves their field order in
   await assertReply(await send('batch', adviceReports.map(item => item.input)), 200, adviceReports.map(item => item.report));
 });
 
+test('POST /v1/decide leads with the next step and keeps inspection errors and limits', async () => {
+  const send = (body, path = '', options = {}) => fetch(address + '/v1/decide' + path, {
+    method: 'POST', headers: jsonHeaders, body: JSON.stringify(body), ...options,
+  });
+  for (const {input, decision} of adviceReports) await assertReply(await send(input), 200, decision);
+
+  const alone = {processor: 'braintree', response: {merchantAdviceCode: '03', note: marker}};
+  const reply = await (await send(alone)).text();
+  assert.match(reply, /^\{"primaryDecision":null,"stops":\[\{"signalIndex":0,"action":"stop"\}\],"report":\{/u);
+  assert.deepEqual(JSON.parse(reply), decide(alone));
+  for (const [input, body] of [
+    [{processor: 'authorize.net', response: {}}, {error: 'operation_required', operations: ['transaction', 'getTransactionDetails', 'acceptJs']}],
+    // A single code goes to GET. POST always reads a response.
+    [{processor: 'nacha', code: 'R24'}, {error: 'invalid_input'}],
+    [{processor: 'nacha', code: 'R24', response: {returnCode: 'R24'}}, {error: 'invalid_input'}],
+    [null, {error: 'invalid_input'}], [[], {error: 'invalid_input'}], ['R24', {error: 'invalid_input'}],
+  ]) await assertReply(await send(input), 400, body);
+  await assertReply(await send(alone, '?processor=nacha&code=R24'), 400, {error: 'unexpected_query'});
+  await assertReply(await send(alone, '', {headers: {'content-type': 'text/plain'}}), 415, {error: 'unsupported_media_type'});
+  await assertReply(await send({...alone, pad: 'x'.repeat(limit)}), 413, {error: 'payload_too_large'});
+
+  for (const method of ['PUT', 'DELETE']) {
+    const refused = await fetch(address + '/v1/decide', {method});
+    assert.equal(refused.headers.get('allow'), 'GET, POST');
+    await assertReply(refused, 405, {error: 'method_not_allowed'});
+  }
+  const {paths, components} = await (await fetch(address + '/openapi.json')).json();
+  const {get, post} = paths['/v1/decide'];
+  assert.equal(post.requestBody.content['application/json'].schema.$ref, '#/components/schemas/InspectInput');
+  assert.equal(post.responses[200].content['application/json'].schema.$ref, '#/components/schemas/ResponseDecision');
+  assert.deepEqual(components.schemas.ResponseDecision.required, Object.keys(decide(alone)));
+  for (const route of [get, post]) assert.equal(route.responses[405].headers.Allow.schema.const, 'GET, POST');
+  assert.deepEqual(Object.keys(post.responses), ['200', '400', '405', '413', '415']);
+});
+
 test('HTTP omits unknown codes while the offline client retains them', async () => {
   assert.deepEqual(lookup(unlisted), {...unknown, code: unlisted.code});
   assert.equal(inspect(payload).signals[1].result.code, payload.response.error.code);
   const {processor, api, field, code} = unlisted;
   await assertReply(await fetch(address + `/v1/${processor}/${api}/${field}/${code}`), 404, unknown);
   for (const [path, body, expected] of [
-    ['', payload, report], ['/batch', [payload], [report]], ['/detect', payload.response, detected],
+    ['/v1/decide', payload, decision], ['/v1/inspect', payload, report],
+    ['/v1/inspect/batch', [payload], [report]], ['/v1/inspect/detect', payload.response, detected],
   ]) {
-    const reply = await fetch(address + '/v1/inspect' + path, {
+    const reply = await fetch(address + path, {
       method: 'POST', headers: jsonHeaders, body: JSON.stringify(body),
     });
     await assertReply(reply, 200, expected);

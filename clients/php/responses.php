@@ -308,17 +308,28 @@ function responseValues(
     string $field,
     bool $nativeArrays,
     bool $strict = false,
-    array $singletonLists = []
+    array $singletonLists = [],
+    bool $optional = false
 ): ?array
 {
     return $operation === 'paypal.order'
         ? orderValues($body, $field, $nativeArrays, $strict)
-        : valuesAt($body, $field, $nativeArrays, $singletonLists) ;
+        : valuesAt($body, $field, $nativeArrays, $singletonLists, $optional) ;
 }
 
-function valuesAt(mixed $body, string $field, bool $nativeArrays, array $singletonLists = []): array
+// Gateways send null or '' for a detail they did not return, so an optional field
+// is missing when anything on its path is blank.
+function valuesAt(
+    mixed $body,
+    string $field,
+    bool $nativeArrays,
+    array $singletonLists = [],
+    bool $optional = false
+): array
 {
-    $values = [$body] ;
+    $present = static fn (mixed $value): mixed =>
+        $optional && ($value === null || $value === '') ? ResponseSlot::Missing : $value ;
+    $values = [$present($body)] ;
     $prefix = '' ;
     foreach (explode('.', $field) as $part)
     {
@@ -332,7 +343,7 @@ function valuesAt(mixed $body, string $field, bool $nativeArrays, array $singlet
             // An empty native PHP array can represent an empty record in this position.
             $canRead = $value === ResponseSlot::Missing || isRecord($value) || ($nativeArrays && $value === []) ;
             // Keep missing slots so an index always selects the original item.
-            $child = $canRead ? property($value, $key) : ResponseSlot::Invalid ;
+            $child = $present($canRead ? property($value, $key) : ResponseSlot::Invalid) ;
             if ($singleton && isRecord($child))
             {
                 $child = [$child] ;
@@ -341,7 +352,7 @@ function valuesAt(mixed $body, string $field, bool $nativeArrays, array $singlet
             {
                 foreach ($child as $item)
                 {
-                    $next[] = $item ;
+                    $next[] = $present($item) ;
                 }
             }
             else
@@ -360,7 +371,14 @@ function orderValues(mixed $order, string $field, bool $nativeArrays, bool $stri
     {
         return valuesAt($order, $field, $nativeArrays) ;
     }
+    $path = str_replace('payment.', '', $field) ;
+    // Every field below status is optional, so inspection skips a blank section.
+    $blank = static fn (mixed $value): bool => $strict && ($value === null || $value === '') ;
     $units = property($order, 'purchase_units') ;
+    if ($blank($units))
+    {
+        return [] ;
+    }
     if (!isList($units))
     {
         return $strict && $units !== ResponseSlot::Missing ? null : [] ;
@@ -369,7 +387,7 @@ function orderValues(mixed $order, string $field, bool $nativeArrays, bool $stri
     $values = [] ;
     foreach ($units as $unit)
     {
-        if ($nativeArrays && $unit === [])
+        if ($blank($unit) || ($nativeArrays && $unit === []))
         {
             continue ;
         }
@@ -378,7 +396,7 @@ function orderValues(mixed $order, string $field, bool $nativeArrays, bool $stri
             return $invalid ;
         }
         $payments = property($unit, 'payments') ;
-        if ($payments === ResponseSlot::Missing || ($nativeArrays && $payments === []))
+        if ($payments === ResponseSlot::Missing || $blank($payments) || ($nativeArrays && $payments === []))
         {
             continue ;
         }
@@ -389,7 +407,7 @@ function orderValues(mixed $order, string $field, bool $nativeArrays, bool $stri
         foreach (['authorizations', 'captures'] as $kind)
         {
             $records = property($payments, $kind) ;
-            if ($records === ResponseSlot::Missing)
+            if ($records === ResponseSlot::Missing || $blank($records))
             {
                 continue ;
             }
@@ -399,7 +417,7 @@ function orderValues(mixed $order, string $field, bool $nativeArrays, bool $stri
             }
             foreach ($records as $payment)
             {
-                foreach (valuesAt($payment, $field, $nativeArrays) as $value)
+                foreach (valuesAt($payment, $path, $nativeArrays, optional: $strict) as $value)
                 {
                     $values[] = $value ;
                 }

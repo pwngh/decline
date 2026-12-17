@@ -88,7 +88,7 @@ function inputPaths(response, binding, resolveField) {
       }
     } else {
       const field = resolveField(path);
-      if (value === "" && binding.ignoreEmptyString?.includes(field)) return;
+      if ((value === null || value === "") && binding.extra?.includes(field)) return;
       if (value === null && binding.nullable?.includes(field)) return;
       paths.add(path);
     }

@@ -7,7 +7,6 @@ function readSignals(name, binding, response, field, values, lookup) {
   for (const index of presentIndices(values)) {
     const value = values[index];
     if (value === null && binding.nullable?.includes(field)) continue;
-    if (value === '' && binding.ignoreEmptyString?.includes(field)) continue;
     const code = binding.integerFields?.includes(field) && Number.isSafeInteger(value) ?
         String(value) : response.code(field, value);
     const result = lookup({
@@ -72,6 +71,13 @@ function inspectFields(name, binding, body, lookup, processor, operation) {
         response.permitsPrimary(field, items[0].result.code)) {
       primary = items[0].result;
       detailRule = primaryRule(binding, primary);
+      const refusal = detailRule?.refusal;
+      if (refusal) {
+        // PayPal completes an order even when it refuses a payment. The order status is then no outcome.
+        const refused = response.values(refusal.field, true)?.some(status => refusal.codes.includes(status));
+        if (refused) primary = null;
+        else detailRule = null;
+      }
     }
     for (const item of items) signals.push(item);
   }

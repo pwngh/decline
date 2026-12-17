@@ -280,7 +280,7 @@ assert.equal(payment.baseAction, hold.expected.baseAction);''', "javascript", "J
 
 
 def post_example(route, payload):
-    return f"curl --json @- http://127.0.0.1:3000/v1/inspect{route} <<'JSON'\n{json.dumps(payload, indent=2)}\nJSON"
+    return f"curl --json @- http://127.0.0.1:3000/v1/{route} <<'JSON'\n{json.dumps(payload, indent=2)}\nJSON"
 
 
 def batch_and_detection():
@@ -331,7 +331,7 @@ $request = [
 $results = inspectBatch([$request, null]);""",
                      "php", "PHP", variables={"$results": "batch"}, key="batch"),
         '</div>',
-        code_example(post_example("/batch", [request, None]), "shell", "curl"),
+        code_example(post_example("inspect/batch", [request, None]), "shell", "curl"),
         '</section>',
         '<section id="inspect-detect"><h2>Detect the operation and inspect</h2>',
         '<p>Pass a parsed response object. One matching operation adds <code>detectedOperation</code> '
@@ -374,7 +374,7 @@ if (isset($detected['error'])) {
     echo "{$detected['error']}\n";
 }""", "php", "PHP", variables={"$detected": "detection"}, key="detection"),
         '</div>',
-        code_example("\n\n".join(post_example("/detect", payload) for payload in (body, overlap, unknown)),
+        code_example("\n\n".join(post_example("inspect/detect", payload) for payload in (body, overlap, unknown)),
                      "shell", "curl"),
         '</section>',
     ])
@@ -493,8 +493,8 @@ if (isset($result['action'])) {
         'The decision includes <code>processorDeclineType</code> and <code>networkDeclineCategory</code> '
         'when the matched field supplies them. Use the separate <code>customerText</code> helper for checkout wording.</p>',
         '<h3 id="response-decision">Get the primary decision from a response</h3>',
-        '<p>In any offline client, pass the response and the same processor and operation you use for '
-        '<code>inspect</code>. A held transaction with an address mismatch still needs a status check.</p>',
+        '<p>Pass the response and the same processor and operation you use for <code>inspect</code>. '
+        'A held transaction with an address mismatch still needs a status check.</p>',
         code_example('''import { decide } from "@pwngh/decline";
 
 const result = decide({
@@ -508,7 +508,7 @@ const result = decide({
 if ("error" in result) {
   console.error("Decision failed", result.error);
 } else {
-  const { report, primaryDecision, stops } = result;
+  const { primaryDecision, stops, report } = result;
 
   if (primaryDecision && "action" in primaryDecision) {
     console.log(primaryDecision.action, primaryDecision.usedContext);
@@ -521,11 +521,18 @@ if ("error" in result) {
   console.log(report.signals.length);
 }''', "javascript", "JavaScript", key="response-decision",
                      variables={"report": "decision-report", "primaryDecision": "primary-decision"}),
+        code_example(post_example("decide", {
+            "processor": "authorize.net",
+            "operation": "transaction",
+            "response": {"transactionResponse": {"responseCode": "4", "avsResultCode": "N"}},
+        }), "shell", "curl"),
+        '<p>On the command line, pipe the bare response to <code>decline decide --processor ID</code>. '
+        'An <a href="#mcp">MCP client</a> calls the <code>decide</code> tool with the same three fields. '
+        'All three need version 0.74.0 or later.</p>',
         '<p><code>report</code> contains the complete inspection, including unmapped codes and separate advice. '
         '<code>primaryDecision</code> describes the selected field and is <code>null</code> for an unresolved '
         'primary. Check for an <code>error</code> on the outer result when processing arbitrary input. '
-        'A decision that requires an unsupported rule has <code>error: "decision_unavailable"</code>. '
-        'The raw response stays in your process.</p>',
+        'A decision that requires an unsupported rule has <code>error: "decision_unavailable"</code>.</p>',
         '<p>Check <code>stops</code> even if the primary decision is null. Each <code>stop</code> or '
         '<code>stop_recurring</code> action points to its evidence at <code>report.signals[stop.signalIndex]</code>. '
         'For example, Braintree processor response 2001 says to contact the customer, while merchant advice 21 '
@@ -536,13 +543,13 @@ if ("error" in result) {
         'even when the stop list is empty.</p>',
         '<p>A decision describes the selected field. For example, Authorize.net response code 1 reports an '
         'approval, but an outer <code>messages.resultCode</code> of <code>Error</code> can make the operation '
-        'a request error. Use <a href="#http-inspect">POST /v1/inspect</a> with the complete response '
+        'a request error. Send the complete response to <code>POST /v1/decide</code> '
         'to read its outcome and accompanying signals. The self-hosted <code>/openapi.json</code> describes both routes.</p></section>',
         '<section><h2 id="http-inspect">Inspect a response over HTTP</h2>',
         '<p>On your own server, POST the same processor, operation and response you pass to '
         '<code>inspect</code>. Send at most 64 KiB of UTF-8 JSON. This example inspects a '
         'reporting error returned by Authorize.net.</p>',
-        code_example(post_example("", {
+        code_example(post_example("inspect", {
             "processor": "authorize.net",
             "operation": "getTransactionDetails",
             "response": {"messages": {"resultCode": "Error", "message": {"code": "E00007"}}},
@@ -603,9 +610,12 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         '<p>Expect insufficient funds and advice to contact the customer. The second answer must also say to '
         '<strong>stop the affected recurring payment</strong>. Check <code>dataVersion</code> against your pin.</p>',
         '<h3>Read all the signals</h3>',
-        '<p>Check the server’s catalog version. The published 0.73.0 pin does not include the 0.74.0 advice fields.</p>',
-        '<p><code>lookup</code> takes an exact field and string code. <code>inspect</code> takes a processor, '
-        'its response, and an operation when required. <code>inspect_batch</code> takes <code>{items}</code> '
+        '<p>Check the server’s catalog version. The published 0.73.0 pin does not include '
+        '<code>decide</code> or the 0.74.0 advice fields.</p>',
+        '<p><code>lookup</code> takes an exact field and string code. <code>decide</code> and '
+        '<code>inspect</code> take a processor, its response, and an operation when required. '
+        '<code>decide</code> returns the suggested next step and every stop ahead of the inspection. '
+        '<code>inspect_batch</code> takes <code>{items}</code> '
         'and returns <code>{results}</code> in the same order. <code>detect_and_inspect</code> takes <code>{response}</code> '
         'and reports an explicit diagnostic when the parsed response does not identify a single operation. '
         'The tools read the installed catalog and reply over stdio. '

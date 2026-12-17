@@ -51,7 +51,7 @@
       }
     },
     "DecisionStop": {
-      "description": "One item in an offline response decision's stops array. An empty array never authorizes a retry.",
+      "description": "One item in a response decision's stops array. An empty array never authorizes a retry.",
       "type": "object", "additionalProperties": false, "required": ["signalIndex", "action"],
       "properties": {
         "signalIndex": { "type": "integer", "minimum": 0, "description": "Zero-based position in report.signals." },

@@ -60,9 +60,16 @@ Here `unknown.code` stays `"04"` and `unknown.reason` is `"unknown"`. The same s
 
 ## Terminal
 
-After installing the npm package locally, pipe an exact lookup request or gateway response to the included command.
+After installing the npm package locally, pipe a gateway response or an exact lookup request to the included command.
 
 ```sh
+./node_modules/.bin/decline decide --processor braintree <<'JSON'
+{
+  "processorResponseCode": "2001",
+  "merchantAdviceCode": "21"
+}
+JSON
+
 ./node_modules/.bin/decline lookup <<'JSON'
 {
   "processor": "iso8583",
@@ -78,6 +85,8 @@ JSON
 }
 JSON
 ```
+
+`decide` needs 0.74.0 or later and takes the same flags as `inspect`. Add `--operation` when the processor has several, such as Authorize.net. `decide` returns `primaryDecision`, then `stops`, then the same inspection as `report`.
 
 In updated builds, HTTP, CLI and MCP return only `reason: "unknown"` and `dataVersion` for an unmapped code. Inspection signals keep the field and any item index. Use the offline clients if you need the original value. Retained HTTP images at `/v1@…/` keep their original response format and may return the submitted code.
 
@@ -228,7 +237,7 @@ Composer includes PHPStan signatures for the named helpers and generic lookup. P
 
 Call `decide(input)` in JavaScript or Python, or `\Decline\decide($input)` in PHP, with the same processor, field and string code you would send to `GET /v1/decide`. The offline result includes the suggested `action`, its explanation and dated sources. When available, `processorDeclineType` and `networkDeclineCategory` preserve the published classification of the matched code. For instance, Nacha `R24` returns `duplicate` and `check_status_first`. [Copy an example for your language](usage.html#offline-decide).
 
-With a response in hand, pass the usual inspection input to the same offline call. It returns the full inspection in `report` and the decision for its primary field in `primaryDecision`. A null primary leaves the decision null. The report keeps separate advice, unknown codes and conflicting signals. [See the Authorize.net example](usage.html#response-decision).
+With a response in hand, pass the usual inspection input to the same call. The [command line](#terminal), `POST /v1/decide` and the MCP `decide` tool read the same response. Each returns the decision for the primary field in `primaryDecision`, then `stops`, then the full inspection in `report`. A null primary leaves the decision null. The report keeps separate advice, unknown codes and conflicting signals. [See the Authorize.net example](usage.html#response-decision).
 
 On a successful response decision, check `stops` even when `primaryDecision` is null. Each item has an `action` of `stop` or `stop_recurring` and a zero-based `signalIndex` into `report.signals`. Use that signal’s field and sources to establish the scope of the stop. An empty list gives no permission to retry.
 
@@ -262,7 +271,9 @@ if ("error" in report) {
 
 Braintree selects the detail for the failed stage. On `processor_declined`, a consistent 2xxx authorization detail can become primary. Code `3000` describes a processing network failure, and refund code `1005` reports submission for settlement. In those cases the status stays primary and the code remains in `signals`. [Authorization response codes](https://developer.paypal.com/braintree/docs/reference/general/processor-responses/authorization-responses/)
 
-Braintree inspection skips absent, null or empty AVS, CVV, merchant advice and ACH return codes. A populated code such as `"03"` remains a separate signal.
+From 0.74.0, inspection treats a null or empty optional field as absent for every processor. A blank Braintree AVS, CVV, merchant advice or ACH return code adds no signal. A populated code such as `"03"` remains a separate signal. A blank main field, such as a PayPal order `status`, stays in `signals` as `invalid_input`.
+
+PayPal marks an order `COMPLETED` even when it refused a payment in it. If a capture is `DECLINED` or `FAILED`, or an authorization is `DENIED`, the processor response code becomes primary when it explains the refusal and every payment carries the same one. Otherwise `primary` is null. The order status stays in `signals`. [PayPal’s declined sample](https://developer.paypal.com/tools/sandbox/card-testing/) · [Order status](https://developer.paypal.com/api/orders/v2/definitions/order_status/)
 
 For an AffiniPay `transaction.failed` webhook that your app has verified, pass the event to `inspect({ processor: "affinipay", response: event })`. Inspection reads the failed `CHARGE` in `data`. A `failure_code` of `settlement_failed` returns `settlement_failure` and `check_status_first`. The charge’s other signals keep their catalog fields and item indices. A recurring occurrence has its own `data.transactions[]` collection. [Failed charge event](https://developers.8am.com/reference/api.html#transactionfailed) · [Recurring occurrence](https://developers.8am.com/reference/api.html#recurring_chargeoccurrencefailed)
 
@@ -326,7 +337,7 @@ Use the provider’s catalog field spelling. A valid, unfamiliar identifier retu
 | `jpmorgan.payment(body)` | Online Payments v2 payment body | Specific `responseCode` on denial, `transactionState` on success, otherwise `responseStatus` where present |
 | `nmi.payment(form)` | Direct Post form text, URLSearchParams or its decoded fields | `response_code`, then `response` |
 | `nuvei.sale(body)` | REST 2.0 synchronous non-3DS card sale | `result.status`, including the exact value `approved`. Select `result.errors.code` for the dotted string in the error object. Check the transaction details and settlement status when relevant. |
-| `paypal.order(body)` | Orders v2 order resource | Order `status`. Select `processor_response.response_code` to read an individual authorization or capture. Use `paypal.captureError(body)` for capture errors in `details[].issue`. |
+| `paypal.order(body)` | Orders v2 order resource | Order `status`, which is `COMPLETED` even for a declined payment. Use `decide` for the outcome. Select `processor_response.response_code` to read an individual authorization or capture. Use `paypal.captureError(body)` for capture errors in `details[].issue`. |
 | `plaid.authError(body)` | Failed Auth Get response | `error_code` |
 | `plaid.authWebhook(body)` | Auth webhook with `webhook_type = AUTH` | `webhook_code`. Select `status` for the result of an SMS microdeposit verification. Another product’s webhook returns `invalid_input`. |
 | `quickbooks.error(body)` | Intuit Payments v4 error response | `errors[].code` |

@@ -10,7 +10,7 @@ import {StdioClientTransport as LegacyTransport} from '@modelcontextprotocol/sdk
 
 const app = process.argv[2];
 const installed = createRequire(resolve(app, 'package.json')).resolve('@pwngh/decline');
-const {lookup, inspect, inspectBatch, detectAndInspect} = await import(pathToFileURL(installed));
+const {decide, lookup, inspect, inspectBatch, detectAndInspect} = await import(pathToFileURL(installed));
 const command = {cwd: app, command: resolve(app, 'node_modules/.bin/decline'), args: ['--mcp'], stderr: 'pipe'};
 const identity = {name: 'decline-interop-test', version: '1'};
 const hold = {processor: 'authorize.net', api: 'json', field: 'transactionResponse.responseCode', code: '4'};
@@ -48,9 +48,10 @@ for (const {version, client, transport} of peers) {
     }
     assert.equal(client.getServerVersion().name, 'decline');
     const {tools} = await client.listTools();
-    assert.deepEqual(tools.map(tool => tool.name), ['lookup', 'inspect', 'inspect_batch', 'detect_and_inspect']);
+    assert.deepEqual(tools.map(tool => tool.name), ['lookup', 'decide', 'inspect', 'inspect_batch', 'detect_and_inspect']);
     for (const tool of tools) assert.equal(tool.annotations.readOnlyHint, true);
-    const schema = tools[1].inputSchema;
+    const {inputSchema: schema} = tools.find(tool => tool.name === 'inspect');
+    assert.deepEqual(tools.find(tool => tool.name === 'decide').inputSchema, schema);
     assert.equal(schema.type, 'object');
     assert.deepEqual(Object.keys(schema.properties), ['processor', 'operation', 'response']);
     for (const key of ['oneOf', 'allOf', 'anyOf']) assert.ok(!Object.hasOwn(schema, key));
@@ -75,6 +76,8 @@ for (const {version, client, transport} of peers) {
         error: 'invalid_input', choices: [{api: 'v1', fields: ['error.decline_code', 'error.type', 'error.code', 'error.advice_code']}],
       }],
       ['lookup', {processor: 'braintree', field: 'processorResponseCode', code: '2001'}],
+      ['decide', {processor: 'braintree', response: {processorResponseCode: '2001', merchantAdviceCode: '21'}}],
+      ['decide', {processor: 'authorize.net', response: {}}],
       ['inspect', {processor: 'braintree', response: {processorResponseCode: '2001', merchantAdviceCode: '21'}}],
       ['lookup', {...hold, code: '04'}, {reason: 'unknown', dataVersion: lookup(hold).dataVersion}],
       ['inspect_batch', {items: [response]}],
@@ -87,7 +90,7 @@ for (const {version, client, transport} of peers) {
     ];
     for (const [name, args, expectedResult] of cases) {
       const expected = expectedResult ?? {
-        lookup, inspect,
+        lookup, decide, inspect,
         inspect_batch: ({items}) => ({results: inspectBatch(items)}),
         detect_and_inspect: ({response}) => detectAndInspect(response),
       }[name](args);
@@ -100,6 +103,10 @@ for (const {version, client, transport} of peers) {
         assert.equal(value.reason, 'insufficient_funds');
         assert.equal(value.baseAction, 'contact_customer');
         assert.ok(value.sources.length);
+      }
+      if (args.processor === 'braintree' && name === 'decide') {
+        assert.equal(value.primaryDecision.action, 'contact_customer');
+        assert.deepEqual(value.stops, [{signalIndex: 1, action: 'stop_recurring'}]);
       }
       if (args.processor === 'braintree' && name === 'inspect') {
         assert.equal(value.primary.baseAction, 'contact_customer');

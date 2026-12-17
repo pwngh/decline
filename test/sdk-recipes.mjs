@@ -119,8 +119,8 @@ check(hold, "held_for_review", "check_status_first", 4);
 assert.ok(hold.signals.some((s) => s.reason === "avs_mismatch"));
 check(
   sdk.paypalOrder(f.order),
-  "processing_complete",
-  "check_status_first",
+  "insufficient_funds",
+  "contact_customer",
   3,
   2,
 );

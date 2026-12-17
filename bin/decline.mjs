@@ -3,19 +3,23 @@ import {createInterface} from 'node:readline';
 import {text} from 'node:stream/consumers';
 import {pipeline} from 'node:stream/promises';
 import {parseArgs} from 'node:util';
-import {detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
+import {decide, detectAndInspect, inspect, inspectBatch, lookup} from '@pwngh/decline';
 import {transportResult} from '../clients/javascript/transport-result.mjs';
 import bindings from '../clients/operations.json' with {type: 'json'};
 
 const commands = new Map([
   ['lookup', lookup],
+  ['decide', (response, scope) => decide({...scope, response})],
   ['inspect', (response, scope) => inspect({...scope, response})],
   ['inspect-batch', inspectBatch],
   ['detect-and-inspect', detectAndInspect],
 ]);
+// These read a bare gateway response, so flags name where it came from.
+const scoped = ['decide', 'inspect'];
 
 const usage = [
   'Usage: decline lookup [--ndjson]',
+  '       decline decide --processor ID [--operation NAME] [--ndjson]',
   '       decline inspect --processor ID [--operation NAME] [--ndjson]',
   '       decline inspect-batch [--ndjson]',
   '       decline detect-and-inspect [--ndjson]',
@@ -23,7 +27,7 @@ const usage = [
   '',
   'Read a JSON lookup request, inspection batch or gateway response from stdin.',
   'With --ndjson, read one JSON value per nonblank line.',
-  'With --mcp, serve the lookup and inspection tools over stdio.',
+  'With --mcp, serve the lookup, decision and inspection tools over stdio.',
 ].join('\n');
 
 function commandLine(args) {
@@ -31,14 +35,14 @@ function commandLine(args) {
   if (command === '--mcp' && flags.length === 0) return {command};
   if (!commands.has(command)) return;
   const options = {ndjson: {type: 'boolean'}};
-  if (command === 'inspect') {
+  if (scoped.includes(command)) {
     options.processor = {type: 'string'};
     options.operation = {type: 'string'};
   }
   try {
     const {values, tokens} = parseArgs({args: flags, options, tokens: true});
     if (new Set(tokens.map(token => token.name)).size !== tokens.length) return;
-    if (command === 'inspect') {
+    if (scoped.includes(command)) {
       const supported = Object.entries(bindings).some(([name, binding]) =>
         name !== 'authorizeNet.status' && binding.processor === values.processor &&
         (values.operation === undefined || name.split('.')[1] === values.operation));

@@ -25,7 +25,6 @@
       "errorPrefix": "E"
     },
     "singletonLists": ["messages.message[]", "transactionResponse.errors[]", "transactionResponse.messages[]"],
-    "ignoreEmptyString": ["transactionResponse.avsResultCode", "transactionResponse.cvvResultCode", "transactionResponse.cavvResultCode"],
     "extra": [
       "transactionResponse.errors[].errorCode",
       "transactionResponse.messages[].code",
@@ -58,8 +57,6 @@
     },
     "singletonLists": ["messages.message[]"],
     "integerFields": ["transaction.responseReasonCode"],
-    "ignoreEmptyString": ["transaction.AVSResponse", "transaction.cardCodeResponse", "transaction.CAVVResponse"],
-    "nullable": ["transaction.AVSResponse", "transaction.cardCodeResponse", "transaction.CAVVResponse"],
     "extra": ["transaction.responseReasonCode", "transaction.AVSResponse", "transaction.cardCodeResponse", "transaction.CAVVResponse"]
   },
   "authorizeNet.acceptJs": {
@@ -108,14 +105,6 @@
     "processor": "braintree",
     "api": "node",
     "primary": ["status"],
-    "nullable": [
-      "avsPostalCodeResponseCode", "avsStreetAddressResponseCode", "avsErrorResponseCode",
-      "cvvResponseCode", "merchantAdviceCode", "achReturnCode"
-    ],
-    "ignoreEmptyString": [
-      "avsPostalCodeResponseCode", "avsStreetAddressResponseCode", "avsErrorResponseCode",
-      "cvvResponseCode", "merchantAdviceCode", "achReturnCode"
-    ],
     "stageDetails": {
       "status": {
         "processor_declined": {
@@ -150,7 +139,6 @@
     "api": "payments-201",
     "primary": ["response_code", "status"],
     "extra": ["processing.recommendation_code", "processing.partner_merchant_advice_code"],
-    "nullable": ["processing.recommendation_code", "processing.partner_merchant_advice_code"],
     "extraWhen": {
       "approved": [false],
       "status": ["Declined"]
@@ -250,6 +238,16 @@
     "processor": "paypal",
     "api": "orders-v2",
     "primary": ["status"],
+    "detailPrimary": {
+      "whenField": "status",
+      "whenCodes": ["COMPLETED"],
+      "refusal": {"field": "payment.status", "codes": ["DECLINED", "DENIED", "FAILED"]},
+      "field": "processor_response.response_code",
+      "conflictingReasons": [
+        "approved", "partial_approval", "voided", "payment_canceled",
+        "api_information", "avs_ambiguous", "request_error", "timeout_or_unknown"
+      ]
+    },
     "extra": [
       "processor_response.response_code",
       "processor_response.avs_code",
@@ -337,7 +335,7 @@
         "path": "data.object.last_payment_error"
       }
     },
-    "nullable": ["error.decline_code", "error.code", "error.advice_code"]
+    "nullable": ["error.decline_code", "error.code"]
   },
   "usaEpay.transaction": {
     "detect": [

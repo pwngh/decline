@@ -19,8 +19,15 @@ function invalidInput() {
   return {error: 'invalid_input'};
 }
 
+// Gateways send null or '' for a detail they did not return.
+function isBlank(value) {
+  return value === null || value === '';
+}
+
 // Keep missing slots so an index always identifies the same provider item.
-function valuesAt(body, field, singletonLists) {
+// An optional field is also missing when anything on its path is blank.
+function valuesAt(body, field, singletonLists, optional = false) {
+  const absent = (value) => value === missing || (optional && isBlank(value));
   let values = [body];
   const parts = field.split('.');
   for (const [position, part] of parts.entries()) {
@@ -29,7 +36,7 @@ function valuesAt(body, field, singletonLists) {
     const next = [];
     for (const value of values) {
       const record = isRecord(value);
-      if (value === missing || (record && !Object.hasOwn(value, key))) {
+      if (absent(value) || (record && !Object.hasOwn(value, key))) {
         next.push(missing);
       } else if (!record) {
         next.push(undefined);
@@ -42,29 +49,35 @@ function valuesAt(body, field, singletonLists) {
       } else if (isRecord(value[key]) && singletonLists?.includes(parts.slice(0, position + 1).join('.'))) {
         next.push(value[key]);
       } else {
-        next.push(undefined);
+        next.push(absent(value[key]) ? missing : undefined);
       }
     }
     values = next;
   }
-  return values;
+  return optional ? values.map((value) => absent(value) ? missing : value) : values;
 }
 
 function orderValues(order, field, strict = false) {
   if (field === 'status') {
     return valuesAt(order, field);
   }
+  const path = field.replace('payment.', '');
+  // Every field below status is optional, so inspection skips a blank section.
+  const has = (record, key) => Object.hasOwn(record, key) && !(strict && isBlank(record[key]));
   const units = own(order, 'purchase_units');
   if (!Array.isArray(units)) {
-    return strict && Object.hasOwn(order, 'purchase_units') ? undefined : [];
+    return strict && has(order, 'purchase_units') ? undefined : [];
   }
 
   const values = [];
   for (const unit of units) {
+    if (strict && isBlank(unit)) {
+      continue;
+    }
     if (!isRecord(unit)) {
       return strict ? undefined : [undefined];
     }
-    if (!Object.hasOwn(unit, 'payments')) {
+    if (!has(unit, 'payments')) {
       continue;
     }
     const payments = unit.payments;
@@ -73,7 +86,7 @@ function orderValues(order, field, strict = false) {
     }
 
     for (const kind of ['authorizations', 'captures']) {
-      if (!Object.hasOwn(payments, kind)) {
+      if (!has(payments, kind)) {
         continue;
       }
       const group = payments[kind];
@@ -81,7 +94,7 @@ function orderValues(order, field, strict = false) {
         return strict ? undefined : [undefined];
       }
       for (const payment of group) {
-        values.push(...valuesAt(payment, field));
+        values.push(...valuesAt(payment, path, undefined, strict));
       }
     }
   }
@@ -279,7 +292,7 @@ export function fieldApplies(body, binding, field) {
     allowed.includes(dataAt(body, path, null)))) return false;
   if (field.startsWith('processing.')) {
     const processing = dataAt(body, 'processing');
-    if (processing === null || (Array.isArray(processing) && !processing.length)) return false;
+    if (isBlank(processing) || (Array.isArray(processing) && !processing.length)) return false;
   }
   return true;
 }
@@ -427,15 +440,21 @@ export function responseFields(name, binding, input, inspecting = false) {
       const fields = select ? select(body) : binding.primary;
       if (inspecting && name === 'braintree.transaction' &&
           ['gatewayRejectionReason', 'processorSettlementResponseCode', 'processorResponseType']
-              .every(key => own(body, key) == null)) {
+              .every(key => [undefined, null, ''].includes(own(body, key)))) {
         return [...fields, 'processorResponseCode'];
       }
       return fields;
     },
     values(field, strict = false) {
       if (!fieldApplies(body, binding, field)) return [];
-      if (binding.extraWhen && binding.extra.includes(field)) return [dataAt(body, field, missing)];
-      return read ? read(body, field, strict) : valuesAt(body, field, strict ? binding.singletonLists : undefined);
+      // A field that can decide the outcome stays visible when it is blank.
+      const optional = strict && !binding.primary.includes(field) && !(failedRequest && envelope.fields.includes(field));
+      if (binding.extraWhen && binding.extra.includes(field)) {
+        const value = dataAt(body, field, missing);
+        return [optional && isBlank(value) ? missing : value];
+      }
+      return read ? read(body, field, strict) :
+          valuesAt(body, field, strict ? binding.singletonLists : undefined, optional);
     },
     code: (field, value) => normalize ? normalize(field, value, body) : value,
   };

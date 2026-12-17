@@ -22,9 +22,9 @@ Call `lookup` with the exact field and a string code. Keep leading zeros. If a f
 }
 ```
 
-## Inspect a response
+## Decide on a response
 
-Call `inspect` for the response. If the user adds evidence about the same attempt, inspect the relevant fields together. Preserve the response structure and wire format. For `operation_required`, choose from the returned operations or ask which call produced the response.
+Call `decide` for the response. If the user adds evidence about the same attempt, send the relevant fields together. Preserve the response structure and wire format. For `operation_required`, choose from the returned operations or ask which call produced the response.
 
 ```json
 {
@@ -37,11 +37,13 @@ Call `inspect` for the response. If the user adds evidence about the same attemp
 }
 ```
 
-**Read every `signals[].result.baseAction` before recommending a next step**, even when `primary` is null. State each `stop` or `stop_recurring` with its scope and evidence. Here `2001` says to contact the customer and `21` says to **stop the affected recurring payment**. A soft decline or an absent stop never grants permission to retry.
+**State every item in `stops` before recommending a next step**, even when `primaryDecision` is null. Each `signalIndex` points into `report.signals`. Use that signal’s field and sources for the scope and evidence. Here `2001` says to contact the customer and `21` says to **stop the affected recurring payment**. A soft decline or an empty `stops` never grants permission to retry.
 
-Check `cardStatus` and `pause_customer_transfers` independently. Retiring a credential and pausing customer transfers carry separate instructions. A stop applies only to the payment or agreement it covers. Do not cancel a subscription based on an unlinked code.
+Check `cardStatus` and `pause_customer_transfers` in each `report.signals[].result`. Retiring a credential and pausing customer transfers carry separate instructions. A stop applies only to the payment or agreement it covers. Do not cancel a subscription based on an unlinked code.
 
-Report the matched `reason` and `baseAction` from the lookup or the inspection’s `primary`. Cite the returned `sources` for each recommendation and check `dataVersion`. If `primary` is null, leave the outcome open. MCP omits the submitted code on an unknown result. Identify that signal by field and index. Never guess or repeat a private value.
+Report the `reason` and `action` from `primaryDecision`, or the `reason` and `baseAction` from a lookup. Cite the returned `sources` for each recommendation and check `dataVersion`. If `primaryDecision` is null, leave the outcome open. MCP omits the submitted code on an unknown result. Identify that signal by field and index. Never guess or repeat a private value.
+
+Servers before `0.74.0` have no `decide`. Call `inspect` with the same input and read every `signals[].result.baseAction`, even when `primary` is null.
 
 Check the installed catalog before diagnosing advice. From `0.74.0`, include Stripe’s `error.advice_code` with the card error, and keep Checkout.com’s `approved` and `status` with both `processing` advice fields. The published `0.73.0` server cannot interpret these fields. Review missing advice against the provider’s guidance before acting.
 
@@ -63,7 +65,7 @@ The offline clients expose `detectAndInspect` (JavaScript and PHP) and `detect_a
 
 ## Inspect independent responses
 
-Call `inspect_batch`. Match each result or input error to its position in `items`.
+Call `inspect_batch`. Match each result or input error to its position in `items`. Read every `signals[].result.baseAction` in each result.
 
 ```json
 {
