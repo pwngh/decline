@@ -1,4 +1,5 @@
 import type { Matched } from "@pwngh/decline";
+import { useEffect, useRef } from "react";
 import { useRevalidator, useRouteLoaderData } from "react-router";
 import { loadCatalog } from "../browser/catalog.ts";
 import { useCopy } from "../components/copy.tsx";
@@ -45,9 +46,8 @@ function readRowId(id: string) {
 export async function clientLoader({ request }: Route.ClientLoaderArgs): Promise<Comparison> {
   const ids = new URL(request.url).searchParams.getAll("compare");
   if (!ids.length) return { state: "empty", ids };
-  if (![2, 3].includes(ids.length) || new Set(ids).size !== ids.length || !ids.every((id) => ROW_ID.test(id))) {
-    return { state: "invalid", ids };
-  }
+  if (![2, 3].includes(ids.length) || new Set(ids).size !== ids.length) return { state: "invalid", ids };
+  if (!ids.every((id) => ROW_ID.test(id))) return { state: "missing", ids };
   const { lookup, dataVersion } = await loadCatalog();
   const records: Compared[] = [];
   for (const id of ids) {
@@ -98,6 +98,9 @@ export function HydrateFallback() {
   );
 }
 
+/** Set by Try again, so the comparison that replaces the button takes focus. */
+let retried = false;
+
 export function ErrorBoundary() {
   const revalidator = useRevalidator();
   return (
@@ -106,14 +109,19 @@ export function ErrorBoundary() {
       <p className="compare-status" role="status">
         {revalidator.state === "loading" ? "Loading the comparison…" : "The catalog could not be loaded."}
       </p>
-      <button type="button" className="compare-button" onClick={() => void revalidator.revalidate()}>
+      <button
+        type="button"
+        className="compare-button"
+        onClick={() => {
+          retried = true;
+          void revalidator.revalidate();
+        }}
+      >
         Try again
       </button>
     </>
   );
 }
-
-const STOPPED_ROWS = ["stop", "stop_recurring", "pause_customer_transfers"];
 
 function NextStep({ record, shared }: { record: Compared; shared?: boolean }) {
   const note = cardNote(record);
@@ -141,6 +149,13 @@ const FIELDS = [
 export default function Compare({ loaderData }: Route.ComponentProps) {
   const layout = useRouteLoaderData<typeof layoutLoader>("routes/layout");
   const [copy, copyStatus] = useCopy();
+  const overview = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (!retried || !overview.current) return;
+    retried = false;
+    overview.current.focus();
+  });
 
   if (loaderData.state !== "ready") {
     const picks = loaderData.ids.filter((id) => ROW_ID.test(id));
@@ -202,7 +217,9 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
         </p>
       )}
       <section aria-labelledby="overview">
-        <h2 id="overview">Overview</h2>
+        <h2 id="overview" ref={overview} tabIndex={-1}>
+          Overview
+        </h2>
         <div className={`compare-overview count-${records.length}`}>
           {shared && <NextStep record={first!} shared />}
           {records.map((record) => (
@@ -234,10 +251,14 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
             </thead>
             <tbody>
               {FIELDS.map(([name, key]) => (
-                <tr key={key} className={key === "baseAction" && records.some((r) => STOPPED_ROWS.includes(r.baseAction)) ? "warning" : undefined}>
+                <tr key={key}>
                   <th scope="row">{name}</th>
                   {records.map((record, i) => (
-                    <td key={record.id} data-record={`${labels[i]} · ${record.code}`}>
+                    <td
+                      key={record.id}
+                      className={key === "baseAction" && isStop(record) ? "warning" : undefined}
+                      data-record={`${labels[i]} · ${record.code}`}
+                    >
                       {key === "processorText" ? (
                         record.processorText
                       ) : key === "reason" && firstWithReason.get(record.reason) === record ? (
@@ -246,7 +267,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
                           className="compare-reason"
                           title="Find codes with this reason"
                           aria-label={`Find codes with reason ${record.reason}`}
-                          onClick={() => openSearch({ query: `reason:${record.reason}` })}
+                          onClick={() => openSearch({ query: `reason:${record.reason}`, picks: ids })}
                         >
                           {record.reason}
                         </button>

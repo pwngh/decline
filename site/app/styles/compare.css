@@ -82,7 +82,8 @@ main .compare-overview > .compare-step { grid-column: 1 / -1; margin-top: 0; }
 }
 main p.compare-warning { border-color: var(--red); background: #ffede6; color: #841f11; }
 .compare-scroll {
-  overflow-x: auto;
+  /* Clipped, not scrolled, so the column headings can stay in view. The table always fits. */
+  overflow-x: clip;
   border: 1px solid var(--rule);
   border-radius: .5rem;
 }
@@ -101,11 +102,13 @@ main p.compare-warning { border-color: var(--red); background: #ffede6; color: #
   font-size: .88rem;
 }
 .compare-scroll tbody tr:last-child > * { border-bottom: 0; }
-.compare-scroll thead th { background: var(--wash); }
+.compare-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--wash); }
+/* A link or button reached by keyboard comes into view below the column headings. */
+.compare-scroll tbody :is(a, button) { scroll-margin-top: 4.5rem; }
 .compare-scroll tr > th:first-child { width: 7rem; color: var(--muted); font-size: .83rem; }
 .compare-scroll thead a { display: block; width: fit-content; max-width: 100%; }
 .compare-scroll code { font: .8rem/1.5 var(--mono); }
-.compare-scroll tr.warning td:not(:first-child) code { color: var(--red); font-weight: 650; }
+.compare-scroll td.warning code { color: var(--red); font-weight: 650; }
 .compare-reason {
   padding: 0;
   border: 0;
@@ -148,7 +151,10 @@ main p.compare-warning { border-color: var(--red); background: #ffede6; color: #
       font-weight: 650;
     }
     .compare-scroll.count-2 tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .compare-scroll.count-2 thead th { display: block; }
+    .compare-scroll.count-2 thead th { display: block; position: static; }
+    .compare-scroll.count-2 thead { position: sticky; top: 0; z-index: 1; }
+    .compare-scroll.count-2 tbody :is(a, button) { scroll-margin-top: 7.5rem; }
+    .compare-scroll:not(.count-2) tbody :is(a, button) { scroll-margin-top: 1rem; }
     .compare-scroll tbody th { grid-column: 1 / -1; }
     .compare-scroll td + td { border-inline-start: 1px dashed var(--rule); }
   }
