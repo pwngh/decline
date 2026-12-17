@@ -21,8 +21,16 @@ _BRAINTREE_CONTEXT = (
 )
 
 
-def _values(body, field, *, singleton_lists=()):
-    """Walk a field path, retaining array positions for indexed lookups."""
+def _values(body, field, *, singleton_lists=(), optional=False):
+    """Walk a field path, retaining array positions for indexed lookups.
+
+    Gateways send None or "" for a detail they did not return, so an optional
+    field is missing when anything on its path is blank.
+    """
+
+    def absent(value):
+        return value is _MISSING or (optional and (value is None or (type(value) is str and value == "")))
+
     values = [body]
     components = field.split(".")
     for depth, component in enumerate(components, start=1):
@@ -31,7 +39,7 @@ def _values(body, field, *, singleton_lists=()):
         singleton = is_array and ".".join(components[:depth]) in singleton_lists
         next_values = []
         for value in values:
-            if value is _MISSING:
+            if absent(value):
                 next_values.append(_MISSING)
                 continue
             if not isinstance(value, dict):
@@ -47,36 +55,44 @@ def _values(body, field, *, singleton_lists=()):
             elif singleton and isinstance(value[key], dict):
                 next_values.append(value[key])
             else:
-                next_values.append(_INVALID)
+                next_values.append(_MISSING if absent(value[key]) else _INVALID)
         values = next_values
-    return values
+    return [_MISSING if absent(value) else value for value in values]
 
 
 def _order_values(order, field, *, strict=False):
     if field == "status":
         return _values(order, field)
 
+    # Every field below status is optional, so inspection skips a blank section.
+    def blank(value):
+        return strict and (value is None or (type(value) is str and value == ""))
+
     units = order.get("purchase_units", [])
+    if blank(units):
+        return []
     if not isinstance(units, list):
         return None if strict else []
 
     invalid_group = None if strict else [_INVALID]
     values = []
     for unit in units:
+        if blank(unit):
+            continue
         if not isinstance(unit, dict):
             return invalid_group
-        if "payments" not in unit:
+        if "payments" not in unit or blank(unit["payments"]):
             continue
         payments = unit["payments"]
         if not isinstance(payments, dict):
             return invalid_group
         for group in ("authorizations", "captures"):
-            if group not in payments:
+            if group not in payments or blank(payments[group]):
                 continue
             if not isinstance(payments[group], list):
                 return invalid_group
             for payment in payments[group]:
-                values.extend(_values(payment, field))
+                values.extend(_values(payment, field, optional=strict))
     return values
 
 
@@ -87,6 +103,8 @@ def _nested(body, parent, key):
 
 def _stored_fields(body, paths):
     """Read only the declared paths from a decoded record's underlying storage."""
+    if body is None or (type(body) is str and body == ""):
+        return body
     if not issubclass(type(body), dict):
         return _INVALID
     groups = {}
@@ -447,11 +465,13 @@ def _detail_primary(rule, primary, signals):
 def _inspect_response(name, spec, body, lookup):
     scope = {"processor": spec["processor"], "api": spec["api"]}
     priority = _priority(name, body, spec["primary"])
-    if name == "braintree.transaction" and all(body.get(key) is None for key in _BRAINTREE_CONTEXT):
+    if name == "braintree.transaction" and all(body.get(key) in (None, "") for key in _BRAINTREE_CONTEXT):
         priority = [*priority, "processorResponseCode"]
     envelope = spec.get("requestEnvelope", {})
     envelope_fields = envelope.get("fields", ())
     prefix_by_field = {}
+    # A main field, or the reason a request failed, stays visible when it is blank.
+    required = {*spec["primary"]}
     if envelope and envelope["status"].split(".", 1)[0] in body:
         status, = _values(body, envelope["status"])
         if envelope.get("useRequestOutcome") and status not in (envelope["ok"], envelope["error"]):
@@ -459,14 +479,12 @@ def _inspect_response(name, spec, body, lookup):
         if status == envelope["error"]:
             if envelope.get("useRequestOutcome"):
                 priority = envelope_fields
+            required.update(envelope_fields)
             prefix_by_field[envelope_fields[0]] = envelope["errorPrefix"]
     fields = dict.fromkeys([*priority, *spec["primary"], *spec.get("extra", ()), *envelope_fields])
     nullable = spec.get("nullable", ())
     known_only = spec.get("knownOnly", ())
-    read = partial(_values, singleton_lists=spec.get("singletonLists", ()))
-    if name == "paypal.order":
-        read = partial(_order_values, strict=True)
-    ignore_empty = spec.get("ignoreEmptyString", ())
+    singleton_lists = spec.get("singletonLists", ())
     integer_fields = spec.get("integerFields", ())
     detail_rule = None
     primary = None
@@ -477,13 +495,14 @@ def _inspect_response(name, spec, body, lookup):
             continue
         indexed = "[]" in field or (name == "paypal.order" and field != "status")
         field_signals = []
-        values = read(body, field)
+        if name == "paypal.order":
+            values = _order_values(body, field, strict=True)
+        else:
+            values = _values(body, field, singleton_lists=singleton_lists, optional=field not in required)
         if values is None:
             return {"error": "invalid_input"}
         for index, value in enumerate(values):
             if value is _MISSING or (value is None and field in nullable):
-                continue
-            if field in ignore_empty and type(value) is str and value == "":
                 continue
             code = _normalize(name, field, value, body)
             if field in integer_fields and _integer(code, -_SAFE_INTEGER, _SAFE_INTEGER):

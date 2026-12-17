@@ -262,6 +262,8 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
         }
     }
 
+    // A main field, or the reason a request failed, stays visible when it is blank.
+    $required = [...$binding['primary'], ...($requestError ? $envelope['fields'] : [])] ;
     $priority = $requestError && ($envelope['useRequestOutcome'] ?? false)
         ? $envelope['fields']
         : inspectionFields($name, $body, $binding['primary']) ;
@@ -280,7 +282,8 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
         $start = count($signals) ;
         $indexed = str_contains($field, '[]') || ($name === 'paypal.order' && $field !== 'status') ;
         $values = responseValues($name, $body, $field, $nativeArrays,
-                                 strict: true, singletonLists: $binding['singletonLists'] ?? []) ;
+                                 strict: true, singletonLists: $binding['singletonLists'] ?? [],
+                                 optional: !in_array($field, $required, true)) ;
         if ($values === null)
         {
             return $invalid ;
@@ -584,10 +587,6 @@ function inspectionValue(array $binding, string $field, mixed $value): mixed
     {
         return ResponseSlot::Missing ;
     }
-    if ($value === '' && in_array($field, $binding['ignoreEmptyString'] ?? [], true))
-    {
-        return ResponseSlot::Missing ;
-    }
     if (in_array($field, $binding['integerFields'] ?? [], true) && integerInRange($value, -MAX_SAFE_INTEGER, MAX_SAFE_INTEGER))
     {
         return (string) (int) $value ;
@@ -606,7 +605,7 @@ function inspectionFields(string $name, mixed $body, array $primary): array
     {
         foreach (['gatewayRejectionReason', 'processorSettlementResponseCode', 'processorResponseType'] as $companion)
         {
-            if (optionalProperty($body, $companion) !== null)
+            if (!in_array(optionalProperty($body, $companion), [null, ''], true))
             {
                 return $fields ;
             }

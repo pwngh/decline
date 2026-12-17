@@ -7,7 +7,6 @@ function readSignals(name, binding, response, field, values, lookup) {
   for (const index of presentIndices(values)) {
     const value = values[index];
     if (value === null && binding.nullable?.includes(field)) continue;
-    if (value === '' && binding.ignoreEmptyString?.includes(field)) continue;
     const code = binding.integerFields?.includes(field) && Number.isSafeInteger(value) ?
         String(value) : response.code(field, value);
     const result = lookup({

@@ -490,7 +490,7 @@ class Inspection(DecisionExpectations, unittest.TestCase):
             result = {"status": outcome["code"]}
             outcome_signals = [signal(status, outcome)]
             add(result, outcome_signals, outcome)
-            for code, decision in (("1000.1999", unknown), ("1167", invalid), (None, invalid)):
+            for code, decision in (("1000.1999", unknown), ("1167", invalid), (1167, invalid)):
                 add({**result, "errors": {"code": code}}, [*outcome_signals, signal(detail, decision)], outcome)
 
         leaf = row(detail, "1000.1167")
@@ -538,6 +538,80 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                                   *binding.get("requestEnvelope", {}).get("fields", []))}
         self.assertEqual(covered, declared)
         self.assert_inspections()
+
+    def test_blank_optional_fields_read_as_absent(self):
+        """Blank each member that carries only optional fields, at every depth."""
+        bindings = json.loads((ROOT / "clients/operations.json").read_bytes())
+        fixtures = json.loads((ROOT / "test/provider-responses.json").read_bytes())
+
+        def members(node, path=()):
+            for key, value in node.items() if isinstance(node, dict) else enumerate(node):
+                yield (*path, key), value
+                if isinstance(value, (dict, list)):
+                    yield from members(value, (*path, key))
+
+        def edited(body, path, *value):
+            copy = json.loads(json.dumps(body))
+            node = copy
+            for key in path[:-1]:
+                node = node[key]
+            if value:
+                node[path[-1]], = value
+            elif isinstance(node, list):
+                node[path[-1]] = {}  # Keep the other items in their positions.
+            else:
+                del node[path[-1]]
+            return copy
+
+        names, requests = [], []
+        for fixture in fixtures:
+            name, body = fixture["provider"] + "." + fixture["method"], fixture["body"]
+            if name == "authorizeNet.status" or "lookup" not in fixture:
+                continue
+            if isinstance(body, str) and body.startswith("{"):
+                body = json.loads(body)
+            if not isinstance(body, dict):
+                continue
+            for path, value in members(body):
+                names.append((name, path))
+                blanks = [None] if isinstance(value, (dict, list)) else [None, ""]
+                requests.append([{"processor": bindings[name]["processor"], "operation": fixture["method"], "response": response}
+                                 for response in (body, edited(body, path), *(edited(body, path, blank) for blank in blanks))])
+
+        inputs = [request for group in requests for request in group]
+        for client, command in client_commands("inspect").items():
+            results = iter(client_results(command, inputs, ROOT))
+            covered = set()
+            for (name, path), group in zip(names, requests):
+                full, absent, *blanks = (next(results) for _ in group)
+                if "error" in full or "error" in absent:
+                    continue
+                lost = [s["field"] for s in full["signals"] if s not in absent["signals"]]
+                # A main field or request status stays visible when it is blank. Other tests cover those.
+                required = (*bindings[name]["primary"], *bindings[name].get("requestEnvelope", {}).get("fields", ()))
+                if not lost or any(field in required for field in lost):
+                    continue
+                with self.subTest(client=client, operation=name, path=path):
+                    self.assertEqual(blanks, [absent] * len(blanks))
+                covered.update((name, field) for field in lost)
+            self.assertEqual(covered,
+                             {(name, field) for name, binding in bindings.items() for field in binding.get("extra", ())
+                              if binding.get("format") not in ("elavon", "heartland")}, client)
+
+        for name, xml, element in [
+            ("elavon.sale", "<txn><ssl_result>1</ssl_result>{}</txn>", "ssl_issuer_response"),
+            ("heartland.gateway", '<PosResponse xmlns="http://Hps.Exchange.PosGateway"><Ver1.0><Header>'
+             "<GatewayRspCode>0</GatewayRspCode></Header><Transaction><CheckQuery>{}</CheckQuery></Transaction>"
+             "</Ver1.0></PosResponse>", "TransactionStatus"),
+        ]:
+            processor, operation = name.split(".")
+            self.assertEqual([field.split(".")[-1] for field in bindings[name]["extra"]], [element])
+            bodies = [xml.format(part) for part in ("", f"<{element}/>", f"<{element}></{element}>")]
+            for client, command in client_commands("inspect").items():
+                with self.subTest(client=client, operation=name):
+                    absent, *blanks = client_results(command, [
+                        {"processor": processor, "operation": operation, "response": body} for body in bodies], ROOT)
+                    self.assertEqual(blanks, [absent, absent])
 
     def test_stripe_card_error_advice_across_envelopes(self):
         def matched(field, code):
@@ -832,6 +906,13 @@ class Inspection(DecisionExpectations, unittest.TestCase):
                                     "achRejectReason": "PRIVATE_TOKEN"}}
             self.add_case(label, "transaction", body, [signal("status", status), *signals], status,
                           processor="braintree", api="node")
+        declined = matched("processorResponseCode", "2001")
+        for blank in (None, ""):
+            companions = dict.fromkeys(("gatewayRejectionReason", "processorSettlementResponseCode",
+                                        "processorResponseType"), blank)
+            self.add_case(f"partial reply with {blank!r} companions", "transaction",
+                          {"processorResponseCode": "2001", **companions},
+                          [signal("processorResponseCode", declined)], declined, processor="braintree", api="node")
         self.add_case("no return member", "transaction", {"transaction": {"status": "settlement_declined"}},
                       [signal("status", status)], status, processor="braintree", api="node")
         self.assert_inspections()
@@ -942,14 +1023,12 @@ class Inspection(DecisionExpectations, unittest.TestCase):
         for raw, want in [
             (8, expired), (8.0, expired), ("8", expired),
             ("08", {"reason": "unknown", "code": "08", "dataVersion": VERSION}),
-            (True, invalid), (8.5, invalid), (2**53, invalid), (None, invalid),
+            (True, invalid), (8.5, invalid), (2**53, invalid),
         ]:
             add(f"report reason {raw!r}", "getTransactionDetails",
                 {"transaction": {"responseReasonCode": raw}}, [signal(reason, want)])
         for key, code in (("AVSResponse", "X"), ("cardCodeResponse", "M"), ("CAVVResponse", "2")):
             field = "transaction." + key
-            for empty in ("", None):
-                add("empty " + field, "getTransactionDetails", {"transaction": {key: empty}}, [])
             add(field, "getTransactionDetails", {"transaction": {key: code}}, [signal(field, published(field, code))])
         for errors in ({"errorCode": "8"}, [{"errorCode": "8"}]):
             leaf = published(tx_error, "8")
@@ -979,7 +1058,7 @@ class Inspection(DecisionExpectations, unittest.TestCase):
         optional = ("avsResultCode", "cvvResultCode", "cavvResultCode")
         for raw in ("", None, " "):
             fields = {field: raw for field in optional}
-            signals = [] if raw == "" else [signal(f"transactionResponse.{field}", invalid) for field in optional]
+            signals = [signal(f"transactionResponse.{field}", invalid) for field in optional] if raw == " " else []
             add(f"verification fields {raw!r}", "transaction", {"transactionResponse": fields}, signals)
         add("Square requires an array", "error", {"errors": {"code": "CARD_DECLINED"}},
             [signal("errors[].code", invalid, 0), signal("errors[].category", invalid, 0)],
@@ -1126,6 +1205,9 @@ class Inspection(DecisionExpectations, unittest.TestCase):
         add("wrapped successful report", report, {wrapper: {**ok, **stored}},
             [*stored_signals, *ok_signals], approved)
         add("request succeeded without a transaction", report, ok, ok_signals)
+        add("successful report without a message code", report,
+            {**stored, "messages": {"resultCode": "Ok", "message": {"code": None}}},
+            [*stored_signals, ok_signals[1]], approved)
         for name in (None, wrapper, "ErrorResponse"):
             body = {**failure, **stored}
             add(f"failed report with stored approval ({name})", report, {name: body} if name else body,
@@ -1136,6 +1218,8 @@ class Inspection(DecisionExpectations, unittest.TestCase):
         for details, signals in [
             ({"code": "E99999"}, [signal(message, {"code": "E99999", "reason": "unknown", "dataVersion": VERSION}, 0)]),
             ({"code": 7}, [signal(message, {"error": "invalid_input"}, 0)]),
+            ({"code": None}, [signal(message, {"error": "invalid_input"}, 0)]),
+            ({"code": ""}, [signal(message, {"error": "invalid_input"}, 0)]),
             ({"code": "I00001"}, [signal(message, info, 0)]),
             ([{}, {"code": "E00007"}, {"code": "E00003"}],
              [signal(message, auth_error, 1), signal(message, published(message, "E00003"), 2)]),
