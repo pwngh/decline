@@ -1,11 +1,11 @@
 // The box: a native textarea in a frame. Once the page is idle or the box is used, inspect/marks.tsx draws
-// a number beside each line in the box's left padding, in step with its scrolling, and marks each value a
-// receipt read. The textarea stays as the browser makes it: what is typed, pasted, undone or selected is the
-// browser's own.
+// a number beside each line in the box's left padding, in step with its scrolling, marks each value a
+// receipt read, and brings Format and Minify. The textarea stays as the browser makes it: what is typed,
+// pasted, undone or selected is the browser's own.
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ChangeEvent, type RefObject } from "react";
 import type { MarkKind, Span } from "./types.ts";
 
-type MarksComponent = (typeof import("./marks.tsx"))["Marks"];
+type MarksModule = typeof import("./marks.tsx");
 
 /** The values a receipt read, for the box to mark while it holds the text they were read from. */
 export interface Traced {
@@ -14,15 +14,15 @@ export interface Traced {
   onActive(signal: number | null): void;
 }
 
-let loaded: MarksComponent | undefined;
+let loaded: MarksModule | undefined;
 let loading: Promise<unknown> | undefined;
 const listeners = new Set<() => void>();
 
 /** Loads the line numbers once, when the page is idle or the box is used. A failed load is forgotten. */
 export function loadMarks() {
   loading ??= import("./marks.tsx").then(
-    ({ Marks }) => {
-      loaded = Marks;
+    (module) => {
+      loaded = module;
       for (const listener of listeners) listener();
     },
     (error: unknown) => {
@@ -36,6 +36,11 @@ export function loadMarks() {
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
+}
+
+/** What loads with the line numbers, Format and Minify among it, once it has loaded. */
+export function useMarks() {
+  return useSyncExternalStore(subscribe, () => loaded, () => undefined);
 }
 
 /** The kind of change an input event made: a paste or a drop is read at once, typing after a pause. */
@@ -68,7 +73,7 @@ export interface EditorProps {
 
 export function Editor({ id, box, text, describedBy, expanded, selectOnFocus, marks, ...on }: EditorProps) {
   const frame = useRef<HTMLDivElement>(null);
-  const Marks = useSyncExternalStore(subscribe, () => loaded, () => undefined);
+  const Marks = useMarks()?.Marks;
 
   // Where the browser cannot size the box to its text (CSS `field-sizing`), it is sized here after each
   // change of text or width, within the same limits, which the stylesheet sets. Then the box says whether

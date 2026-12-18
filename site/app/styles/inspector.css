@@ -2,6 +2,7 @@
 .inspector { min-width: 0; }
 .inspector button { font: inherit; cursor: pointer; }
 .inspector-form {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: .75rem;
@@ -129,6 +130,26 @@
   color: white;
   text-decoration: underline 2px #c5f2d3;
   text-underline-offset: .3em;
+}
+/* Open file… is a word from 35rem up, and a 28 px document icon below, with the word as its name. */
+.open-file svg { display: none; }
+/* What the last tool did, on a line of its own. Empty, it takes no room. */
+.tool-notice { flex-basis: 100%; margin: 0; color: #c5d4cc; font-size: .8125rem; }
+/* A file dragged over the card: the card says it reads a dropped file, in this tab. */
+.drop-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  border: 2px dashed #c5f2d3;
+  border-radius: inherit;
+  background: #192928;
+  color: white;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
 }
 
 .inspector-output { position: relative; }
@@ -368,6 +389,7 @@
   .receipt-tabs button, .receipt-languages button { border-bottom-color: Canvas; }
   .receipt-tabs [aria-selected="true"], .receipt-languages [aria-pressed="true"] { border-bottom-color: Highlight; }
   .examples button[aria-pressed="true"] { color: Highlight; text-decoration-color: Highlight; }
+  .drop-note { border-color: Highlight; }
   .editor:focus-within { outline-color: Highlight; }
   .matches button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .inspector-clear, .inspector-go { border: 1px solid ButtonText; }
@@ -392,6 +414,18 @@
   .signal { font-size: .875rem; }
   .receipt-tabs, .receipt-languages { gap: 0 1rem; }
 }
+@media (max-width: 34.99rem) {
+  .tools .open-file { position: relative; display: grid; place-items: center; width: 1.75rem; }
+  .open-file svg { display: block; }
+  .open-file span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
 @media (max-width: 30rem) {
   .inspector-form { gap: .5rem; }
   .stamp { gap: .5rem; }
@@ -401,4 +435,7 @@
   .receipt { padding-inline: .95rem; }
   .receipt .outcome :is(h2, h3) { font-size: 1.55rem; }
   .examples button { font-size: .75rem; }
+  /* Room for the examples and Open file… on one row, even in a wide fallback font. */
+  .tool-line { column-gap: .5rem; }
+  .examples { column-gap: .25rem; }
 }

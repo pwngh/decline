@@ -8,6 +8,9 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type React
 import type { Traced } from "./editor.tsx";
 import "../styles/marks.css";
 
+// Format and Minify load here too: only the person's own text uses them, never the first example.
+export { pretty, reindent, replaceText } from "./format.ts";
+
 export interface MarksProps {
   box: RefObject<HTMLTextAreaElement | null>;
   frame: RefObject<HTMLDivElement | null>;

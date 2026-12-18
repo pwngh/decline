@@ -3,7 +3,7 @@
 import type { Decision, LookupInput, LookupResult, ResponseDecision } from "@pwngh/decline";
 import { storedEntries } from "../../../clients/javascript/catalog-format.mjs";
 import { rowId } from "../content/catalog.ts";
-import { MAX_INPUT } from "./limits.ts";
+import { MAX_INPUT, TOO_LONG } from "./limits.ts";
 import { locate } from "./locate.ts";
 import { operationLabel, providerFor } from "./operations.ts";
 import { textStamp } from "./outcome.ts";
@@ -341,7 +341,7 @@ export function inspectText(engine: Engine, { text, operation, pick, shared, clo
   }
   const trimmed = text.trim();
   if (!trimmed) return { kind: "message", text: "Paste a response or type a code.", reason: "empty" };
-  if (text.length > MAX_INPUT) return { kind: "message", text: "Use a redacted response up to 32,768 characters.", reason: "too-long" };
+  if (text.length > MAX_INPUT) return { kind: "message", text: TOO_LONG, reason: "too-long" };
 
   // Text that opens like JSON is never a code or a form body. JSON cut off part way is not read as far as
   // it goes unless asked, since a stop in the part that was cut off would vanish without a word.
