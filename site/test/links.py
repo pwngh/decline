@@ -11,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 
 # A runner such as runpy leaves the script's own folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from browser import BASE, launch, Pages, problem, started  # noqa: E402
+from browser import ABORTED, BASE, launch, Pages, problem, started  # noqa: E402
 
 BRAINTREE_ROW = "code:braintree:node:merchantAdviceCode:21"
 # A pair the old homepage compared: held for review at Authorize.net and PayPal.
@@ -25,7 +25,7 @@ def watch(page):
     problems = []
     page.on("console", lambda message: problems.append(message.text) if problem(message) else None)
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.on("requestfailed", lambda request: None if request.failure == "net::ERR_ABORTED"
+    page.on("requestfailed", lambda request: None if request.failure == ABORTED
             else problems.append(f"{request.url} {request.failure}"))
     return problems
 

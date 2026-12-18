@@ -18,18 +18,22 @@ ENGINE = os.environ.get("BROWSER", "chromium")
 CLIPBOARD = {"permissions": {"chromium": ["clipboard-read", "clipboard-write"], "firefox": [], "webkit": ["clipboard-read"]}[ENGINE]}
 # Safari on macOS moves focus to links with Option+Tab, and Tab alone skips them.
 TAB = "Alt+Tab" if ENGINE == "webkit" and sys.platform == "darwin" else "Tab"
-# WebKit applies the page's policy to the error document of an XML parse that fails, and reports its styles. The
-# library tries XML while it detects a response, so text that is not XML brings this message in WebKit only.
-XML_ERROR_STYLES = (
-    ("Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither",)
-    if ENGINE == "webkit" else ()
-)
-# Firefox can warn that it reordered a page's microtasks, naming the page but no script line. The checks ignore that
-# warning, which comes from the engine rather than from the site.
+# The library tries XML while it detects a response, so text that is not XML fails an XML parse. Firefox reports that
+# parse error, and WebKit applies the page's policy to the parse's error document and reports its styles.
+XML_ERRORS = {
+    "firefox": ("XML Parsing Error:",),
+    "webkit": ("Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither",),
+}.get(ENGINE, ())
+# Firefox can warn that it reordered a page's microtasks, naming the page but no script line, and warns when leaving a
+# page stops a module that was still loading. The checks ignore both, which come from the engine rather than from the
+# site. A module that fails to load for good fails the same checks in Chromium.
 ENGINE_WARNINGS = (
-    ("The execution of microtasks on this page was reordered to avoid unsafe execution.",)
+    ("The execution of microtasks on this page was reordered to avoid unsafe execution.",
+     "Loading failed for the module with source")
     if ENGINE == "firefox" else ()
 )
+# How each engine reports a request cut short by leaving the page.
+ABORTED = {"chromium": "net::ERR_ABORTED", "firefox": "NS_BINDING_ABORTED", "webkit": "Load request cancelled"}[ENGINE]
 # On a CI runner, the largest provider page (2.4 MB of HTML) can take longer than Playwright's 5 seconds to hydrate,
 # in WebKit above all, so assertions wait up to 20 seconds.
 expect.set_options(timeout=20_000)

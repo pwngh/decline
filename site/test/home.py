@@ -241,7 +241,8 @@ def check_search_reads_a_pasted_response(browser, site):
     page.evaluate("""text => {
         const data = new DataTransfer();
         data.setData('text/plain', text);
-        document.activeElement.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+        // Firefox fills the event's clipboard from dataType and data, the other engines from clipboardData.
+        document.activeElement.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, dataType: 'text/plain', data: text, bubbles: true, cancelable: true}));
     }""", json.dumps(STRIPE, indent=2))
     dialog = page.get_by_role("dialog")
     expect(dialog.get_by_role("heading", name="Inspect a response")).to_be_visible()
