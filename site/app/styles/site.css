@@ -683,7 +683,7 @@ a[target="_blank"]:active { color: #0c3c34; }
     }
     .table-scroll tbody tr:nth-child(1 of :not([hidden])) { border-top: 0; }
     .table-scroll :is(th, td) { min-width: 0; padding: 0; }
-    .table-scroll tbody th, .sdk-inputs td { grid-column: 1 / -1; }
+    .table-scroll tbody :is(th, td:only-of-type) { grid-column: 1 / -1; }
     .table-scroll .code-table tr {
       grid-template-columns: minmax(0, 1fr);
       gap: .55rem;
