@@ -33,6 +33,8 @@ export interface Trace {
   onEdit(signal: number, from: HTMLElement): void;
   /** A Why panel opened or closed. While one is open, the box marks its line. */
   onWhy(): void;
+  /** Scrub PII is on: Copy decide() result masks the values the library echoed that the strict rule refuses. */
+  scrub: boolean;
 }
 
 /** What a band does, in the words of its chip and its Why panel. */

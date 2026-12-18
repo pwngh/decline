@@ -1,8 +1,11 @@
 """How the inspector reads text that is not plain JSON: cut-off JSON closed on request, mistakes named by line and
 column, and the envelopes and near-JSON it reads leniently. Then the box itself: its line numbers, Expand, and the
 page staying put when the box scrolls to its end. Then the ways in besides typing: a file dropped on the card or
-opened with Open file…, Format and Minify, and pastes elsewhere on the page, which are not read. In a browser against
+opened with Open file…, Format and Minify, and pastes elsewhere on the page, which are not read. Then what the box
+shows once focus leaves it, with Scrub PII on and off, and the JSON tab's copy under Scrub PII. In a browser against
 the built site."""
+
+import copy
 
 from http.server import ThreadingHTTPServer
 import json
@@ -14,7 +17,11 @@ from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
 sys.path[:0] = [str(Path(__file__).resolve().parent)]
-from browser import BASE, ENGINE, launch, Pages, problem, started, XML_ERRORS  # noqa: E402
+from browser import BASE, CLIPBOARD, ENGINE, launch, Pages, problem, started, XML_ERRORS  # noqa: E402
+from inspector import clipboard, show  # noqa: E402
+import decline  # noqa: E402  The library's own decision, which inspector.py puts within reach.
+from leaks import BRAINTREE, CARD, leaks, NAME, STRIPE_ERROR, TOKEN  # noqa: E402
+from receipt import real_paste  # noqa: E402
 
 STRIPE = {"error": {"type": "card_error", "code": "card_declined", "decline_code": "insufficient_funds"}}
 MARKER = "tok_marker_4242"
@@ -684,6 +691,283 @@ PASTE = """text => {
 }"""
 
 
+# What the webhook's settled view keeps: the codes its fields matched, each on its own line. And the webhook's own
+# personal details that leaks.py does not list: names, a contact's address and the phone number's area code.
+KEPT = ('"status": "processor_declined"', '"processorResponseCode": "2001"', '"merchantAdviceCode": "21"')
+PERSONAL = ("Marisol", "Tenterden", "Okafor", "brindlewick.example", "312")
+# What Scrub PII says it does, and does not do.
+SCRUB = ("Masks values in the box when you are not typing, and in the JSON tab's copy. It runs in this tab and is a "
+         "heuristic: it can miss a name in free text. Links, notes and code never include your response's values.")
+# A name and a card number where a code belongs, read beside a code (7.8 rule 3 of the homepage spec), with that code
+# as the box shows it.
+OWN_VALUES = ((json.dumps({"response_code": "20051", "status": NAME}, indent=2), '"response_code": "20051"', NAME),
+              (json.dumps({"processorResponseCode": CARD, "merchantAdviceCode": "21"}, indent=2), '"merchantAdviceCode": "21"', CARD))
+# A token and a name the library echoes as unknown values, with the decision each response gets.
+ECHOES = (({"error": {"decline_code": "lost_card", "code": TOKEN}}, "stripe", "error", TOKEN),
+          ({"response_code": "20051", "status": NAME}, "checkout.com", "payment", NAME))
+# Three responses with personal details beside their codes: a Stripe error whose code is a token, which the library
+# echoes, a Braintree attempt with its customer's details, and a checkout.com response with a name for its status. As a
+# list or as lines of NDJSON, they are read as events. Then the codes their fields matched, which the settled view keeps.
+EVENTS = [{"error": {**STRIPE_ERROR, "code": TOKEN}}, BRAINTREE, {"response_code": "20051", "status": NAME}]
+EVENT_CODES = ('"decline_code": "insufficient_funds"', '"processorResponseCode": "2001"', '"merchantAdviceCode": "21"',
+               '"response_code": "20051"')
+# Lines that hold codes read, and one that holds none, with the box's text as it shows them.
+EDGED = json.dumps({"status": "processor_declined", "processorResponseCode": "2001", "merchantAdviceCode": "21",
+                    "amount": "10.00"}, indent=2)
+
+
+def snapshot(scope):
+    return scope.locator(".editor-snapshot")
+
+
+def settle_view(page, text):
+    """Paste as a browser does and leave the box once read, so the box shows its settled view."""
+    real_paste(page, text)
+    box(page).blur()
+    expect(snapshot(page)).to_be_visible()
+    return snapshot(page)
+
+
+def press(page, row):
+    """Press the middle of a row of the settled view with the mouse. The view takes no pointer events itself, so the
+    press lands on the box beneath it, as a person's does. A read can scroll the page to its receipt, so the box comes
+    back into the window first."""
+    box(page).scroll_into_view_if_needed()
+    place = row.bounding_box()
+    page.mouse.click(place["x"] + place["width"] / 2, place["y"] + place["height"] / 2)
+
+
+def check_settled_view_scrubs(browser, site):
+    """Once focus leaves the box, its settled view masks the webhook's personal details and keeps the codes its fields
+    matched, with the lines between them folded, and Full payload shows every line, still masked. Scrub PII off shows
+    the values as pasted, and focus brings the box back. A name or a card number where a code belongs is masked too,
+    beside the code it was read with."""
+    page, problems = wide_page(browser, site, 1440)
+    view = settle_view(page, WEBHOOK)
+    shown = view.inner_text()
+    assert not leaks(shown) and all(kept in shown for kept in KEPT), (leaks(shown), shown)
+    assert not [detail for detail in PERSONAL if detail in shown], shown
+    folds = view.locator(".snapshot-fold")
+    expect(folds.first).to_have_text(re.compile(r"^\s*⋯ 2 lines · kind, timestamp$"))
+    # The radios move with the arrow keys, as radios do.
+    matched = page.get_by_role("radio", name="Matched only")
+    expect(page.get_by_role("radiogroup", name="Box view when you are not typing")).to_be_visible()
+    expect(matched).to_be_checked()
+    matched.focus()
+    page.keyboard.press("ArrowRight")
+    expect(page.get_by_role("radio", name="Full payload")).to_be_checked()
+    expect(view.locator(".snapshot-line")).to_have_count(len(WEBHOOK.split("\n")))
+    expect(folds).to_have_count(0)
+    shown = view.inner_text()
+    assert not leaks(shown) and all(kept in shown for kept in KEPT), (leaks(shown), shown)
+    assert not [detail for detail in PERSONAL if detail in shown], shown
+    assert '"firstName": "•••"' in shown and '"bin": "•••"' in shown and '"customerIp": "•••"' in shown, shown
+    switch = page.get_by_role("switch", name="Scrub PII")
+    switch.click()
+    expect(switch).to_have_attribute("aria-checked", "false")
+    expect(view).to_contain_text('"bin": "431940"')
+    shown = view.inner_text()
+    assert set(leaks(WEBHOOK)) == set(leaks(shown)) and all(detail in shown for detail in PERSONAL), shown
+    box(page).focus()
+    expect(view).to_have_count(0)
+    switch.click()
+    expect(switch).to_have_attribute("aria-checked", "true")
+    for text, code, secret in OWN_VALUES:
+        shown = settle_view(page, text).inner_text()
+        assert code in shown and secret not in shown and not leaks(shown), shown
+    assert not problems, problems
+    page.close()
+
+
+def check_matched_edge(browser, site):
+    """A line that holds a value read has a solid 3 px edge, in the box and in its settled view, and its text starts
+    where a line's without one does. In forced colors the edge is still a solid 3 px border."""
+    page, problems = wide_page(browser, site, 1440)
+    edge = """lines => lines.map((line) => {
+        const style = getComputedStyle(line, "::before");
+        const text = [...line.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+        const range = document.createRange();
+        range.setStart(text, 0);
+        range.setEnd(text, 1);
+        return [line.classList.contains("is-matched"), style.borderInlineStartWidth, style.borderInlineStartStyle,
+                Math.round(range.getBoundingClientRect().left * 10) / 10];
+    })"""
+    paste(page, EDGED)
+    expect(page.locator(".editor-mirror .editor-line.is-matched")).to_have_count(3)
+    for colors in ("none", "active"):
+        page.emulate_media(forced_colors=colors)
+        box(page).focus()
+        mirror = page.locator(".editor-mirror .editor-line").evaluate_all(edge)
+        box(page).blur()
+        expect(snapshot(page)).to_be_visible()
+        page.get_by_role("radio", name="Full payload").check()
+        shown = snapshot(page).locator(".snapshot-line").evaluate_all(edge)
+        for lines in (mirror, shown):
+            assert [matched for matched, *_ in lines] == [False, True, True, True, False, False], (colors, lines)
+            assert all(width == "3px" and style == "solid" for matched, width, style, _ in lines if matched), (colors, lines)
+            assert len({left for *_, left in lines}) == 1, (colors, lines)
+        page.get_by_role("radio", name="Matched only").check()
+    assert not problems, problems
+    page.close()
+
+
+def check_untranslated_parts(browser, site):
+    """The box's frame, its settled view and the JSON tab's output, which hold the pasted text and the library's echo of
+    it, are not translated."""
+    page, problems = wide_page(browser, site, 1440)
+    expect(page.locator(".editor")).to_have_attribute("translate", "no")
+    settle_view(page, json.dumps(ECHOES[0][0], indent=2))
+    assert snapshot(page).evaluate("node => node.translate === false && node.closest('.editor[translate=no]') !== null")
+    show(page, "JSON")
+    output = page.locator(".receipt-panel pre code")
+    assert output.evaluate("node => node.translate === false && node.closest('[translate=no]') !== null")
+    assert not problems, problems
+    page.close()
+
+
+def check_overlay_passes_clicks(browser, site):
+    """A press on a fold row of the settled view opens it and leaves the box as it was, and Esc in the inspector folds
+    it again. A press on a line puts the caret at the start of that line in the box, which takes focus and shows its
+    frame's ring."""
+    page, problems = wide_page(browser, site, 1440)
+    view = settle_view(page, WEBHOOK)
+    # The settled view shows the lines the box shows, so the box's first lines bring line 46 into view.
+    box(page).evaluate("node => { node.scrollTop = 0; }")
+    expect(view.locator(".snapshot-line").first).to_have_attribute("data-line", "1")
+    until(page, """() => {
+        const view = document.querySelector(".editor-snapshot").getBoundingClientRect();
+        const row = document.querySelector('.snapshot-line[data-line="46"]').getBoundingClientRect();
+        return row.top >= view.top && row.bottom <= view.bottom;
+    }""", "Line 46 did not come into the settled view")
+    folds = view.locator(".snapshot-fold")
+    count = folds.count()
+    press(page, folds.first)
+    expect(folds).to_have_count(count - 1)
+    expect(view.locator('.snapshot-line[data-line="2"]')).to_contain_text('"kind": "•••"')
+    expect(box(page)).not_to_be_focused()
+    page.get_by_role("button", name="Inspect", exact=True).focus()
+    page.keyboard.press("Escape")
+    expect(folds).to_have_count(count)
+    expect(view.locator('.snapshot-line[data-line="2"]')).to_have_count(0)
+    press(page, view.locator('.snapshot-line[data-line="46"]'))
+    expect(box(page)).to_be_focused()
+    expect(view).to_have_count(0)
+    caret = box(page).evaluate("node => [node.selectionStart, node.selectionEnd]")
+    assert caret[0] == caret[1] and WEBHOOK[:caret[0]].count("\n") == 45 and WEBHOOK[caret[0] - 1] == "\n", caret
+    ring = page.locator(".editor").evaluate("""node => {
+        const style = getComputedStyle(node);
+        return [style.outlineStyle, style.outlineWidth, style.outlineColor];
+    }""")
+    assert ring == ["solid", "2px", "rgb(197, 242, 211)"], ring
+    assert not problems, problems
+    page.close()
+
+
+def check_scrub_switch(browser, site):
+    """Scrub PII ends the privacy sentence once the box holds the person's own text: a switch, on at first, that says
+    what it masks and that it is a heuristic. Space turns it off and on, and Clear turns it on again, with the settled
+    view back on Matched only."""
+    page, problems = wide_page(browser, site, 1440)
+    switch = page.get_by_role("switch", name="Scrub PII")
+    # Not for an example.
+    expect(page.locator(".privacy")).to_have_text("Stays in this tab · Runs locally in your browser")
+    expect(switch).to_have_count(0)
+    paste(page, EDGED)
+    expect(switch).to_have_attribute("aria-checked", "true")
+    expect(switch).to_have_accessible_description(SCRUB)
+    expect(page.locator(".privacy")).to_have_text("Stays in this tab · Runs locally in your browser · Scrub PII")
+    switch.focus()
+    page.keyboard.press("Space")
+    expect(switch).to_have_attribute("aria-checked", "false")
+    page.keyboard.press("Space")
+    expect(switch).to_have_attribute("aria-checked", "true")
+    switch.click()
+    expect(switch).to_have_attribute("aria-checked", "false")
+    page.get_by_role("radio", name="Full payload").check()
+    page.get_by_role("button", name="Clear").click()
+    expect(switch).to_have_count(0)
+    paste(page, EDGED)
+    expect(switch).to_have_attribute("aria-checked", "true")
+    expect(page.get_by_role("radio", name="Matched only")).to_be_checked()
+    assert not problems, problems
+    page.close()
+
+
+def check_json_copy_follows_scrub(browser, site):
+    """The JSON tab shows decide()'s result as the library returned it. With Scrub PII on, its copy writes "•••" for a
+    value the library echoed that is no code, a token or a name, and says how many it masked. Off, the copy is the
+    result itself."""
+    context = browser.new_context(**CLIPBOARD)
+    page = context.new_page()
+    problems = watch(page, site)
+    page.goto(site)
+    started(page)
+    panel = page.locator(".receipt-panel")
+    switch = page.get_by_role("switch", name="Scrub PII")
+    for scrub in ("true", "false"):
+        for response, processor, operation, secret in ECHOES:
+            paste(page, json.dumps(response, indent=2))
+            if switch.get_attribute("aria-checked") != scrub:
+                switch.click()
+            expect(switch).to_have_attribute("aria-checked", scrub)
+            result = decline.decide({"processor": processor, "operation": operation, "response": response})
+            show(page, "JSON")
+            assert json.loads(panel.locator("pre code").inner_text()) == result
+            masked = copy.deepcopy(result)
+            if scrub == "true":
+                for signal in masked["report"]["signals"]:
+                    if signal["result"].get("code") == secret:
+                        signal["result"]["code"] = "•••"
+            done = "decide() result copied with 1 value masked by Scrub PII." if scrub == "true" else "decide() result copied."
+            panel.get_by_role("button", name="Copy decide() result").click()
+            expect(panel.locator(".copy-notice")).to_have_text(done)
+            copied = clipboard(page)
+            assert json.loads(copied) == masked and (scrub == "false") == (secret in copied), copied
+            # The notice goes before the next copy, so each copy's own notice is read.
+            expect(panel.locator(".copy-notice")).to_have_text("", timeout=5000)
+            show(page, "Summary")
+    assert not problems, problems
+    context.close()
+
+
+def check_settled_view_scrubs_events(browser, site):
+    """A list of responses and lines of NDJSON, read as events, have a settled view over all of them: with Scrub PII on,
+    neither Matched only nor Full payload shows any event's personal details, and both keep the codes each event's
+    fields matched. Copy decide() result masks the token the event shown echoes, and with Scrub PII off copies it."""
+    context = browser.new_context(viewport={"width": 1440, "height": 900}, **CLIPBOARD)
+    page = context.new_page()
+    problems = watch(page, site)
+    page.goto(site)
+    started(page)
+    events = page.get_by_role("radiogroup", name="Events").get_by_role("radio")
+    for text in (json.dumps(EVENTS, indent=2), "\n".join(json.dumps(event) for event in EVENTS) + "\n"):
+        view = settle_view(page, text)
+        expect(events).to_have_count(len(EVENTS))
+        for name in ("Full payload", "Matched only"):
+            page.get_by_role("radio", name=name).check()
+            shown = view.inner_text()
+            assert not leaks(shown) and all(code in shown for code in EVENT_CODES), (name, leaks(shown), shown)
+        # The first event, the Stripe error, is shown, and its result echoes the token.
+        expect(events.first).to_be_checked()
+        panel = page.locator(".receipt-panel")
+        switch = page.get_by_role("switch", name="Scrub PII")
+        show(page, "JSON")
+        for scrub, done in (("true", "decide() result copied with 1 value masked by Scrub PII."), ("false", "decide() result copied.")):
+            if switch.get_attribute("aria-checked") != scrub:
+                switch.click()
+            expect(switch).to_have_attribute("aria-checked", scrub)
+            panel.get_by_role("button", name="Copy decide() result").click()
+            expect(panel.locator(".copy-notice")).to_have_text(done)
+            copied = clipboard(page)
+            assert (TOKEN in copied) == (scrub == "false") and ('"•••"' in copied) == (scrub == "true"), copied
+            expect(panel.locator(".copy-notice")).to_have_text("", timeout=5000)
+        switch.click()
+        expect(switch).to_have_attribute("aria-checked", "true")
+        show(page, "Summary")
+    assert not problems, problems
+    context.close()
+
+
 def check_paste_outside_the_box_is_ignored(browser, site):
     """A paste with focus anywhere but the box, the card's tools among them, is not read: the page has no paste
     handler of its own."""
@@ -715,7 +999,9 @@ def main():
                           check_parse_messages_quote_nothing, check_gutter_follows_the_box, check_gutter_only_when_wide,
                           check_mirror_matches_the_box, check_expand, check_box_scroll_keeps_the_page, check_drop_file,
                           check_drop_outside_card_refused, check_open_file, check_format_minify_undo,
-                          check_paste_outside_the_box_is_ignored):
+                          check_paste_outside_the_box_is_ignored, check_settled_view_scrubs, check_matched_edge,
+                          check_untranslated_parts, check_overlay_passes_clicks, check_scrub_switch,
+                          check_json_copy_follows_scrub, check_settled_view_scrubs_events):
                 try:
                     check(browser, site)
                     print(check.__name__.replace("_", " "), "passed")

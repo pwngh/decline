@@ -274,7 +274,7 @@ export function Receipt({ view, scope, decorated = false, level = 3, trace, onCo
       </div>
       <div className="receipt-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
         {tab === "Summary" && <Summary view={view} trace={trace} />}
-        {Panels && tab === "JSON" && <Panels.Json view={view} />}
+        {Panels && tab === "JSON" && <Panels.Json view={view} scrub={trace.scrub} />}
         {Panels && tab === "Code" && (
           <Panels.CallCode view={view} language={language} waiting={install === "CLI" || install === "MCP"} onLanguage={chooseLanguage} />
         )}

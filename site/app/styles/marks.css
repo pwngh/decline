@@ -49,8 +49,8 @@
 .editor-mark.is-active { outline: 1px solid #fff; }
 .editor-mirror.is-off .editor-mark { visibility: hidden; }
 /* A marked value's line, while a pointer is on its field or its Why panel is open: a bar at the numbers' edge. */
-.editor-line.is-active .editor-num { color: #fff; }
-.editor-line.is-active::before {
+:is(.editor-line, .snapshot-line).is-active .editor-num, .snapshot-line.is-active .snapshot-num { color: #fff; }
+:is(.editor-line, .snapshot-line).is-active::after {
   content: "";
   position: absolute;
   top: 0;
@@ -60,7 +60,17 @@
   visibility: visible;
   background: #c5f2d3;
 }
-.editor-mirror.is-off .editor-line::before { visibility: hidden; }
+/* A line that holds a value read has a solid edge in the box's own padding, so no text moves. A border, unlike a
+   shadow, stays in forced colors. */
+:is(.editor-line, .snapshot-line).is-matched::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -.65rem;
+  visibility: visible;
+  border-inline-start: 3px solid #c5f2d3;
+}
+.editor-mirror.is-off .editor-line::before, .editor-mirror.is-off .editor-line::after { visibility: hidden; }
 /* An arrow on the box's edge points to a marked value scrolled out of view. A finger has no pointer to follow. */
 .editor-arrow {
   position: absolute;
@@ -79,10 +89,89 @@
   .editor-arrow { display: flex; }
 }
 
+/*
+ * The settled view: once focus leaves the box, it covers the box's text, not its scroll bar, at every width. It
+ * takes no pointer events, so the box scrolls and takes presses as before. Numbers show from 30rem, as the box's do.
+ */
+.editor-snapshot {
+  position: absolute;
+  inset: 1px;
+  overflow: hidden;
+  padding: .65rem;
+  border-radius: .25rem;
+  background: #11201f;
+  color: #c3f5d4;
+  font: 400 1rem/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.snapshot-line { position: relative; }
+.snapshot-num { display: none; }
+.snapshot-mask { color: #a9bbb3; }
+.snapshot-fold { color: #a9bbb3; }
+@container (min-width: 30rem) {
+  .editor-snapshot {
+    padding-left: calc(var(--numbers) + .65rem);
+    background: linear-gradient(90deg, #192928 calc(var(--numbers) - 1px), #6b837c 0 var(--numbers), #11201f 0);
+  }
+  .snapshot-num {
+    position: absolute;
+    right: calc(100% + .65rem);
+    display: block;
+    width: var(--numbers);
+    padding-right: .6rem;
+    color: #a9bbb3;
+    font-size: .75rem;
+    line-height: 2;
+    text-align: right;
+  }
+}
+
+/* Scrub PII ends the privacy sentence, which then flows as text, so the switch wraps after it when space is short. */
+.privacy:has(> .scrub-switch) { display: block; }
+.privacy:has(> .scrub-switch) svg { margin-right: .4rem; vertical-align: -.15em; }
+.scrub-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: white;
+  font: inherit;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.scrub-switch::after {
+  content: "";
+  width: 1.75rem;
+  height: 1rem;
+  border-radius: 999px;
+  background: radial-gradient(circle at .5rem 50%, #fff .3rem, #0000 calc(.3rem + 1px)) #6b837c;
+}
+.scrub-switch[aria-checked="true"]::after {
+  background: radial-gradient(circle at calc(100% - .5rem) 50%, #fff .3rem, #0000 calc(.3rem + 1px)) #c5f2d3;
+}
+
+/* Matched only or Full payload, for the settled view: a pair of radios before the tools, which wrap after it. */
+.tools:has(> .box-view) { flex-wrap: wrap; justify-content: flex-end; }
+.box-view { display: flex; border: 1px solid #6b837c; border-radius: 999px; font-size: .8125rem; }
+.box-view label { display: flex; align-items: center; min-height: 1.5rem; padding: 0 .6rem; border-radius: 999px; color: #c5d4cc; cursor: pointer; }
+.box-view label:hover { color: white; }
+.box-view input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.box-view label:has(:checked) { background: #c5f2d3; color: #11201f; }
+.box-view label:has(:focus-visible) { outline: 2px solid #c5f2d3; outline-offset: 2px; }
+
 @media (forced-colors: active) {
-  .editor-num { color: GrayText; }
+  .editor-num, .snapshot-num { color: GrayText; }
   .editor-mark { border-bottom-color: Highlight; }
   .editor-mark.is-active { background: Mark; color: MarkText; }
-  .editor-line.is-active::before { forced-color-adjust: none; background: Highlight; }
+  :is(.editor-line, .snapshot-line).is-active::after { forced-color-adjust: none; background: Highlight; }
+  :is(.editor-line, .snapshot-line).is-matched::before { border-inline-start-color: Highlight; }
   .editor-arrow { color: Highlight; }
+  .scrub-switch::after { forced-color-adjust: none; border: 1px solid ButtonText; background: radial-gradient(circle at .5rem 50%, ButtonText .3rem, Canvas calc(.3rem + 1px)); }
+  .scrub-switch[aria-checked="true"]::after { background: radial-gradient(circle at calc(100% - .5rem) 50%, HighlightText .3rem, Highlight calc(.3rem + 1px)); }
+  .box-view label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }

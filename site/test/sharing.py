@@ -319,23 +319,34 @@ def shown_leaks(page):
     return leaks(" ".join(shown))
 
 
+def scrub(page, on):
+    """Turn Scrub PII on or off. It shows once the box holds the person's own text."""
+    switch = page.get_by_role("switch", name="Scrub PII")
+    if switch.get_attribute("aria-checked") != on:
+        switch.click()
+    expect(switch).to_have_attribute("aria-checked", on)
+
+
 def check_copy_link_codes_only(browser, site):
     """Copy link holds the provider, the operation or API, field names with their catalog codes, the tab and the
     catalog version, and nothing else pasted: not for any response with personal details, an email used as a key or a
-    name used as a plan. The webhook links the transaction its subject holds by its codes, and not where it sat. A typed
-    code and the field picked for it give a link to that row. The link names the tab open at the press, and the notice
-    says what it holds."""
-    context, page, problems = homepage(browser, site, **CLIPBOARD)
+    name used as a plan, with Scrub PII on or off. The webhook links the transaction its subject holds by its codes, and
+    not where it sat. A typed code and the field picked for it give a link to that row. The link names the tab open at
+    the press, and the notice says what it holds."""
+    # Without smooth scrolling, the scroll that brings each new result into view cannot move a button under a click.
+    context, page, problems = homepage(browser, site, reduced_motion="reduce", **CLIPBOARD)
     texts = {**{what: json.dumps(response, indent=2) for what, response in RESPONSES.items()},
              "An email as a key": json.dumps({**CODES, "subscribers": {EMAIL: {"plan": "quillfeather"}}}, indent=2)}
-    for what, text in texts.items():
-        detect(page)
-        real_paste(page, text)
-        first_reading(page)
-        link = copy_link(page)
-        assert link.startswith(site) and LINK.fullmatch(link[len(site):]), (what, link)
-        assert not leaks(link) and "quillfeather" not in link.lower(), (what, link)
-        expect(notice(page)).to_have_text(re.compile("^" + re.escape(COPIED) + r"( \d+ fields? without a catalog entry (is|are) left out\.)?$"))
+    for on in ("true", "false"):
+        for what, text in texts.items():
+            detect(page)
+            real_paste(page, text)
+            first_reading(page)
+            scrub(page, on)
+            link = copy_link(page)
+            assert link.startswith(site) and LINK.fullmatch(link[len(site):]), (what, on, link)
+            assert not leaks(link) and "quillfeather" not in link.lower(), (what, on, link)
+            expect(notice(page)).to_have_text(re.compile("^" + re.escape(COPIED) + r"( \d+ fields? without a catalog entry (is|are) left out\.)?$"))
     detect(page)
     real_paste(page, WEBHOOK)
     settled(page)
@@ -398,19 +409,21 @@ def check_copy_note(browser, site):
 
 def check_note_holds_no_secrets(browser, site):
     """Copy note holds catalog text, field names and catalog codes only. For the webhook and every response with personal
-    details, neither its text nor its HTML holds any of them, and a field read without a catalog code is named without
-    its value."""
-    context, page, problems = homepage(browser, site, **CLIPBOARD)
+    details, with Scrub PII on or off, neither its text nor its HTML holds any of them, and a field read without a
+    catalog code is named without its value."""
+    context, page, problems = homepage(browser, site, reduced_motion="reduce", **CLIPBOARD)
     texts = {"Braintree webhook": WEBHOOK, **{what: json.dumps(response, indent=2) for what, response in RESPONSES.items()}}
-    for what, text in texts.items():
-        detect(page)
-        real_paste(page, text)
-        first_reading(page)
-        note = copy_note(page)
-        html = note_html(page)
-        assert not leaks(note) and not leaks(html), (what, note, html)
-        if what == "Stripe code holding a token":
-            assert "`error.code` (a value not in the catalog)" in note, note
+    for on in ("true", "false"):
+        for what, text in texts.items():
+            detect(page)
+            real_paste(page, text)
+            first_reading(page)
+            scrub(page, on)
+            note = copy_note(page)
+            html = note_html(page)
+            assert not leaks(note) and not leaks(html), (what, on, note, html)
+            if what == "Stripe code holding a token":
+                assert "`error.code` (a value not in the catalog)" in note, note
     assert not problems, problems
     context.close()
 
@@ -475,8 +488,9 @@ def check_receipt_link_rejects_junk(browser, site):
 
 
 def check_address_never_changes(browser, site):
-    """Pasting, typing, picking, closing brackets, switching tabs and copying a link or a note change neither the address,
-    the history nor the title, and keep nothing in storage or cookies."""
+    """With Scrub PII off, pasting, typing, picking, closing brackets, switching tabs and copying a link or a note change
+    neither the address, the history nor the title, and keep nothing in storage or cookies. Nor do the switch and the
+    box's view radios."""
     context, page, problems = homepage(browser, site, **CLIPBOARD)
     start = page.evaluate(ADDRESS)
     assert start[0] == site, start
@@ -489,6 +503,10 @@ def check_address_never_changes(browser, site):
     real_paste(page, json.dumps(RESPONSES["Braintree sale result"], indent=2))
     settled(page)
     unchanged("paste")
+    scrub(page, "false")
+    unchanged("scrub off")
+    page.get_by_role("radio", name="Full payload").check()
+    unchanged("full payload")
     box(page).press("End")
     page.keyboard.type(" ")
     settled(page)

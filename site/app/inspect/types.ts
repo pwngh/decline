@@ -1,6 +1,9 @@
 // What the inspector shows. The homepage's examples are made when the site is built. Pasted input is
 // read in the browser by routes/inspect.ts. Both produce these shapes, so one view renders either.
 import type { BaseAction, CardStatus, Decision, Reason, ResponseDecision } from "@pwngh/decline";
+import type { Leaf } from "./locate.ts";
+import type { Read } from "./read.ts";
+import type { Kept } from "./scrub.ts";
 
 /** The arguments decide() received, without the response body. */
 export interface DecideCall {
@@ -45,6 +48,13 @@ export interface DecisionView {
   share?: ShareSpec;
   /** What Copy note writes, in parts. An example's is made when Copy note is pressed, so the page does not carry it. */
   note?: NoteParts;
+  /** What the box shows once focus leaves it, for a response read as JSON. */
+  settle?: Settle;
+  /**
+   * The signals whose value the library echoed as unknown and that fail the strict rule. With Scrub PII on,
+   * Copy decide() result writes `"•••"` in their place.
+   */
+  echoes?: number[];
   /** The tab a shared link opens on. */
   tab?: Tab;
   /** Says a shared link was made with another catalog than this page's. */
@@ -134,6 +144,29 @@ export interface SignalSource {
   value: Span;
 }
 
+/**
+ * A row of the box's settled view in Matched only: a line holding a value read, a line that opens or closes an
+ * object around one, or a fold row for a run of other lines. A signal's line names it, so hover marks its chip.
+ */
+export interface OutlineLine {
+  line: number;
+  kind: "matched" | "ancestor" | "close" | "fold";
+  signal?: number;
+  /** The run of lines a fold row stands for, with up to three keys of its outermost level, each once, and how many more it has. */
+  fold?: { from: number; to: number; keys: string[]; more: number };
+}
+
+/** The settled view of the text a read was made from: what marks.tsx works out its rows in Matched only and what Scrub PII masks from. */
+export interface Settle {
+  stamp: TextStamp;
+  /**
+   * The reading, its values that are no object or array, those the reads used, and `processor operation` as the menu
+   * has it, whose fields Scrub PII does not count as personal. A function gives them, so the view's own data holds
+   * no key or value pasted, as a copy of it would show.
+   */
+  cover(): { read: Read; leaves: Leaf[]; kept: Kept[]; operation?: string };
+}
+
 /** The length and FNV-1a hash of a text. */
 export interface TextStamp {
   length: number;
@@ -213,6 +246,8 @@ export interface MatchesView {
    */
   values?: number;
   matches: Match[];
+  /** For a response read as JSON, what the box shows once focus leaves it, with the codes matched kept. */
+  settle?: Settle;
 }
 
 /** Text that opens like JSON and cannot be read as it stands. */
@@ -283,6 +318,8 @@ export interface BatchView {
   /** What the status says of the batch: "4 events. Event 1: Insufficient funds". */
   status: string;
   stamp: TextStamp;
+  /** What the box shows once focus leaves it: the values of every event, and what Scrub PII masks around them. */
+  settle?: Settle;
 }
 
 export type InspectorView = DecisionView | MatchesView | ChoiceView | MessageView | InvalidView | BatchView;
@@ -298,7 +335,8 @@ export interface Example {
   text: string;
   /** The operation menu's value, `processor operation`. */
   operation: string;
-  view: DecisionView;
+  /** Its read, without a settled view: every value an example holds is a catalog code. */
+  view: Omit<DecisionView, "settle">;
 }
 
 /** Code for the Code tab, highlighted when the site is built, with placeholders for the call. */

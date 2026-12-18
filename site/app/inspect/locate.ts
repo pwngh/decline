@@ -8,7 +8,9 @@ import { isSegment } from "./vocabulary.ts";
 /** A key, or an index into an array. */
 export type Step = string | number;
 
-interface Leaf {
+/** A value that is no object or array, with its path, its keys and indexes, and where its key and value sit. */
+export interface Leaf {
+  path: string;
   steps: Step[];
   value: unknown;
   key?: Span;
@@ -61,14 +63,15 @@ function inner(text: string, span: Span): Span {
   return span;
 }
 
-function leavesOf(read: Read): Leaf[] {
+/** Every value in the text that is no object or array, in the text's order. */
+export function leavesOf(read: Read): Leaf[] {
   const out: Leaf[] = [];
   for (const [path, { key, value: span }] of read.spans) {
     const steps = stepsOf(path);
     let value: unknown = read.value;
     for (const step of steps) value = (value as Record<string | number, unknown>)[step];
     if (value !== null && typeof value === "object") continue;
-    out.push({ steps, value, span, ...(key && { key }) });
+    out.push({ path, steps, value, span, ...(key && { key }) });
   }
   return out.sort((a, b) => a.span.start - b.span.start);
 }

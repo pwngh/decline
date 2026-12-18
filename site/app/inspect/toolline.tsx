@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Example } from "./types.ts";
 
 export interface ToolLineProps {
@@ -19,6 +20,8 @@ export interface ToolLineProps {
   onOpenFile(): void;
   /** What the last tool did, such as "Formatted.", or why a file was not read. */
   notice: string;
+  /** The radios for the box's settled view, while there is one. */
+  views?: ReactNode;
 }
 
 /**
@@ -43,6 +46,7 @@ export function ToolLine(props: ToolLineProps) {
         </>
       )}
       <div className="tools script-only">
+        {props.views}
         {canFormat && (
           <button type="button" aria-controls={box} onClick={props.onFormat}>
             {formatted ? "Minify" : "Format"}
