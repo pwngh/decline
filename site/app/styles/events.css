@@ -1,0 +1,36 @@
+/*
+ * A batch's events in its receipt, and the offers for what an unrecognized response holds, which load with
+ * inspect/events.tsx. The red dot marks an event with a stop, in the bands' red.
+ */
+.events { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: 0 0 .6rem; }
+.events-now { flex-basis: 100%; color: var(--muted); font: 600 .75rem/1.4 var(--mono); letter-spacing: .04em; }
+.events button {
+  position: relative;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0 .35rem;
+  border: 1px solid var(--rule);
+  border-radius: .3rem;
+  background: white;
+  color: var(--ink);
+  font: 600 .8125rem/1 var(--mono);
+}
+.events button:hover { color: var(--accent); }
+.events [aria-checked="true"] { border-color: var(--ink); background: var(--wash); }
+.events .is-stop::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.read-notice.nested-offer { margin: 0 0 1rem; }
+.nested-offer p { margin: 0; color: var(--ink); }
+.nested-offer button { display: block; }
+@media (forced-colors: active) {
+  .events [aria-checked="true"] { border-color: Highlight; }
+  .events .is-stop::after { background: CanvasText; forced-color-adjust: none; }
+}
