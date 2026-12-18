@@ -3,6 +3,13 @@ import type { MetaDescriptor } from "react-router";
 export const SITE_URL = "https://pwngh.github.io/decline/";
 export const REPOSITORY_URL = "https://github.com/pwngh/decline";
 
+/**
+ * GitHub Pages cannot send headers, so every page carries its security policy as a meta tag.
+ * entry.server.tsx adds the exact hash of each inline block React Router writes.
+ */
+export const POLICY =
+  "default-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'";
+
 const SOCIAL_ALT =
   "Decline payment debugger. Tell a hold from a decline. Authorize.net 4 is held for review. Braintree advice 21 stops the affected recurring payment.";
 

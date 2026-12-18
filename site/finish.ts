@@ -1,5 +1,7 @@
-import { cp, readdir, rename, rm } from "node:fs/promises";
+import { cp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { MOVED } from "./app/pages.ts";
+import { POLICY, SITE_URL } from "./app/site.ts";
 
 const DOCS = join(import.meta.dirname, "../docs");
 
@@ -15,6 +17,31 @@ const FILES = [
 
 /** The link preview image, drawn for the new homepage by social-card/render.py. */
 const CARD = join(import.meta.dirname, "social-card/social-card.png");
+
+const BASE = "/decline/";
+
+/** A page at an old address that sends visitors on to the new one. The script is a file, so the policy stays strict. */
+function forwarding(page: string) {
+  const href = BASE + page;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${POLICY}; script-src 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moved · Decline</title>
+<link rel="canonical" href="${SITE_URL}${page}">
+<noscript><meta http-equiv="refresh" content="0; url=${href}"></noscript>
+<script src="${BASE}forward.js" data-to="${href}"></script>
+</head>
+<body>
+<p>This page is now at <a href="${href}">${SITE_URL}${page}</a>.</p>
+</body>
+</html>
+`;
+}
 
 /** Turn the build into the folder GitHub Pages serves at /decline/. */
 export async function finish(buildDirectory: string) {
@@ -34,4 +61,16 @@ export async function finish(buildDirectory: string) {
 
   for (const name of FILES) await cp(join(DOCS, name), join(out, name), { recursive: true });
   await cp(CARD, join(out, "social-card.png"));
+
+  for (const [old, page] of Object.entries(MOVED)) await writeFile(join(out, old), forwarding(page));
+
+  // GitHub Pages serves 404.html at every missing address, so the page goes without its scripts.
+  const missing = join(out, "404");
+  const notFound = (await readFile(join(missing, "index.html"), "utf8"))
+    .replace(/<link rel="modulepreload"[^>]*>/g, "")
+    .replace(/<script\b[^>]*>.*?<\/script>/gs, "")
+    .replace(/; script-src 'self'[^"]*/, "; script-src 'self'");
+  if (/<script|modulepreload/.test(notFound)) throw new Error("404.html still loads scripts.");
+  await writeFile(join(out, "404.html"), notFound);
+  await rm(missing, { recursive: true });
 }

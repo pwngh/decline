@@ -7,14 +7,17 @@ import json
 from pathlib import Path
 import re
 from struct import unpack_from
+import subprocess
 import sys
 import unittest
 from urllib.parse import quote, unquote, unquote_plus, urljoin, urlsplit
+from xml.etree import ElementTree
 
 SITE = Path(__file__).resolve().parents[1]
+ROOT = SITE.parent
 BUILD = SITE / "build/client"
-DOCS = SITE.parent / "docs"
-sys.path.insert(0, str(SITE.parent / "clients/python"))
+DOCS = ROOT / "docs"
+sys.path.insert(0, str(ROOT / "clients/python"))
 import decline  # noqa: E402  The library's Python client reads the same catalog.
 ORIGIN = "https://pwngh.github.io"
 BASE = ORIGIN + "/decline/"
@@ -26,7 +29,9 @@ POLICY = {
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 INLINE = {"a", "abbr", "code", "em", "kbd", "span", "strong", "wbr"}
 # Pages that later changes add. A link to one of these is right but has no target yet.
-PLANNED = {"install/", "llms.txt"}
+PLANNED = {"install/"}
+# The site's address as text, in a file of any kind.
+ADDRESS = re.compile(r"https://pwngh\.github\.io/decline/[^\s)\]\"'<>`\\]*")
 # Wording that differs from the published pages on purpose.
 REWORDED = {
     "Run uses example data in this tab.": "Open Example result to see what the library returns for sample data.",
@@ -51,6 +56,8 @@ class Page(HTMLParser):
         self.explained, self.code = [], []
         self.preload_priorities = set()
         self.headings = []
+        # Where a page at an old address sends visitors, with scripts and without.
+        self.forward = self.refresh = None
         self._text = {"nav": [], "main": [], None: []}
         self._open = []
         self.feed(html)
@@ -92,6 +99,10 @@ class Page(HTMLParser):
             self.links[self._region()].append(urljoin(self.address, attrs["href"]))
         if tag == "script" and "src" not in attrs:
             self.inline_scripts.append("")
+        if tag == "script" and "data-to" in attrs:
+            self.forward = urljoin(self.address, attrs["data-to"])
+        if tag == "meta" and attrs.get("http-equiv") == "refresh":
+            self.refresh = attrs["content"]
         if tag in ("script", "link", "style") and not self.policies:
             self.loaded_early.append(tag)
         if tag == "style" or any(name == "style" or name.startswith("on") for name in attrs):
@@ -144,9 +155,20 @@ class BuiltPages(unittest.TestCase):
         for file in sorted(BUILD.rglob("*.html")):
             path = file.relative_to(BUILD).as_posix()
             cls.pages[path] = Page(file.read_text(encoding="utf-8"), BASE + path.removesuffix("index.html"))
+        # The pages at the old site's addresses send visitors on. Like 404.html, they load no modules.
+        cls.forwarding = {path for path, page in cls.pages.items() if page.forward}
+        cls.static = cls.forwarding | {"404.html"}
 
-    def test_only_the_expected_inline_scripts_can_run(self):
-        self.assertTrue(self.pages)
+    def reach(self, address):
+        """The file an address of the site serves, after any page at an old address sends the visitor on."""
+        path = urlsplit(address).path.removeprefix("/decline/")
+        if path in self.forwarding:
+            path = self.pages[path].forward.removeprefix(BASE)
+        return path + "index.html" if path == "" or path.endswith("/") else path
+
+    def test_every_page_carries_the_security_policy(self):
+        self.assertIn("404.html", self.pages)
+        self.assertTrue(self.forwarding)
         for path, page in self.pages.items():
             with self.subTest(path=path):
                 self.assertEqual(page.loaded_early, [])
@@ -165,7 +187,7 @@ class BuiltPages(unittest.TestCase):
 
     def test_scripts_wait_for_text_and_styles(self):
         for path, page in self.pages.items():
-            self.assertEqual(page.preload_priorities, {"low"}, path)
+            self.assertEqual(page.preload_priorities, set() if path in self.static else {"low"}, path)
 
     def test_every_link_reaches_a_page_and_anchor(self):
         anchors = {page.address: set(page.ids) for page in self.pages.values()}
@@ -209,6 +231,72 @@ class BuiltPages(unittest.TestCase):
                     self.assertEqual(added, text)
                     self.assertEqual([unquote_plus(link) for link in new.links[region]],
                                      [moved(link, new.address) for link in old.links[region]])
+
+    def test_old_addresses_lead_to_their_pages(self):
+        published = [DOCS / "usage.html", DOCS / "reference.html",
+                     *DOCS.glob("providers/*.html"), *DOCS.glob("categories/*.html")]
+        self.assertEqual(self.forwarding, {file.relative_to(DOCS).as_posix() for file in published})
+        for path in sorted(self.forwarding):
+            page = self.pages[path]
+            new = moved(BASE + path)
+            with self.subTest(path=path):
+                self.assertEqual(page.forward, new)
+                self.assertEqual(page.head["canonical"], new)
+                self.assertEqual(page.head["robots"], "noindex")
+                self.assertEqual(page.refresh, "0; url=" + new.removeprefix(ORIGIN))
+                self.assertEqual(page.links[None], [new])
+                self.assertIn(self.reach(new), self.pages)
+        # The old homepage address still serves the homepage. The page settles the address when it starts.
+        self.assertEqual(self.reach(BASE + "index.html"), "index.html")
+
+    def test_published_links_reach_their_pages(self):
+        """Every address of the site in this repository, the README and guides included, reaches its page and anchor."""
+        files = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True, capture_output=True).stdout
+        # The old pages are checked whole above, and the new site's own links are checked on its pages.
+        generated = {"docs/index.html", "docs/usage.html", "docs/reference.html", "docs/search-index.json",
+                     "docs/sitemap.xml"}
+        sources = {name: (ROOT / name).read_text(encoding="utf-8", errors="replace")
+                   for name in files.decode().split("\0")
+                   if name and not name.startswith(("docs/providers/", "docs/categories/", "site/"))
+                   and name not in generated and (ROOT / name).is_file()}
+        sources.update({f"build {name}": (BUILD / name).read_text(encoding="utf-8") for name in ("llms.txt", "sitemap.xml")})
+        found = set()
+        for source, text in sources.items():
+            for address in ADDRESS.findall(text):
+                address = address.rstrip(".,;:")
+                # A template, such as the old row links built from a page and an anchor.
+                if "{" in address:
+                    continue
+                found.add(source)
+                path = self.reach(address)
+                with self.subTest(source=source, address=address):
+                    self.assertTrue((BUILD / path).is_file())
+                    if fragment := urlsplit(address).fragment:
+                        self.assertIn(unquote(fragment), self.pages[path].ids)
+        self.assertLessEqual({"README.md", "composer.json", "docs/llms.txt", "build llms.txt", "build sitemap.xml"}, found)
+
+    def test_sitemap_lists_the_published_pages(self):
+        new = [loc.text for loc in ElementTree.parse(BUILD / "sitemap.xml").findall("{*}url/{*}loc")]
+        old = [loc.text for loc in ElementTree.parse(DOCS / "sitemap.xml").findall("{*}url/{*}loc")]
+        self.assertEqual(new, sorted(new))
+        self.assertEqual(sorted(new), sorted(moved(address) for address in old))
+        for address in new:
+            self.assertIn(self.reach(address), self.pages, address)
+
+    def test_llms_txt_keeps_the_published_text(self):
+        old = (DOCS / "llms.txt").read_text(encoding="utf-8")
+        self.assertEqual((BUILD / "llms.txt").read_text(encoding="utf-8"), ADDRESS.sub(lambda match: moved(match[0]), old))
+
+    def test_missing_addresses_get_a_page_without_scripts(self):
+        html = (BUILD / "404.html").read_text(encoding="utf-8")
+        page = self.pages["404.html"]
+        self.assertNotIn("<script", html)
+        self.assertEqual(page.head["title"], "Page not found · Decline")
+        self.assertIn("Page not found", page.headings)
+        self.assertEqual(page.head["robots"], "noindex")
+        # GitHub Pages serves this page at every missing address, so each reference names the whole path.
+        for reference in re.findall(r'\s(?:href|src)="([^"]*)"', html):
+            self.assertTrue(reference.startswith(("/decline/", "https://", "#")), reference)
 
     def test_link_preview_image_shows_the_homepage_headline(self):
         image = (BUILD / "social-card.png").read_bytes()
