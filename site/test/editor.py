@@ -1,5 +1,6 @@
 """How the inspector reads text that is not plain JSON: cut-off JSON closed on request, mistakes named by line and
-column, and the envelopes and near-JSON it reads leniently, in a browser against the built site."""
+column, and the envelopes and near-JSON it reads leniently. Then the box itself: its line numbers, Expand, and the
+page staying put when the box scrolls to its end. In a browser against the built site."""
 
 from http.server import ThreadingHTTPServer
 import json
@@ -34,6 +35,10 @@ MISSING_COMMA = [
     "}",
 ]
 NOT_PARSED = "This JSON does not parse at line 12, column 7: expected a comma or a closing brace, found a string."
+# A Braintree webhook of 251 lines, many of them wider than the box, so they wrap.
+WEBHOOK = (Path(__file__).resolve().parent / "fixtures/braintree-webhook.json").read_text(encoding="utf-8")
+# The box's limits: 10 lines of 24 px, its padding and its borders, and 21 lines with Expand.
+CAP, EXPANDED = 262.8, 526.8
 
 
 def watch(page, site):
@@ -217,6 +222,197 @@ def check_parse_messages_quote_nothing(browser, site):
     page.close()
 
 
+def numbers(scope):
+    return scope.locator(".editor-num")
+
+
+def until(page, expression, what):
+    """Wait until the expression holds in the page. The page's policy rules out wait_for_function."""
+    for _ in range(500):
+        if page.evaluate(expression):
+            return
+        page.wait_for_timeout(20)
+    raise AssertionError(what)
+
+
+def wide_page(browser, site, width, height=900):
+    page = browser.new_page(viewport={"width": width, "height": height})
+    problems = watch(page, site)
+    page.goto(site)
+    started(page)
+    return page, problems
+
+
+def line_numbers(page, text):
+    """Paste the text and wait for its line numbers."""
+    paste(page, text)
+    expect(page.locator(".editor-gutter")).to_be_visible()
+    expect(numbers(page)).to_have_count(len(text.split("\n")))
+
+
+def scrolled_together(page):
+    """Wait until the box has stopped scrolling and the mirror has followed it, and say where both are."""
+    place = None
+    for _ in range(50):
+        now = box(page).evaluate("node => node.scrollTop")
+        if now == place:
+            break
+        place = now
+        page.wait_for_timeout(100)
+    until(page, """() => {
+        const box = document.querySelector(".editor textarea"), mirror = document.querySelector(".editor-mirror");
+        return mirror && Math.abs(mirror.scrollTop - box.scrollTop) < 1;
+    }""", "The mirror did not follow the box")
+    return box(page).evaluate("node => node.scrollTop")
+
+
+def check_gutter_follows_the_box(browser, site):
+    """The webhook's lines are numbered beside the box's rows, and the numbers scroll with the box."""
+    page, problems = wide_page(browser, site, 1440)
+    line_numbers(page, WEBHOOK)
+    # A paste leaves the caret, and the box's view, at the end.
+    box(page).evaluate("node => { node.scrollTop = 0; }")
+    assert scrolled_together(page) == 0
+    edge = box(page).evaluate("""node => {
+        const style = getComputedStyle(node), place = node.getBoundingClientRect();
+        return {top: place.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop),
+                left: place.left, bottom: place.top + node.clientHeight, line: parseFloat(style.lineHeight)};
+    }""")
+    first = numbers(page).first.bounding_box()
+    # Line 1 starts the box's first row, and its number sits in the box's left edge.
+    assert abs(first["y"] - edge["top"]) <= 1, (first, edge)
+    assert edge["left"] <= first["x"] and first["x"] + first["width"] <= edge["left"] + 60, (first, edge)
+    # The wheel scrolls the box, and every number moves with its line.
+    box(page).hover()
+    page.mouse.wheel(0, 1200)
+    until(page, "document.querySelector('.editor textarea').scrollTop > 0", "The wheel did not scroll the box")
+    moved = scrolled_together(page)
+    after = numbers(page).first.bounding_box()
+    assert abs(after["y"] - (first["y"] - moved)) <= 1, (first, after, moved)
+    # The numbers in view run on, one a line, from a line further down.
+    shown = page.evaluate("""() => {
+        const box = document.querySelector(".editor textarea").getBoundingClientRect();
+        return [...document.querySelectorAll(".editor-num")].filter((number) => {
+            const place = number.getBoundingClientRect();
+            return place.top >= box.top && place.bottom <= box.bottom;
+        }).map((number) => Number(number.textContent));
+    }""")
+    assert len(shown) >= 5 and shown == list(range(shown[0], shown[0] + len(shown))), shown
+    assert shown[0] > 1, shown
+    # At the end of the box, the last line's number is at its last row.
+    box(page).evaluate("node => { node.scrollTop = node.scrollHeight; }")
+    scrolled_together(page)
+    last = numbers(page).last.bounding_box()
+    assert edge["top"] < last["y"] and last["y"] + edge["line"] <= edge["bottom"] + 1, (last, edge)
+    assert numbers(page).last.text_content() == str(len(WEBHOOK.split("\n")))
+    assert not problems, problems
+    page.close()
+
+
+def check_gutter_only_when_wide(browser, site):
+    """A box narrower than 30rem has no line numbers and keeps its whole width for text. A wide one numbers its lines."""
+    page, problems = wide_page(browser, site, 390, 844)
+    # Using the box loads the numbers' code.
+    box(page).focus()
+    until(page, "performance.getEntriesByType('resource').some((entry) => /\\/marks-[^/]+\\.js$/.test(entry.name))",
+          "The line numbers did not load")
+    paste(page, WEBHOOK)
+    page.wait_for_timeout(500)
+    expect(page.locator(".editor-gutter")).to_have_count(0)
+    expect(numbers(page)).to_have_count(0)
+    expect(box(page)).to_have_css("padding-left", "10.4px")
+    # Wider, the box numbers its lines.
+    page.set_viewport_size({"width": 1440, "height": 900})
+    expect(page.locator(".editor-gutter")).to_be_visible()
+    expect(numbers(page)).to_have_count(len(WEBHOOK.split("\n")))
+    assert box(page).evaluate("node => parseFloat(getComputedStyle(node).paddingLeft)") > 40
+    # And narrower again, it does not.
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(page.locator(".editor-gutter")).to_have_count(0)
+    expect(box(page)).to_have_css("padding-left", "10.4px")
+    assert not problems, problems
+    page.close()
+
+
+def check_mirror_matches_the_box(browser, site):
+    """The mirror that numbers the lines wraps them as the box does: its height is the box's scroll height."""
+    for width in (1024, 1440):
+        page, problems = wide_page(browser, site, width)
+        for text in (WEBHOOK, json.dumps(json.loads(WEBHOOK)), "\n".join(MISSING_COMMA)):
+            line_numbers(page, text)
+            heights = page.evaluate("""() => {
+                const box = document.querySelector(".editor textarea"), mirror = document.querySelector(".editor-mirror");
+                return [mirror.scrollHeight, box.scrollHeight, mirror.classList.contains("is-off")];
+            }""")
+            assert abs(heights[0] - heights[1]) <= 1 and not heights[2], (width, text[:20], heights)
+        assert not problems, problems
+        page.close()
+
+
+def height(page):
+    return box(page).evaluate("node => node.getBoundingClientRect().height")
+
+
+def check_expand(browser, site):
+    """Expand shows only for text taller than the box, lets the box grow to 21 lines or 70% of the window, and
+    Collapse brings it back to 10 lines."""
+    page, problems = wide_page(browser, site, 1440)
+    expand = page.get_by_role("button", name="Expand")
+    collapse = page.get_by_role("button", name="Collapse")
+    # Not for an example, nor for text that fits.
+    expect(page.locator(".receipt")).to_be_visible()
+    expect(expand).to_have_count(0)
+    paste(page, json.dumps(STRIPE, indent=2))
+    expect(expand).to_have_count(0)
+    paste(page, WEBHOOK)
+    expect(expand).to_be_visible()
+    expect(expand).to_have_attribute("aria-expanded", "false")
+    expect(expand).to_have_attribute("aria-controls", box(page).get_attribute("id"))
+    assert abs(height(page) - CAP) <= .5, height(page)
+    expand.click()
+    expect(collapse).to_have_attribute("aria-expanded", "true")
+    assert abs(height(page) - EXPANDED) <= .5, height(page)
+    collapse.click()
+    expect(expand).to_have_attribute("aria-expanded", "false")
+    assert abs(height(page) - CAP) <= .5, height(page)
+    # In a short window the box grows to 70% of it.
+    page.set_viewport_size({"width": 1440, "height": 600})
+    expand.click()
+    expect(collapse).to_be_visible()
+    assert abs(height(page) - 420) <= .5, height(page)
+    # Clear lets the box shrink back, and Expand goes until the text is taller than the box again.
+    page.get_by_role("button", name="Clear").click()
+    expect(page.get_by_role("button", name=re.compile("^(Expand|Collapse)$"))).to_have_count(0)
+    paste(page, WEBHOOK)
+    expect(expand).to_have_attribute("aria-expanded", "false")
+    assert abs(height(page) - CAP) <= .5, height(page)
+    assert not problems, problems
+    page.close()
+
+
+def check_box_scroll_keeps_the_page(browser, site):
+    """With a mouse, the wheel at either end of the box scrolls neither the box further nor the page."""
+    page, problems = wide_page(browser, site, 1440)
+    paste(page, WEBHOOK)
+    page.wait_for_timeout(500)
+    box(page).evaluate("node => node.scrollIntoView({block: 'center'})")
+    page.evaluate("scrollBy(0, 40)")
+    box(page).evaluate("node => { node.scrollTop = node.scrollHeight; }")
+    page.wait_for_timeout(300)
+    for wheel, end in ((600, "end"), (-600, "start")):
+        if end == "start":
+            box(page).evaluate("node => { node.scrollTop = 0; }")
+            page.wait_for_timeout(300)
+        before = page.evaluate("scrollY")
+        assert before > 0, before
+        box(page).hover()
+        page.mouse.wheel(0, wheel)
+        page.wait_for_timeout(600)
+        assert page.evaluate("scrollY") == before, (end, before, page.evaluate("scrollY"))
+    assert not problems, problems
+    page.close()
+
+
 def main():
     ThreadingHTTPServer.request_queue_size = 128
     with ThreadingHTTPServer(("127.0.0.1", 0), Pages) as server:
@@ -226,7 +422,8 @@ def main():
         with sync_playwright() as driver:
             browser = launch(driver)
             for check in (check_close_brackets, check_invalid_names_line_and_column, check_reads_curl_and_http,
-                          check_parse_messages_quote_nothing):
+                          check_parse_messages_quote_nothing, check_gutter_follows_the_box, check_gutter_only_when_wide,
+                          check_mirror_matches_the_box, check_expand, check_box_scroll_keeps_the_page):
                 try:
                     check(browser, site)
                     print(check.__name__.replace("_", " "), "passed")
