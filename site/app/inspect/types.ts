@@ -63,6 +63,8 @@ export interface MessageView {
   search?: string;
   /** The catalog did not load, so the same input can be tried again. */
   retry?: boolean;
+  /** Why the text could not be read: JSON that stops before its end, or JSON that does not parse. */
+  reason?: "stops-early" | "invalid-json";
 }
 
 export type InspectorView = DecisionView | MatchesView | ChoiceView | MessageView;

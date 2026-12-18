@@ -112,23 +112,11 @@ function scan(text: string) {
 }
 
 /**
- * A cut-off object or array with its brackets closed: as it stands when it stops after a whole string
- * or bracket, then without the member it stops in. A number or word at the end may be cut short.
- */
-function closed(text: string) {
-  if (!/^[[{]/u.test(text)) return [];
-  const { closers, quoted, last } = scan(text);
-  if (!closers) return [];
-  const head = text.slice(0, text[last] === "," ? last : last + 1);
-  return [...(!quoted && /["\]}]$/u.test(text) ? [text + closers] : []), head + scan(head).closers];
-}
-
-/**
  * Parses JSON, or `"key": value` lines without their braces. Lines copied from a pretty-printed
- * response end in a comma, and a long response is often cut off. Anything else is not JSON.
+ * response end in a comma. Anything else is not JSON.
  */
 function parseJson(text: string): unknown {
-  for (const candidate of [text, `{${text.replace(/,$/u, "")}}`, ...closed(text)]) {
+  for (const candidate of [text, `{${text.replace(/,$/u, "")}}`]) {
     try {
       return JSON.parse(candidate);
     } catch {
@@ -374,7 +362,8 @@ function sharedView(engine: Engine, hash: string): InspectorView {
 }
 
 const NO_MATCH = "No catalog match. Choose the provider and operation, or check the response.";
-const UNREADABLE = "This JSON cannot be read. Check its quotes, commas and brackets.";
+const STOPS_EARLY = "This JSON stops early.";
+const UNPARSED = "This JSON does not parse.";
 const EMPTY = "This JSON has no fields to read.";
 
 export function inspectText(engine: Engine, { text, operation, pick, shared }: Request): InspectorView {
@@ -393,8 +382,13 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
   const parsed = parseJson(trimmed);
   const json = parsed ?? pair(trimmed);
   const structured = json !== null && typeof json === "object";
-  // Text that opens like JSON is never a code or a form body.
-  if (/^[[{]/u.test(trimmed) && !structured) return { kind: "message", text: UNREADABLE };
+  // Text that opens like JSON is never a code or a form body. JSON cut off part way is not read as far as
+  // it goes, since a stop in the part that was cut off would vanish without a word.
+  if (/^[[{]/u.test(trimmed) && !structured) {
+    return scan(trimmed).closers
+      ? { kind: "message", text: STOPS_EARLY, reason: "stops-early" }
+      : { kind: "message", text: UNPARSED, reason: "invalid-json" };
+  }
   if (structured && !leaves(json).length) return { kind: "message", text: EMPTY };
 
   if (operation) {
