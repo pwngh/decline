@@ -158,12 +158,26 @@ def check_search_inspector(browser, site):
     seen = watch(page, site)
     page.goto(site + "docs/")
     started(page)
+    # React can start on the page before search listens for its shortcut.
+    expect(page.locator(".search-trigger[data-ready]").first).to_be_attached()
     history = page.evaluate("history.length")
     dialog = page.get_by_role("dialog")
     search = page.get_by_role("combobox", name="Code or meaning")
     for what in ("Braintree sale result", "Stripe error body", "Checkout.com decline"):
         page.keyboard.press("/")
-        search.focus()
+        # Search gives its box focus as it opens. If it does not open, say what the page showed instead.
+        try:
+            expect(search).to_be_focused()
+        except AssertionError as error:
+            shown = page.evaluate("""() => {
+                const focused = document.activeElement;
+                return {
+                    focused: focused && `${focused.tagName} ${focused.className} ${focused.getAttribute('aria-label') || ''}`,
+                    statuses: [...document.querySelectorAll('[role=status]')].map(status => status.textContent).filter(Boolean),
+                    dialogs: document.querySelectorAll('.search-dialog').length,
+                };
+            }""")
+            raise AssertionError(f"/ did not open search for the {what}: {shown} {seen['problems']}") from error
         page.evaluate("""text => {
             const data = new DataTransfer();
             data.setData('text/plain', text);
