@@ -260,21 +260,50 @@ def check_turn_off_slash(browser, site):
     page.close()
 
 
+# How many lines the buttons take. Buttons on one line are centered, so a taller one starts higher than the rest of
+# its line: a line starts with the first button below the bottom of every button before it.
+LINES = """buttons => buttons.map((button) => button.getBoundingClientRect())
+    .sort((a, b) => a.top - b.top)
+    .reduce((lines, box) => {
+        if (lines.length && box.top < lines.at(-1)) lines[lines.length - 1] = Math.max(lines.at(-1), box.bottom);
+        else lines.push(box.bottom);
+        return lines;
+    }, []).length"""
+
+# Words in the buttons' labels that a line break splits.
+SPLIT_WORDS = r"""node => [...node.querySelectorAll("button")].flatMap((button) => {
+    const split = [];
+    const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+        for (const word of text.data.matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(text, word.index);
+            range.setEnd(text, word.index + word[0].length);
+            if (new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1) split.push(word[0]);
+        }
+    }
+    return split;
+})"""
+
+
 def check_palette_actions_fit(browser, site):
     """With Inspect added, the action buttons fit narrow phones: none is wider than its row, the dialog does not
-    scroll sideways, every button is at least 24 px tall, and the row takes at most two lines."""
+    scroll sideways, every button is at least 24 px tall, the row takes at most two lines, and labels wrap only
+    between words."""
     for width, height in ((320, 700), (390, 844)):
         page, problems = visit(browser, site, width, height)
         dialog = open_search(page, "2001")
         actions = dialog.locator(".search-actions")
         expect(actions.get_by_role("button")).to_have_count(4)
         row = actions.bounding_box()
-        tops = set()
         for button in actions.get_by_role("button").all():
             area = button.bounding_box()
             assert area["width"] <= row["width"] + 0.5, (width, button.inner_text(), area, row)
-            tops.add(round(area["y"]))
-        assert len(tops) <= 2, (width, tops)
+        lines = actions.get_by_role("button").evaluate_all(LINES)
+        assert lines <= 2, (width, lines)
+        # With wide fonts a label that broke inside its words narrowed Copy summary to a column of letters.
+        split = actions.evaluate(SPLIT_WORDS)
+        assert not split, (width, split)
         for button in dialog.get_by_role("button").all():
             if button.is_visible():
                 assert button.bounding_box()["height"] >= 24, (width, button.inner_text(), button.bounding_box())
