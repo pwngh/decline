@@ -309,6 +309,53 @@ describe("R9 and R15: a row loaded from search or Side by side", () => {
   });
 });
 
+describe("R15: a receipt's link", () => {
+  const LINK = `receipt=1&p=braintree&o=transaction&f=processorResponseCode:2001&f=merchantAdviceCode:21&t=json&c=${engine.catalog.dataVersion}`;
+  const linked = () => inspectText(engine, { text: "", operation: "", link: LINK });
+
+  test("is read from any state, and its codes go into the box without a second read", () => {
+    const pasted = after(initial(EXAMPLES), { type: "input", text: STRIPE, cause: "paste" }).state;
+    const reading = after(pasted, { type: "link", link: LINK });
+    assert.ok(reading.state.ticket > pasted.ticket);
+    assert.deepEqual(submits(reading.effects)[0]?.fields, { text: "", operation: "", link: LINK, ticket: String(reading.state.ticket) });
+    assert.deepEqual(reading.state.commit, { ticket: reading.state.ticket, cause: "link" });
+    // The paste's own result comes too late to show.
+    assert.equal(after(reading.state, answer(pasted, read(STRIPE))).state, reading.state);
+    const { state, effects } = after(reading.state, answer(reading.state, linked()));
+    assert.equal(state.text, BRAINTREE);
+    assert.deepEqual(state.ui, { operation: "braintree transaction", chosen: false });
+    assert.deepEqual(state.read, { text: BRAINTREE, operation: "braintree transaction" });
+    assert.deepEqual(state.status, { text: "Shared link. Insufficient funds · Stop recurring 21", quiet: true });
+    assert.ok(has(effects, "reveal"));
+    assert.deepEqual(effects.find((effect) => effect.type === "focus"), { type: "focus", to: "receipt" });
+    assert.equal(submits(effects).length, 0);
+  });
+
+  test("to several rows lists them, and reads the first", () => {
+    const rows = "receipt=1&p=braintree&a=node&r=processorResponseCode:2001&r=merchantAdviceCode:21";
+    const reading = after(initial(EXAMPLES), { type: "link", link: rows }).state;
+    const list = inspectText(engine, { text: "", operation: "", link: rows });
+    assert.equal(list.kind, "matches");
+    const first = list.kind === "matches" ? list.matches[0]!.id : "";
+    const { state, effects } = after(reading, answer(reading, list));
+    assert.deepEqual(state.phase, { name: "reading", cause: "pick", slow: false });
+    assert.deepEqual(state.list, { view: list, picked: first });
+    assert.equal(state.text, "");
+    assert.deepEqual(submits(effects)[0]?.fields, { text: "", operation: "", pick: first, ticket: String(state.ticket) });
+    const settled = after(state, answer(state, inspectText(engine, { text: "", operation: "", pick: first }))).state;
+    assert.equal(settled.view?.kind, "decision");
+    assert.equal(settled.list?.picked, first);
+  });
+
+  test("that cannot be read leaves the box as it was", () => {
+    const reading = after(initial(EXAMPLES), { type: "link", link: "receipt=2" }).state;
+    const { state, effects } = after(reading, answer(reading, inspectText(engine, { text: "", operation: "", link: "receipt=2" })));
+    assert.equal(state.text, BRAINTREE);
+    assert.deepEqual(state.status, { text: "This link needs a newer version of this page.", quiet: false });
+    assert.ok(!has(effects, "focus"));
+  });
+});
+
 describe("R16: a pick", () => {
   test("keeps its list, marked, above the decision it reads", () => {
     const listed = settledOn("2001");

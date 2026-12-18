@@ -1,5 +1,6 @@
 """What a receipt gives away: the Code tab's call, in the language Install shows, written with a response's own codes only
-when they decide as the response did. In a browser against the built site."""
+when they decide as the response did, and Copy link, whose link holds field names and catalog codes only and opens the
+same receipt. The page's address never changes. In a browser against the built site."""
 
 from http.server import ThreadingHTTPServer
 import json
@@ -12,8 +13,10 @@ import traceback
 from playwright.sync_api import expect, sync_playwright
 
 sys.path[:0] = [str(Path(__file__).resolve().parent)]
-from browser import BASE, CLIPBOARD, launch, Pages, started  # noqa: E402
-from inspector import BRAINTREE, clipboard, literals_of, paste, response_literals, show, watch  # noqa: E402
+from browser import BASE, BUILD, CLIPBOARD, ENGINE, launch, Pages, started  # noqa: E402
+from inspector import BRAINTREE, clipboard, literals_of, paste, response_literals, settled, show, watch  # noqa: E402
+from leaks import leaks, RESPONSES, unfold  # noqa: E402
+from receipt import real_paste  # noqa: E402
 
 KEPT = "JSON.stringify([{...localStorage}, {...sessionStorage}, document.cookie])"
 EMPTY = '[{},{},""]'
@@ -49,11 +52,11 @@ def code_of(page, language):
     return page.locator(".receipt-panel pre code").text_content()
 
 
-def homepage(browser, site, **options):
+def homepage(browser, site, address="", **options):
     context = browser.new_context(**options)
     page = context.new_page()
     problems = watch(page, site)
-    page.goto(site)
+    page.goto(site + address)
     started(page)
     return context, page, problems
 
@@ -199,8 +202,284 @@ def check_code_tab_names_the_release(browser, site):
     context.close()
 
 
+# A receipt's link (8.1 of the homepage spec): the provider, then an operation with its fields or an API with its rows,
+# each field with a catalog code, then the tab and the catalog's version. encodeURIComponent leaves letters, digits and
+# -_.!~*'() as they are.
+ITEM = r"[\w.!~*'()%-]+:[\w.!~*'()%-]+(?::\d{1,3})?"
+LINK = re.compile(rf"#receipt=1&p=[\w.%-]+&(?:o=\w+(?:&f={ITEM})+|a=[\w.%-]+(?:&r={ITEM})+)&t=(?:summary|json|code)"
+                  r"&c=[A-Za-z0-9.-]{1,16}")
+COPIED = "Link copied. It holds field names and catalog codes only."
+NO_LINK = "Nothing in this receipt has a catalog code to link to."
+BAD = "This link could not be read. It may be cut off or belong to another catalog."
+NEWER = "This link needs a newer version of this page."
+VERSION = json.loads((BUILD / "catalog.json").read_text(encoding="utf-8"))["dataVersion"]
+# The first example's link, and its codes as the box shows them.
+EXAMPLE = f"#receipt=1&p=braintree&o=transaction&f=processorResponseCode:2001&f=merchantAdviceCode:21&t=summary&c={VERSION}"
+EXAMPLE_TEXT = json.dumps({"processorResponseCode": "2001", "merchantAdviceCode": "21"}, indent=2)
+WEBHOOK = (Path(__file__).resolve().parent / "fixtures/braintree-webhook.json").read_text(encoding="utf-8")
+ADDRESS = "[location.href, history.length, document.title]"
+
+
+def receipt(scope):
+    return scope.locator(".receipt")
+
+
+def box(scope):
+    return scope.get_by_role("textbox", name="Response, field or code")
+
+
+def notice(page):
+    return page.locator(".inspector-output > .copy-notice")
+
+
+def copy_link(page):
+    """Press Copy link and return what it copied. A notice says it was copied, so the last one must go first: a notice
+    shows once the link is on the clipboard."""
+    expect(notice(page)).to_have_text("", timeout=5000)
+    receipt(page).get_by_role("button", name="Copy link").click()
+    expect(notice(page)).to_contain_text(COPIED)
+    return clipboard(page)
+
+
+def detect(page):
+    """Put the operation menu back on detecting, after an example or a list of operations set it."""
+    menu = page.get_by_role("combobox", name="Provider and operation")
+    if menu.input_value():
+        menu.select_option("")
+
+
+def first_reading(page):
+    """Wait for the reading. A response that fits more than one operation is read with the first, and a list of fields
+    gives the first field's decision."""
+    settled(page)
+    for choices in (page.locator(".operations button"), page.locator(".matches li button")):
+        if not receipt(page).count() and choices.count():
+            choices.first.click()
+            settled(page)
+    expect(receipt(page)).to_be_visible()
+
+
+def pick_braintree_21(page):
+    """Type 21 and pick Braintree's merchantAdviceCode."""
+    detect(page)
+    paste(page, "21")
+    page.locator(".matches li").filter(has_text="Braintree").filter(has_text="merchantAdviceCode").get_by_role("button").click()
+    settled(page)
+
+
+def shown_leaks(page):
+    """The personal details in the output with all of it shown, in any status, in any link's address or in the title."""
+    output = page.locator(".inspector-output")
+    unfold(output)
+    shown = [output.inner_text(), *page.get_by_role("status").all_inner_texts(), page.title(),
+             *page.locator("[href]").evaluate_all("links => links.map((link) => link.href)")]
+    return leaks(" ".join(shown))
+
+
+def check_copy_link_codes_only(browser, site):
+    """Copy link holds the provider, the operation or API, field names with their catalog codes, the tab and the
+    catalog version, and nothing else pasted: not for the webhook, any response with personal details, an email used as
+    a key or a name used as a plan. A typed code and the field picked for it give a link to that row. The link names the
+    tab open at the press, and the notice says what it holds."""
+    context, page, problems = homepage(browser, site, **CLIPBOARD)
+    texts = {"Braintree webhook": WEBHOOK, **{what: json.dumps(response, indent=2) for what, response in RESPONSES.items()},
+             "An email as a key": json.dumps({**CODES, "subscribers": {EMAIL: {"plan": "quillfeather"}}}, indent=2)}
+    for what, text in texts.items():
+        detect(page)
+        real_paste(page, text)
+        first_reading(page)
+        link = copy_link(page)
+        assert link.startswith(site) and LINK.fullmatch(link[len(site):]), (what, link)
+        assert not leaks(link) and "quillfeather" not in link.lower(), (what, link)
+        expect(notice(page)).to_have_text(re.compile("^" + re.escape(COPIED) + r"( \d+ fields? without a catalog entry (is|are) left out\.)?$"))
+
+    # A receipt with no catalog code has nothing to link to.
+    paste(page, '{"processorResponseCode": "zq7v"}', "braintree transaction")
+    button = receipt(page).get_by_role("button", name="Copy link")
+    expect(button).to_be_disabled()
+    expect(button).to_have_attribute("title", NO_LINK)
+
+    pick_braintree_21(page)
+    assert copy_link(page) == f"{site}#receipt=1&p=braintree&a=node&r=merchantAdviceCode:21&t=summary&c={VERSION}"
+    expect(notice(page)).to_have_text(COPIED)
+    show(page, "JSON")
+    assert copy_link(page) == f"{site}#receipt=1&p=braintree&a=node&r=merchantAdviceCode:21&t=json&c={VERSION}"
+
+    # The first example decides from its two codes alone, so its link names the operation.
+    page.get_by_role("group", name="Examples").get_by_role("button").filter(has_text="Braintree").click()
+    show(page, "Summary")
+    assert copy_link(page) == site + EXAMPLE
+    assert not problems, problems
+    context.close()
+
+
+def check_receipt_link_loads(browser, site):
+    """A fresh page opened from the first example's link shows the example's heading and bands, as a shared link, on
+    the link's tab, with the link's codes in the box and the receipt focused. A link made with another catalog says so.
+    A link to a catalog row reads that row with its code in the box, and one to several rows lists them with the first
+    read and the box empty."""
+    context, page, problems = homepage(browser, site)
+    heading = receipt(page).locator(".outcome :is(h2, h3)").inner_text()
+    bands = receipt(page).locator(".alert b").all_inner_texts()
+    assert heading and bands, (heading, bands)
+    context.close()
+    for tab in ("Summary", "JSON", "Code"):
+        context, page, problems = homepage(browser, site, EXAMPLE.replace("t=summary", f"t={tab.lower()}"))
+        expect(receipt(page).locator(".ticket span")).to_have_text("Shared link")
+        expect(receipt(page).locator(".outcome :is(h2, h3)")).to_have_text(heading)
+        expect(receipt(page).locator(".alert b")).to_have_text(bands)
+        expect(receipt(page).get_by_role("tab", selected=True)).to_have_text(tab)
+        expect(box(page)).to_have_value(EXAMPLE_TEXT)
+        expect(page.locator(".inspector-status")).to_have_text(re.compile(r"^Shared link\. "))
+        expect(receipt(page).locator(".receipt-note")).to_have_count(0)
+        expect(receipt(page)).to_be_focused()
+        assert page.evaluate(ADDRESS)[0] == site + EXAMPLE.replace("t=summary", f"t={tab.lower()}")
+        assert not problems, problems
+        context.close()
+    context, page, problems = homepage(browser, site, EXAMPLE.replace(f"c={VERSION}", "c=0.1.0"))
+    expect(receipt(page).locator(".receipt-note")).to_have_text("Made with catalog 0.1.0; read here with this page's catalog.")
+    assert not problems, problems
+    context.close()
+    # A link to a row reads that row with its code in the box, and a link to several rows lists them with the first read.
+    context, page, problems = homepage(browser, site, f"#receipt=1&p=braintree&a=node&r=merchantAdviceCode:21&c={VERSION}")
+    expect(receipt(page).locator(".ticket span")).to_have_text("Shared link")
+    expect(page.locator(".matched")).to_contain_text("merchantAdviceCode 21")
+    expect(box(page)).to_have_value("21")
+    context.close()
+    rows = f"#receipt=1&p=braintree&a=node&r=processorResponseCode:2001&r=merchantAdviceCode:21&c={VERSION}"
+    context, page, problems = homepage(browser, site, rows)
+    expect(page.locator(".matches li button")).to_have_count(2)
+    expect(page.locator(".matches li button").first).to_have_attribute("aria-pressed", "true")
+    expect(receipt(page).locator(".ticket span")).to_have_text("node / processorResponseCode")
+    expect(box(page)).to_have_value("")
+    assert not problems, problems
+    context.close()
+
+
+def check_receipt_link_rejects_junk(browser, site):
+    """A field no binding names, a code the catalog lacks, a link longer than 2,048 characters and a newer link each
+    say why, and nothing from them reaches the box, which keeps the first example."""
+    links = (("#receipt=1&p=braintree&o=transaction&f=cardholderName:Ada&t=summary", BAD),
+             ("#receipt=1&p=braintree&o=transaction&f=processorResponseCode:9999&t=summary", BAD),
+             ("#receipt=1&p=braintree&o=transaction&f=processorResponseCode:2001&x=" + "a" * 2048, BAD),
+             ("#receipt=2&p=braintree&o=transaction&f=processorResponseCode:2001", NEWER))
+    for link, message in links:
+        context, page, problems = homepage(browser, site, link)
+        expect(page.locator(".inspector-status")).to_have_text(message)
+        expect(receipt(page)).to_have_count(0)
+        expect(box(page)).to_have_value(EXAMPLE_TEXT)
+        assert not problems, problems
+        context.close()
+
+
+def check_address_never_changes(browser, site):
+    """Pasting, typing, picking, closing brackets, switching tabs and copying a link change neither the address, the
+    history nor the title, and keep nothing in storage or cookies."""
+    context, page, problems = homepage(browser, site, **CLIPBOARD)
+    start = page.evaluate(ADDRESS)
+    assert start[0] == site, start
+
+    def unchanged(after):
+        assert page.evaluate(ADDRESS) == start, after
+        assert page.evaluate(KEPT) == EMPTY, after
+        assert context.cookies() == [], after
+
+    real_paste(page, json.dumps(RESPONSES["Braintree sale result"], indent=2))
+    settled(page)
+    unchanged("paste")
+    box(page).press("End")
+    page.keyboard.type(" ")
+    settled(page)
+    unchanged("type")
+    pick_braintree_21(page)
+    unchanged("pick")
+    paste(page, '{\n  "status": "processor_declined",\n  "processorResponseCode": "2001",\n  "customer": {"email": "%s"' % EMAIL)
+    page.get_by_role("button", name="Close 2 brackets and read").click()
+    settled(page)
+    expect(receipt(page)).to_be_visible()
+    unchanged("close")
+    for tab in ("JSON", "Code", "Summary"):
+        show(page, tab)
+        unchanged(tab)
+    copy_link(page)
+    unchanged("copy link")
+    assert not problems, problems
+    context.close()
+
+
+def check_receipt_link_elsewhere_opens_the_dialog(browser, site):
+    """Off the homepage, a receipt's link opens search's inspector with the shared receipt and its codes in the box."""
+    context, page, problems = homepage(browser, site, "docs/" + EXAMPLE)
+    dialog = page.get_by_role("dialog")
+    expect(dialog.get_by_role("heading", name="Inspect a response")).to_be_visible()
+    expect(receipt(dialog).locator(".ticket span")).to_have_text("Shared link")
+    expect(receipt(dialog).locator(".outcome :is(h2, h3)")).to_have_text("Insufficient funds")
+    expect(box(dialog)).to_have_value(EXAMPLE_TEXT)
+    assert page.evaluate(ADDRESS)[0] == site + "docs/" + EXAMPLE
+    assert not problems, problems
+    context.close()
+
+
+def check_receipt_link_after_back_forward(browser, site):
+    """A page opened from a link and left shows the link's receipt again when it comes back, and not a response pasted
+    before leaving. Under Playwright only Chromium keeps the page in the back-forward cache, and the others load it again."""
+    context, page, problems = homepage(browser, site, EXAMPLE)
+    scope = receipt(page).locator(".ticket span")
+    expect(scope).to_have_text("Shared link")
+    real_paste(page, json.dumps(RESPONSES["Checkout.com decline"], indent=2))
+    settled(page)
+    expect(scope).not_to_have_text("Shared link")
+    page.evaluate("window.keptInCache = true")
+    # Leave by a link, as a visitor does. Left with the box focused, as page.goto leaves it, Chromium sometimes drops
+    # the page from the cache on the way out (IgnoreEventAndEvict).
+    page.get_by_role("navigation", name="Main").get_by_role("link", name="Docs").click()
+    page.wait_for_url(site + "docs/")
+    started(page)
+    # A page from the back-forward cache fires no load event.
+    page.go_back(wait_until="commit")
+    expect(page).to_have_url(site + EXAMPLE)
+    if ENGINE == "chromium":
+        assert page.evaluate("window.keptInCache === true"), "The page did not come back from the back-forward cache"
+    started(page)
+    expect(scope).to_have_text("Shared link")
+    expect(box(page)).to_have_value(EXAMPLE_TEXT)
+    assert not problems, problems
+    context.close()
+
+
+def check_shown_holds_no_secrets(browser, site):
+    """For every response with personal details, pasted as a browser pastes, then with every panel open and every "more"
+    pressed, and again on the page its link opens: no detail in the output, any status, any link's address or the
+    title. A phone's width cuts bands short, so their "more" shows."""
+    context, page, problems = homepage(browser, site, viewport={"width": 390, "height": 844}, **CLIPBOARD)
+    for what, response in RESPONSES.items():
+        detect(page)
+        real_paste(page, json.dumps(response, indent=2))
+        first_reading(page)
+        found = shown_leaks(page)
+        assert not found, (what, found)
+        if receipt(page).get_by_role("button", name="Copy link").is_disabled():
+            continue
+        opened = context.new_page()
+        seen = watch(opened, site)
+        opened.goto(copy_link(page))
+        started(opened)
+        # The link's receipt, or the first of its rows, takes the example's place.
+        expect(receipt(opened).locator(".ticket span")).to_have_text(re.compile(r"^(Shared link|.+ / .+)$"))
+        settled(opened)
+        found = shown_leaks(opened)
+        assert not found, (what, "opened from its link", found)
+        assert not seen, seen
+        opened.close()
+    assert not problems, problems
+    context.close()
+
+
 CHECKS = (check_code_tab_follows_install, check_reproduction_fallback, check_reproduction_leaves_out_identifiers,
-          check_code_tab_inlines_only_codes, check_code_tab_names_the_release)
+          check_code_tab_inlines_only_codes, check_code_tab_names_the_release, check_copy_link_codes_only,
+          check_receipt_link_loads, check_receipt_link_rejects_junk, check_address_never_changes,
+          check_receipt_link_elsewhere_opens_the_dialog, check_receipt_link_after_back_forward,
+          check_shown_holds_no_secrets)
 
 
 def main():
@@ -210,7 +489,10 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
-            browser = launch(driver)
+            # Playwright turns off the back-forward cache, which a page opened from a link must come back from. Chromium's
+            # headless shell restores no page from that cache, so this runs the full browser, as search.py does.
+            full = {"channel": "chromium", "ignore_default_args": ["--disable-back-forward-cache"]}
+            browser = launch(driver, **(full if ENGINE == "chromium" else {}))
             for check in CHECKS:
                 name = check.__name__.replace("_", " ")
                 try:
