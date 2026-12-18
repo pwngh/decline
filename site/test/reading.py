@@ -97,7 +97,7 @@ def check_decoded_object_with_chosen_operation(browser, site):
     page.get_by_role("group", name="Examples").get_by_role("button", name="Nacha").click()
     page.get_by_role("button", name="Inspect").click()
     expect(page.locator(".inspector-output")).to_have_attribute("aria-busy", "false")
-    expect(page.locator(".receipt .outcome h3")).to_have_text("Unauthorized")
+    expect(page.locator(".receipt .outcome :is(h2, h3)")).to_have_text("Unauthorized")
     assert receipt_json(page) == decline.decide(
         {"processor": "nacha", "operation": "returnEntry", "response": {"returnCode": "R10"}})
     page.close()
@@ -162,7 +162,7 @@ def check_partial_json(browser, site):
     page.get_by_role("combobox", name="Provider and operation").select_option("stripe error")
     expect(page.locator(".inspector-output")).to_have_attribute("aria-busy", "false")
     paste(page, json.dumps(STRIPE)[:-2])
-    expect(page.locator(".receipt .outcome h3")).to_have_text("Insufficient funds")
+    expect(page.locator(".receipt .outcome :is(h2, h3)")).to_have_text("Insufficient funds")
     page.close()
 
 

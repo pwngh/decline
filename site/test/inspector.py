@@ -541,13 +541,13 @@ def check_partial_json(browser, site):
 
 
 def check_malformed_json(browser, site):
-    """JSON that does not parse is reported as such, as the published debugger did. It is no code to search for."""
+    """JSON that cannot be read says so, and is no code to search for. JSON cut off at its end is read as far as it goes."""
     page = browser.new_page()
     problems = watch(page, site)
     page.goto(site)
     started(page)
     misread = []
-    for text in ("{", '{"error":{"decline_code":"do_not_honor"}', '{"processorResponseCode": "2001", '):
+    for text in ("{", '{"error" {"decline_code": "do_not_honor"}}', '{"processorResponseCode": }'):
         paste(page, text, "")
         expect(box(page)).to_have_value(text)
         expect(page.locator(".receipt")).to_have_count(0)
@@ -556,6 +556,15 @@ def check_malformed_json(browser, site):
         if offers or "JSON" not in status:
             misread.append((text, status, offers))
     assert not misread, f"Malformed JSON should be reported as such: {misread}"
+    # A response copied without its last braces is read as far as it goes.
+    for text, call, response in (
+        ('{"error":{"decline_code":"do_not_honor"}', "stripe error", {"error": {"decline_code": "do_not_honor"}}),
+        ('{"processorResponseCode": "2001", ', "braintree transaction", {"processorResponseCode": "2001"}),
+    ):
+        paste(page, text, "")
+        processor, operation = call.split(" ")
+        expect(page.locator(".receipt")).to_have_count(1)
+        assert receipt_json(page) == decline.decide({"processor": processor, "operation": operation, "response": response}), text
     assert not problems, problems
     page.close()
 
@@ -711,6 +720,7 @@ def check_pasted_text_stays_in_the_tab(browser, site):
 
     page.get_by_role("button", name="Clear").click()
     expect(box(page)).to_have_value("")
+    expect(page.locator(".inspector-output")).to_have_text("")
     assert MARKER.lower() not in page.content().lower()
     assert page.url == site
     assert page.evaluate("JSON.stringify([{...localStorage}, {...sessionStorage}, document.cookie])") == '[{},{},""]'
