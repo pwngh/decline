@@ -276,7 +276,8 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
     const [processor = "", name = ""] = operation.split(" ");
     const binding = Object.entries(engine.bindings).find(([key, b]) => b.processor === processor && key.endsWith(`.${name}`));
     if (!binding) return { kind: "message", text: "Choose an operation from the list." };
-    return viaOperation(engine, binding[0], structured && !isWire(binding[1]) ? json : text, "chosen");
+    // The form, Heartland, Nacha and ISO 8583 readers take a decoded object too. Only Elavon needs XML.
+    return viaOperation(engine, binding[0], structured ? json : trimmed, "chosen");
   }
 
   if (structured) {
@@ -300,9 +301,10 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
     );
   }
 
-  // Form fields, XML, a Nacha return entry or an ISO 8583 message.
-  const best = bestOperations(engine, text, true);
-  if (best.length === 1) return viaOperation(engine, best[0]!, text, "fields");
+  // Form fields, XML, a Nacha return entry or an ISO 8583 message, without the blank lines and spaces
+  // a copy picks up around it.
+  const best = bestOperations(engine, trimmed, true);
+  if (best.length === 1) return viaOperation(engine, best[0]!, trimmed, "fields");
   if (best.length > 1) return choose(engine, best);
   if (/^[\w\s'-]{3,128}$/u.test(trimmed)) {
     return { kind: "message", text: "No field has this exact code. Search codes and meanings instead.", search: trimmed };
