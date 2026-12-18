@@ -79,7 +79,7 @@ ADDED_LINKS = {"reference/": [f"{BASE}reference/#{anchor}-returns" for anchor in
 # which work from the first paint, took it to 15,235.
 FIRST_LOAD = {"index.html": 16_000, "preloaded": 157_500, "inspector.js": 16_000, "inspector.css": 3_500,
               "operations.js": 3_000, "home.js": 3_000, "home.css": 2_600}
-LATER = {"run.js": 14_000, "marks.js": 6_000, "tree.js": 3_000, "search-dialog.js": 6_000}
+LATER = {"run.js": 14_000, "marks.js": 6_000, "tree.js": 3_000, "panels.js": 3_000, "search-dialog.js": 6_000}
 # Links the menu changes on a page, as (old, new).
 NAV_CHANGED_LINKS = {"docs/": [(BASE + "docs/#http-decide", BASE + "docs/#decide")]}
 # Text the menu changes on a page, as (old, new, count). The language is JavaScript, never Node.

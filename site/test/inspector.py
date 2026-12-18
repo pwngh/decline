@@ -184,6 +184,38 @@ def clipboard(page):
     return page.evaluate("navigator.clipboard.readText()")
 
 
+# Where a Code tab snippet's response argument opens, and the line that closes it, in each language.
+RESPONSE = {"JavaScript": ("response: {", "\n  },"), "Python": ('"response": {', "\n    },"), "PHP": ("'response' => [", "\n    ],")}
+
+
+def response_literals(code, language):
+    """The keys and strings of the response a Code tab snippet writes out, or none when it reads the variable `body`."""
+    opener, closer = RESPONSE[language]
+    if opener not in code:
+        return []
+    literal = code[code.index(opener):]
+    literal = literal[len(opener) - 1:literal.index(closer)]
+    quote = "'" if language == "PHP" else '"'
+    found = re.findall(rf"{quote}((?:[^{quote}\\]|\\.)*){quote}", literal)
+    if language == "JavaScript":
+        found += re.findall(r"^\s*([A-Za-z_$][\w$]*):", literal, re.M)
+    return found
+
+
+def literals_of(value):
+    """Every key and string in a decide() result, with the keys of each field path it names."""
+    found = set()
+    if isinstance(value, dict):
+        for key, inner in value.items():
+            found |= {key} | literals_of(inner)
+    elif isinstance(value, list):
+        for inner in value:
+            found |= literals_of(inner)
+    elif isinstance(value, str):
+        found |= {value} | {part for part in re.split(r"\.|\[\]", value) if part}
+    return found
+
+
 def fits(page):
     return page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
@@ -684,7 +716,7 @@ def check_pasted_text_stays_in_the_tab(browser, site):
     assert json.loads(copied) == json.loads(shown) == decline.decide(
         {"processor": "braintree", "operation": "transaction", "response": response})
     assert MARKER.lower() not in copied.lower() and MARKER not in output.inner_text()
-    # Each language's call reads the response from a variable: nothing pasted is written into the code.
+    # Each language's call holds only field names and codes from the result: nothing else pasted is written into the code.
     show(page, "Code")
     for language in ("JavaScript", "Python", "PHP"):
         choice = panel.get_by_role("group", name="Language").get_by_role("button", name=language)
@@ -694,8 +726,8 @@ def check_pasted_text_stays_in_the_tab(browser, site):
         expect(panel.get_by_text(f"{language} copied.", exact=True)).to_be_visible()
         copied = clipboard(page)
         assert copied == panel.locator("pre code").text_content(), language
-        assert not [value for value in (MARKER.lower(), "2001", "processor_declined") if value in copied.lower()], \
-            copied
+        assert MARKER.lower() not in copied.lower(), copied
+        assert set(response_literals(copied, language)) <= literals_of(json.loads(shown)), copied
         expect(panel.locator(".receipt-warning")).to_contain_text("Read stops as well as primaryDecision.")
     show(page, "Summary")
 

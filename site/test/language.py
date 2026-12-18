@@ -76,7 +76,9 @@ def check_nothing_kept_until_a_pick(browser, site):
 
 
 def check_receipt_and_tabs_share_the_choice(browser, site):
-    """The receipt's language buttons pick for the whole site. A choice the receipt lacks leaves it on JavaScript."""
+    """The receipt's language buttons pick for the whole site. The homepage's CLI and MCP are its install tabs' own:
+    shown there and never kept, while the receipt keeps the language picked last. A choice the receipt lacks, kept on
+    another page, leaves it on JavaScript."""
     context = browser.new_context()
     page = context.new_page()
     page.goto(site)
@@ -90,9 +92,18 @@ def check_receipt_and_tabs_share_the_choice(browser, site):
     # The command line is a choice the install tabs offer and the receipt does not.
     page.locator("#install label", has_text="CLI").click()
     expect(install_tab(page)).to_have_text("CLI")
-    expect(pressed(page)).to_have_text("JavaScript")
-    assert page.evaluate(KEPT) == kept("CLI")
+    expect(pressed(page)).to_have_text("PHP")
+    assert page.evaluate(KEPT) == kept("PHP")
     page.reload()
+    started(page)
+    expect(install_tab(page)).to_have_text("PHP")
+
+    # The API Reference's example calls keep a pick of the command line, which the install tabs then show.
+    page.goto(site + "reference/")
+    started(page)
+    page.locator(".language-tabs:has(> input[name$='-call'][value=CLI]) > label:visible", has_text="CLI").first.click()
+    assert page.evaluate(KEPT) == kept("CLI")
+    page.goto(site)
     started(page)
     expect(install_tab(page)).to_have_text("CLI")
     code_tab(page)
@@ -102,15 +113,19 @@ def check_receipt_and_tabs_share_the_choice(browser, site):
 
 
 def check_other_tabs_follow(browser, site):
-    """A pick in one tab switches the samples in another tab of the same browser."""
+    """A pick in one tab switches the samples in another tab of the same browser. CLI and MCP on the homepage are no
+    pick, so the other tab stays."""
     context = browser.new_context()
     first, second = context.new_page(), context.new_page()
     for page in (first, second):
         page.goto(site)
         started(page)
     first.bring_to_front()
+    first.locator("#install label", has_text="Python").click()
+    expect(install_tab(second)).to_have_text("Python")
     first.locator("#install label", has_text="MCP").click()
-    expect(install_tab(second)).to_have_text("MCP")
+    expect(install_tab(first)).to_have_text("MCP")
+    expect(install_tab(second)).to_have_text("Python")
     first.locator("#install label", has_text="PHP").click()
     expect(install_tab(second)).to_have_text("PHP")
     code_tab(second)
