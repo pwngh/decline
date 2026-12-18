@@ -2,9 +2,13 @@
 // inside routes/inspect.ts, so a pasted response never leaves the tab.
 import type { Decision, LookupInput, LookupResult, ResponseDecision } from "@pwngh/decline";
 import { storedEntries } from "../../../clients/javascript/catalog-format.mjs";
-import { PROVIDERS, rowId } from "../content/catalog.ts";
+import { rowId } from "../content/catalog.ts";
 import { MAX_INPUT } from "./limits.ts";
+import { operationLabel, providerFor } from "./operations.ts";
 import type { DecideCall, DecisionView, InspectorView, Match } from "./types.ts";
+
+// The homepage's examples name their providers this way when the site is built.
+export { providerFor };
 
 interface Binding {
   processor: string;
@@ -44,16 +48,6 @@ export interface Request {
   pick?: string;
   /** An old `#inspect=` link. */
   shared?: string;
-}
-
-/** The provider a processor id belongs to. */
-export function providerFor(processor: string) {
-  const provider = PROVIDERS.find(({ id }) => id === processor);
-  return { name: provider?.name ?? processor, slug: provider?.slug ?? "" };
-}
-
-export function operationLabel(name: string, binding: Binding) {
-  return `${providerFor(binding.processor).name} / ${name.split(".")[1]}`;
 }
 
 function decision(engine: Engine, call: DecideCall, response: unknown, found: DecisionView["found"]): InspectorView {
