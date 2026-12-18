@@ -13,7 +13,7 @@ from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
 sys.path[:0] = [str(Path(__file__).resolve().parent)]
-from browser import BASE, CLIPBOARD, launch, Pages, problem, started, TAB, XML_ERRORS  # noqa: E402
+from browser import BASE, CLIPBOARD, launch, Pages, problem, read_clipboard, started, TAB, XML_ERRORS  # noqa: E402
 from leaks import CARD, NAME, TOKEN, unfold  # noqa: E402
 
 BRAINTREE = {"status": "processor_declined", "processorResponseCode": "2001", "merchantAdviceCode": "21"}
@@ -608,7 +608,7 @@ def check_display_paths_hide_unknown_keys(browser, site):
                 name = button.get_attribute("aria-label") or button.inner_text()
                 button.click()
                 copied.add(name)
-                hidden(name, page.evaluate("navigator.clipboard.readText()"))
+                hidden(name, read_clipboard(page))
     assert {"Copy path", "Copy decide() result", "Copy JavaScript"} <= copied, copied
     hidden("status", status(page).inner_text())
     hidden("title", page.title())
