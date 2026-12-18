@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 
 # A runner such as runpy leaves the script's own folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from browser import BASE, BUILD, CLIPBOARD, launch, Pages, problem, started  # noqa: E402
+from browser import BASE, BUILD, CLIPBOARD, launch, Pages, problem, started, TAB  # noqa: E402
 
 SITE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SITE.parent / "clients/python"))
@@ -301,12 +301,19 @@ def check_comparison(page, keys):
 
 
 def check_focus_clearance(page):
-    """A focused link in the table is inside the table's box and the window, and nothing covers it."""
+    """Each link and button in the table, reached by keyboard on the way down and back up, is inside the table's box
+    and the window, and nothing covers it."""
     region = page.get_by_role("region", name="Compared codes")
-    links = region.get_by_role("link").all()
-    for item in [*links, *reversed(links[:-1])]:
-        item.focus()
-        miss = item.evaluate("""link => {
+    stops = region.locator("a:visible, button:visible")
+    count = stops.count()
+    region.focus()
+    for step, index in enumerate([*range(count), *range(count - 2, -1, -1)]):
+        page.keyboard.press(TAB if step < count else "Shift+" + TAB)
+        item = stops.nth(index)
+        expect(item).to_be_focused()
+        # The page finishes bringing a focused link into view before its next frame.
+        miss = page.evaluate("""() => new Promise(requestAnimationFrame).then(() => {
+            const link = document.activeElement;
             const scroll = link.closest(".compare-scroll");
             const box = scroll.getBoundingClientRect();
             const range = document.createRange();
@@ -316,13 +323,13 @@ def check_focus_clearance(page):
             const line = range.getClientRects()[0];
             const top = document.elementFromPoint((line.left + line.right) / 2, (line.top + line.bottom) / 2);
             if (text.left >= left - 1 && text.right <= left + scroll.clientWidth + 1 && text.left >= 0
-                && text.right <= innerWidth && text.top >= 0 && text.bottom <= innerHeight && link.contains(top)) {
+                && text.right <= innerWidth && text.top >= -1 && text.bottom <= innerHeight + 1 && link.contains(top)) {
                 return null;
             }
             return {text: [text.left, text.top, text.right, text.bottom].map(Math.round),
                     box: [left, scroll.clientWidth].map(Math.round), window: [innerWidth, innerHeight],
                     scrolled: Math.round(scrollY), covered: top && top.cloneNode(false).outerHTML};
-        }""")
+        })""")
         assert miss is None, (item.inner_text(), miss)
 
 

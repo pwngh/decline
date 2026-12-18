@@ -1,5 +1,5 @@
 import type { Matched } from "@pwngh/decline";
-import { useEffect, useRef } from "react";
+import { type FocusEvent, useEffect, useRef } from "react";
 import { useRevalidator, useRouteLoaderData } from "react-router";
 import { loadCatalog } from "../browser/catalog.ts";
 import { useCopy } from "../components/copy.tsx";
@@ -83,6 +83,26 @@ function differences(differs: readonly Decision[]) {
   const names = (keys: readonly Decision[]) =>
     joined(keys.map((key) => FIELDS.find(([, field]) => field === key)![0].toLowerCase()));
   return differs.length ? `Differs in ${names(differs)}.` : `Same ${names(DECISIONS)}.`;
+}
+
+/**
+ * A link or button reached by keyboard comes all the way into view, below the column headings that stay over the
+ * table. Browsers can leave a focused element partly hidden, Firefox whenever any of it shows, and none of them knows
+ * how tall the headings are once their text wraps.
+ */
+function bringIntoView(event: FocusEvent<HTMLElement>) {
+  const region = event.currentTarget;
+  const target = event.target;
+  if (target === region || !target.matches(":focus-visible")) return;
+  // Once the browser has scrolled on its own.
+  requestAnimationFrame(() => {
+    if (document.activeElement !== target || target.closest("thead")) return;
+    const room = 8;
+    const headings = Math.max(0, ...Array.from(region.querySelectorAll("thead th"), (th) => th.getBoundingClientRect().bottom));
+    const { top, bottom } = target.getBoundingClientRect();
+    if (top < headings + room) scrollBy(0, top - headings - room);
+    else if (bottom > innerHeight - room) scrollBy(0, bottom - innerHeight + room);
+  });
 }
 
 /**
@@ -269,7 +289,13 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
       <section aria-labelledby="fields">
         <h2 id="fields">Fields and sources</h2>
         <p id="differences">{differences(differs)}</p>
-        <div className={`compare-scroll count-${records.length}`} role="region" aria-label="Compared codes" tabIndex={0}>
+        <div
+          className={`compare-scroll count-${records.length}`}
+          role="region"
+          aria-label="Compared codes"
+          tabIndex={0}
+          onFocus={bringIntoView}
+        >
           <table aria-label="Code comparison" aria-describedby="differences">
             <thead>
               <tr>
