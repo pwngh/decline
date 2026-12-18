@@ -14,6 +14,30 @@ interface Binding {
   processor: string;
   api: string;
   format?: string;
+  primary?: string[];
+  extra?: string[];
+  requestEnvelope?: { fields?: string[] };
+  detailPrimary?: { field: string };
+}
+
+/** The fields an operation reads. */
+function ownFields(binding: Binding) {
+  return new Set([
+    ...(binding.primary ?? []),
+    ...(binding.extra ?? []),
+    ...(binding.requestEnvelope?.fields ?? []),
+    ...(binding.detailPrimary ? [binding.detailPrimary.field] : []),
+  ]);
+}
+
+/**
+ * Text for the wire readers, without the blank lines and spaces a copy picks up around it. A line keeps
+ * the blanks that pad it to 94 characters, the length of a Nacha record.
+ */
+function wireText(text: string, trimmed: string) {
+  if (trimmed.includes("\n") || trimmed.length >= 94) return trimmed;
+  const line = text.slice(text.indexOf(trimmed)).split(/\r?\n/u)[0]!;
+  return line.length >= 94 ? line.slice(0, 94) : trimmed;
 }
 
 interface Signal {
@@ -350,6 +374,8 @@ function sharedView(engine: Engine, hash: string): InspectorView {
 }
 
 const NO_MATCH = "No catalog match. Choose the provider and operation, or check the response.";
+const UNREADABLE = "This JSON cannot be read. Check its quotes, commas and brackets.";
+const EMPTY = "This JSON has no fields to read.";
 
 export function inspectText(engine: Engine, { text, operation, pick, shared }: Request): InspectorView {
   if (shared) return sharedView(engine, shared);
@@ -364,15 +390,35 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
   if (!trimmed) return { kind: "message", text: "Paste a response or type a code." };
   if (text.length > MAX_INPUT) return { kind: "message", text: "Use a redacted response up to 32,768 characters." };
 
-  const json = parseJson(trimmed) ?? pair(trimmed);
+  const parsed = parseJson(trimmed);
+  const json = parsed ?? pair(trimmed);
   const structured = json !== null && typeof json === "object";
+  // Text that opens like JSON is never a code or a form body.
+  if (/^[[{]/u.test(trimmed) && !structured) return { kind: "message", text: UNREADABLE };
+  if (structured && !leaves(json).length) return { kind: "message", text: EMPTY };
 
   if (operation) {
     const [processor = "", name = ""] = operation.split(" ");
     const binding = Object.entries(engine.bindings).find(([key, b]) => b.processor === processor && key.endsWith(`.${name}`));
     if (!binding) return { kind: "message", text: "Choose an operation from the list." };
-    // The form, Heartland, Nacha and ISO 8583 readers take a decoded object too. Only Elavon needs XML.
-    return viaOperation(engine, binding[0], structured ? json : trimmed, "chosen");
+    if (isWire(binding[1])) {
+      // The form, Heartland, Nacha and ISO 8583 readers take a decoded JSON object too. Only Elavon needs
+      // XML. A `field=value` line is a form body, so it goes as written, percent-encoding and all.
+      const decoded = parsed !== null && typeof parsed === "object";
+      return viaOperation(engine, binding[0], decoded ? parsed : wireText(text, trimmed), "chosen");
+    }
+    const view = viaOperation(engine, binding[0], structured ? json : trimmed, "chosen");
+    // Part of a response, like `decline_code: "do_not_honor"`, names a field of the chosen provider
+    // without its parents. Its key names find the field, as they do with no operation chosen.
+    if (structured && view.kind === "decision" && "report" in view.result && !view.result.report.signals.length) {
+      const { matches, values } = fieldMatches(engine, json);
+      const fields = ownFields(binding[1]);
+      const own = matches.filter(
+        (match) => match.processor === binding[1].processor && match.api === binding[1].api && fields.has(match.field),
+      );
+      return fromMatches(engine, { bare: false, matches: own, ...(values !== undefined && { values }) }) ?? view;
+    }
+    return view;
   }
 
   if (structured) {
@@ -405,8 +451,9 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
 
   // Form fields, XML, a Nacha return entry or an ISO 8583 message, without the blank lines and spaces
   // a copy picks up around it.
-  const best = bestOperations(engine, trimmed, true);
-  if (best.length === 1) return viaOperation(engine, best[0]!, trimmed, "fields");
+  const wire = wireText(text, trimmed);
+  const best = bestOperations(engine, wire, true);
+  if (best.length === 1) return viaOperation(engine, best[0]!, wire, "fields");
   if (best.length > 1) return choose(engine, best);
   if (/^[\w\s'-]{3,128}$/u.test(trimmed)) {
     return { kind: "message", text: "No field has this exact code. Search codes and meanings instead.", search: trimmed };
