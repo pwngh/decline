@@ -77,6 +77,15 @@ const ON_PAGE: Record<string, Record<string, Record<string, string>>> = {
   },
 };
 
+/** The HTTP methods of the routes that serve a function, beside it in the API Reference's list. */
+const METHODS: Record<string, string[]> = {
+  "reference/#lookup": ["GET"],
+  "reference/#inspect": ["POST"],
+  "reference/#inspect-batch": ["POST"],
+  "reference/#detect-and-inspect": ["POST"],
+  "reference/#decide": ["GET", "POST"],
+};
+
 /** The open page's address, relative to the site root. */
 function usePage() {
   return useLocation().pathname.slice(1);
@@ -168,7 +177,14 @@ export function Sidebar() {
               <ul>
                 {Object.entries(links).map(([text, anchor]) => (
                   <li key={anchor}>
-                    <a href={`#${anchor}`}>{text}</a>
+                    <a href={`#${anchor}`}>
+                      {text}
+                      {METHODS[`${page}#${anchor}`]?.map((method) => (
+                        <span key={method} className="method">
+                          {method}
+                        </span>
+                      ))}
+                    </a>
                   </li>
                 ))}
               </ul>

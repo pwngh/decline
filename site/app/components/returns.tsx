@@ -1,10 +1,62 @@
-import type { CallSetup, FunctionReturns, ReturnExample, Sample } from "../returns/types.ts";
+import type { CallSetup, FunctionReturns, Prose, ReturnExample, Sample } from "../returns/types.ts";
 import { to } from "../site.ts";
 import { Code } from "./code.tsx";
 import { Inline } from "./inline.tsx";
 import { JsonView } from "./json-view.tsx";
 import { LanguageTabs } from "./language-tabs.tsx";
 import { RadioTabs } from "./radio-tabs.tsx";
+import { Table } from "./table.tsx";
+
+/** Prose whose links lead to parts of the API Reference: on that page by fragment, elsewhere by address. */
+function Text({ prose, reference }: { prose: Prose; reference: boolean }) {
+  return prose.map((part, i) =>
+    typeof part === "string" ? (
+      <Inline key={i} text={part} />
+    ) : (
+      <a key={i} href={reference ? `#${part.anchor}` : to(`reference/#${part.anchor}`)}>
+        {part.text}
+      </a>
+    ),
+  );
+}
+
+/** What a function returns: the heading, the fields its table lists, and what they share with another function's. */
+export function ReturnedFields({ returns, reference = true }: { returns: FunctionReturns; reference?: boolean }) {
+  const { name, anchor, rows, intro } = returns;
+  return (
+    <div className="returns">
+      <h4 id={reference ? `${anchor}-returns` : undefined}>Returns</h4>
+      {intro && (
+        <p className="returns-intro">
+          <Text prose={intro} reference={reference} />
+        </p>
+      )}
+      <Table label={`${name}() returned fields`} columns={["Field", "Type", "Meaning"]} rows={rows} />
+    </div>
+  );
+}
+
+/** A function's examples, and the notes on what they leave out and where their data came from. */
+export function ReturnedExamples({
+  returns,
+  setup,
+  reference = true,
+}: {
+  returns: FunctionReturns;
+  setup: CallSetup;
+  reference?: boolean;
+}) {
+  return (
+    <div className="returns">
+      <Examples returns={returns} setup={setup} />
+      {returns.notes.map((note, i) => (
+        <p key={i} className="returns-note">
+          <Text prose={note} reference={reference} />
+        </p>
+      ))}
+    </div>
+  );
+}
 
 /** One language's call: its install line, the call, and over HTTP the route with each status it answers. */
 function CallPanel({ sample, name, setup }: { sample: Sample; name: string; setup: CallSetup }) {

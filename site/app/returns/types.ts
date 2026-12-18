@@ -44,9 +44,18 @@ export interface ReturnExample {
   results: { for: Choice[]; block: JsonBlock }[];
 }
 
+/** Text in which `backticks` mark code, and a link to a part of the API Reference, by its id. */
+export type Prose = (string | { text: string; anchor: string })[];
+
 export interface FunctionReturns {
   name: FunctionName;
   anchor: string;
+  /** Name, type and meaning of each returned field. */
+  rows: [name: string, type: string, meaning: string][];
+  /** What the table leaves to another function's. */
+  intro?: Prose;
   examples: ReturnExample[];
+  /** What the examples leave out, and where their data came from. */
+  notes: Prose[];
 }
 

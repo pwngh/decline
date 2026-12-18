@@ -1,7 +1,10 @@
 // Each function's examples, run through the library when the site is built, with the same call in every language
 // it has and what each program prints for it. Every result shown is the library's own output.
+import decisionSchema from "../../../contracts/decision.schema.json" with { type: "json" };
+import entrySchema from "../../../contracts/entry.schema.json" with { type: "json" };
 import type { CodeBlock } from "../components/code.tsx";
 import type { JsonBlock, JsonSegment } from "../components/json-view.tsx";
+import { DETECT_INTRO, LOOKUP_NOTE, NEVER_SHOWN, ROWS, type ReturnRow } from "../content/returns.ts";
 import { highlight } from "../highlight.server.ts";
 import { installCommand } from "../markdown.server.ts";
 import type { Choice } from "../language.ts";
@@ -10,7 +13,7 @@ import examples from "./examples.json";
 import { folds } from "./fold.ts";
 import { cli, http, mcp, type Answer, type Exchange } from "./programs.server.ts";
 import { run, type Call } from "./run.ts";
-import type { CallSetup, FunctionName, FunctionReturns, ReturnExample, Sample } from "./types.ts";
+import type { CallSetup, FunctionName, FunctionReturns, Prose, ReturnExample, Sample } from "./types.ts";
 
 /** JSON on one line, with a space after each colon and comma, as Python's json.dumps writes it. */
 export function inline(value: unknown) {
@@ -218,10 +221,6 @@ function example(fn: FunctionName, entry: Example): ReturnExample {
   };
 }
 
-export const RETURNS = Object.fromEntries(
-  entries.map(([fn, list]) => [fn, { name: fn, anchor: ANCHORS[fn], examples: list.map((entry) => example(fn, entry)) }]),
-) as Record<FunctionName, FunctionReturns>;
-
 /** The inline JSON that prose shows for a result, by its examples.json id. */
 export const SHAPES: Record<string, string> = Object.fromEntries(
   examples.shapes.map((entry) => {
@@ -236,3 +235,132 @@ export function shape(id: string) {
   if (found === undefined) throw new Error(`examples.json has no shape ${id}`);
   return found;
 }
+
+/** Text with each `{{shape:<id>}}` replaced by that result's JSON, marked as code. */
+export function withShapes(text: string) {
+  return text.replace(/\{\{shape:([a-z-]+)\}\}/g, (_, id: string) => `\`${shape(id)}\``);
+}
+
+const listed = (names: string[]) => {
+  const code = names.map((name) => `\`${name}\``);
+  return code.length < 2 ? code.join("") : `${code.slice(0, -1).join(", ")} and ${code.at(-1)}`;
+};
+
+/** A row's keys: `rules[]` is `rules`, and `effectiveFrom / effectiveTo` is two. */
+const keysOf = ({ name }: ReturnRow) => name.split(" / ").map((key) => key.replace(/\[\]$/, ""));
+
+function same(found: Iterable<string>, expected: Iterable<string>, what: string) {
+  const [a, b] = [[...new Set(found)].sort(), [...new Set(expected)].sort()];
+  if (JSON.stringify(a) !== JSON.stringify(b)) {
+    throw new Error(`site/app/content/returns.ts: ${what} are ${a.join(", ")}, but the contract has ${b.join(", ")}`);
+  }
+}
+
+// A response decision's own keys come first in decide()'s table. The rest of its rows are a decision's.
+const RESPONSE_DECISION = ["primaryDecision", "stops", "report"];
+const decision = decisionSchema.$defs.Decision;
+const decides = ROWS.decide.flatMap(keysOf).filter((key) => !RESPONSE_DECISION.includes(key));
+const required = decision.required.filter((key) => !decides.includes(key));
+const optional = Object.keys(decision.properties).filter(
+  (key) => !decision.required.includes(key) && !decides.includes(key),
+);
+same(ROWS.lookup.flatMap(keysOf), [...Object.keys(entrySchema.properties), "dataVersion"], "lookup()'s rows");
+same([...decides, ...required, ...optional], Object.keys(decision.properties), "decide()'s rows and the lookup() fields it lists");
+for (const key of [...required, ...optional]) {
+  if (!ROWS.lookup.some((row) => keysOf(row).includes(key))) {
+    throw new Error(`decide() lists ${key}, which lookup() has no row for`);
+  }
+}
+const members = (fn: FunctionName, name: string) => ROWS[fn].find((row) => row.name === name)?.members ?? [];
+same(members("decide", "stops[]"), Object.keys(decisionSchema.$defs.DecisionStop.properties), "the members of stops[]");
+same(
+  members("decide", "wouldChangeWith"),
+  Object.keys(decision.properties.wouldChangeWith.items.const),
+  "the members of wouldChangeWith",
+);
+
+/** Every key the values hold, at any depth, and each member as `parent.key` and `parent[].key`. */
+function shown(values: unknown[]) {
+  const found = new Set<string>();
+  const walk = (value: unknown, parent?: string) => {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (parent && item && typeof item === "object" && !Array.isArray(item)) {
+          for (const key of Object.keys(item)) found.add(`${parent}[].${key}`);
+        }
+        walk(item, parent);
+      }
+    } else if (value && typeof value === "object") {
+      for (const [key, item] of Object.entries(value)) {
+        found.add(key);
+        if (parent) found.add(`${parent}.${key}`);
+        walk(item, key);
+      }
+    }
+  };
+  values.forEach((value) => walk(value));
+  return found;
+}
+
+/** Each row, and each key it holds, shows in an example of its function, unless no example can show it. */
+function covered(fn: FunctionName, list: Example[]) {
+  const found = shown(list.map(({ id }) => values.get(id)));
+  for (const row of ROWS[fn]) {
+    if (row.name === "batch result") continue;
+    const parents = keysOf(row);
+    for (const name of [...parents, ...(row.members ?? []).map((member) => `${parents[0]}[].${member}`)]) {
+      const seen = found.has(name) || found.has(name.replace("[].", "."));
+      const never = NEVER_SHOWN.includes(name);
+      if (seen === never) {
+        throw new Error(
+          never
+            ? `site/app/content/returns.ts: ${name} now shows in a ${fn}() example; take it off NEVER_SHOWN`
+            : `No ${fn}() example in site/app/returns/examples.json shows ${name}`,
+        );
+      }
+    }
+    for (const member of row.members ?? []) {
+      if (!row.meaning.includes(`\`${member}\``)) throw new Error(`${fn}()'s ${row.name} row doesn't name ${member}`);
+    }
+  }
+}
+
+const PROGRAMS: [Choice, string][] = [
+  ["CLI", "the CLI"],
+  ["MCP", "the MCP server"],
+  ["HTTP", "the HTTP API"],
+];
+
+function returnsOf(fn: FunctionName, list: Example[]): FunctionReturns {
+  covered(fn, list);
+  const shownExamples = list.map((entry) => example(fn, entry));
+  const offered = new Set(shownExamples.flatMap(({ samples }) => samples.map(({ choice }) => choice)));
+  const programs = ["the JavaScript client", ...PROGRAMS.filter(([choice]) => offered.has(choice)).map(([, name]) => name)];
+  const through = programs.length < 2 ? programs[0] : `${programs.slice(0, -1).join(", ")} and ${programs.at(-1)}`;
+  const intro: Prose | undefined =
+    fn === "decide"
+      ? [
+          `A response decision has ${listed(RESPONSE_DECISION)}. A field decision, and a decision in \`primaryDecision\`, has the other rows plus these `,
+          { text: "lookup() fields", anchor: "lookup-returns" },
+          `: ${listed(required)}, and ${listed(optional)} when the entry has them.`,
+        ]
+      : fn === "detectAndInspect"
+        ? [DETECT_INTRO]
+        : undefined;
+  return {
+    name: fn,
+    anchor: ANCHORS[fn],
+    rows: ROWS[fn].map(({ name, type, meaning }) => [name, type, meaning]),
+    ...(intro ? { intro } : {}),
+    examples: shownExamples,
+    notes: [
+      ...(fn === "lookup" ? [[withShapes(LOOKUP_NOTE)]] : []),
+      [`Sample data, run through ${through} when this page was built.`],
+    ],
+  };
+}
+
+export const RETURNS = Object.fromEntries(entries.map(([fn, list]) => [fn, returnsOf(fn, list)])) as Record<
+  FunctionName,
+  FunctionReturns
+>;

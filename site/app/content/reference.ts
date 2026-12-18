@@ -341,151 +341,55 @@ export const CALLS: Call[] = [
   },
 ];
 
-export const FIELDS: [name: string, type: string, meaning: string][] = [
-  ["processor", "string", "Catalog processor identifier."],
-  ["api", "string", "Catalog API profile for the response field."],
-  ["field", "string", "Exact response field path used for the lookup."],
-  ["code", "string", "Exact code supplied or extracted. Range results echo the requested code."],
-  ["processorText", "string", "Paraphrase of the processor’s published meaning."],
-  ["reason", "enum", "Normalized outcome."],
-  ["errorKind", "enum", "Kind of signal from the processor, gateway, or payment rail."],
-  ["audience", "enum", "Intended audience for the next step."],
-  ["cardStatus", "enum", "Instruction for a saved card, if any."],
-  [
-    "baseAction",
-    "enum",
-    "Action with no additional context. Retry requires an applicable rule and sufficient context.",
-  ],
-  ["processorDeclineType", "enum, optional", "Processor’s published hard or soft classification."],
-  ["networkDeclineCategory", "integer, optional", "Card network’s published reattempt category, 1 to 3."],
-  ["issuerCode", "string, optional", "Issuer code cited for this entry."],
-  [
-    "effectiveFrom / effectiveTo",
-    "date string, optional",
-    "Start and end dates of the entry’s effective period.",
-  ],
-  [
-    "codeRange",
-    "object, optional",
-    "Inclusive bounds for a catalog range of equal-width ASCII decimal codes.",
-  ],
-  ["codeRange.first / codeRange.last", "string", "Lower and upper bounds, including leading zeros."],
-  ["rules[]", "object array", "References to applicable rules for the entry."],
-  ["rules[].id", "string", "Referenced rule identifier."],
-  [
-    "rules[].effectiveFrom / rules[].effectiveTo",
-    "date string",
-    "Start date and optional end date for the rule.",
-  ],
-  ["sources[]", "object array", "One or more citations supporting the result."],
-  ["sources[].url", "HTTP(S) URL string", "Location of the cited source."],
-  ["sources[].checkedAt", "date string", "Date the source was checked."],
-  ["sources[].quote", "string", "Short excerpt from the cited passage."],
-  ["tested", "object, optional", "Recorded sandbox verification."],
-  ["tested.sandbox / tested.endpoint", "string", "Sandbox and endpoint used for the verification."],
-  ["tested.date", "date string", "Date of sandbox verification."],
-  ["dataVersion", "string", "Catalog snapshot used for the lookup or decision."],
-  ["operation", "string", "Selected inspection operation within the processor."],
-  ["primary", "matched entry or null", "Matched entry selected as the inspection’s primary outcome."],
-  ["signals[]", "object array", "Result for each recognized response value."],
-  ["signals[].field", "string", "Field from which the signal was extracted."],
-  ["signals[].index", "integer, optional", "Zero-based position of a list value in the original response."],
-  ["signals[].result", "LookupResult", "Match, unknown code, or lookup error for that signal."],
-  [
-    "batch result",
-    "array of inspection results",
-    "One result per input item in input order. Each item can be an inspection or an error.",
-  ],
-  [
-    "detectedOperation",
-    "string",
-    "Qualified helper name when one operation matches, including when inspection returns invalid input.",
-  ],
-  [
-    "primaryDecision",
-    "decision, error, or null",
-    "Decision or `decision_unavailable` for the primary entry, or null when the report has no primary entry.",
-  ],
-  ["action", "enum", "Decision’s next step, using the same values as `baseAction`."],
-  [
-    "stops[]",
-    "object array",
-    "Explicit stop actions from all signals in report order, even when the primary is unresolved.",
-  ],
-  [
-    "stops[].signalIndex",
-    "integer",
-    "Zero-based position in `report.signals` for the field, scope and citations.",
-  ],
-  [
-    "stops[].action",
-    "enum",
-    "The signal’s `stop` or `stop_recurring` base action. An empty list gives no permission to retry.",
-  ],
-  ["report", "inspection", "Full inspection included with a response decision."],
-  ["usedContext", "array of enum values", "Empty or contains `avs` when address verification was used."],
-  [
-    "wouldChangeWith",
-    "object array",
-    "Empty or lists context that could change the decision’s explanation.",
-  ],
-  ["wouldChangeWith[].field", "enum", "Context key that would change the explanation, currently `avs`."],
-  ["wouldChangeWith[].changes", "array of enum values", "The pair `staffText` and `sources`."],
-  ["staffText", "string", "Staff-facing explanation drawn from the cited result and applied context."],
-  [
-    "fields",
-    "map of string to integer",
-    "In a processor profile, the number of code values per field path.",
-  ],
-  [
-    "codePatterns",
-    "map of string to string, optional",
-    "In a processor profile, regex patterns for fields with custom code grammar.",
-  ],
-];
-
 type ErrorName = Extract<
   DecisionResult | DetectionResult | InspectResult | ResponseResult,
   { error: string }
 >["error"];
 
-/** What causes each error, the fields that come with it and, when there are any, sample values. */
-export const ERRORS: Record<ErrorName, { trigger: string; fields: string; example?: object }> = {
+/**
+ * What causes each error and the fields that come with it. `{{shape:<id>}}` stands for a result from
+ * site/app/returns/examples.json, and `shape` names the one each error's preview shows.
+ */
+export const ERRORS: Record<ErrorName, { trigger: string; fields: string; shape: string }> = {
   invalid_input: {
     trigger:
       "Malformed or unsupported input, invalid lookup scope or code grammar, or malformed batch or item.",
     fields:
-      "`{error}`. Decisions may add `issue`. Detection adds `detectedOperation` when exactly one operation matched.",
+      "{{shape:invalid-input}}. Decisions may add `issue`, as in {{shape:issue-field-required}}. Detection adds `detectedOperation` when exactly one operation matched.",
+    shape: "invalid-input",
   },
   multiple_matches: {
     trigger:
       "A provider helper found several populated positions for the selected field and no index was supplied.",
     fields:
-      "`{error, field, count}`. Adds `indices: number[]` if positions differ from the contiguous sequence starting at zero.",
-    example: { field: "errors[].code", count: 2, indices: [0, 2] },
+      "{{shape:multiple-matches}} for two Square error codes. When the positions aren’t 0, 1, 2 and so on, it adds `indices`, as in {{shape:multiple-matches-indices}}.",
+    shape: "multiple-matches-indices",
   },
   operation_required: {
     trigger: "The processor has several inspection operations and the request omitted the operation.",
-    fields: "`{error, operations: string[]}` with the available short operation names.",
-    example: { operations: ["transaction", "getTransactionDetails", "acceptJs"] },
+    fields: "Lists the available short operation names, as in {{shape:operation-required}} for Authorize.net.",
+    shape: "operation-required",
   },
   ambiguous_operation: {
     trigger: "Several structural operation signatures match the parsed response.",
-    fields: "`{error, candidates: string[]}` with sorted qualified helper names.",
-    example: { candidates: ["authorizeNet.transaction", "stripe.error"] },
+    fields: "Lists the sorted qualified helper names, as in {{shape:ambiguous-operation}}.",
+    shape: "ambiguous-operation",
   },
   unrecognized_operation: {
     trigger: "The input is not a parsed response object, or no structural operation signature matches it.",
-    fields: "`{error}`.",
+    fields: "{{shape:unrecognized-operation}}.",
+    shape: "unrecognized-operation",
   },
   decision_unavailable: {
     trigger: "The entry or context requires rule evaluation outside the supported offline decision path.",
-    fields: "`{error}`. Response decisions can return this object under `primaryDecision`.",
+    fields: "{{shape:decision-unavailable}}. Response decisions can return this object under `primaryDecision`.",
+    shape: "decision-unavailable",
   },
   catalog_integrity_failed: {
     trigger:
       "A supplied pin is malformed, fails to match, or the pinned catalog cannot be read or decoded.",
-    fields: "`{error}`.",
+    fields: "{{shape:catalog-integrity-failed}}.",
+    shape: "catalog-integrity-failed",
   },
 };
 
