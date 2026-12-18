@@ -44,6 +44,7 @@ def paste(page, text):
 
 def receipt_json(page):
     page.get_by_role("tab", name="JSON").click()
+    page.get_by_role("radio", name="Raw").check()
     result = json.loads(page.locator(".receipt-panel pre code").inner_text())
     page.get_by_role("tab", name="Summary").click()
     return result

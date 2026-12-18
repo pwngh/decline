@@ -263,8 +263,8 @@ def until(page, expression, what):
     raise AssertionError(what)
 
 
-def wide_page(browser, site, width, height=900):
-    page = browser.new_page(viewport={"width": width, "height": height})
+def wide_page(browser, site, width, height=900, **options):
+    page = browser.new_page(viewport={"width": width, "height": height}, **options)
     problems = watch(page, site)
     page.goto(site)
     started(page)
@@ -812,13 +812,16 @@ def check_matched_edge(browser, site):
 
 
 def check_untranslated_parts(browser, site):
-    """The box's frame, its settled view and the JSON tab's output, which hold the pasted text and the library's echo of
-    it, are not translated."""
+    """The box's frame, its settled view and the JSON tab's tree and raw output, which hold the pasted text and the
+    library's echo of it, are not translated."""
     page, problems = wide_page(browser, site, 1440)
     expect(page.locator(".editor")).to_have_attribute("translate", "no")
     settle_view(page, json.dumps(ECHOES[0][0], indent=2))
     assert snapshot(page).evaluate("node => node.translate === false && node.closest('.editor[translate=no]') !== null")
     show(page, "JSON")
+    tree = page.get_by_role("tree", name="decide() result")
+    assert tree.evaluate("node => node.translate === false && node.closest('[translate=no]') !== null")
+    page.get_by_role("radio", name="Raw").check()
     output = page.locator(".receipt-panel pre code")
     assert output.evaluate("node => node.translate === false && node.closest('[translate=no]') !== null")
     assert not problems, problems
@@ -829,7 +832,8 @@ def check_overlay_passes_clicks(browser, site):
     """A press on a fold row of the settled view opens it and leaves the box as it was, and Esc in the inspector folds
     it again. A press on a line puts the caret at the start of that line in the box, which takes focus and shows its
     frame's ring."""
-    page, problems = wide_page(browser, site, 1440)
+    # Without smooth scrolling, the scroll that brings the result into view cannot move a row under a press.
+    page, problems = wide_page(browser, site, 1440, reduced_motion="reduce")
     view = settle_view(page, WEBHOOK)
     # The settled view shows the lines the box shows, so the box's first lines bring line 46 into view.
     box(page).evaluate("node => { node.scrollTop = 0; }")
@@ -912,6 +916,7 @@ def check_json_copy_follows_scrub(browser, site):
             expect(switch).to_have_attribute("aria-checked", scrub)
             result = decline.decide({"processor": processor, "operation": operation, "response": response})
             show(page, "JSON")
+            page.get_by_role("radio", name="Raw").check()
             assert json.loads(panel.locator("pre code").inner_text()) == result
             masked = copy.deepcopy(result)
             if scrub == "true":

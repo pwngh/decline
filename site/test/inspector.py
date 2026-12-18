@@ -175,6 +175,7 @@ def tab_text(scope, tab):
 
 def receipt_json(scope):
     show(scope, "JSON")
+    scope.get_by_role("radio", name="Raw").check()
     result = json.loads(scope.locator(".receipt-panel pre code").inner_text())
     show(scope, "Summary")
     return result
@@ -709,6 +710,7 @@ def check_pasted_text_stays_in_the_tab(browser, site):
 
     # The JSON tab copies exactly the decide() result it shows.
     show(page, "JSON")
+    page.get_by_role("radio", name="Raw").check()
     shown = panel.locator("pre code").inner_text()
     panel.get_by_role("button", name="Copy decide() result").click()
     expect(panel.get_by_text("decide() result copied.", exact=True)).to_be_visible()

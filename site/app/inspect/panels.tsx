@@ -1,11 +1,12 @@
 // The JSON and Code tabs' contents, with the code that highlights the result and writes the call. They load
 // with the reading code, so a read's tabs show at once, or when one of these tabs opens first.
-import type { ResponseDecision } from "@pwngh/decline";
+import { useEffect, useState } from "react";
 import { Code } from "../components/code.tsx";
 import { addedIn, label } from "../content/catalog.ts";
 import { to } from "../site.ts";
 import { callCode, highlightCode, literal } from "./code.ts";
 import { linesOf, versionNote } from "./outcome.ts";
+import type { Trace } from "./provenance.tsx";
 import { LANGUAGES, type DecisionView, type Language } from "./types.ts";
 
 /**
@@ -49,25 +50,38 @@ export function NotInCatalog({ view }: { view: DecisionView }) {
   );
 }
 
+let JsonView: typeof import("./tree.tsx").default | undefined;
+let loading: Promise<unknown> | undefined;
+
 /**
- * The library's output, as it returned it. With Scrub PII on, its copy writes `"•••"` for each value the library
- * echoed as unknown that the strict rule refuses, and says how many. The output is not translated: page translation
- * would send its text, which may hold such a value, away.
+ * Loads the JSON tab's view and its stylesheet once. The load starts as these panels load, with the reading code, so
+ * the tab shows at once and still shows offline after the first read. A failed load is forgotten, so the tab asks again.
  */
-export function Json({ view, scrub }: { view: DecisionView; scrub: boolean }) {
-  const json = JSON.stringify(view.result, null, 2);
-  const echoes = scrub && "report" in view.result ? (view.echoes ?? []) : [];
-  let copied: [string, string] | undefined;
-  if (echoes.length) {
-    const masked = structuredClone(view.result) as ResponseDecision;
-    for (const i of echoes) (masked.report.signals[i]!.result as { code: string }).code = "•••";
-    copied = [JSON.stringify(masked, null, 2), `decide() result copied with ${echoes.length} ${echoes.length > 1 ? "values" : "value"} masked by Scrub PII.`];
+function loadView() {
+  if (!loading) {
+    // Kept apart from the import. Chained onto it, the build moves the handlers inside the stylesheet's load, and a
+    // stylesheet that fails to load is then left unhandled.
+    const view = import("./tree.tsx");
+    loading = view.then(
+      (module) => {
+        JsonView = module.default;
+      },
+      () => {
+        loading = undefined;
+      },
+    );
   }
-  return (
-    <div translate="no">
-      <Code label="decide() result" html={highlightCode(json, "JSON")} copied={copied} />
-    </div>
-  );
+  return loading;
+}
+void loadView();
+
+/** The JSON tab: decide()'s result as a tree or as raw JSON. */
+export function Json(props: { view: DecisionView; trace: Trace }) {
+  const [, setLoaded] = useState(false);
+  useEffect(() => {
+    if (!JsonView) void loadView().then(() => setLoaded(true));
+  }, []);
+  return JsonView ? <JsonView {...props} /> : null;
 }
 
 interface CallCodeProps {

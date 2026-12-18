@@ -1,7 +1,7 @@
 """Where a receipt's decision came from: the chips naming each field read, the Why panels under each band and the
 next step, and the box marking each value, both ways. Then values the catalog does not have: the codes nearest them,
-the code a typed one may have meant, and the catalog fields left unread, named without their values. In a browser
-against the built site."""
+the code a typed one may have meant, and the catalog fields left unread, named without their values. Then the barcode
+on the homepage's ticket and the JSON tab's tree. In a browser against the built site."""
 
 from http.server import ThreadingHTTPServer
 import json
@@ -14,6 +14,8 @@ from playwright.sync_api import expect, sync_playwright
 
 sys.path[:0] = [str(Path(__file__).resolve().parent)]
 from browser import BASE, CLIPBOARD, launch, Pages, problem, read_clipboard, started, TAB, XML_ERRORS  # noqa: E402
+from inspector import clipboard, show  # noqa: E402
+import decline  # noqa: E402  The library's own decision, which inspector.py puts within reach.
 from leaks import CARD, NAME, TOKEN, unfold  # noqa: E402
 
 BRAINTREE = {"status": "processor_declined", "processorResponseCode": "2001", "merchantAdviceCode": "21"}
@@ -816,13 +818,212 @@ def check_unmapped_keys_are_catalog_names(browser, site):
     page.close()
 
 
+
+def bars(seed):
+    """The barcode's bar and gap widths for a seed, as section 7.9 of the homepage spec works them out."""
+    hash = 0x811C9DC5
+    for character in seed:
+        hash = (hash ^ ord(character)) * 0x01000193 & 0xFFFFFFFF
+    widths, x = [1, 1, 1, 1], hash or 1
+    for _ in range(28):
+        x ^= x << 13 & 0xFFFFFFFF
+        x ^= x >> 17
+        x ^= x << 5 & 0xFFFFFFFF
+        widths += [1 + (x & 3) % 3, 1 + (x >> 2 & 1)]
+    return widths + [1, 1, 1]
+
+
+def barcode(scope):
+    return scope.locator(".receipt .ticket svg.barcode")
+
+
+def expect_bars(scope, seed):
+    """The ticket's barcode draws the seed's bars: one line, dashed with each bar and each gap in turn."""
+    widths = bars(seed)
+    expect(barcode(scope)).to_have_attribute("viewBox", f"0 0 {sum(widths)} 24")
+    expect(barcode(scope).locator("path")).to_have_attribute("stroke-dasharray", " ".join(map(str, widths)))
+
+
+def check_barcode_deterministic(browser, site):
+    """The homepage's receipt prints a barcode drawn from its processor and primary code: in the page as served,
+    before any script runs, and the same once the page runs and after a reload. Another code prints other bars, and a
+    batch prints the bars of the event it shows. The page is served without a style attribute."""
+    context = browser.new_context(java_script_enabled=False)
+    page = context.new_page()
+    served = page.goto(site).text()
+    assert not re.search(r"<[^>]*\sstyle=", served), re.search(r"<[^>]*\sstyle=[^>]*>", served).group(0)
+    expect(page.locator(".receipt .outcome code")).to_have_text("2001")
+    expect_bars(page, "braintree|2001")
+    expect(barcode(page)).to_have_attribute("aria-hidden", "true")
+    expect(barcode(page).locator("path")).to_have_count(1)
+    context.close()
+
+    page, problems = homepage(browser, site)
+    expect_bars(page, "braintree|2001")
+    expect(barcode(page)).to_be_visible()
+    page.reload()
+    started(page)
+    expect_bars(page, "braintree|2001")
+    page.get_by_role("group", name="Examples").get_by_role("button").filter(has_text="Authorize.net").click()
+    expect(page.locator(".receipt .outcome code")).to_have_text("4")
+    expect_bars(page, "authorize.net|4")
+    assert bars("authorize.net|4") != bars("braintree|2001")
+    paste(page, json.dumps(ATTEMPTS, indent=2))
+    events = page.get_by_role("radiogroup", name="Events").get_by_role("radio")
+    for i, code in ((1, "2000"), (2, "2046"), (0, "2001")):
+        events.nth(i).click()
+        expect(page.locator(".receipt .outcome code")).to_have_text(code)
+        expect_bars(page, f"braintree|{code}")
+    assert not problems, problems
+    page.close()
+
+
+# The code that gives the outcome, a stop, and the status, with one field the catalog has a value for and one it has
+# not. The tree opens the signals of the first two, and Matched only leaves out the last.
+TREE = {"status": "processor_declined", "processorResponseCode": "2001", "merchantAdviceCode": "21", "cvvResponseCode": "N",
+        "avsPostalCodeResponseCode": "Q"}
+# The signals of a tree: each a branch at the third level, under report and signals.
+SIGNAL_ROWS = """rows => rows
+    .filter(row => row.getAttribute("aria-level") === "3" && row.dataset.signal && row.hasAttribute("aria-expanded"))
+    .map(row => [Number(row.dataset.signal), row.getAttribute("aria-expanded"), row.getAttribute("aria-setsize")])"""
+
+
+def check_json_tree(browser, site):
+    """The JSON tab opens on decide()'s result as a tree. Each item has its level, its place among its siblings and,
+    for an object or an array, whether it is open. The signals that set neither the outcome nor a stop start folded,
+    and so does every list of sources. Matched only leaves out the signal the catalog has no entry for. The arrow keys,
+    Home, End and * move through the tree after the WAI-ARIA pattern, ⌘/Ctrl+C copies the focused item's path and a
+    pointer's Copy path copies its own, and Esc puts the tree back as it first was. Raw shows the JSON as the library
+    returned it, for this result and the next."""
+    context = browser.new_context(viewport={"width": 1440, "height": 900}, **CLIPBOARD)
+    page = context.new_page()
+    problems = watch(page, site)
+    page.goto(site)
+    started(page)
+    paste(page, json.dumps(TREE, indent=2))
+    result = decline.decide({"processor": "braintree", "operation": "transaction", "response": TREE})
+    signals, primary = result["report"]["signals"], result["report"]["primary"]
+    deciding = {next(i for i, signal in enumerate(signals) if signal["field"] == primary["field"]),
+                *(stop["signalIndex"] for stop in result["stops"])}
+    known = [i for i, signal in enumerate(signals) if "sources" in signal["result"]]
+    assert len(deciding) == 2 and len(known) == len(signals) - 1, (deciding, known)
+    show(page, "JSON")
+    expect(page.get_by_role("radiogroup", name="JSON view").get_by_role("radio")).to_have_count(2)
+    expect(page.get_by_role("radio", name="Tree")).to_be_checked()
+    expect(page.locator(".receipt-panel pre code")).to_have_count(0)
+    tree = page.get_by_role("tree", name="decide() result")
+    items = tree.get_by_role("treeitem")
+    top = tree.locator('[aria-level="1"]')
+    expect(top.locator(".tree-key")).to_have_text(["primaryDecision", "stops", "report"])
+    for i in range(3):
+        expect(top.nth(i)).to_have_attribute("aria-posinset", str(i + 1))
+        expect(top.nth(i)).to_have_attribute("aria-setsize", "3")
+        expect(top.nth(i)).to_have_attribute("aria-expanded", "true")
+    folded = [[i, str(i in deciding).lower(), str(len(signals))] for i in range(len(signals))]
+    assert items.evaluate_all(SIGNAL_ROWS) == folded, items.evaluate_all(SIGNAL_ROWS)
+    sources = items.evaluate_all("rows => rows.filter(row => row.querySelector('.tree-key').textContent === 'sources')"
+                                 ".map(row => row.getAttribute('aria-expanded'))")
+    assert len(sources) > 2 and set(sources) == {"false"}, sources
+    # A stop's leaves, with their types.
+    signal_index = tree.locator('[aria-level="3"]', has=page.locator(".tree-key", has_text="signalIndex"))
+    action = tree.locator('[aria-level="3"]', has=page.locator(".tree-key", has_text=re.compile("^action$")))
+    expect(signal_index.locator(".tree-type")).to_have_text("number")
+    expect(action.locator(".tok-string")).to_have_text('"stop_recurring"')
+    expect(action.locator(".tree-type")).to_have_text("string")
+
+    # The keys, from a leaf of the stop.
+    signal_index.click()
+    expect(signal_index).to_be_focused()
+    page.keyboard.press("ArrowDown")
+    expect(action).to_be_focused()
+    page.keyboard.press("ControlOrMeta+c")
+    expect(page.locator(".receipt-panel .copy-notice")).to_have_text("Path copied.")
+    assert clipboard(page) == "$.stops[0].action"
+    stop = tree.locator('[aria-level="2"]', has=page.locator(".tree-key", has_text=re.compile("^0$")))
+    page.keyboard.press("ArrowLeft")
+    expect(stop).to_be_focused()
+    page.keyboard.press("ArrowLeft")
+    expect(stop).to_have_attribute("aria-expanded", "false")
+    expect(action).to_have_count(0)
+    page.keyboard.press("ArrowRight")
+    expect(stop).to_have_attribute("aria-expanded", "true")
+    page.keyboard.press("ArrowRight")
+    expect(signal_index).to_be_focused()
+    page.keyboard.press("Home")
+    expect(top.first).to_be_focused()
+    page.keyboard.press("End")
+    expect(items.last).to_be_focused()
+    # * opens every signal, and Esc folds them again and leaves focus in the tree.
+    first_signal = tree.locator('[aria-level="3"][data-signal="0"]')
+    first_signal.focus()
+    page.keyboard.press("*")
+    opened = tree.locator('[aria-level="3"][data-signal][aria-expanded="true"]')
+    expect(opened).to_have_count(len(signals))
+    assert items.evaluate_all(SIGNAL_ROWS) == [[i, "true", str(len(signals))] for i in range(len(signals))]
+    page.keyboard.press("Escape")
+    expect(opened).to_have_count(len(deciding))
+    assert items.evaluate_all(SIGNAL_ROWS) == folded, items.evaluate_all(SIGNAL_ROWS)
+    expect(first_signal).to_be_focused()
+
+    # Matched only, and Esc after it.
+    only = page.get_by_role("button", name="Matched only")
+    only.click()
+    expect(only).to_have_attribute("aria-pressed", "true")
+    expect(tree.locator('[aria-level="3"][data-signal][aria-expanded]')).to_have_count(len(known))
+    assert [row[0] for row in items.evaluate_all(SIGNAL_ROWS)] == known
+    assert {row[2] for row in items.evaluate_all(SIGNAL_ROWS)} == {str(len(known))}
+    first_signal.press("Escape")
+    expect(only).to_have_attribute("aria-pressed", "false")
+    assert items.evaluate_all(SIGNAL_ROWS) == folded
+
+    # A pointer's Copy path.
+    expect(page.locator(".receipt-panel .copy-notice")).to_have_text("", timeout=5000)
+    action.hover()
+    action.locator(".tree-copy").click()
+    expect(page.locator(".receipt-panel .copy-notice")).to_have_text("Path copied.")
+    assert clipboard(page) == "$.stops[0].action"
+
+    # Raw, which the next result opens on too.
+    page.get_by_role("radio", name="Raw").check()
+    expect(tree).to_have_count(0)
+    assert json.loads(page.locator(".receipt-panel pre code").inner_text()) == result
+    paste(page, json.dumps(BRAINTREE, indent=2))
+    show(page, "JSON")
+    expect(page.get_by_role("radio", name="Raw")).to_be_checked()
+    assert json.loads(page.locator(".receipt-panel pre code").inner_text()) == decline.decide(
+        {"processor": "braintree", "operation": "transaction", "response": BRAINTREE})
+    assert not problems, problems
+    context.close()
+
+
+def check_json_tab_after_a_failed_load(browser, site):
+    """The JSON tab's view loads with the reading code. When its stylesheet cannot load, a read still shows with no
+    error, and the tab asks again when it shows, which brings the tree."""
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    problems = watch(page, site)
+    failing = [True]
+    page.route("**/assets/tree-*.css", lambda route: route.abort() if failing[0] else route.continue_())
+    with page.expect_event("requestfailed", lambda request: "/assets/tree-" in request.url):
+        page.goto(site)
+        started(page)
+        paste(page, json.dumps(BRAINTREE, indent=2))
+    expect(page.locator(".receipt")).to_be_visible()
+    failing[0] = False
+    show(page, "JSON")
+    expect(page.get_by_role("tree", name="decide() result")).to_be_visible()
+    # The browser reports the stylesheet it could not load, and nothing else.
+    assert all(text.startswith("Failed to load resource:") for text in problems), problems
+    page.close()
+
+
 CHECKS = (check_band_why, check_chip_goes_to_source, check_hover_highlights_both_ways, check_box_scrolls_to_the_first_match,
           check_edited_since_this_read, check_marks_are_solid, check_copy_icon_on_hover, check_arrow_to_a_value_out_of_view,
           check_open_why_marks_its_line, check_tap_keeps_the_keyboard_closed, check_edit_at_line,
           check_webhook_reads_nested_transaction, check_two_nested_hits_become_events, check_batch_switcher, check_ndjson,
           check_display_paths_hide_unknown_keys, check_unknown_code_nearest, check_typo_nearest,
           check_unknown_code_offline, check_did_you_mean, check_unknown_values_never_echo,
-          check_unknown_values_in_events_never_show, check_unmapped_keys_are_catalog_names)
+          check_unknown_values_in_events_never_show, check_unmapped_keys_are_catalog_names, check_barcode_deterministic,
+          check_json_tree, check_json_tab_after_a_failed_load)
 
 
 def main():

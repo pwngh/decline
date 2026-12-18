@@ -167,7 +167,8 @@ const TABS: Tab[] = ["Summary", "JSON", "Code"];
 export interface ReceiptProps {
   view: DecisionView;
   scope: string;
-  decorated?: boolean;
+  /** Draws the receipt as a printed ticket, with what this gives for the decision beside its scope. */
+  decorated?: (view: DecisionView) => ReactNode;
   /** The outcome heading's level, which follows the headings around the inspector. */
   level?: 2 | 3;
   trace: Trace;
@@ -176,7 +177,7 @@ export interface ReceiptProps {
   head?: ReactNode;
 }
 
-export function Receipt({ view, scope, decorated = false, level = 3, trace, onCopy, head }: ReceiptProps) {
+export function Receipt({ view, scope, decorated, level = 3, trace, onCopy, head }: ReceiptProps) {
   const id = useId();
   const { lines, primary } = linesOf(view);
   // A short code shows large beside the heading, unless it is one item of several.
@@ -211,6 +212,7 @@ export function Receipt({ view, scope, decorated = false, level = 3, trace, onCo
       <div className="ticket">
         <strong>{view.provider.slug ? <a href={to(`providers/${view.provider.slug}/`)}>{view.provider.name}</a> : view.provider.name}</strong>
         <span>{scope}</span>
+        {decorated?.(view)}
       </div>
       {head}
       <Stamp
@@ -275,7 +277,7 @@ export function Receipt({ view, scope, decorated = false, level = 3, trace, onCo
       </div>
       <div className="receipt-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
         {tab === "Summary" && <Summary view={view} trace={trace} />}
-        {Panels && tab === "JSON" && <Panels.Json view={view} scrub={trace.scrub} />}
+        {Panels && tab === "JSON" && <Panels.Json view={view} trace={trace} />}
         {Panels && tab === "Code" && (
           <Panels.CallCode view={view} language={language} waiting={install === "CLI" || install === "MCP"} onLanguage={chooseLanguage} />
         )}

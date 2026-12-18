@@ -169,6 +169,7 @@ def check_code_tab_inlines_only_codes(browser, site):
     context, page, problems = homepage(browser, site, **CLIPBOARD)
     paste(page, json.dumps({**CODES, "customer": {"email": EMAIL}}, indent=2), "braintree transaction")
     show(page, "JSON")
+    page.get_by_role("radio", name="Raw").check()
     allowed = literals_of(json.loads(page.locator(".receipt-panel pre code").inner_text()))
     show(page, "Code")
     panel = page.locator(".receipt-panel")
@@ -608,6 +609,7 @@ def check_webhook_link_opens_its_transaction(browser, site):
     link = copy_link(page)
     assert link == site + WEBHOOK_LINK and not PLACES.search(link), link
     show(page, "JSON")
+    page.get_by_role("radio", name="Raw").check()
     result = page.locator(".receipt-panel pre code").inner_text()
     assert '"merchantAdviceCode"' in result, result
     opened = context.new_page()
@@ -620,6 +622,7 @@ def check_webhook_link_opens_its_transaction(browser, site):
     expect(receipt(opened).locator(".receipt-note")).to_have_count(0)
     expect(box(opened)).to_have_value(WEBHOOK_TEXT)
     show(opened, "JSON")
+    opened.get_by_role("radio", name="Raw").check()
     assert opened.locator(".receipt-panel pre code").inner_text() == result
     shown = " ".join((opened.locator(".inspector-output").inner_text(), *opened.get_by_role("status").all_inner_texts()))
     for word in ("subject", "subscription", "transactions", "Marisol", "brindlewick", "sub_9qk2"):

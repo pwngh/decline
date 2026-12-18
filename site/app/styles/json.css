@@ -1,0 +1,81 @@
+/* The JSON tab's views: its Tree and Raw radios, and the tree. It loads with the tree, just after the tabs' panels. */
+.json-view { display: flex; gap: 0 1.25rem; }
+/* The radios read as the Code tab's languages do. */
+.json-view label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* Each radio lies unseen over its whole label, so a press anywhere on the label lands on it. */
+.json-view input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.json-view label:has(:checked) { border-color: var(--ink); color: var(--ink); }
+.json-view label:hover { color: var(--accent); }
+.json-view label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.json-tree-view { padding: .5rem .85rem .8rem; }
+.tree-matched {
+  min-height: 1.5rem;
+  margin-bottom: .4rem;
+  padding: 0 .6rem;
+  border: 1px solid #c9c2b4;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: 600 .75rem/1.4 system-ui, sans-serif;
+}
+.tree-matched[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: #e0ede8; }
+.json-tree { font: .84rem/1.6 var(--mono); overflow-wrap: anywhere; }
+.json-tree [role="treeitem"] {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 .5rem;
+  min-height: 1.5rem;
+  padding-right: 4.5rem;
+  border-radius: .25rem;
+  cursor: default;
+}
+.json-tree [aria-expanded] { cursor: pointer; }
+.json-tree [aria-expanded]::before { content: "▸" / ""; width: .8rem; color: var(--muted); }
+.json-tree [aria-expanded="true"]::before { content: "▾" / ""; }
+.json-tree [role="treeitem"]:not([aria-expanded]) { padding-left: 1.3rem; }
+.json-tree [role="treeitem"]:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.json-tree [role="treeitem"]:hover { background: var(--wash); }
+.json-tree [aria-level="2"] { margin-left: 1rem; }
+.json-tree [aria-level="3"] { margin-left: 2rem; }
+.json-tree [aria-level="4"] { margin-left: 3rem; }
+.json-tree [aria-level="5"] { margin-left: 4rem; }
+.json-tree [aria-level="6"] { margin-left: 5rem; }
+.json-tree :is([aria-level="7"], [aria-level="8"], [aria-level="9"]) { margin-left: 6rem; }
+.tree-key { color: var(--ink); font-weight: 600; }
+.tree-size { color: var(--muted); }
+.tree-type { color: var(--muted); font: 600 .6875rem/1.4 system-ui, sans-serif; }
+/* Under a pointer, each item offers to copy its path. */
+.tree-copy {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: none;
+  padding: 0 .4rem;
+  border: 1px solid #a8bfbb;
+  border-radius: .25rem;
+  background: white;
+  color: var(--accent);
+  font: 600 .6875rem/1.4 system-ui, sans-serif;
+}
+@media (hover: hover) {
+  .json-tree [role="treeitem"]:hover > .tree-copy { display: block; }
+}
+@media (forced-colors: active) {
+  .json-view label { border-bottom-color: Canvas; }
+  .json-view label:has(:checked) { border-bottom-color: Highlight; }
+  .json-tree [role="treeitem"]:focus-visible { outline-color: Highlight; }
+  .tree-matched[aria-pressed="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+}

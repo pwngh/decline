@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent as CardDrag, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent as CardDrag, type KeyboardEvent, type ReactNode } from "react";
 import { useFetcher } from "react-router";
 import { label } from "../content/catalog.ts";
 import { useCopy } from "./copy.tsx";
@@ -143,8 +143,8 @@ export interface InspectorProps {
    * back from the back-forward cache with the link still in its address.
    */
   link?: { fragment: string };
-  /** The receipt's torn edge and barcode, shown on the homepage only. */
-  decorated?: boolean;
+  /** The receipt's torn edge, and what its ticket shows beside the scope, such as a barcode: on the homepage only. */
+  decorated?: (view: DecisionView) => ReactNode;
   /** The level of the receipt's outcome heading, which follows the headings around the inspector. */
   level?: 2 | 3;
   /** Offers code search for a word that matched no code. */
@@ -168,7 +168,7 @@ export function Inspector({
   shared,
   load,
   link,
-  decorated = false,
+  decorated,
   level = 3,
   onSearch,
   target,
