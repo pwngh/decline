@@ -1,6 +1,7 @@
 // What the variables in the docs samples hold. The field names come from the published schemas.
 import decisionSchema from "../../../contracts/decision.schema.json";
 import entrySchema from "../../../contracts/entry.schema.json";
+import { withShapes } from "../returns/returns.server.ts";
 import { hold, holdFixture } from "./results.server.ts";
 
 /** A paragraph, a heading, or terms with their meanings. `Backticks` mark code. */
@@ -20,10 +21,11 @@ const entry = entrySchema as Spec;
 const definitions = entrySchema.$defs as Record<string, Spec>;
 const decision = decisionSchema.$defs.Decision as Spec;
 
-const INVALID = '`{error: "invalid_input"}`';
-const UNKNOWN = '`{reason: "unknown", code, dataVersion}`';
-const UNAVAILABLE = '`{error: "decision_unavailable"}`';
-const ALTERNATIVES = `An unmapped code returns ${UNKNOWN}. Invalid input returns ${INVALID}.`;
+// Each {{shape:<id>}} is a result from site/app/returns/examples.json.
+const UNAVAILABLE = "{{shape:decision-unavailable}}";
+const ALTERNATIVES = withShapes(
+  "An unmapped code returns its `code`, as in {{shape:lookup-unknown}}. Invalid input returns {{shape:invalid-input}}.",
+);
 const UNDEFINED = "On an inspection error, destructuring this field gives `undefined`.";
 const NO_DECISION = "If the outer decision returns an error, this variable is `undefined`.";
 
@@ -90,7 +92,9 @@ const SIGNALS: Block[] = [
     ["`index` (optional)", "Zero-based position in the source list."],
     ["`result`", "Matched entry below, an unmapped code or an input error."],
   ],
-  `For an unmapped code, the signal’s result is ${UNKNOWN}. For an invalid code, its result is ${INVALID}.`,
+  withShapes(
+    "For an unmapped code, the signal’s result keeps the `code`, as in {{shape:signal-unknown}}. For an invalid code, its result is {{shape:signal-invalid}}.",
+  ),
   ...MATCHED,
 ];
 const INSPECTION: Block = [
@@ -98,7 +102,9 @@ const INSPECTION: Block = [
   ["`primary`", "Matched entry below, or `null` when the outcome is unresolved."],
   ["`signals`", "Array of field results in inspection order. May be empty."],
 ];
-const INSPECTION_ERRORS = `Invalid input returns ${INVALID}. If the processor requires an operation and it is omitted, \`{error: "operation_required", operations}\` lists the available operations.`;
+const INSPECTION_ERRORS = withShapes(
+  "Invalid input returns {{shape:invalid-input}}. If the processor requires an operation and it is omitted, the result lists the available operations, as in {{shape:operation-required}} for Authorize.net.",
+);
 const DECISION: Block[] = [
   `A matched decision contains ${list(decision.required!)}. Optional fields are ${list(
     Object.keys(decision.properties!).filter((name) => !decision.required!.includes(name)),
@@ -144,14 +150,16 @@ export const PREVIEWS = {
     title: "Field decision",
     blocks: [
       ...DECISION,
-      `An unmapped code returns \`{reason: "unknown", dataVersion}\`. Invalid input returns \`{error: "invalid_input", issue}\`, where \`issue\` identifies the problem with the field request. An unsupported rule returns ${UNAVAILABLE}.`,
+      withShapes(
+        `An unmapped code returns {{shape:decide-unknown}}. Invalid input adds an \`issue\` that identifies the problem with the field request, as in {{shape:issue-field-required}}. An unsupported rule returns ${UNAVAILABLE}.`,
+      ),
     ],
   },
   "primary-decision": {
     title: "Decision for the primary field",
     blocks: [
       ...DECISION,
-      `An unresolved primary gives \`null\`. An unsupported rule returns ${UNAVAILABLE}.`,
+      withShapes(`An unresolved primary gives \`null\`. An unsupported rule returns ${UNAVAILABLE}.`),
       NO_DECISION,
     ],
   },

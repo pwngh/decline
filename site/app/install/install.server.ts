@@ -12,8 +12,9 @@ import { CODE as DOCS, STATUS_CODES } from "../docs/samples.server.ts";
 import { highlight } from "../highlight.server.ts";
 import { codeIn, codeUnder, installCommand, mcpLaunch, onlyCode, publishedVersion } from "../markdown.server.ts";
 
-function shell(label: string, code: string): CodeBlock {
-  return { label, html: highlight(code, "shellscript") };
+/** A shell command, with one line under it that says what it does. `Backticks` mark code. */
+function shell(label: string, code: string, line?: string): CodeBlock {
+  return { label, html: highlight(code, "shellscript"), ...(line ? { line } : {}) };
 }
 
 /** The README's command for projects that import "decline". */
@@ -61,10 +62,13 @@ image_id=$(docker image inspect --format '{{.Id}}' decline-api)
 python3 scripts/http_pins.py add "$pin_dir/pins" "$image_id"
 python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/compose.new" &&
   mv "$pin_dir/compose.new" "$pin_dir/compose.json" &&
-  docker compose -p decline-http -f "$pin_dir/compose.json" up -d --remove-orphans`),
+  docker compose -p decline-http -f "$pin_dir/compose.json" up -d --remove-orphans`,
+    "Registers the image for its catalog version and starts the pinned gateway, from a source checkout with Python 3.9+ and Docker Compose v2 or later.",
+  ),
   pinnedLookup: shell(
     "Pinned lookup",
     `curl http://127.0.0.1:3000/v1@${dataVersion}/authorize.net/json/transactionResponse.responseCode/4`,
+    "Looks up status `4` through the registered version’s URL.",
   ),
 };
 

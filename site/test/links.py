@@ -40,6 +40,7 @@ def check_old_pages(browser, site):
         # These sections moved to the install page.
         ("usage.html#container", "install/#container"),
         ("usage.html?from=readme#http-pins", "install/?from=readme#http-pins"),
+        ("usage.html#local-api", "install/#local-api"),
         ("reference.html#outputs", "reference/#outputs"),
         (f"providers/braintree.html#{BRAINTREE_ROW}", f"providers/braintree/#{BRAINTREE_ROW}"),
         ("categories/fraud-suspected.html", "categories/fraud-suspected/"),
@@ -54,6 +55,20 @@ def check_old_pages(browser, site):
             expect(page.locator(":target")).to_have_attribute("id", new.partition("#")[2])
     assert not problems, problems
     page.close()
+
+    # A visitor who picked PHP lands at a forwarded section, and it stays in view once every set switches to PHP.
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    context.add_init_script("localStorage.setItem('decline:language', 'PHP')")
+    page = context.new_page()
+    problems = watch(page)
+    page.goto(site + "usage.html#inspect-detect")
+    expect(page).to_have_url(site + "docs/#inspect-detect")
+    started(page)
+    expect(page.locator("#inspect-detect .language-tabs > input:checked + label")).to_have_text("PHP")
+    page.wait_for_load_state()
+    expect(page.get_by_role("heading", name="Detect the operation and inspect")).to_be_in_viewport()
+    assert not problems, problems
+    context.close()
 
 
 def check_old_homepage_address(browser, site):

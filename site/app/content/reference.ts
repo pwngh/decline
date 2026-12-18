@@ -381,7 +381,7 @@ export const ERRORS: Record<ErrorName, { trigger: string; fields: string; shape:
     shape: "unrecognized-operation",
   },
   decision_unavailable: {
-    trigger: "The entry or context requires rule evaluation outside the supported offline decision path.",
+    trigger: "The entry or context requires rule evaluation outside the supported decision path.",
     fields: "{{shape:decision-unavailable}}. Response decisions can return this object under `primaryDecision`.",
     shape: "decision-unavailable",
   },

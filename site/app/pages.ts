@@ -15,5 +15,5 @@ export const MOVED: Record<string, string> = {
 
 /** Sections that left an old page for another one. The old address sends each section's fragment to its page. */
 export const MOVED_ANCHORS: Record<string, Record<string, string>> = {
-  "usage.html": { container: "install/", "http-pins": "install/" },
+  "usage.html": { container: "install/", "http-pins": "install/", "local-api": "install/" },
 };

@@ -5,6 +5,7 @@ import { Inline } from "../components/inline.tsx";
 import { LanguageTabs } from "../components/language-tabs.tsx";
 import { PageHeader } from "../components/page-header.tsx";
 import { Preview } from "../components/preview.tsx";
+import { Provenance } from "../components/provenance.tsx";
 import { ReturnedExamples, ReturnedFields } from "../components/returns.tsx";
 import { Table } from "../components/table.tsx";
 import {
@@ -249,8 +250,10 @@ export default function Reference({ loaderData }: Route.ComponentProps) {
         </p>
         {calls.map(({ name, anchor, alias, summary, signatures, parameters }) => {
           const returned = FUNCTIONS.find((fn) => fn === name);
+          // decide()'s fields table and results are linked both ways.
+          const Call = name === "decide" ? Provenance : "div";
           return (
-            <div key={name} className="call">
+            <Call key={name} className="call">
               <div className="call-text">
                 <h3 id={anchor}>
                   <code id={alias}>{name}</code>
@@ -283,7 +286,7 @@ export default function Reference({ loaderData }: Route.ComponentProps) {
                   <ReturnedExamples returns={returns[returned]} setup={setup} />
                 </div>
               )}
-            </div>
+            </Call>
           );
         })}
         <details className="provider-routing">

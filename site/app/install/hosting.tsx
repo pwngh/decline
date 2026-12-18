@@ -19,8 +19,7 @@ export function Hosting({ code }: InstallProps) {
         <p>
           On a self-hosted Docker deployment, <code>/v1/</code> uses the live image.{" "}
           <code>{"/v1@{dataVersion}/"}</code> serves the routes, status codes and response bodies from the
-          image you registered for that version. From a source checkout with Python 3.9+ and Docker Compose
-          v2 or later, run:
+          image you registered for that version.
         </p>
         <Code {...code.pins} />
         <Code {...code.pinnedLookup} />
