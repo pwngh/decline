@@ -54,6 +54,12 @@ function scopeOf(view: DecisionView) {
   return operation;
 }
 
+/** The operation a decision was read with, named as the menu names it. */
+function operationName({ call, provider }: DecisionView) {
+  const value = `${call.processor} ${call.operation}`;
+  return OPERATIONS.find((option) => option.value === value)?.label ?? `${provider.name} / ${call.operation}`;
+}
+
 const STOPS: Partial<Record<string, string>> = {
   stop: "Stop",
   stop_recurring: "Stop recurring",
@@ -311,6 +317,10 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
   // Expand is for the person's own text, once it is taller than the box.
   const expandable = example === null && (overflow || expanded);
   const decision = view?.kind === "decision" ? view : null;
+  // After a detection the menu stays on Detect and names what it found, until new text or another choice.
+  // Inspect reads the same text again, so the name stays while it does.
+  const kept = phase.name === "settled" || (phase.name === "reading" && (phase.cause === "inspect" || phase.cause === "inspect-key"));
+  const detected = kept && !ui.operation && decision?.found === "detected" ? operationName(decision) : "";
   const chips = useMemo(() => (decision ? chipsOf(decision) : []), [decision]);
   const typed = useMemo(() => textStamp(state.text), [state.text]);
   const edited = !!decision?.stamp && (decision.stamp.length !== typed.length || decision.stamp.hash !== typed.hash);
@@ -355,14 +365,20 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
       <form className="inspector-form" aria-label="Inspect a payment response">
         <div className="inspector-head">
           <label htmlFor={`${id}-text`}>Response, field or code</label>
+          {detected && (
+            <span id={`${id}-detected`} className="auto-pill">
+              Auto-detected
+            </span>
+          )}
           <select
             ref={menu}
             className="script-only"
             aria-label="Provider and operation"
+            aria-describedby={detected ? `${id}-detected` : undefined}
             value={ui.operation}
             onChange={(event) => dispatch({ type: "operation", value: event.target.value })}
           >
-            <option value="">Detect the provider</option>
+            <option value="">{detected ? `Detected: ${detected}` : "Detect the provider"}</option>
             {OPERATIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}

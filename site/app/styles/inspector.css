@@ -19,7 +19,16 @@
 }
 /* The head is one row on wide screens. Narrower, the menu gets a row of its own at full width. */
 .inspector-head { flex-wrap: wrap; justify-content: space-between; }
-.inspector-head label { flex: 1 0 100%; font-weight: 620; }
+.inspector-head label { flex: 1 1 auto; font-weight: 620; }
+/* After a detection, beside the menu, which stays on Detect. Narrow, it ends the label's row. */
+.auto-pill {
+  margin-left: auto;
+  padding: 0 .45rem;
+  border: 1px solid #6b837c;
+  border-radius: 999px;
+  color: #c5d4cc;
+  font: 600 .6875rem/1.4 var(--mono);
+}
 .inspector-head select { flex: 1 1 100%; }
 @media (min-width: 40rem) {
   .inspector-head { flex-wrap: nowrap; }
