@@ -25,7 +25,7 @@ def watch(page):
     problems = []
     page.on("console", lambda message: problems.append(message.text) if problem(message) else None)
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.on("requestfailed", lambda request: None if request.failure == ABORTED
+    page.on("requestfailed", lambda request: None if request.failure in ABORTED
             else problems.append(f"{request.url} {request.failure}"))
     return problems
 

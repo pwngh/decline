@@ -33,8 +33,9 @@ ENGINE_WARNINGS = {
                 "Loading failed for the module with source"),
     "webkit": ("was preloaded using link preload but not used within a few seconds from the window's load event",),
 }.get(ENGINE, ())
-# How each engine reports a request cut short by leaving the page.
-ABORTED = {"chromium": "net::ERR_ABORTED", "firefox": "NS_BINDING_ABORTED", "webkit": "Load request cancelled"}[ENGINE]
+# How each engine reports a request cut short by leaving the page. WebKit names it either way.
+ABORTED = {"chromium": ("net::ERR_ABORTED",), "firefox": ("NS_BINDING_ABORTED",),
+           "webkit": ("Load request cancelled", "cancelled")}[ENGINE]
 # On a CI runner, the largest provider page (2.4 MB of HTML) can take longer than Playwright's 5 seconds to hydrate,
 # in WebKit above all, so assertions wait up to 20 seconds.
 expect.set_options(timeout=20_000)
