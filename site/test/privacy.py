@@ -178,6 +178,8 @@ def check_search_inspector(browser, site):
         expect(search).to_have_value("")
         page.keyboard.press("Escape")
         expect(dialog).to_be_hidden()
+        # Search takes its next shortcut once the closed dialog has left the page.
+        expect(page.locator(".search-dialog")).to_have_count(0)
         assert page.url == site + "docs/", page.url
         assert page.evaluate("history.length") == history
     check_sent_and_stored(page, site, seen)
