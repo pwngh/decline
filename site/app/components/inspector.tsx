@@ -3,6 +3,7 @@ import { useFetcher } from "react-router";
 import { label } from "../content/catalog.ts";
 import { takeEarlyInput } from "../inspect/early.ts";
 import { initial, reduce, type Effect, type Event as InspectorEvent, type State } from "../inspect/machine.ts";
+import { ReadNotice } from "../inspect/notice.tsx";
 import { OPERATIONS } from "../inspect/operations.ts";
 import { unloaded } from "../inspect/outcome.ts";
 import { Receipt } from "../inspect/receipt.tsx";
@@ -132,6 +133,8 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
   const handled = useRef<Answer>(undefined);
   const pressed = useRef(false);
   const offline = useRef<(() => void) | undefined>(undefined);
+  // The control a jump into the box came from, which Esc in the box returns to.
+  const returnTo = useRef<HTMLElement | null>(null);
 
   function dispatch(event: InspectorEvent) {
     const { state: next, effects } = reduce(current.current, event);
@@ -188,7 +191,7 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
       if (effect.type !== "focus") continue;
       if (effect.to === "box") box.current?.focus();
       else {
-        const target = effect.to === "receipt" ? ".receipt" : ".matches button";
+        const target = { receipt: ".receipt", "first-match": ".matches button", "first-action": ".read-notice button" }[effect.to];
         output.current?.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
       }
     }
@@ -279,6 +282,21 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
     dispatch({ type: "result", ticket: data.ticket, view: data });
   }, [fetcher.state, fetcher.data]);
 
+  /** Selects one line of the box, scrolled into view, and remembers where to return on Esc. */
+  function goToLine(line: number, from: HTMLElement) {
+    const node = box.current;
+    if (!node) return;
+    const lines = node.value.split("\n");
+    const start = lines.slice(0, line - 1).reduce((sum, text) => sum + text.length + 1, 0);
+    node.focus({ preventScroll: true });
+    node.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0));
+    // The line's place, counting one row a line: long lines that wrap put it lower than this.
+    const height = parseFloat(getComputedStyle(node).lineHeight) || 24;
+    node.scrollTop = Math.max(0, (line - 1) * height - node.clientHeight / 3);
+    node.scrollIntoView({ block: "nearest" });
+    returnTo.current = from;
+  }
+
   const { phase, ui, view, list, status } = state;
   const busy = phase.name === "typing" || phase.name === "reading";
   const example = phase.name === "example" ? phase.index : null;
@@ -321,11 +339,21 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
             // An example is selected whole, so a paste replaces it.
             if (example !== null) event.target.select();
           }}
+          onBlur={() => {
+            returnTo.current = null;
+          }}
           onChange={(event) => dispatch({ type: "input", text: event.target.value, cause: causeOf(event) })}
           onKeyDown={(event) => {
             if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault();
               dispatch({ type: "inspect", key: true });
+            }
+            // After a jump into the box, Esc returns to where it came from, and does not close search.
+            if (event.key === "Escape" && returnTo.current?.isConnected) {
+              event.preventDefault();
+              event.stopPropagation();
+              returnTo.current.focus();
+              returnTo.current = null;
             }
           }}
         />
@@ -352,6 +380,9 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
         <p className={`inspector-status${status.quiet ? " is-quiet" : ""}`} role="status">
           {status.text}
         </p>
+        {view?.kind === "invalid" && (
+          <ReadNotice view={view} onClose={() => dispatch({ type: "close" })} onGoToLine={goToLine} />
+        )}
         {view?.kind === "message" && view.search && onSearch && (
           <button type="button" className="inspector-search" onClick={(event) => onSearch(view.search!, event.currentTarget)}>
             {`Search codes and meanings for “${view.search}”`}

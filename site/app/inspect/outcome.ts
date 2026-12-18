@@ -2,7 +2,7 @@
 // Plain TypeScript with no JSX, so the unit tests import it as the page does.
 import type { Matched } from "@pwngh/decline";
 import { addedIn, label } from "../content/catalog.ts";
-import type { DecisionView, InspectorView, MessageView } from "./types.ts";
+import type { DecisionView, InspectorView, MessageView, ParseError, Repair, RepairKind } from "./types.ts";
 
 export interface Line {
   field: string;
@@ -123,6 +123,53 @@ export function matchedLine(view: DecisionView) {
   return text;
 }
 
+/** Whether text stops with brackets still open, rather than at a mistake that a line and column point to. */
+export const stopsEarly = ({ found, open }: ParseError) => found === "the end of the text" && open > 0;
+
+/** What the status says about JSON that cannot be read. It names a place and kinds of token, never the text. */
+export function parseMessage(error: ParseError) {
+  if (stopsEarly(error)) {
+    return error.closable
+      ? `This JSON stops early: ${plural(error.open, "bracket is", "brackets are")} still open at the end.`
+      : "This JSON stops early, before its first field.";
+  }
+  return `This JSON does not parse at line ${error.line}, column ${error.column}: expected ${error.expected}, found ${error.found}.`;
+}
+
+/** "4", "4 and 9", "4, 9 and 12", or the first five and how many more. */
+function list(numbers: number[]) {
+  const shown = numbers.length > 6 ? [...numbers.slice(0, 5).map(String), `${numbers.length - 5} more`] : numbers.map(String);
+  return shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : shown.join("");
+}
+
+/** How each repair is named in the receipt's note, alone and many times, and whether its lines are named. */
+const LENIENT: [RepairKind, string, string, boolean][] = [
+  ["http-headers", "HTTP headers", "HTTP headers", false],
+  ["curl", "a curl command", "a curl command", false],
+  ["log-prefix", "a log prefix", "a log prefix", false],
+  ["bom", "a byte order mark", "a byte order mark", false],
+  ["comment", "a comment", "comments", true],
+  ["trailing-comma", "a trailing comma", "trailing commas", true],
+  ["single-quote", "single quotes", "single quotes", false],
+  ["python-literal", "a Python True, False or None", "Python True, False or None", false],
+  ["unquoted-key", "an unquoted field name", "unquoted field names", false],
+];
+
+/** The receipt's notes on how the text was read: closed brackets, then what else was read leniently. Kinds and lines only. */
+export function repairNotes(repairs: Repair[] = []) {
+  const notes: string[] = [];
+  const closed = repairs.find(({ kind }) => kind === "closed-brackets");
+  if (closed) notes.push(`Read with ${plural(closed.count, "bracket", "brackets")} closed at the end.`);
+  const parts = LENIENT.flatMap(([kind, one, many, lines]) => {
+    const repair = repairs.find((found) => found.kind === kind);
+    if (!repair) return [];
+    const name = repair.count === 1 ? one : many;
+    return [lines && repair.lines.length ? `${name} on ${repair.lines.length === 1 ? "line" : "lines"} ${list(repair.lines)}` : name];
+  });
+  if (parts.length) notes.push(`Read leniently: ${parts.join("; ")}.`);
+  return notes;
+}
+
 /**
  * What the status says once a view shows. A receipt or a list states its outcome itself, so its status
  * is quiet: read out, not shown. Everything else shows, as the only text that explains it.
@@ -131,6 +178,7 @@ export function statusFor(view: InspectorView, example = false): { text: string;
   if (view.kind === "decision") return { text: `${example ? "Example: " : ""}${outcomeLine(view)}`, quiet: true };
   if (view.kind === "matches") return { text: `${view.matches.length} matching fields. Choose one.`, quiet: true };
   if (view.kind === "choose") return { text: "This response fits more than one operation.", quiet: false };
+  if (view.kind === "invalid") return { text: parseMessage(view.error), quiet: false };
   return { text: view.text, quiet: false };
 }
 

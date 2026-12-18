@@ -124,14 +124,15 @@
   white-space: nowrap;
 }
 .inspector-output[aria-busy="true"] .receipt { opacity: .55; transition: opacity .2s .15s; }
-.inspector-search, .operations button, .matches button {
+.inspector-search, .read-notice button, .operations button, .matches button {
   border: 0;
   background: none;
   color: var(--accent);
   font-weight: 600;
   text-align: left;
 }
-.inspector-search { min-height: 2.75rem; padding: 0; }
+.inspector-search, .read-notice button { min-height: 2.75rem; padding: 0; }
+.read-notice { margin: -.5rem 0 .5rem; }
 .operations, .matches ul { margin: 0 0 1rem; padding: 0; list-style: none; }
 .operations li + li, .matches li + li { border-top: 1px solid var(--rule); }
 .operations button { width: 100%; min-height: 2.75rem; padding: .5rem .75rem; }
@@ -180,6 +181,8 @@
 .ticket a { color: inherit; text-decoration: none; }
 .ticket a:hover { text-decoration: underline; }
 .ticket span { min-width: 0; padding-left: .75rem; border-left: 1px solid #ccd1c9; overflow-wrap: anywhere; }
+/* How the text was read, when that took more than plain JSON. */
+.receipt .receipt-note { margin: 0 0 .25rem; color: var(--muted); font-size: .8125rem; }
 /* One line; its whole text stays in the page. */
 .matched {
   margin: 0 0 .25rem;

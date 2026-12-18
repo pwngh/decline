@@ -5,6 +5,7 @@ import { storedEntries } from "../../../clients/javascript/catalog-format.mjs";
 import { rowId } from "../content/catalog.ts";
 import { MAX_INPUT } from "./limits.ts";
 import { operationLabel, providerFor } from "./operations.ts";
+import { read } from "./read.ts";
 import type { DecideCall, DecisionView, InspectorView, Match, MatchesView } from "./types.ts";
 
 // The homepage's examples name their providers this way when the site is built.
@@ -73,6 +74,8 @@ export interface Request {
   pick?: string;
   /** An old `#inspect=` link. */
   shared?: string;
+  /** Close the brackets a cut-off response leaves open, and read it. */
+  close?: boolean;
 }
 
 function decision(engine: Engine, call: DecideCall, response: unknown, found: DecisionView["found"]): InspectorView {
@@ -83,45 +86,6 @@ function decision(engine: Engine, call: DecideCall, response: unknown, found: De
       : { kind: "message", text: "This response does not fit the chosen operation. Check the operation and the response.", reason: "misfit" };
   }
   return { kind: "decision", call, result, provider: providerFor(call.processor), found };
-}
-
-/** The brackets left open at the end of `text`, whether it stops inside a string, and its last `,`, `{` or `[` outside one. */
-function scan(text: string) {
-  const open: string[] = [];
-  let quoted = false;
-  let last = -1;
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    if (quoted) {
-      if (char === "\\") i++;
-      else if (char === '"') quoted = false;
-    } else if (char === '"') {
-      quoted = true;
-    } else if (char === "{" || char === "[") {
-      open.push(char === "{" ? "}" : "]");
-      last = i;
-    } else if (char === "}" || char === "]") {
-      open.pop();
-    } else if (char === ",") {
-      last = i;
-    }
-  }
-  return { closers: open.reverse().join(""), quoted, last };
-}
-
-/**
- * Parses JSON, or `"key": value` lines without their braces. Lines copied from a pretty-printed
- * response end in a comma. Anything else is not JSON.
- */
-function parseJson(text: string): unknown {
-  for (const candidate of [text, `{${text.replace(/,$/u, "")}}`]) {
-    try {
-      return JSON.parse(candidate);
-    } catch {
-      // Try the next reading.
-    }
-  }
-  return undefined;
 }
 
 /** `field: value` or `field=value` on one line, as copied from a log. */
@@ -361,11 +325,9 @@ function sharedView(engine: Engine, hash: string): InspectorView {
 }
 
 const NO_MATCH = "No catalog match. Choose the provider and operation, or check the response.";
-const STOPS_EARLY = "This JSON stops early.";
-const UNPARSED = "This JSON does not parse.";
 const EMPTY = "This JSON has no fields to read.";
 
-export function inspectText(engine: Engine, { text, operation, pick, shared }: Request): InspectorView {
+export function inspectText(engine: Engine, { text, operation, pick, shared, close }: Request): InspectorView {
   if (shared) return sharedView(engine, shared);
   if (pick) {
     try {
@@ -378,16 +340,18 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
   if (!trimmed) return { kind: "message", text: "Paste a response or type a code.", reason: "empty" };
   if (text.length > MAX_INPUT) return { kind: "message", text: "Use a redacted response up to 32,768 characters.", reason: "too-long" };
 
-  const parsed = parseJson(trimmed);
+  // Text that opens like JSON is never a code or a form body. JSON cut off part way is not read as far as
+  // it goes unless asked, since a stop in the part that was cut off would vanish without a word.
+  const reading = read(text, { close });
+  if (reading.error) return { kind: "invalid", error: reading.error, repairs: reading.repairs };
+  const view = inspectValue(engine, text, trimmed, operation, reading.value);
+  return view.kind === "decision" && reading.repairs.length ? { ...view, repairs: reading.repairs } : view;
+}
+
+/** Reads what the box holds once it is known whether it is JSON: a response, part of one, a code or a wire format. */
+function inspectValue(engine: Engine, text: string, trimmed: string, operation: string, parsed: unknown): InspectorView {
   const json = parsed ?? pair(trimmed);
   const structured = json !== null && typeof json === "object";
-  // Text that opens like JSON is never a code or a form body. JSON cut off part way is not read as far as
-  // it goes, since a stop in the part that was cut off would vanish without a word.
-  if (/^[[{]/u.test(trimmed) && !structured) {
-    return scan(trimmed).closers
-      ? { kind: "message", text: STOPS_EARLY, reason: "stops-early" }
-      : { kind: "message", text: UNPARSED, reason: "invalid-json" };
-  }
   if (structured && !leaves(json).length) return { kind: "message", text: EMPTY, reason: "no-fields" };
 
   if (operation) {

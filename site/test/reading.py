@@ -138,14 +138,16 @@ def check_unrecognized_responses(browser, site):
     page.close()
 
 
-def stops_early(page):
-    """JSON cut off part way is not read as far as it goes: a stop in its lost end would vanish. The status says so."""
+def close_brackets(page):
+    """JSON cut off part way is read as far as it goes only when asked, since a stop in its lost end would vanish."""
     expect(page.locator(".receipt")).to_have_count(0)
-    expect(page.locator(".inspector-status")).to_have_text(re.compile(r"^This JSON stops early"))
+    page.get_by_role("button", name="Close 2 brackets and read").click()
+    expect(page.locator(".inspector-output")).to_have_attribute("aria-busy", "false")
 
 
 def check_partial_json(browser, site):
-    """Lines copied with their trailing comma are read like whole JSON. A response cut off part way is not guessed at."""
+    """Lines copied with their trailing comma are read like whole JSON. A response cut off part way is read once its
+    brackets are closed."""
     page = homepage(browser, site)
     paste(page, '"decline_code": "insufficient_funds",')
     expect(page.locator(".matched")).to_have_text("Stripe · matched error.decline_code insufficient_funds")
@@ -155,17 +157,23 @@ def check_partial_json(browser, site):
     expect(page.locator(".matches li code")).to_contain_text(["v1 / error.code", "v1 / error.decline_code"])
 
     paste(page, json.dumps(STRIPE)[:-2])
-    stops_early(page)
-    # Cut off inside a key.
+    close_brackets(page)
+    expect(page.locator(".ticket")).to_contain_text("Detected · error")
+    assert receipt_json(page) == decline.decide({"processor": "stripe", "operation": "error", "response": STRIPE})
+    # Cut off inside a key: the members before it are read.
     transaction = {"status": "processor_declined", "processorResponseCode": "2001", "merchantAdviceCode": "21"}
     text = json.dumps({"transaction": {**transaction, "processorResponseText": "Insufficient Funds"}}, indent=2)
     paste(page, text[:text.index("processorResponseText") + 13])
-    stops_early(page)
+    close_brackets(page)
+    expect(page.locator(".receipt .alert")).to_contain_text("STOP_RECURRING · 21")
+    assert receipt_json(page) == decline.decide(
+        {"processor": "braintree", "operation": "transaction", "response": {"transaction": transaction}})
 
     page.get_by_role("combobox", name="Provider and operation").select_option("stripe error")
     expect(page.locator(".inspector-output")).to_have_attribute("aria-busy", "false")
     paste(page, json.dumps(STRIPE)[:-2])
-    stops_early(page)
+    close_brackets(page)
+    expect(page.locator(".receipt .outcome :is(h2, h3)")).to_have_text("Insufficient funds")
     page.close()
 
 

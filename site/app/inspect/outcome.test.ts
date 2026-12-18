@@ -92,7 +92,10 @@ test("the status is quiet where a receipt or list states the outcome, and shows 
   assert.deepEqual(statusFor(inspectText(engine, { text: "2001", operation: "" })), { text: "3 matching fields. Choose one.", quiet: true });
   const choice = read({ ErrorResponse: { messages: { resultCode: "Error", message: { code: "E00007" } } } });
   assert.deepEqual(statusFor(choice), { text: "This response fits more than one operation.", quiet: false });
-  assert.deepEqual(statusFor(inspectText(engine, { text: "{", operation: "" })), { text: "This JSON stops early.", quiet: false });
+  assert.deepEqual(statusFor(inspectText(engine, { text: "{", operation: "" })), {
+    text: "This JSON stops early, before its first field.",
+    quiet: false,
+  });
 });
 
 test("a failed load says whether the browser is offline", (context) => {

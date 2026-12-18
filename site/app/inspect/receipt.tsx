@@ -6,7 +6,20 @@ import { addedIn, label } from "../content/catalog.ts";
 import { ACTIONS } from "../content/meanings.ts";
 import { to } from "../site.ts";
 import { callCode, highlightCode } from "./code.ts";
-import { bandsOf, blocks, headline, item, linesOf, matchedLine, plural, staffTextOf, versionNote, warns, type Line } from "./outcome.ts";
+import {
+  bandsOf,
+  blocks,
+  headline,
+  item,
+  linesOf,
+  matchedLine,
+  plural,
+  repairNotes,
+  staffTextOf,
+  versionNote,
+  warns,
+  type Line,
+} from "./outcome.ts";
 import { Stamp } from "./stamp.tsx";
 import { LANGUAGES, type DecisionView, type Language } from "./types.ts";
 
@@ -187,6 +200,11 @@ export function Receipt({ view, scope, decorated = false, level = 3 }: ReceiptPr
         compact={tab !== "Summary"}
       />
       <p className="matched">{matchedLine(view)}</p>
+      {repairNotes(view.repairs).map((note) => (
+        <p key={note} className="receipt-note">
+          {note}
+        </p>
+      ))}
       <div className="receipt-tabs script-only" role="tablist" aria-label="Result" onKeyDown={onKey}>
         {TABS.map((name, i) => (
           <button

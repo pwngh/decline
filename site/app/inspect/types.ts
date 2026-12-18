@@ -22,6 +22,50 @@ export interface DecisionView {
    * example shown as built says so instead.
    */
   found: "example" | "chosen" | "detected" | "fields" | "code";
+  /** What reading the text took beyond plain JSON, such as a trailing comma or closed brackets. */
+  repairs?: Repair[];
+}
+
+/** A place in the box's text, with the 1-based line and column of its start. */
+export interface Span {
+  start: number;
+  end: number;
+  line: number;
+  column: number;
+}
+
+export type RepairKind =
+  | "bom"
+  | "comment"
+  | "trailing-comma"
+  | "single-quote"
+  | "python-literal"
+  | "unquoted-key"
+  | "http-headers"
+  | "curl"
+  | "log-prefix"
+  | "quoted-code"
+  | "closed-brackets";
+
+/** One kind of repair, how often it was needed and on which lines. */
+export interface Repair {
+  kind: RepairKind;
+  count: number;
+  lines: number[];
+}
+
+/** Where JSON stops being readable, named by line, column and kinds of token, never by its text. */
+export interface ParseError {
+  line: number;
+  column: number;
+  offset: number;
+  /** Such as "a comma or a closing brace". */
+  expected: string;
+  found: "a letter" | "a digit" | "a string" | "a symbol" | "the end of the text";
+  /** Brackets still open at the end of the text. */
+  open: number;
+  /** Closing them, without a member cut off part way, leaves at least one member to read. */
+  closable: boolean;
 }
 
 /** One catalog row a code or a field and value could be. */
@@ -51,6 +95,13 @@ export interface MatchesView {
    */
   values?: number;
   matches: Match[];
+}
+
+/** Text that opens like JSON and cannot be read as it stands. */
+export interface InvalidView {
+  kind: "invalid";
+  error: ParseError;
+  repairs: Repair[];
 }
 
 /** The response fits more than one operation. */
@@ -87,7 +138,7 @@ export type MessageReason =
   | "stops-early"
   | "invalid-json";
 
-export type InspectorView = DecisionView | MatchesView | ChoiceView | MessageView;
+export type InspectorView = DecisionView | MatchesView | ChoiceView | MessageView | InvalidView;
 
 /** A view read in the browser, with the number of the submission it answers, so a late one can be dropped. */
 export type Answer = InspectorView & { ticket: number };

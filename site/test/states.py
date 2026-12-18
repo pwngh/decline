@@ -182,15 +182,18 @@ def check_status_not_red(browser, site):
     colors = {}
     box(page).fill('{"processorResponseCode": }')
     settled(page)
-    expect(status).to_have_text("This JSON does not parse.")
+    expect(status).to_have_text("This JSON does not parse at line 1, column 27: expected a value, found a symbol.")
     expect(status).to_be_visible()
     colors["status"] = status.evaluate("node => getComputedStyle(node).color")
     menu(page).select_option("stripe error")
-    box(page).fill(json.dumps({"error": {"decline_code": "lost_card", "code": "tok_private_test"}}))
+    box(page).fill(str({"error": {"decline_code": "lost_card", "code": "tok_private_test"}}))
     settled(page)
     notice = page.locator(".receipt .notice")
     expect(notice).to_have_text("1 field has no catalog entry for the value sent.")
     colors["notice"] = notice.evaluate("node => getComputedStyle(node).color")
+    note = page.locator(".receipt .receipt-note")
+    expect(note).to_have_text("Read leniently: single quotes.")
+    colors["note"] = note.evaluate("node => getComputedStyle(node).color")
     colors["quiet status"] = status.evaluate("node => getComputedStyle(node).color")
     assert not [name for name, color in colors.items() if red(color)], colors
     assert not problems, problems

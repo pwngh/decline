@@ -2,7 +2,7 @@
 // inspector runs, such as a submission or a timer. Every submission takes a new ticket, and a result is
 // shown only when its ticket is the latest, so a late one never overwrites newer text, a newer operation
 // or a cleared box.
-import { statusFor } from "./outcome.ts";
+import { statusFor, stopsEarly } from "./outcome.ts";
 import type { Example, InspectorView, MatchesView } from "./types.ts";
 
 /** What started a read, which decides whether its result is scrolled into view (4.4 of the spec). */
@@ -16,6 +16,7 @@ export type Cause =
   | "example"
   | "operation"
   | "pick"
+  | "close"
   | "retry"
   | "online"
   | "shared"
@@ -45,6 +46,7 @@ export interface SubmitFields {
   ticket: string;
   pick?: string;
   shared?: string;
+  close?: "1";
 }
 
 export interface Status {
@@ -81,6 +83,7 @@ export type Event =
   | { type: "slow" }
   | { type: "operation"; value: string }
   | { type: "pick"; id: string }
+  | { type: "close" }
   | { type: "example"; index: number }
   | { type: "clear" }
   | { type: "result"; ticket: number; view: InspectorView }
@@ -97,7 +100,7 @@ export type Effect =
   | { type: "timer"; name: "debounce" | "slow"; ms: 350 | 400 }
   | { type: "cancel"; name: "debounce" | "slow" }
   | { type: "reveal" }
-  | { type: "focus"; to: "receipt" | "first-match" | "box" }
+  | { type: "focus"; to: "receipt" | "first-match" | "first-action" | "box" }
   | { type: "listen-online" };
 
 /** Typing pauses this long before the text is read. */
@@ -116,6 +119,7 @@ const REVEALS = new Set<Cause>([
   "example",
   "operation",
   "pick",
+  "close",
   "retry",
   "shared",
   "initial",
@@ -228,6 +232,10 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
       if (!list) return unchanged;
       return submit({ ...state, list: { view: list, picked: event.id } }, "pick", { text: "", operation: "", pick: event.id });
     }
+    case "close":
+      // Only JSON that stops early, with something left to read once closed, offers this.
+      if (phase.name !== "settled" || state.view?.kind !== "invalid" || !state.view.error.closable) return unchanged;
+      return submit(state, "close", { text: state.text, operation: ui.operation, close: "1" });
     case "example": {
       const next = showExample({ ...state, ticket: state.ticket + 1, commit: null }, event.index);
       const view = next.view;
@@ -270,6 +278,13 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
         // Only the Inspect button hands focus to the result: its job is done. Elsewhere focus stays.
         if (owed === "inspect" && view.kind === "decision") effects.push({ type: "focus", to: "receipt" });
         if (owed === "inspect" && view.kind === "matches") effects.push({ type: "focus", to: "first-match" });
+        if (owed === "inspect" && view.kind === "invalid" && (!stopsEarly(view.error) || view.error.closable)) {
+          effects.push({ type: "focus", to: "first-action" });
+        }
+        // The Close button goes away with the read, so focus moves to what took its place.
+        if (owed === "close") {
+          effects.push({ type: "focus", to: view.kind === "decision" ? "receipt" : view.kind === "matches" ? "first-match" : "box" });
+        }
       }
       return {
         state: {

@@ -26,7 +26,13 @@ export async function clientAction({ request }: Route.ClientActionArgs): Promise
   const ticket = Number(field("ticket"));
   try {
     const [{ inspectText }, engine] = await Promise.all([import("../inspect/run.ts"), loadEngine()]);
-    const view = inspectText(engine, { text: field("text"), operation: field("operation"), pick: field("pick"), shared: field("shared") });
+    const view = inspectText(engine, {
+      text: field("text"),
+      operation: field("operation"),
+      pick: field("pick"),
+      shared: field("shared"),
+      close: field("close") === "1",
+    });
     return { ...view, ticket };
   } catch {
     return { ...unloaded(), ticket };
