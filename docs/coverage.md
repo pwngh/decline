@@ -84,6 +84,8 @@ In delimited Card-Present replies (`x_response_format=1`), position 1 holds the 
 
 Use `nacha / ach / returnCode` for 70 [US ACH returns](https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L343). The inventory covers R01–R47, R50–R53, R61–R62, R67–R77 and R80–R85. R63–R66 are retired. The [Nacha rule change](https://www.nacha.org/rules/new-return-reason-code-sanctions-compliance-obligations) schedules R90 for March 17, 2028 and retains R16 for OFAC-directed returns.
 
+From 0.75.0, `detectAndInspect` recognizes a decoded return that has an R-code `returnCode` and a `traceNumber`, as in the [Addenda99 JSON](https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L44-L65) of moov-io/ach. Inspection reads only `returnCode`. A bare `returnCode` still needs explicit inspection.
+
 Under the [Nacha reinitiation rules](https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6), eligible R01 and R09 debits allow at most two reinitiations within 180 days of original settlement. R08 requires separate authorization after the return and the same settlement-based deadline. Entry type, timing, authorization and prior attempts determine eligibility.
 
 [R10 and R11](https://www.nacha.org/rules/differentiating-unauthorized-return-reasons) both start with a dispute. For R11, an eligible correction under the original authorization must be sent within 60 days of return settlement.
@@ -288,7 +290,7 @@ For a client or entity [risk decision](https://www.checkout.com/docs/developer-r
 
 `dwolla / ach-transfers` covers four transfer `status` values and 25 `code` values on the linked failure resource. The [transfer lifecycle](https://developers.dwolla.com/docs/transfer-lifecycle#transfer-statuses) allows a return after `processed`, including when wallet funds were available.
 
-Follow the [failure link](https://developers.dwolla.com/docs/transfer-failures#list-of-possible-return-codes-descriptions-and-actions) for the actual return code. Check related events for changes to the customer or funding source. For a code outside Dwolla’s transfer-failure table, the [Python example](javascript.md#ach-returns-in-python) keeps the Dwolla result and looks up an independently confirmed ACH return under Nacha.
+Follow the [failure link](https://developers.dwolla.com/docs/transfer-failures#list-of-possible-return-codes-descriptions-and-actions) for the actual return code. From 0.75.0, `detectAndInspect` recognizes the [failure resource](https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L56-L79) when it keeps a `_links.self.href` ending in `/transfers/{id}/failure` on `api.dwolla.com` or `api-sandbox.dwolla.com`, an R-code and a `description`. Without that link, call `inspect` with `operation: "failure"`. Check related events for changes to the customer or funding source. For a code outside Dwolla’s transfer-failure table, the [Python example](javascript.md#ach-returns-in-python) keeps the Dwolla result and looks up an independently confirmed ACH return under Nacha.
 
 ### ACH failure event topics
 

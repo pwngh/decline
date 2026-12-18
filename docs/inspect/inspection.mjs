@@ -165,6 +165,10 @@ function detectionMatch(input, conditions, binding) {
   return Object.entries(conditions).every(([path, expected]) => {
     if (binding && !fieldApplies(input, binding, path)) return false;
     const value = detectionValue(input, path);
+    if (expected !== null && typeof expected === 'object') {
+      // A pattern must match the whole string, anchored like the catalog's code patterns.
+      return typeof value === 'string' && new RegExp(`^(?:${expected.pattern})$`, 'u').test(value);
+    }
     return expected === true ? value !== undefined && value !== null : value === expected;
   });
 }

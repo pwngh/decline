@@ -615,7 +615,11 @@ def _detection_match(body, conditions, spec=None):
         if spec and not _field_applies(body, spec, path):
             return False
         value = _detection_value(body, path)
-        if expected is True:
+        if type(expected) is dict:
+            # A pattern must match the whole string, anchored like the catalog's code patterns.
+            if type(value) is not str or not re.fullmatch(expected["pattern"], value, re.ASCII):
+                return False
+        elif expected is True:
             if value is _MISSING or value is None:
                 return False
         elif type(value) is not type(expected) or value != expected:

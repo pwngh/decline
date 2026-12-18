@@ -1614,14 +1614,23 @@ class InspectionDetection(unittest.TestCase):
             with self.subTest(language=language):
                 self.assertEqual(client_results(command, cases, ROOT), expected)
 
-    def test_failed_charges_detection(self):
+    def test_failed_charges_and_return_resources_detection(self):
         charge = {"object": "charge", "status": "failed", "failure_code": "card_declined",
                   "outcome": {"type": "issuer_declined", "reason": "insufficient_funds"},
                   "payment_method_details": {"type": "card", "card": {"brand": "visa"}}}
+        failure = {"_links": {"self": {"href": "https://api-sandbox.dwolla.com/transfers/synthetic-id/failure"}},
+                   "code": "R01", "description": "Insufficient Funds"}
+        entry = {"returnCode": "R01", "traceNumber": "091000019999999"}
         detected = [
             ("stripe.error", charge),
             ("stripe.error", {"object": "event", "type": "charge.failed", "data": {"object": charge}}),
             ("stripe.error", {**charge, "outcome": {"type": "blocked", "reason": "highest_risk_level"}}),
+            ("dwolla.failure", failure),
+            ("dwolla.failure", {**failure, "_links": {"self": {
+                "href": "https://api.dwolla.com/transfers/synthetic-id/failure", "resource-type": "failure"}}}),
+            ("dwolla.failure", {**failure, "code": "R99"}),
+            ("nacha.returnEntry", entry),
+            ("nacha.returnEntry", {"id": "", "typeCode": "99", **entry, "originalTrace": "091000010000001"}),
         ]
         bindings = json.loads((ROOT / "clients/operations.json").read_bytes())
         for name, body in detected:
@@ -1639,14 +1648,28 @@ class InspectionDetection(unittest.TestCase):
             {"object": "event", "type": "charge.updated", "data": {"object": charge}},
             {"object": "charge", "status": "failed", "failure_code": "insufficient_fund", "failure_message": "x"},
             {"object": "charge", "paid": False, "failure_code": "card_declined", "failure_message": "x"},
+            {"code": "R01", "description": "Insufficient Funds"},
+            {**failure, "_links": {"self": {"href": "https://example.test/transfers/synthetic-id/failure"}}},
+            {**failure, "_links": {"self": {"href": "https://api.dwolla.com/transfers/synthetic-id"}}},
+            {**failure, "_links": {"self": {"href": "https://api.dwolla.com/funding-sources/synthetic-id/failure"}}},
+            {**failure, "_links": {"self": {"href": failure["_links"]["self"]["href"] + "\n"}}},
+            {**failure, "code": "AC04"}, {**failure, "code": "R01\n"}, {**failure, "description": None},
+            {"_links": {"self": {"href": "https://api.dwolla.com/funding-sources/synthetic-id/micro-deposits"}},
+             "status": "failed", "failure": {"code": "R03", "description": "No Account"}},
+            {"returnCode": "R01"}, {"returnCode": "R1", "traceNumber": "1"}, {"returnCode": "R01\n", "traceNumber": "1"},
+            {"returnCode": "R\u0660\u0661", "traceNumber": "1"}, {"returnCode": "R01", "traceNumber": None},
+            {"returnCode": "1104", "returnMessage": "Merchant not found.", "traceNumber": "123456"},
+            {"typeCode": "98", "changeCode": "C01", "traceNumber": "091000019999999"},
         ]
         for language, command in client_commands("detectAndInspect").items():
             with self.subTest(language=language):
                 self.assertEqual(client_results(command, unrecognized, ROOT),
                                  [{"error": "unrecognized_operation"}] * len(unrecognized))
 
-        mixed = [{**charge, "error": {"type": "api_error"}}, {**charge, "last_payment_error": None}]
-        expected = [{"error": "invalid_input", "detectedOperation": "stripe.error"}] * 2
+        mixed = [{**charge, "error": {"type": "api_error"}}, {**charge, "last_payment_error": None},
+                 {**failure, **entry}]
+        expected = [{"error": "invalid_input", "detectedOperation": "stripe.error"}] * 2 + [
+            {"error": "ambiguous_operation", "candidates": ["dwolla.failure", "nacha.returnEntry"]}]
         for language, command in client_commands("detectAndInspect").items():
             with self.subTest(language=language, case="mixed"):
                 self.assertEqual(client_results(command, mixed, ROOT), expected)
@@ -1717,6 +1740,9 @@ class InspectionDetection(unittest.TestCase):
             ("stripe.error", "stripe", {"object": "event", "type": "charge.failed", "data": {"object": {
                 "object": "charge", "status": "failed", "failure_code": "card_declined",
                 "outcome": {"type": "blocked", "reason": "highest_risk_level"}}}}),
+            ("dwolla.failure", "dwolla", {"_links": {"self": {"href": "https://api.dwolla.com/transfers/synthetic-id/failure"}},
+                                          "code": "R01", "description": "Insufficient Funds"}),
+            ("nacha.returnEntry", "nacha", {"returnCode": "R10", "traceNumber": "091000019999999"}),
         ]
         explicit = [{"processor": processor, "operation": name.split(".")[1], "response": payload}
                     for name, processor, payload in inputs]

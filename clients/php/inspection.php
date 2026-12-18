@@ -50,7 +50,15 @@ function detectionMatches(mixed $input, array $conditions, array $binding = []):
             return false;
         }
         $value = detectionValue($input, (string) $path) ;
-        if ($expected === true ? $value === ResponseSlot::Missing || $value === null : $value !== $expected)
+        if (is_array($expected))
+        {
+            // A pattern must match the whole string, anchored like the catalog's code patterns.
+            if (!is_string($value) || preg_match("\x1f\\A(?:{$expected['pattern']})\\z\x1f", $value) !== 1)
+            {
+                return false ;
+            }
+        }
+        elseif ($expected === true ? $value === ResponseSlot::Missing || $value === null : $value !== $expected)
         {
             return false ;
         }

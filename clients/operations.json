@@ -158,6 +158,9 @@
     "primary": ["status"]
   },
   "dwolla.failure": {
+    "detect": [
+      {"_links.self.href": {"pattern": "https://api(?:-sandbox)?\\.dwolla\\.com/transfers/[^/?#]+/failure"}, "code": {"pattern": "R[0-9]{2}"}, "description": true}
+    ],
     "processor": "dwolla",
     "api": "ach-transfers",
     "primary": ["code"]
@@ -370,6 +373,9 @@
     "extra": ["advice.code", "riskFactors[].type", "riskFactors[].risk", "riskFactors[].detail"]
   },
   "nacha.returnEntry": {
+    "detect": [
+      {"returnCode": {"pattern": "R[0-9]{2}"}, "traceNumber": true}
+    ],
     "processor": "nacha",
     "api": "ach",
     "primary": ["returnCode"],
