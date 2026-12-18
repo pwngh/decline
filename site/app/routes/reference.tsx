@@ -1,9 +1,11 @@
-import type { KeyboardEvent } from "react";
+import { Fragment, type KeyboardEvent } from "react";
 import operations from "../../../clients/operations.json";
 import { Code } from "../components/code.tsx";
 import { Inline } from "../components/inline.tsx";
+import { LanguageTabs } from "../components/language-tabs.tsx";
 import { PageHeader } from "../components/page-header.tsx";
 import { Preview } from "../components/preview.tsx";
+import { ReturnedExamples, ReturnedFields } from "../components/returns.tsx";
 import { Table } from "../components/table.tsx";
 import {
   ACTIONS,
@@ -13,8 +15,11 @@ import {
   ERROR_KINDS,
   REASONS,
 } from "../content/meanings.ts";
-import { CALLS, ERRORS, FIELDS, ISSUES } from "../content/reference.ts";
+import { CALLS, ERRORS, ISSUES } from "../content/reference.ts";
+import { PROVIDER_RETURNS } from "../content/returns.ts";
 import { highlight } from "../highlight.server.ts";
+import { CALL_SETUP, RETURNS, shape, withShapes } from "../returns/returns.server.ts";
+import { FUNCTIONS } from "../returns/types.ts";
 import { pageMeta } from "../site.ts";
 import type { Route } from "./+types/reference";
 
@@ -58,6 +63,13 @@ interface Value {
   example: object;
 }
 
+/** The result a shape in site/app/returns/examples.json names, which must be this error. */
+function shapeOf(id: string, error: string) {
+  const value = JSON.parse(shape(id)) as { error?: string };
+  if (value.error !== error) throw new Error(`Shape ${id} in site/app/returns/examples.json is not ${error}`);
+  return value;
+}
+
 function enumValues(field: string, meanings: Record<string, string>): Value[] {
   return Object.entries(meanings).map(([name, meaning]) => ({
     name,
@@ -73,12 +85,13 @@ export function loader() {
     calls: CALLS.map(({ signatures, ...call }) => ({
       ...call,
       signatures: [
-        { label: "JavaScript signature", html: highlight(signatures.JavaScript, "typescript") },
-        { label: "Python signature", html: highlight(signatures.Python, "python") },
-        { label: "PHP signature", html: highlight(signatures.PHP, "php") },
-      ],
+        { choice: "JavaScript", label: "JavaScript signature", html: highlight(signatures.JavaScript, "typescript") },
+        { choice: "Python", label: "Python signature", html: highlight(signatures.Python, "python") },
+        { choice: "PHP", label: "PHP signature", html: highlight(signatures.PHP, "php") },
+      ] as const,
     })),
-    fields: FIELDS,
+    returns: RETURNS,
+    setup: CALL_SETUP,
     providers: new Set(rows.map(([, { processor }]) => processor)).size,
     operations: rows.map(operationRow),
     reasons: enumValues("reason", REASONS),
@@ -100,17 +113,15 @@ export function loader() {
         values: enumValues("processorDeclineType", DECLINE_TYPES),
       },
     ],
-    errors: Object.entries(ERRORS).map(([name, { trigger, fields, example }]) => ({
-      name,
-      cells: [trigger, fields],
-      about: `${trigger} ${fields}`,
-      example: { error: name, ...example },
-    })),
+    errors: Object.entries(ERRORS).map(([name, { trigger, fields, shape: id }]) => {
+      const text = withShapes(fields);
+      return { name, cells: [trigger, text], about: `${trigger} ${text}`, example: shapeOf(id, name) };
+    }),
     issues: Object.entries(ISSUES).map(([name, meaning]) => ({
       name,
       cells: [meaning],
       about: meaning,
-      example: { error: "invalid_input", issue: name },
+      example: shapeOf(`issue-${name.replaceAll("_", "-")}`, "invalid_input"),
     })),
   };
 }
@@ -176,7 +187,7 @@ const OPERATION_COLUMNS = [
 ];
 
 export default function Reference({ loaderData }: Route.ComponentProps) {
-  const { calls, providers, operations, fields, reasons, enums, errors, issues } = loaderData;
+  const { calls, providers, operations, returns, setup, reasons, enums, errors, issues } = loaderData;
   return (
     <div className="reference-page" onKeyDown={stepThroughValues}>
       <PageHeader section="Getting Started" title="API Reference" />
@@ -236,27 +247,45 @@ export default function Reference({ loaderData }: Route.ComponentProps) {
         <p>
           Lookup and field-decision identifiers and codes are nonempty strings of at most 128 characters.
         </p>
-        {calls.map(({ name, anchor, alias, summary, signatures, parameters }) => (
-          <div key={name}>
-            <h3 id={anchor}>
-              <code id={alias}>{name}</code>
-            </h3>
-            <p>{summary}</p>
-            <div className="example-grid signatures">
-              {signatures.map((signature) => (
-                <Code key={signature.label} {...signature} />
-              ))}
+        {calls.map(({ name, anchor, alias, summary, signatures, parameters }) => {
+          const returned = FUNCTIONS.find((fn) => fn === name);
+          return (
+            <div key={name} className="call">
+              <div className="call-text">
+                <h3 id={anchor}>
+                  <code id={alias}>{name}</code>
+                </h3>
+                <p>{summary}</p>
+                <LanguageTabs
+                  name={`${anchor}-signatures`}
+                  samples={signatures.map(({ choice, ...block }) => ({ choice, panel: <Code {...block} /> }))}
+                />
+                <Table label={`${name} parameters and options`} columns={PARAMETER_COLUMNS} rows={parameters} />
+                {name === "decide" && (
+                  <p>
+                    Field decisions accept <code>avs</code> as context. Extra keys such as <code>cvv</code>,{" "}
+                    <code>cavv</code>, <code>attempt</code> and <code>recurring</code> return{" "}
+                    <code>invalid_input</code>. Response decisions take context from the response.
+                  </p>
+                )}
+                {returned && <ReturnedFields returns={returns[returned]} />}
+                {anchor === "provider-operations" && (
+                  <div className="returns">
+                    <h4 id="provider-operations-returns">Returns</h4>
+                    <p>
+                      <Inline text={PROVIDER_RETURNS} />
+                    </p>
+                  </div>
+                )}
+              </div>
+              {returned && (
+                <div className="call-example">
+                  <ReturnedExamples returns={returns[returned]} setup={setup} />
+                </div>
+              )}
             </div>
-            <Table label={`${name} parameters and options`} columns={PARAMETER_COLUMNS} rows={parameters} />
-            {name === "decide" && (
-              <p>
-                Field decisions accept <code>avs</code> as context. Extra keys such as <code>cvv</code>,{" "}
-                <code>cavv</code>, <code>attempt</code> and <code>recurring</code> return{" "}
-                <code>invalid_input</code>. Response decisions take context from the response.
-              </p>
-            )}
-          </div>
-        ))}
+          );
+        })}
         <details className="provider-routing">
           <summary>
             Provider routing <span>{`${providers} providers · ${operations.length} operations`}</span>
@@ -280,12 +309,17 @@ export default function Reference({ loaderData }: Route.ComponentProps) {
         <h2 id="outputs">Output Fields, Enums &amp; Error Shapes</h2>
         <h3>Returned fields</h3>
         <p>
-          A matched lookup returns the hydrated catalog entry plus <code>dataVersion</code>. An unmapped
-          offline lookup returns <code>{'{reason: "unknown", code, dataVersion}'}</code>. HTTP, CLI, MCP and
-          field decisions return <code>{'{reason: "unknown", dataVersion}'}</code> for unmapped codes.
-          Inspection signals retain their field and any item index.
+          Each call lists its returned fields and examples under it:{" "}
+          {FUNCTIONS.map((fn, i) => (
+            <Fragment key={fn}>
+              {i === 0 ? "" : i === FUNCTIONS.length - 1 ? " and " : ", "}
+              <a href={`#${returns[fn].anchor}-returns`}>
+                <code>{fn}</code>
+              </a>
+            </Fragment>
+          ))}
+          .
         </p>
-        <Table label="Returned fields" columns={["Field", "Type", "Meaning"]} rows={fields} />
         <h3 id="enums">Enum values</h3>
         <p className="step-help">
           Select a value or error to see its JSON and rule. Use <kbd>↑</kbd> and <kbd>↓</kbd> to move

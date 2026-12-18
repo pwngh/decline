@@ -1,9 +1,10 @@
-import { Fragment, type ReactNode } from "react";
 import { Code } from "../components/code.tsx";
 import { ExternalLink } from "../components/external-link.tsx";
 import { Footer } from "../components/footer.tsx";
 import { Inspector } from "../components/inspector.tsx";
+import { LanguageTabs } from "../components/language-tabs.tsx";
 import { Mast } from "../components/mast.tsx";
+import { RadioTabs } from "../components/radio-tabs.tsx";
 import { openSearch } from "../components/search.tsx";
 import { label } from "../content/catalog.ts";
 import { ACTIONS } from "../content/meanings.ts";
@@ -21,23 +22,6 @@ export function meta() {
     "Tell a hold from a decline",
     "Debug payment failures locally. Look up an exact code or inspect a redacted gateway response for cited next steps.",
     "",
-  );
-}
-
-/** Tabs made of radio buttons, so each panel opens without scripts. */
-function RadioTabs({ name, label: groupLabel, tabs }: { name: string; label: string; tabs: { title: string; panel: ReactNode }[] }) {
-  return (
-    <div className="radio-tabs" role="group" aria-label={groupLabel}>
-      {tabs.map(({ title, panel }, i) => (
-        <Fragment key={title}>
-          <input type="radio" id={`${name}-${i}`} name={name} defaultChecked={i === 0} aria-controls={`${name}-panel-${i}`} />
-          <label htmlFor={`${name}-${i}`}>{title}</label>
-          <div className="radio-panel" id={`${name}-panel-${i}`}>
-            {panel}
-          </div>
-        </Fragment>
-      ))}
-    </div>
   );
 }
 
@@ -133,11 +117,11 @@ export default function Home({ loaderData: { examples, pairs, install, coverage,
             Catalog <code>{status.version}</code> · {status.codes.toLocaleString("en-US")} codes · {status.providers} processors and
             standards · <a href={to("reference/")}>API reference</a>
           </p>
-          <RadioTabs
+          <LanguageTabs
             name="client"
             label="Client"
-            tabs={install.map(({ name, install: command, example, prints }) => ({
-              title: name,
+            samples={install.map(({ name, install: command, example, prints }) => ({
+              choice: name,
               panel: (
                 <>
                   {command && <Code {...command} />}

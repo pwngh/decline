@@ -6,6 +6,7 @@ import { PROVIDER_GROUPS, PROVIDERS, rowId } from "../content/catalog.ts";
 import { highlight } from "../highlight.server.ts";
 import { providerFor } from "../inspect/run.ts";
 import type { DecideCall, DecisionView, Example } from "../inspect/types.ts";
+import type { Choice } from "../language.ts";
 import { installCommand, mcpLaunch } from "../markdown.server.ts";
 
 function view(call: DecideCall, response: object): DecisionView {
@@ -89,7 +90,7 @@ if (!("primaryDecision" in held) || !held.primaryDecision || !("action" in held.
 const PRINTS = `${held.primaryDecision.reason} ${held.primaryDecision.action}`;
 
 export interface InstallTab {
-  name: string;
+  name: Choice;
   install?: CodeBlock;
   example: CodeBlock;
   prints?: string;
