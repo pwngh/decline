@@ -153,24 +153,41 @@ def check_chip_goes_to_source(browser, site):
 def check_hover_highlights_both_ways(browser, site):
     """With a mouse, a chip over its field marks the value in the box, and the value in the box marks its chip."""
     page, problems = homepage(browser, site)
-    paste(page, json.dumps(BRAINTREE, indent=2), "braintree transaction")
-    expect(marks(page)).to_have_count(3)
-    chip = chips(page).filter(has_text="merchantAdviceCode")
-    chip.hover()
-    expect(chip).to_have_class(re.compile(r"\bis-active\b"))
-    active = page.locator(".editor-mark.is-active")
-    expect(active).to_have_count(1)
-    line = page.locator(".editor-line").nth(3)
-    expect(line.locator(".editor-mark")).to_have_class(re.compile(r"\bis-active\b"))
-    page.mouse.move(5, 5)
-    expect(page.locator(".is-active")).to_have_count(0)
-    # The value's place in the box, from the mark the box draws under it.
-    place = line.locator(".editor-mark").bounding_box()
-    page.mouse.move(place["x"] + place["width"] / 2, place["y"] + place["height"] / 2)
-    expect(chip).to_have_class(re.compile(r"\bis-active\b"))
-    expect(page.locator(".receipt-fields .chip.is-active")).to_have_count(1)
-    page.mouse.move(5, 5)
-    expect(page.locator(".is-active")).to_have_count(0)
+    # The last pointer events the page saw, with their pointer type, to report with a failure.
+    page.evaluate("""() => {
+        window.pointers = [];
+        for (const type of ["pointerover", "pointerleave", "pointermove"])
+            document.addEventListener(type, ({pointerType, target, clientX, clientY}) => {
+                window.pointers = [...window.pointers.slice(-11), [type, pointerType, target.className, clientX, clientY]];
+            }, true);
+    }""")
+    step = "paste"
+    try:
+        paste(page, json.dumps(BRAINTREE, indent=2), "braintree transaction")
+        expect(marks(page)).to_have_count(3)
+        step = "chip hovered"
+        chip = chips(page).filter(has_text="merchantAdviceCode")
+        chip.hover()
+        expect(chip).to_have_class(re.compile(r"\bis-active\b"))
+        active = page.locator(".editor-mark.is-active")
+        expect(active).to_have_count(1)
+        line = page.locator(".editor-line").nth(3)
+        expect(line.locator(".editor-mark")).to_have_class(re.compile(r"\bis-active\b"))
+        step = "mouse away from the chip"
+        page.mouse.move(5, 5)
+        expect(page.locator(".is-active")).to_have_count(0)
+        step = "value in the box hovered"
+        # The value's place in the box, from the mark the box draws under it.
+        place = line.locator(".editor-mark").bounding_box()
+        page.mouse.move(place["x"] + place["width"] / 2, place["y"] + place["height"] / 2)
+        expect(chip).to_have_class(re.compile(r"\bis-active\b"))
+        expect(page.locator(".receipt-fields .chip.is-active")).to_have_count(1)
+        step = "mouse away from the box"
+        page.mouse.move(5, 5)
+        expect(page.locator(".is-active")).to_have_count(0)
+    except AssertionError as error:
+        seen = page.evaluate("() => [window.pointers, document.querySelector('.editor-mirror')?.className]")
+        raise AssertionError(f"{step}: {error} {seen}") from None
     assert not problems, problems
     page.close()
 
