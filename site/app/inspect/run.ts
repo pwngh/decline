@@ -413,10 +413,18 @@ function linked(engine: Engine, fragment: string): InspectorView {
   return view.kind === "decision" ? { ...view, ...extra, loaded: { text, operation, ...named } } : view;
 }
 
-/** What the box holds, read. Every decision carries what its link would hold. */
+/** What the box holds, read. Every decision carries what its link and its note would hold, each event's too. */
 export function inspectText(engine: Engine, request: Request): InspectorView {
   const view = inspectRequest(engine, request);
-  if (view.kind !== "decision") return view;
+  if (view.kind === "batch") {
+    const events = view.events.map((event) => (event.view.kind === "decision" ? { ...event, view: copied(engine, event.view) } : event));
+    return { ...view, events };
+  }
+  return view.kind === "decision" ? copied(engine, view) : view;
+}
+
+/** A decision with what Copy link and Copy note write: its link, as rows when its read gave none, and its note. */
+function copied(engine: Engine, view: DecisionView): DecisionView {
   const out = view.share ? view : withShare(view, shareSpec(engine, view, true));
   return { ...out, note: noteParts(out, engine.catalog.dataVersion) };
 }
