@@ -21,7 +21,12 @@ export interface DecisionView {
    * How the operation was found: chosen, detected by its keys or the only one whose fields match. An
    * example shown as built says so instead.
    */
-  found: "example" | "chosen" | "detected" | "fields" | "code";
+  found: "example" | "chosen" | "detected" | "fields" | "code" | "load";
+  /**
+   * A catalog row loaded from search or Side by side: the text the box takes, the operation that reads it,
+   * and how the receipt and the status name the row.
+   */
+  loaded?: { text: string; operation: string; scope: string; status: string };
   /** What reading the text took beyond plain JSON, such as a trailing comma or closed brackets. */
   repairs?: Repair[];
   /** Where each value the decision read sits in the text, for a response read as JSON. */

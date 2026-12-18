@@ -30,6 +30,7 @@ export async function clientAction({ request }: Route.ClientActionArgs): Promise
       text: field("text"),
       operation: field("operation"),
       pick: field("pick"),
+      load: field("load"),
       shared: field("shared"),
       close: field("close") === "1",
     });

@@ -86,7 +86,7 @@ export default function Home({ loaderData: { examples, pairs, install, coverage,
           <h1 id="page-heading">Tell a hold from a decline</h1>
           <p>{`${status.codes.toLocaleString("en-US")} payment codes. Cited next steps. Runs locally.`}</p>
         </div>
-        <Inspector examples={examples} decorated level={2} onSearch={(query, from) => openSearch({ query, picks: [] }, from)} />
+        <Inspector examples={examples} decorated level={2} target onSearch={(query, from) => openSearch({ query, picks: [] }, from)} />
 
         <section id="compare" aria-labelledby="compare-heading">
           <h2 id="compare-heading">Side by side</h2>

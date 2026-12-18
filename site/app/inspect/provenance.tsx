@@ -20,6 +20,8 @@ export interface Trace {
   active: number | null;
   /** The box holds other text than the text the receipt read. */
   edited: boolean;
+  /** Counts the Esc presses that close what the receipt has open. */
+  fold: number;
   onShow(signal: number, from: HTMLElement): void;
   onCopy(signal: number): void;
 }
@@ -69,13 +71,20 @@ export function Provenance({ chips, trace }: { chips: Chip[]; trace: Trace }) {
   const [all, setAll] = useState(false);
   const [current, setCurrent] = useState(0);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const [fold, setFold] = useState(trace.fold);
+  if (fold !== trace.fold) {
+    setFold(trace.fold);
+    setAll(false);
+  }
+  const was = useRef(all);
   useEffect(() => {
     hydrated = true;
     setReady(true);
   }, []);
-  // The chip that took the place of "+n more" keeps focus.
+  // The chip that took the place of "+n more" keeps focus, and gives it back to "+n more" when Esc hides it.
   useEffect(() => {
-    if (all) buttons.current[SHOWN]?.focus();
+    if (all || (was.current && document.activeElement === document.body)) buttons.current[SHOWN]?.focus();
+    was.current = all;
   }, [all]);
   const more = ready && !all && chips.length > SHOWN + 1;
   const shown = more ? chips.slice(0, SHOWN) : chips;
