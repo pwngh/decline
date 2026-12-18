@@ -4,13 +4,13 @@
 
 ## Agent use
 
-Launch `npx -y @pwngh/decline@0.73.0 --mcp` over stdio with Node 22.12+. The first run may download the package. Check `dataVersion` in results. Send only the relevant fields. The complete JSON-RPC request must fit on one line of at most 65,536 UTF-8 bytes excluding the final LF. Limit each batch to 1,000 items within that size.
+Launch `npx -y @pwngh/decline@0.74.0 --mcp` over stdio with Node 22.12+. The first run may download the package. Check `dataVersion` in results. Send only the relevant fields. The complete JSON-RPC request must fit on one line of at most 65,536 UTF-8 bytes excluding the final LF. Limit each batch to 1,000 items within that size.
 
 Use `lookup` for an exact field and string code. Use `decide` for the next step from one response, `inspect` for its signals alone, `inspect_batch` for independent responses and `detect_and_inspect` for an unknown operation. MCP, HTTP and CLI omit unmapped codes. Identify unknown signals by field and index. Leave a null primary unresolved.
 
 Read every `signals[].result.baseAction` and cite its sources. Report each `stop` or `stop_recurring` even on a secondary signal. Braintree `2001` means contact the customer. Advice `21` also stops the affected recurring payment. `decide` collects both actions in `stops`. An empty list never permits a retry. Check `cardStatus` and `pause_customer_transfers` separately.
 
-Check the installed catalog before diagnosing advice. From `0.74.0`, include Stripe’s `error.advice_code` with the card error, and keep Checkout.com’s `approved` and `status` with both `processing` advice fields. The published `0.73.0` server cannot interpret these fields. Review missing advice against the provider’s guidance before acting.
+Check the installed catalog before diagnosing advice. From `0.74.0`, include Stripe’s `error.advice_code` with the card error, and keep Checkout.com’s `approved` and `status` with both `processing` advice fields. Servers before `0.74.0` cannot interpret these fields. Review missing advice against the provider’s guidance before acting.
 
 ## Guides
 

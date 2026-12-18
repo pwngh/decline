@@ -31,10 +31,6 @@ def check_copied_tabs(page, marker, codes):
     tabs = {}
     for language in ("CLI", "JavaScript", "Python", "PHP", "curl", "MCP"):
         page.locator("#lang").get_by_text(language, exact=True).click()
-        if language == "CLI" and codes[0] in ("03", "do_not_try_again"):
-            expect(page.locator("#cli-start")).to_be_visible()
-            expect(page.locator("#cli-start")).to_contain_text("&& cd decline")
-            expect(page.locator("#server-start")).to_be_hidden()
         page.locator("#copy").click()
         text = page.evaluate("navigator.clipboard.readText()")
         assert text == page.locator("#out").text_content()
@@ -101,7 +97,7 @@ def check_advice_replays(page, marker):
         assert marker not in summary and "stop_recurring" not in summary
         assert summary.count(" / stop") == len(codes)
         tabs = check_copied_tabs(page, marker, codes)
-        assert tabs["CLI"].startswith("node bin/decline.mjs inspect ")
+        assert tabs["CLI"].startswith("npx -y @pwngh/decline@0.74.0 inspect ")
         replay = json.loads(tabs["MCP"])["params"]["arguments"]["response"]
         assert replay == expected
         paste(replay)
@@ -290,9 +286,8 @@ def check(browser, url, width, height):
     if width >= 390:
         expect(verdict.locator(".alert")).to_be_in_viewport(ratio=1)
     open_code(page)
-    expect(page.locator("#how")).to_contain_text("Published CLI 0.73.0")
-    expect(page.locator("#cli-start")).to_be_hidden()
-    expect(page.locator("#out")).to_contain_text("npx -y @pwngh/decline@0.73.0 inspect")
+    expect(page.locator("#how")).to_contain_text("Published CLI 0.74.0")
+    expect(page.locator("#out")).to_contain_text("npx -y @pwngh/decline@0.74.0 inspect")
     page.locator("#lang").get_by_text("curl", exact=True).click()
     setup = page.locator("#server-start")
     expect(setup).to_be_visible()
