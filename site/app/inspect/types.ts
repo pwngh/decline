@@ -24,7 +24,33 @@ export interface DecisionView {
   found: "example" | "chosen" | "detected" | "fields" | "code";
   /** What reading the text took beyond plain JSON, such as a trailing comma or closed brackets. */
   repairs?: Repair[];
+  /** Where each value the decision read sits in the text, for a response read as JSON. */
+  sources?: SignalSource[];
+  /** The text the view was read from, to tell when the box no longer holds it. */
+  stamp?: TextStamp;
 }
+
+/** Where the value of one of a decision's signals sits in the text it was read from. */
+export interface SignalSource {
+  /** The signal's place in the decision's report. */
+  signal: number;
+  /** The path into the text, with any key outside the vocabulary as `*`. Copy path copies it. */
+  path: string;
+  /** The same path from the object the response was read from, as chips and Why panels show it. */
+  local: string;
+  key: Span;
+  /** The value, without the quotes around a string. */
+  value: Span;
+}
+
+/** The length and FNV-1a hash of a text. */
+export interface TextStamp {
+  length: number;
+  hash: number;
+}
+
+/** What a value read is to its decision: the primary, a band's, another code, a value not in the catalog, or no code. */
+export type MarkKind = "primary" | "stop" | "other" | "unknown" | "invalid";
 
 /** A place in the box's text, with the 1-based line and column of its start. */
 export interface Span {

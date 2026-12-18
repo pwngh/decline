@@ -21,7 +21,8 @@ import {
   warns,
   type Line,
 } from "./outcome.ts";
-import { Stamp } from "./stamp.tsx";
+import { chipsOf, Provenance, type Trace } from "./provenance.tsx";
+import { Stamp, Why } from "./stamp.tsx";
 import { LANGUAGES, type DecisionView, type Language } from "./types.ts";
 
 function Sources({ sources }: { sources: Source[] }) {
@@ -42,9 +43,10 @@ function SignalVersion({ entry }: { entry: Matched }) {
   return version ? <p className="signal-version">{versionNote(version)}</p> : null;
 }
 
-function Summary({ view }: { view: DecisionView }) {
+function Summary({ view, trace }: { view: DecisionView; trace: Trace }) {
   const { lines, primary } = linesOf(view);
-  const mapped = lines.filter((line): line is Line & { entry: Matched } => Boolean(line.entry));
+  const mapped = lines.flatMap((line, signal) => (line.entry ? [{ ...line, entry: line.entry, signal }] : []));
+  const main = mapped.find(({ entry }) => entry === primary);
   const decision = "primaryDecision" in view.result ? view.result.primaryDecision : undefined;
   const staffText = staffTextOf(view);
   const invalid = lines.filter((line) => line.invalid).length;
@@ -73,7 +75,12 @@ function Summary({ view }: { view: DecisionView }) {
       {step && (
         // Below a stop band the next step is plain text, not a second box.
         <div className={mapped.some(({ entry }) => warns(entry)) ? "next after-stop" : "next"}>
-          <strong>Next step</strong>
+          <details className="next-why">
+            <summary data-signal={main?.signal}>
+              <strong>Next step</strong>
+            </summary>
+            {main && <Why view={view} signal={main.signal} trace={trace} />}
+          </details>
           <p>{step}</p>
           {primary && !warns(primary) && <SignalVersion entry={primary} />}
         </div>
@@ -81,7 +88,7 @@ function Summary({ view }: { view: DecisionView }) {
       {mapped
         .filter(({ entry }) => entry !== primary && !warns(entry))
         .map((line) => (
-          <div key={`${line.field}${item(line)}`} className="signal">
+          <div key={`${line.field}${item(line)}`} className="signal" data-signal={line.signal}>
             <strong>{`${label(line.entry.reason)} · ${line.entry.code}${item(line)}`}</strong>
             <p>
               {primary?.cardStatus === "retire" && line.field === "error.advice_code"
@@ -161,9 +168,10 @@ export interface ReceiptProps {
   decorated?: boolean;
   /** The outcome heading's level, which follows the headings around the inspector. */
   level?: 2 | 3;
+  trace: Trace;
 }
 
-export function Receipt({ view, scope, decorated = false, level = 3 }: ReceiptProps) {
+export function Receipt({ view, scope, decorated = false, level = 3, trace }: ReceiptProps) {
   const id = useId();
   const { lines, primary } = linesOf(view);
   // A short code shows large beside the heading, unless it is one item of several.
@@ -192,11 +200,13 @@ export function Receipt({ view, scope, decorated = false, level = 3 }: ReceiptPr
       <Stamp
         // Each new result starts with its bands cut and closed again.
         key={matchedLine(view)}
+        view={view}
         heading={headline(view)}
         code={primary && { text: primary.code, short: primary.code.length < 6 && !main?.index }}
         level={level}
         bands={bandsOf(view)}
         compact={tab !== "Summary"}
+        trace={trace}
       />
       <p className="matched">{matchedLine(view)}</p>
       {repairNotes(view.repairs).map((note) => (
@@ -204,6 +214,7 @@ export function Receipt({ view, scope, decorated = false, level = 3 }: ReceiptPr
           {note}
         </p>
       ))}
+      {view.sources && <Provenance chips={chipsOf(view)} trace={trace} />}
       <div className="receipt-tabs script-only" role="tablist" aria-label="Result" onKeyDown={onKey}>
         {TABS.map((name, i) => (
           <button
@@ -224,7 +235,7 @@ export function Receipt({ view, scope, decorated = false, level = 3 }: ReceiptPr
         ))}
       </div>
       <div className="receipt-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
-        {tab === "Summary" && <Summary view={view} />}
+        {tab === "Summary" && <Summary view={view} trace={trace} />}
         {tab === "JSON" && <Json view={view} />}
         {tab === "Code" && (
           <CallCode

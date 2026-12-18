@@ -42,7 +42,15 @@
   text-align: right;
 }
 .editor-mirror.is-off .editor-num { visibility: hidden; }
+/* A line under each value a receipt read, two for a stop's. The value's own text stays hidden. */
+.editor-mark { visibility: visible; border-bottom: 2px solid #c5f2d3; }
+.editor-mark > span { visibility: hidden; }
+.editor-mark.is-stop { border-bottom: 3px double #c5f2d3; }
+.editor-mark.is-active { outline: 1px solid #fff; }
+.editor-mirror.is-off .editor-mark { visibility: hidden; }
 
 @media (forced-colors: active) {
   .editor-num { color: GrayText; }
+  .editor-mark { border-bottom-color: Highlight; }
+  .editor-mark.is-active { background: Mark; color: MarkText; }
 }

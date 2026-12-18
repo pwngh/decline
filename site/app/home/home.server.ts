@@ -1,35 +1,34 @@
 // Everything the homepage shows is made from the library when the site is built.
 import { decide, lookup, type Matched } from "@pwngh/decline";
+import bindings from "../../../clients/operations.json" with { type: "json" };
+import catalog from "../../../data/catalog.json";
 import { allRows, dataVersion } from "../catalog.server.ts";
 import type { CodeBlock } from "../components/code.tsx";
 import { PROVIDER_GROUPS, PROVIDERS, rowId } from "../content/catalog.ts";
 import { highlight } from "../highlight.server.ts";
-import { providerFor } from "../inspect/run.ts";
-import type { DecideCall, DecisionView, Example } from "../inspect/types.ts";
+import { createEngine } from "../inspect/engine.ts";
+import { inspectText, providerFor, type Engine } from "../inspect/run.ts";
+import type { Example } from "../inspect/types.ts";
 import type { Choice } from "../language.ts";
 import { installCommand, mcpLaunch } from "../markdown.server.ts";
 
-function view(call: DecideCall, response: object): DecisionView {
-  const result = decide({ ...call, response } as Parameters<typeof decide>[0]);
-  if (
-    !("report" in result) ||
-    !result.primaryDecision ||
-    !result.report.signals.length ||
-    !result.report.signals.every(({ result: found }) => "sources" in found)
-  ) {
-    throw new Error(`The ${call.processor} example no longer has a decision for every field.`);
-  }
-  return { kind: "decision", call, result, provider: providerFor(call.processor), found: "chosen" };
-}
+// The examples are read as a pasted response is, so each carries where its codes sit in its text.
+const engine = createEngine(catalog as Engine["catalog"], bindings as Engine["bindings"]);
 
 function example(id: string, label: string, processor: string, operation: string, response: object): Example {
-  return {
-    id,
-    label,
-    text: JSON.stringify(response, null, 2),
-    operation: `${processor} ${operation}`,
-    view: view({ processor, operation }, response),
-  };
+  const text = JSON.stringify(response, null, 2);
+  const view = inspectText(engine, { text, operation: `${processor} ${operation}` });
+  if (
+    view.kind !== "decision" ||
+    !("report" in view.result) ||
+    !view.result.primaryDecision ||
+    !view.result.report.signals.length ||
+    !view.result.report.signals.every(({ result: found }) => "sources" in found) ||
+    view.sources?.length !== view.result.report.signals.length
+  ) {
+    throw new Error(`The ${processor} example no longer has a decision for every field.`);
+  }
+  return { id, label, text, operation: `${processor} ${operation}`, view };
 }
 
 /** The first is shown when the page opens. Braintree advice 21 appears only here. */

@@ -2,7 +2,7 @@
 // Plain TypeScript with no JSX, so the unit tests import it as the page does.
 import type { Matched } from "@pwngh/decline";
 import { addedIn, label } from "../content/catalog.ts";
-import type { DecisionView, InspectorView, MessageView, ParseError, Repair, RepairKind } from "./types.ts";
+import type { DecisionView, InspectorView, MessageView, ParseError, Repair, RepairKind, TextStamp } from "./types.ts";
 
 export interface Line {
   field: string;
@@ -51,6 +51,8 @@ export function staffTextOf(view: DecisionView) {
 
 /** A conspicuous band for one signal: a stop, a stop to recurring payments, paused transfers or a retired card. */
 export interface Band {
+  /** The signal's place in the decision's report. */
+  signal: number;
   kind: "stop" | "stop_recurring" | "pause" | "retire";
   /** Such as `STOP_RECURRING · 21`: what the band does, then the code. */
   label: string;
@@ -69,7 +71,7 @@ export const versionNote = (version: string) => `This advice requires decline ${
 export function bandsOf(view: DecisionView): Band[] {
   const { lines, primary } = linesOf(view);
   const staffText = staffTextOf(view);
-  return lines.flatMap((line) => {
+  return lines.flatMap((line, signal) => {
     const { entry } = line;
     if (!entry || !warns(entry)) return [];
     const kind =
@@ -82,6 +84,7 @@ export function bandsOf(view: DecisionView): Band[] {
     let text = (own ? staffText : entry.processorText) ?? "";
     if (blocks(entry) && entry.cardStatus === "retire") text += " Retire the card.";
     const band: Band = {
+      signal,
       kind,
       label: `${(blocks(entry) ? entry.baseAction : "retire card").toUpperCase()} · ${entry.code}${item(line)}`,
       text,
@@ -121,6 +124,13 @@ export function matchedLine(view: DecisionView) {
   if (unknown) text += ` · ${plural(unknown, "field", "fields")} without a catalog entry`;
   if (invalid) text += ` · ${plural(invalid, "field", "fields")} with an invalid value`;
   return text;
+}
+
+/** The length and FNV-1a hash of a text, to tell whether the box still holds the text a view was read from. */
+export function textStamp(text: string): TextStamp {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  return { length: text.length, hash: hash >>> 0 };
 }
 
 /** Whether text stops with brackets still open, rather than at a mistake that a line and column point to. */

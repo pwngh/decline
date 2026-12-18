@@ -267,7 +267,35 @@
 }
 .alert { border-color: var(--red); background: #fff0e9; color: #841f11; }
 .alert b { font: 700 .9375rem/1.4 var(--mono); }
-.band-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; }
+/* A band's label and the Next step heading open their Why panels. The glyph swaps; nothing turns. */
+:is(.band-why, .next-why) > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; list-style: none; cursor: pointer; }
+:is(.band-why, .next-why) > summary::-webkit-details-marker { display: none; }
+:is(.band-why, .next-why) > summary::after { content: "\25b8" / ""; order: 1; }
+:is(.band-why, .next-why)[open] > summary::after { content: "\25be" / ""; }
+.band-adds { order: 2; }
+.why { margin: .35rem 0 .45rem; font-size: .875rem; }
+.why code { font-size: .8125rem; }
+.receipt .why p { margin: .2rem 0 0; }
+.why-tools { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.why-tools a, .why-tools button { color: inherit; font-weight: 600; }
+.why-tools button { min-height: 1.5rem; padding: 0; border: 0; background: none; text-decoration: underline; }
+/* The fields the receipt read, with where each sits in the box. */
+.receipt-fields { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: .4rem 0 .6rem; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 .4rem;
+  border: 1px solid #c9c2b4;
+  border-radius: .3rem;
+  background: none;
+  color: var(--ink);
+  font: .8125rem/1.5 var(--mono);
+}
+.chip.is-stop { border: 2px solid var(--red); }
+.chip:is(.is-unknown, .is-invalid) { border-style: dashed; }
+.chip.is-active { outline: 2px solid var(--ink); }
+.edited { color: var(--muted); font-size: .8125rem; }
 .band-adds {
   margin-left: auto;
   font: 600 .75rem/1.4 var(--mono);
