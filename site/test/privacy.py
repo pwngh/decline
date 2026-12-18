@@ -18,7 +18,8 @@ from leaks import leaks, RESPONSES, unfold  # noqa: E402
 from receipt import real_paste  # noqa: E402
 
 # decide() echoes these values in its result, and the JSON tab shows that result as the library returned it (9.1 of
-# the homepage spec). Every other tab, status and copy holds none of them.
+# the homepage spec). Its copy, under Scrub PII as the page starts, masks them, and every other tab, status and copy
+# holds none of them.
 ECHOED = {"Checkout.com status holding a name", "Stripe code holding a token"}
 
 STORED = """async () => {
@@ -56,16 +57,15 @@ def check_sent_and_stored(page, site, seen):
 
 def check_shown(page, region, what):
     """The result in each tab, with every panel open and every "more" pressed, its links and the clipboard after each
-    Copy button hold none of the details."""
+    Copy button hold none of the details. Only the JSON tab's own text shows a value the library echoes."""
     # A list of possible matches has no tabs.
     for tab in [None, *region.get_by_role("tab").all()]:
         if tab:
-            if what in ECHOED and tab.inner_text() == "JSON":
-                continue
             tab.click()
         unfold(region)
         text = region.inner_text() + " ".join(region.locator("a[href]").evaluate_all("links => links.map(link => link.href)"))
-        assert text.strip() and not leaks(text), (what, tab and tab.inner_text(), leaks(text))
+        echoed = what in ECHOED and tab and tab.inner_text() == "JSON"
+        assert text.strip() and (echoed or not leaks(text)), (what, tab and tab.inner_text(), leaks(text))
         for button in region.get_by_role("button", name=re.compile("^Copy")).all():
             if button.is_visible():
                 button.click()
