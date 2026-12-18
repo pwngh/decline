@@ -1,6 +1,7 @@
 """Check the built pages: their security policy, their links, and nothing lost from the published ones."""
 
 from base64 import b64encode
+import gzip
 from hashlib import sha256
 from html.parser import HTMLParser
 import json
@@ -52,6 +53,10 @@ ADDED = ["This advice requires decline 0.74.0 or later. Check the installed data
 # Links the new pages add: the menu's Install link on every page, and the second sentence's link on the docs page.
 MENU_LINKS = [BASE + "install/"]
 ADDED_LINKS = {"docs/": [BASE + "install/#container"]}
+# Gzipped size limits, in bytes, for the homepage's first load and for what it loads later, by chunk name.
+FIRST_LOAD = {"index.html": 16_000, "preloaded": 154_000, "inspector.js": 15_000, "inspector.css": 3_500,
+              "operations.js": 3_000, "home.js": 3_000, "home.css": 2_600}
+LATER = {"run.js": 14_000, "marks.js": 6_000, "tree.js": 3_000, "search-dialog.js": 6_000}
 # Lines llms.txt adds to the published one.
 ADDED_LINES = ["- [Install](https://pwngh.github.io/decline/install/): Package managers, offline installs, the "
                "command line, MCP and the self-hosted HTTP API."]
@@ -424,6 +429,29 @@ class BuiltPages(unittest.TestCase):
         home = self.pages["index.html"]
         self.assertEqual(home.headings[0], "Tell a hold from a decline")
         self.assertEqual(home.head["og:image"], BASE + "social-card.png")
+
+    def test_first_load_budget(self):
+        """The homepage preloads little, and loads what reading a response needs only when it is used."""
+        def size(file):
+            return len(gzip.compress(file.read_bytes(), 9))
+
+        def chunk(file):
+            return re.sub(r"-[\w-]{8}(?=\.(js|css)$)", "", file.name)
+
+        home = BUILD / "index.html"
+        self.assertLessEqual(size(home), FIRST_LOAD["index.html"])
+        links = re.findall(r'<link rel="(?:modulepreload|stylesheet)"[^>]* href="/decline/([^"#]+)#?"', home.read_text("utf-8"))
+        preloaded = [BUILD / link for link in links]
+        self.assertTrue(any(chunk(file) == "inspector.js" for file in preloaded), links)
+        self.assertLessEqual(sum(map(size, preloaded)), FIRST_LOAD["preloaded"])
+        for file in preloaded:
+            with self.subTest(file=file.name):
+                self.assertLessEqual(size(file), FIRST_LOAD.get(chunk(file), FIRST_LOAD["preloaded"]))
+        for file in (BUILD / "assets").iterdir():
+            if chunk(file) in LATER:
+                with self.subTest(file=file.name):
+                    self.assertNotIn(file, preloaded)
+                    self.assertLessEqual(size(file), LATER[chunk(file)])
 
     def test_search_finds_every_row_on_its_page(self):
         index = json.loads((BUILD / "search-index.json").read_text(encoding="utf-8"))
