@@ -3,16 +3,17 @@
 import type { Decision, LookupInput, LookupResult, ResponseDecision } from "@pwngh/decline";
 import { storedEntries } from "../../../clients/javascript/catalog-format.mjs";
 import { rowId } from "../content/catalog.ts";
+import { canonical, EVENTS, hits, isEvents, lines, valueAt, within, wrapper, type Hit, type Step } from "./batch.ts";
 import { pairOf } from "./bridge.ts";
 import { MAX_INPUT, TOO_LONG } from "./limits.ts";
-import { locate } from "./locate.ts";
+import { locate, shown, stepsOf } from "./locate.ts";
 import { copyNote, noteParts } from "./note.ts";
 import { operationLabel, providerFor } from "./operations.ts";
-import { textStamp } from "./outcome.ts";
+import { bandsOf, headline, linesOf, outcomeLine, textStamp } from "./outcome.ts";
 import { read, type Read } from "./read.ts";
 import { put, reproduce } from "./reproduce.ts";
 import { readLink, shareSpec } from "./share.ts";
-import type { DecideCall, DecisionView, InspectorView, Match, MatchesView } from "./types.ts";
+import type { BatchView, DecideCall, DecisionView, EventView, InspectorView, Match, MatchesView, Part } from "./types.ts";
 
 // The homepage's examples name their providers this way when the site is built. The receipt's Copy note loads
 // with this code, which makes every other note.
@@ -48,7 +49,7 @@ function wireText(text: string, trimmed: string) {
   return line.length >= 94 ? line.slice(0, 94) : trimmed;
 }
 
-interface Signal {
+export interface Signal {
   field: string;
   index?: number;
   result: { sources?: unknown; code?: string; error?: string };
@@ -75,7 +76,7 @@ export interface Engine {
   lookup: (input: LookupInput) => LookupResult;
   decide: (input: object) => ResponseDecision | Decision | { error: string };
   inspect: (input: object) => { signals?: Signal[]; error?: string };
-  detect: (input: unknown) => { detectedOperation?: string; error?: string; candidates?: string[] };
+  detect: (input: unknown) => { detectedOperation?: string; error?: string; candidates?: string[]; signals?: Signal[] };
 }
 
 export interface Request {
@@ -92,6 +93,8 @@ export interface Request {
   close?: boolean;
   /** A receipt's link, `receipt=1&…` without its `#`. */
   link?: string;
+  /** The canonical path of an object or array inside the response, to read on its own. */
+  part?: string;
 }
 
 function decision(engine: Engine, call: DecideCall, response: unknown, found: DecisionView["found"]): InspectorView {
@@ -410,17 +413,25 @@ function linked(engine: Engine, fragment: string): InspectorView {
   return view.kind === "decision" ? { ...view, ...extra, loaded: { text, operation, ...named } } : view;
 }
 
-/** What the box holds, read. Every decision carries what its link would hold. */
+/** What the box holds, read. Every decision carries what its link and its note would hold, each event's too. */
 export function inspectText(engine: Engine, request: Request): InspectorView {
   const view = inspectRequest(engine, request);
-  if (view.kind !== "decision") return view;
+  if (view.kind === "batch") {
+    const events = view.events.map((event) => (event.view.kind === "decision" ? { ...event, view: copied(engine, event.view) } : event));
+    return { ...view, events };
+  }
+  return view.kind === "decision" ? copied(engine, view) : view;
+}
+
+/** A decision with what Copy link and Copy note write: its link, as rows when its read gave none, and its note. */
+function copied(engine: Engine, view: DecisionView): DecisionView {
   const out = view.share ? view : withShare(view, shareSpec(engine, view, true));
   return { ...out, note: noteParts(out, engine.catalog.dataVersion) };
 }
 
 const withShare = (view: DecisionView, share: DecisionView["share"]): DecisionView => (share ? { ...view, share } : view);
 
-function inspectRequest(engine: Engine, { text, operation, pick, shared, close, load, link }: Request): InspectorView {
+function inspectRequest(engine: Engine, { text, operation, pick, shared, close, load, link, part }: Request): InspectorView {
   if (link) return linked(engine, link);
   if (shared) return sharedView(engine, shared);
   if (load || pick) {
@@ -435,22 +446,132 @@ function inspectRequest(engine: Engine, { text, operation, pick, shared, close, 
   if (text.length > MAX_INPUT) return { kind: "message", text: TOO_LONG, reason: "too-long" };
 
   // Text that opens like JSON is never a code or a form body. JSON cut off part way is not read as far as
-  // it goes unless asked, since a stop in the part that was cut off would vanish without a word.
+  // it goes unless asked, since a stop in the part that was cut off would vanish without a word. Lines that
+  // each hold a response are events.
   const reading = read(text, { close });
-  if (reading.error) return { kind: "invalid", error: reading.error, repairs: reading.repairs };
-  const view = inspectValue(engine, text, trimmed, operation, reading.value);
-  return view.kind === "decision" ? traced(engine, view, reading, text) : view;
+  if (reading.error) {
+    const each = lines(text);
+    if (each) return batch(engine, text, operation, "ndjson", each.reads.map((line) => [line, []]), each.total);
+    return { kind: "invalid", error: reading.error, repairs: reading.repairs };
+  }
+  const { value } = reading;
+  if (isEvents(value)) {
+    const items = value.slice(0, EVENTS).map((_, i): [Read, Step[]] => [within(reading, [i]), [i]]);
+    return batch(engine, text, operation, "array", items, value.length);
+  }
+  const steps = part ? stepsOf(part) : [];
+  const node = valueAt(value, steps);
+  if (steps.length && node !== null && typeof node === "object") return partView(engine, text, operation, reading, steps, node);
+  return readRoot(engine, text, operation, reading, [], true);
+}
+
+/**
+ * Reads one response: the whole text, one event of several, or a part of the text. The library may recognize
+ * none of a response and some of what it holds. A transaction where its provider documents a wrapper for it is
+ * read at once. Any other is offered by its line, with the reading as it would be without it.
+ */
+function readRoot(engine: Engine, text: string, operation: string, reading: Read, root: Step[], offer: boolean): InspectorView {
+  const { value } = reading;
+  const found = !operation && value !== null && typeof value === "object" && engine.detect(value).error === "unrecognized_operation" ? hits(engine, value) : [];
+  const wrapped = found.flatMap((hit) => {
+    const path = wrapper(hit, engine.bindings[hit.name]!.processor);
+    return path ? [{ hit, path }] : [];
+  });
+  if (wrapped.length === 1) {
+    const [{ hit, path }] = wrapped as [{ hit: Hit; path: string }];
+    const inner = within(reading, hit.steps);
+    const view = viaOperation(engine, hit.name, inner.value, "nested");
+    if (view.kind === "decision") {
+      const at = [...root, ...hit.steps];
+      const via = {
+        path: shown(at, engine.scopes),
+        line: inner.spans.get("$")!.value.line,
+        note: `Read from ${path}.`,
+        status: `Read from ${path.slice(path.lastIndexOf(".") + 1)}. `,
+        scope: `Detected · ${view.call.operation}`,
+      };
+      return { ...traced(engine, view, inner, text, at), via };
+    }
+  }
+  let view = inspectValue(engine, text, text.trim(), operation, value);
+  if (view.kind === "decision") view = traced(engine, view, reading, text, root);
+  return offer && found.length && view.kind !== "invalid" && view.kind !== "batch" ? { ...view, parts: partsOf(engine, reading, found) } : view;
+}
+
+/**
+ * The offers for what a response holds: the first three objects in the text, each by its line, or by its line
+ * and column where two share a line, then all of one list's as events.
+ */
+function partsOf(engine: Engine, reading: Read, found: Hit[]): Part[] {
+  const at = ({ steps }: Hit) => reading.spans.get(canonical(steps))!.value;
+  const ordered = [...found].sort((a, b) => at(a).start - at(b).start);
+  const first = ordered.slice(0, 3);
+  const parts = first.map((hit) => {
+    const { line, column } = at(hit);
+    const place = first.filter((other) => at(other).line === line).length > 1 ? `line ${line}, column ${column}` : `line ${line}`;
+    return { path: canonical(hit.steps), label: `Read the object at ${place} as ${operationLabel(hit.name, engine.bindings[hit.name]!)}` };
+  });
+  const lists = new Map<string, number>();
+  for (const { steps } of ordered) {
+    if (typeof steps.at(-1) === "number") lists.set(canonical(steps.slice(0, -1)), (lists.get(canonical(steps.slice(0, -1))) ?? 0) + 1);
+  }
+  const [list, count] = [...lists].find(([, many]) => many > 1) ?? [];
+  if (list) parts.push({ path: list, label: `Read all ${count} as events` });
+  return parts;
+}
+
+/**
+ * An object or a list inside the response, chosen from what it holds. The object is read as a response, named
+ * by its line. A list's objects that read as responses are events.
+ */
+function partView(engine: Engine, text: string, operation: string, reading: Read, steps: Step[], node: object): InspectorView {
+  if (Array.isArray(node)) {
+    const found = hits(engine, node).filter((hit) => hit.steps.length === 1);
+    const items = found.slice(0, EVENTS).map(({ steps: [i] }): [Read, Step[]] => [within(reading, [...steps, i!]), [...steps, i!]]);
+    return batch(engine, text, operation, "nested", items, found.length);
+  }
+  const inner = within(reading, steps);
+  const view = readRoot(engine, text, operation, inner, steps, false);
+  if (view.kind !== "decision") return view;
+  const line = inner.spans.get("$")!.value.line;
+  const via = {
+    path: shown(steps, engine.scopes),
+    line,
+    note: `Read from the object at line ${line}.`,
+    status: `Read from the object at line ${line}. `,
+    scope: `Part · ${view.call.operation ?? `${view.call.api} / ${view.call.field}`}`,
+  };
+  return { ...view, found: "part", via };
+}
+
+/** Several responses, each read as the box reads one, with the code it is headed by and whether it has a stop. */
+function batch(engine: Engine, text: string, operation: string, shape: BatchView["shape"], items: [Read, Step[]][], total: number): BatchView {
+  const said: string[] = [];
+  const events = items.map(([reading, root], i): EventView => {
+    const view = readRoot(engine, text, operation, reading, root, false);
+    const at = reading.spans.get("$")!.value;
+    const status = `Event ${i + 1} of ${items.length}: `;
+    if (view.kind !== "decision") {
+      said[i] = view.kind === "message" ? view.text : NO_MATCH;
+      return { label: "not read", status: status + said[i], at, stops: 0, view: { kind: "message", text: said[i]!, reason: "no-match" } };
+    }
+    const { lines: read, primary } = linesOf(view);
+    const code = primary?.code ?? read.find(({ entry }) => entry)?.entry?.code;
+    said[i] = outcomeLine(view);
+    return { label: code ?? headline(view), status: status + said[i], at, stops: bandsOf(view).length, view };
+  });
+  return { kind: "batch", shape, events, total, status: `${events.length} events. Event 1: ${said[0]}`, stamp: textStamp(text) };
 }
 
 /** A decision with the text it was read from, how that was read, and where in it each value it read sits. */
-function traced(engine: Engine, view: DecisionView, reading: Read, text: string): DecisionView {
+function traced(engine: Engine, view: DecisionView, reading: Read, text: string, root: Step[] = []): DecisionView {
   const out: DecisionView = { ...view, stamp: textStamp(text) };
   if (reading.repairs.length) out.repairs = reading.repairs;
   const { result, call } = view;
   // A field decision reads one value, the code it was found by.
   const signals: Signal[] = "report" in result ? result.report.signals : [{ field: call.field!, result: { code: call.code } }];
   if (reading.value !== null && typeof reading.value === "object") {
-    const sources = locate(reading, text, signals, engine, call);
+    const sources = locate(reading, text, signals, engine, call, root);
     if (sources.length) out.sources = sources;
     const reproduction = reproduce(engine, view, reading, sources);
     if (reproduction) out.reproduction = reproduction;

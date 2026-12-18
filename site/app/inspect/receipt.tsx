@@ -1,5 +1,5 @@
 import type { Matched, Source } from "@pwngh/decline";
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { ExternalLink } from "../components/external-link.tsx";
 import { addedIn, label } from "../content/catalog.ts";
 import { chooseLanguage, useLanguage } from "../language.ts";
@@ -171,9 +171,11 @@ export interface ReceiptProps {
   level?: 2 | 3;
   trace: Trace;
   onCopy: Copy;
+  /** What goes under the ticket, such as a batch's events. */
+  head?: ReactNode;
 }
 
-export function Receipt({ view, scope, decorated = false, level = 3, trace, onCopy }: ReceiptProps) {
+export function Receipt({ view, scope, decorated = false, level = 3, trace, onCopy, head }: ReceiptProps) {
   const id = useId();
   const { lines, primary } = linesOf(view);
   // A short code shows large beside the heading, unless it is one item of several.
@@ -209,6 +211,7 @@ export function Receipt({ view, scope, decorated = false, level = 3, trace, onCo
         <strong>{view.provider.slug ? <a href={to(`providers/${view.provider.slug}/`)}>{view.provider.name}</a> : view.provider.name}</strong>
         <span>{scope}</span>
       </div>
+      {head}
       <Stamp
         // Each new result starts with its bands cut and closed again.
         key={matchedLine(view)}
@@ -221,7 +224,7 @@ export function Receipt({ view, scope, decorated = false, level = 3, trace, onCo
         trace={trace}
       />
       <p className="matched">{matchedLine(view)}</p>
-      {[...repairNotes(view.repairs), view.madeWith].map(
+      {[view.via?.note, ...repairNotes(view.repairs), view.madeWith].map(
         (note) =>
           note && (
             <p key={note} className="receipt-note">
