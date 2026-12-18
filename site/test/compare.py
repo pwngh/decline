@@ -651,6 +651,7 @@ def check_empty(browser, site):
     started(page)
     main = page.locator("main")
     expect(main.get_by_role("status")).to_have_text(EMPTY)
+    expect(page).to_have_title(TITLE)
     assert fits(page)
     main.get_by_role("button", name="Search codes").click()
     dialog = search_dialog(page)
