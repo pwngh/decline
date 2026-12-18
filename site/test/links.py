@@ -1,0 +1,143 @@
+"""The old site's addresses in Chromium: each leads to its page, with the query and fragment it had."""
+
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+import re
+import sys
+from threading import Thread
+from urllib.parse import quote
+
+from playwright.sync_api import expect, sync_playwright
+
+# A runner such as runpy leaves the script's own folder off the path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from browser import BASE, Pages, started  # noqa: E402
+
+BRAINTREE_ROW = "code:braintree:node:merchantAdviceCode:21"
+# A pair the old homepage compared: held for review at Authorize.net and PayPal.
+HELD = ("code:authorize.net:json:transactionResponse.responseCode:4", "code:paypal:payflow-gateway:RESULT:126")
+
+
+def watch(page):
+    """Collect what goes wrong on a page: errors, warnings and requests that fail, other than those cut short by
+    leaving the page."""
+    problems = []
+    page.on("console", lambda message: problems.append(message.text) if message.type in ("error", "warning") else None)
+    page.on("pageerror", lambda error: problems.append(str(error)))
+    page.on("requestfailed", lambda request: None if request.failure == "net::ERR_ABORTED"
+            else problems.append(f"{request.url} {request.failure}"))
+    return problems
+
+
+def check_old_pages(browser, site):
+    """An old page address forwards to the page's new one, and keeps the query and fragment."""
+    page = browser.new_page()
+    problems = watch(page)
+    for old, new in (
+        ("usage.html?from=readme#mcp", "docs/?from=readme#mcp"),
+        ("usage.html#offline-decide", "docs/#offline-decide"),
+        ("reference.html#outputs", "reference/#outputs"),
+        (f"providers/braintree.html#{BRAINTREE_ROW}", f"providers/braintree/#{BRAINTREE_ROW}"),
+        ("categories/fraud-suspected.html", "categories/fraud-suspected/"),
+        ("docs/index.html#mcp", "docs/#mcp"),
+    ):
+        page.goto(site + old)
+        expect(page).to_have_url(site + new)
+        started(page)
+        # A row is the target once its page has loaded.
+        page.wait_for_load_state()
+        if "#" in new:
+            expect(page.locator(":target")).to_have_attribute("id", new.partition("#")[2])
+    assert not problems, problems
+    page.close()
+
+
+def check_old_homepage_address(browser, site):
+    """The old homepage address shows the homepage, and its search and inspection links still open."""
+    page = browser.new_page()
+    problems = watch(page)
+    page.goto(site + "index.html")
+    expect(page).to_have_url(site)
+    started(page)
+    expect(page.get_by_role("heading", level=1)).to_have_text("Tell a hold from a decline")
+
+    page.goto(site + "index.html?q=insufficient")
+    expect(page).to_have_url(site + "?q=insufficient")
+    expect(page.get_by_role("combobox", name="Code or meaning")).to_have_value("insufficient")
+
+    page.goto(site + "index.html#inspect=" + quote('[1,"0.1.0",[]]', safe=""))
+    expect(page.get_by_role("dialog")).to_contain_text(
+        "This example link is invalid or belongs to a different catalog version.")
+    assert not problems, problems
+    page.close()
+
+
+def check_old_comparison_links(browser, site):
+    """A comparison the old site shared from its homepage opens on the comparison page."""
+    page = browser.new_page()
+    problems = watch(page)
+    page.goto(site + "docs/")
+    # The old site built these links with URLSearchParams.
+    query = page.evaluate("ids => new URLSearchParams(ids.map(id => ['compare', id])).toString()", list(HELD))
+    for old in ("index.html?" + query, "?" + query, "usage.html?" + query):
+        page.goto(site + old)
+        expect(page).to_have_url(site + "compare/?" + query)
+        expect(page.locator("thead th")).to_have_text(["Code", "Authorize.net 4", "PayPal 126"])
+    assert not problems, problems
+    page.close()
+
+
+def check_without_scripts(browser, site):
+    """Without scripts, an old address still reaches its page. Only the fragment is lost."""
+    context = browser.new_context(java_script_enabled=False)
+    page = context.new_page()
+    page.goto(site + "usage.html#mcp")
+    expect(page).to_have_url(site + "docs/")
+    expect(page.get_by_role("heading", level=1)).to_have_text("API & Client Usage")
+    context.close()
+
+
+def check_missing_page(browser, site):
+    """A missing address gets a page that runs no scripts, loads its styles at any depth and leads on."""
+    page = browser.new_page(viewport={"width": 320, "height": 700})
+    requests = []
+    page.on("request", lambda request: requests.append(request.url))
+    failed = []
+    page.on("response", lambda response: failed.append(response.url) if response.status >= 400 else None)
+    response = page.goto(site + "providers/retired/old/")
+    assert response.status == 404
+    expect(page.get_by_role("heading", level=1)).to_have_text("Page not found")
+    expect(page).to_have_title("Page not found · Decline")
+    page.wait_for_load_state()
+    assert [url for url in requests if url.endswith(".js")] == [], requests
+    assert failed == [site + "providers/retired/old/"], failed
+    expect(page.locator("body")).to_have_css("margin", "0px")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    # The menu is a native popover, so it opens without scripts.
+    page.get_by_role("button", name=re.compile("^Menu")).click()
+    page.get_by_role("navigation").get_by_role("link", name="Braintree").click()
+    expect(page).to_have_url(site + "providers/braintree/")
+    started(page)
+    page.go_back()
+    page.get_by_role("main").get_by_role("link", name="API Reference").click()
+    expect(page).to_have_url(site + "reference/")
+    page.close()
+
+
+def main():
+    ThreadingHTTPServer.request_queue_size = 128
+    with ThreadingHTTPServer(("127.0.0.1", 0), Pages) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        site = f"http://127.0.0.1:{server.server_port}{BASE}"
+        with sync_playwright() as driver:
+            browser = driver.chromium.launch()
+            for check in (check_old_pages, check_old_homepage_address, check_old_comparison_links,
+                          check_without_scripts, check_missing_page):
+                check(browser, site)
+                print(check.__name__.replace("_", " "), "passed")
+            browser.close()
+        server.shutdown()
+
+
+if __name__ == "__main__":
+    main()
