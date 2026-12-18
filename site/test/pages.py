@@ -34,33 +34,113 @@ PLANNED = set()
 # Pages the new site adds to the published ones.
 ADDED_PAGES = ["install/"]
 # Sections that left a published page for another page. The old address sends each one's fragment there.
-MOVED_SECTIONS = {"usage.html": {"container": "install/", "http-pins": "install/"}}
+MOVED_SECTIONS = {"usage.html": {"container": "install/", "http-pins": "install/", "local-api": "install/"}}
+# A moved section whose new page tells it in its own words: each sentence of the old one, in order, with the text
+# that says it there, or None for a sentence the new page leaves out. Its id and code arrive unchanged.
+REWRITTEN = {"local-api": {
+    "Start the local API": "Run the self-hosted HTTP API",
+    "Run uses example data in this tab.": None,
+    "To use curl, start the server on your computer.":
+        "Serve lookups, decisions and inspections to curl or any HTTP client from your own machine.",
+    "GitHub Pages serves the debugger and static files only.": None,
+    "Leave the API running in your first terminal.": None,
+    "Use Node 22.12+ and Git.": "Node.js 22.12 or later and Git.",
+    "Already in the checkout? Run npm start instead.": "Run npm start from its root instead.",
+}}
+# Code labels a moved section's commands now carry, like every other shell block.
+RELABELED = {"Terminal 1 · Start the API": "Shell"}
 # The site's address as text, in a file of any kind.
 ADDRESS = re.compile(r"https://pwngh\.github\.io/decline/[^\s)\]\"'<>`\\]*")
 # Wording that differs from the published pages on purpose.
 REWORDED = {
-    "Run uses example data in this tab.": "Open Example result to see what the library returns for sample data.",
     "The published 0.73.0 pin does not include decide or the 0.74.0 advice fields.":
         "Servers before 0.74.0 have no decide tool and cannot read the 0.74.0 advice fields.",
     "for the separate merchant advice 03 says": "for the separate merchant advice. Advice 03 says",
     # The menu's links sit side by side in the HTML, so their text runs together.
     "Overview & Installation": "OverviewInstall",
 }
-# Sentences the new pages add. The old homepage showed the first with results from these fields. The second
-# leads from the docs page to the sections that moved.
-ADDED = ["This advice requires decline 0.74.0 or later. Check the installed dataVersion.",
-         "To run it in Docker or keep a versioned API URL, see Install."]
-# Links the new pages add: the menu's Install link on every page, the second sentence's link on the docs page, and
-# on the API Reference the link to each function's returned fields.
+# Sentences the new pages add. The old homepage showed this one with results from these fields.
+ADDED = ["This advice requires decline 0.74.0 or later. Check the installed dataVersion."]
+# Links the new pages add: the menu's Install link on every page, and on the API Reference the link to each
+# function's returned fields.
 MENU_LINKS = [BASE + "install/"]
 FUNCTIONS = {"lookup": "lookup", "inspect": "inspect", "inspectBatch": "inspect-batch",
              "detectAndInspect": "detect-and-inspect", "decide": "decide", "processors": "processors"}
-ADDED_LINKS = {"docs/": [BASE + "install/#container"],
-               "reference/": [f"{BASE}reference/#{anchor}-returns" for anchor in FUNCTIONS.values()]}
+ADDED_LINKS = {"reference/": [f"{BASE}reference/#{anchor}-returns" for anchor in FUNCTIONS.values()]}
 # Gzipped size limits, in bytes, for the homepage's first load and for what it loads later, by chunk name.
 FIRST_LOAD = {"index.html": 16_000, "preloaded": 154_000, "inspector.js": 15_000, "inspector.css": 3_500,
               "operations.js": 3_000, "home.js": 3_000, "home.css": 2_600}
 LATER = {"run.js": 14_000, "marks.js": 6_000, "tree.js": 3_000, "search-dialog.js": 6_000}
+# Links the menu changes on a page, as (old, new).
+NAV_CHANGED_LINKS = {"docs/": [(BASE + "docs/#http-decide", BASE + "docs/#decide")]}
+
+# The docs page opens with decide() and puts its parts in a new order, so it is compared part by part. A part starts
+# at each heading of its main region, and the text before the first one is part "". A part keeps its prose (the
+# text outside code samples and their labels), its code, the labels of its code, its previews and its links.
+PARTED = {"docs/"}
+# Parts that have a new heading, by their old one. The heading's change is the part's change.
+RENAMED_PARTS = {"docs/": {
+    "Get the next step for a code": "Get the next step for a code over HTTP",
+    "Make the same decision offline": "Get a cited next step in JavaScript, Python or PHP",
+    "Read the same code offline": "Read the same code in JavaScript, Python or PHP",
+}}
+# Parts a page adds, with their whole prose and links. decide()'s fields and examples are generated, and
+# test_generated_output_is_the_library_s checks them.
+NEW_PARTS = {"docs/": {"Get the next step with decide()": (
+    "Get the next step with decide() decide() takes a gateway response with its processor, or one field and its "
+    "code. Its parameters are in the API Reference.", [BASE + "reference/#decide"])}}
+# The hint that went before each command that calls the local API. One line under each command says what it does.
+HINT = "Terminal 2 · Start the local API first"
+# Text a part changes on purpose, as (old, new, count). Each old text occurs exactly count times in its part.
+CHANGED_PARTS_TEXT = {"docs/": {
+    "": [("Look up the code in the field that produced it. The local HTTP API and offline clients return the same "
+          "match.",
+          "Get the next step for a gateway response, or for one code in the field that produced it, with its "
+          "sources. The JavaScript, Python and PHP clients run locally and return the same match as the "
+          "self-hosted HTTP API. The curl examples call the self-hosted API at http://127.0.0.1:3000. To start it, "
+          "see Install.", 1)],
+    "REST request": [(HINT, "Looks up Authorize.net response code 4 by its exact field.", 1)],
+    "Discover codes and vocabulary": [(HINT, "Lists Braintree’s codes by field, then the vocabulary.", 1)],
+    "Get the next step for a code over HTTP": [(HINT, "Gets the next step for Nacha return R24.", 1)],
+    "Get a cited next step in JavaScript, Python or PHP": [
+        (HINT, "Decides Authorize.net response code 4 with AVS result A.", 1)],
+    "Get the primary decision from a response": [(HINT, "Sends the same response to POST /v1/decide.", 1)],
+    "Inspect a response over HTTP": [(HINT, "", 1)],
+    "Inspect a batch": [(HINT, "Inspects a held transaction and a null item in one request.", 1)],
+    "Detect the operation and inspect": [
+        (HINT, "Prints authorizeNet.transaction, ambiguous_operation and unrecognized_operation. Sends a response "
+               "with one matching operation, one with two, and one with none.", 1)],
+    "Use Decline with an MCP client": [
+        ("Use Node 22.12 or later. Choose one client. The first npx run may download the package. The server "
+         "handles requests locally over stdio.",
+         "The server runs locally over stdio with Node.js 22.12 or later. The first npx run may download the "
+         "package.", 1),
+        ("For Cursor or Claude Desktop, merge this entry into your existing mcpServers configuration. Keep other "
+         "servers in place.",
+         "Adds the server to Codex, then shows its entry. Adds the server to Claude Code at user scope, then shows "
+         "its entry. Merge this entry into mcpServers in Cursor’s MCP settings or Claude Desktop’s advanced "
+         "configuration.", 1),
+        ("For a local install or the optional agent skill, follow the registration guide.",
+         "For a local installation or the agent skill, see Install.", 1)],
+}}
+# Code a part changes on purpose: samples inserted at a position with their label, and samples rewritten in place.
+# test_language_samples_run in snippets.py runs each of them. A part with code changes compares its previews as a set.
+CODE_CHANGES = {"docs/": {
+    "Get the primary decision from a response": {"inserted": {1: "Python", 2: "PHP"}},
+    "Detect the operation and inspect": {"rewritten": [0, 1, 2]},
+}}
+# Links a part changes, as (old, new): None for a link it adds or removes. The hints linked to the section that left.
+HINT_LINK = BASE + "docs/#local-api"
+CHANGED_LINKS = {"docs/": {
+    "": [(None, BASE + "install/#local-api")],
+    **{part: [(HINT_LINK, None)] for part in (
+        "REST request", "Discover codes and vocabulary", "Get the next step for a code over HTTP",
+        "Get a cited next step in JavaScript, Python or PHP", "Get the primary decision from a response",
+        "Inspect a response over HTTP", "Inspect a batch", "Detect the operation and inspect")},
+    "Use Decline with an MCP client": [
+        ("https://github.com/pwngh/decline/blob/main/skills/decline/references/registration.md",
+         BASE + "install/#mcp-local")],
+}}
 # Text a new page changes on purpose, as (old, new, count). Each old text occurs exactly count times. Each error's
 # fields now show the library's JSON, in the error table and again in that error's preview.
 TRIGGERS = {
@@ -113,6 +193,17 @@ ADDED_LINES = ["- [Install](https://pwngh.github.io/decline/install/): Package m
                "command line, MCP and the self-hosted HTTP API."]
 
 
+def silent(tag, attrs):
+    """Whether an element's text is left out of a page's text.
+
+    The published pages add Copy buttons and example results with scripts, or hide a control until its script runs.
+    None of that is in their HTML. The new pages add each function's returned fields and examples, a label for each
+    tab of a set, and the HTTP methods beside the functions in the menu.
+    """
+    return (tag in ("script", "style", "title") or (tag == "button" and "hidden" in attrs)
+            or attrs.get("class") in ("copy", "result", "returns", "method") or "data-tab" in attrs)
+
+
 class Page(HTMLParser):
     """What readers, links and browsers depend on in one page."""
 
@@ -148,13 +239,7 @@ class Page(HTMLParser):
         attrs = dict(pairs)
         if tag not in VOID:
             region = tag if tag == "main" or attrs.get("id") == "sections" else None
-            # The published pages add Copy buttons and example results with scripts, or hide a control
-            # until its script runs. None of that is in their HTML. The new pages add each function's
-            # returned fields and examples, a label for each tab of a set, and the HTTP methods beside the
-            # functions in the menu.
-            silent = (tag in ("script", "style", "title") or (tag == "button" and "hidden" in attrs)
-                      or attrs.get("class") in ("copy", "result", "returns", "method") or "data-tab" in attrs)
-            self._open.append((tag, region, silent))
+            self._open.append((tag, region, silent(tag, attrs)))
         if tag not in INLINE:
             self._add_text(" ")
         if "id" in attrs:
@@ -210,6 +295,98 @@ class Page(HTMLParser):
             self.inline_scripts[-1] += data
 
 
+class Parts(HTMLParser):
+    """The main region of a page in parts: one at each h2 or h3, and part "" before the first.
+
+    Each part has its heading's text as its key, the id of its heading or of the section the heading opens, its
+    prose (the text outside code samples and their labels), its code, the label of each code sample, its previews
+    and its links. A heading inside a code sample's label starts no part: the old pages labelled some samples with
+    an h3.
+    """
+
+    def __init__(self, html, address):
+        super().__init__()
+        self.address = address
+        self.parts = []
+        self._open, self._section, self._heading = [], None, None
+        self._start("", None, None)
+        self.feed(html)
+        for part in self.parts:
+            part["key"] = " ".join(part["key"].split())
+            part["prose"] = " ".join("".join(part["prose"]).split())
+            part["labels"] = [" ".join(label.split()) for label in part["labels"]]
+
+    def _start(self, tag, anchor, section):
+        self.parts.append({"key": "", "tag": tag, "id": anchor, "section": section, "prose": [], "code": [],
+                           "labels": [], "previews": [], "links": []})
+
+    def _inside(self, what):
+        return any(what in entry for entry in self._open)
+
+    def handle_starttag(self, tag, pairs):
+        attrs = dict(pairs)
+        classes = attrs.get("class", "")
+        if tag not in VOID:
+            kinds = {kind for kind, found in (("main", tag == "main"), ("silent", silent(tag, attrs)),
+                                              ("label", classes == "code-head"), ("pre", tag == "pre")) if found}
+            self._open.append((tag, *kinds))
+        if not self._inside("main"):
+            return
+        quiet = self._inside("silent")
+        part = self.parts[-1]
+        if tag == "section":
+            self._section = attrs.get("id", "")
+        if tag in ("h2", "h3") and not quiet and not self._inside("label"):
+            self._start(tag, attrs.get("id"), self._section if self._open[-2][0] == "section" else None)
+            self._heading = len(self._open)
+            part = self.parts[-1]
+        if quiet:
+            return
+        if tag not in INLINE and not self._inside("label") and not self._inside("pre"):
+            part["prose"].append(" ")
+        if classes == "code-head":
+            part["labels"].append("")
+        if tag == "pre":
+            part["code"].append("")
+        if preview := attrs.get("data-fields") or attrs.get("data-field-preview"):
+            part["previews"].append("fields-" + preview)
+        if "explained" in classes.split():
+            part["previews"].append(attrs["popovertarget"])
+        if tag == "a" and "href" in attrs:
+            part["links"].append(urljoin(self.address, attrs["href"]))
+
+    def handle_endtag(self, tag):
+        if tag in VOID:
+            return
+        if self._heading == len(self._open):
+            self._heading = None
+        if tag == "section":
+            self._section = None
+        quiet, label, pre = self._inside("silent"), self._inside("label"), self._inside("pre")
+        self._open.pop()
+        if self._inside("main") and not (quiet or label or pre) and tag not in INLINE:
+            self.parts[-1]["prose"].append(" ")
+
+    def handle_data(self, data):
+        if not self._inside("main") or self._inside("silent"):
+            return
+        part = self.parts[-1]
+        if self._inside("label"):
+            part["labels"][-1] += data
+        elif self._inside("pre"):
+            part["code"][-1] += data
+        else:
+            part["prose"].append(data)
+            if self._heading is not None:
+                part["key"] += data
+
+    def keyed(self):
+        """The parts by key. Each key occurs once."""
+        keys = [part["key"] for part in self.parts]
+        assert len(keys) == len(set(keys)), f"{self.address} repeats a heading: {keys}"
+        return {part["key"]: part for part in self.parts}
+
+
 class JsonViews(HTMLParser):
     """Each result a page shows: its label, the JSON in its lines and folds, and the line numbers a fold skips."""
 
@@ -225,7 +402,7 @@ class JsonViews(HTMLParser):
             self._open.append("fold" if tag == "details" and "json-fold" in classes else tag)
         if "json-view" in classes:
             self._view = {"example": attrs.get("data-example"), "label": None, "lines": [], "folds": [],
-                          "depth": len(self._open)}
+                          "notes": {}, "depth": len(self._open)}
             self.views.append(self._view)
         elif self._view is None:
             return
@@ -237,6 +414,9 @@ class JsonViews(HTMLParser):
         if tag == "code" and self._open[-2:-1] in (["pre"], ["summary"]):
             self._part = self._open[-2]
             self._view["lines"].append("")
+        if tag == "span" and classes == ["l"] and self._part in ("pre", "summary") and "data-note" in attrs:
+            # Lines are counted from 1, and the line being read is the last one so far.
+            self._view["notes"][len(self._view["lines"]) + self._view["lines"][-1].count("\n")] = attrs["data-note"]
         if tag == "i" and (skip := re.fullmatch(r"skip-(\d+)", attrs.get("class", ""))):
             self._view["folds"][-1]["skips"] += int(skip[1])
 
@@ -564,9 +744,15 @@ class BuiltPages(unittest.TestCase):
                 self.assertEqual(new.head, {name: moved(value) for name, value in old.head.items()})
                 # One empty panel used to show every preview. Nothing links to it.
                 self.assertEqual(set(old.ids) - set(new.ids) - {"result-fields"}, set())
-                self.assertEqual(new.explained, old.explained)
-                self.assertEqual(new.code, old.code)
-                for region, links in (("nav", MENU_LINKS), ("main", ADDED_LINKS.get(page, []))):
+                regions = [("nav", MENU_LINKS)]
+                if page in PARTED:
+                    self.compare_parts(page, Parts(html, old.address), Parts((BUILD / page / "index.html").read_text(
+                        encoding="utf-8"), new.address))
+                else:
+                    self.assertEqual(new.explained, old.explained)
+                    self.assertEqual(new.code, old.code)
+                    regions.append(("main", ADDED_LINKS.get(page, [])))
+                for region, links in regions:
                     text = old.text(region)
                     for before, after in REWORDED.items():
                         text = text.replace(before, after)
@@ -584,11 +770,17 @@ class BuiltPages(unittest.TestCase):
                     for link in links:
                         self.assertEqual(found.count(link), 1, f"{page} should add one link to {link}")
                         found.remove(link)
-                    self.assertEqual(found, [moved(link, new.address) for link in old.links[region]])
+                    changed = dict(NAV_CHANGED_LINKS.get(page, [])) if region == "nav" else {}
+                    self.assertEqual(found, [changed.get(link, link) for link in (
+                        moved(link, new.address) for link in old.links[region])])
             # A moved section keeps its id, its code and every sentence on its new page.
             for anchor, target in sections.items():
                 with self.subTest(path=path, section=anchor):
                     _, arrived = cut((BUILD / target / "index.html").read_text(encoding="utf-8"), [anchor])
+                    if anchor in REWRITTEN:
+                        self.compare_rewritten(anchor, f"<main>{cut_out[anchor]}</main>",
+                                               f"<main>{arrived[anchor]}</main>", old.address, BASE + target)
+                        continue
                     before = Page(f"<main>{cut_out[anchor]}</main>", old.address)
                     after = Page(f"<main>{arrived[anchor]}</main>", BASE + target)
                     self.assertEqual(after.ids, before.ids)
@@ -597,6 +789,78 @@ class BuiltPages(unittest.TestCase):
                     self.assertEqual(after.text("main"), before.text("main"))
                     self.assertEqual([unquote_plus(link) for link in after.links["main"]],
                                      [moved(link, after.address) for link in before.links["main"]])
+
+    def compare_parts(self, page, old, new):
+        """The main region of a published page against its new one, part by part, allowing only the changes named
+        in the tables above."""
+        before, after = old.keyed(), new.keyed()
+        renamed = RENAMED_PARTS.get(page, {})
+        added = NEW_PARTS.get(page, {})
+        self.assertEqual(set(after) - {renamed.get(key, key) for key in before}, set(added), page)
+        for key, (prose, links) in added.items():
+            self.assertEqual((after[key]["prose"], after[key]["code"], after[key]["links"]), (prose, [], links), key)
+        for key, part in before.items():
+            name = renamed.get(key, key)
+            self.assertIn(name, after, f"{page} lost the part {key}")
+            found = after[name]
+            with self.subTest(page=page, part=name):
+                # Prose.
+                text = part["prose"]
+                if name != key:
+                    self.assertTrue(text.startswith(key + " "), key)
+                    text = name + text.removeprefix(key)
+                for old_text, new_text in REWORDED.items():
+                    text = text.replace(old_text, new_text)
+                for old_text, new_text, count in CHANGED_PARTS_TEXT.get(page, {}).get(name, []):
+                    self.assertEqual(text.count(old_text), count, old_text)
+                    text = text.replace(old_text, new_text)
+                shown = found["prose"]
+                for sentence in ADDED:
+                    shown = shown.replace(sentence + " ", "")
+                self.assertEqual(shown, " ".join(text.split()))
+                # Code, the label of each sample, and the previews in it.
+                changes = CODE_CHANGES.get(page, {}).get(name, {})
+                code, labels = list(part["code"]), list(part["labels"])
+                for position, label in sorted(changes.get("inserted", {}).items()):
+                    code.insert(position, found["code"][position])
+                    labels.insert(position, label)
+                for position in changes.get("rewritten", []):
+                    self.assertNotEqual(found["code"][position], code[position], position)
+                    code[position] = found["code"][position]
+                self.assertEqual(found["code"], code)
+                self.assertEqual(found["labels"], labels)
+                if changes:
+                    self.assertEqual(set(found["previews"]), set(part["previews"]))
+                else:
+                    self.assertEqual(found["previews"], part["previews"])
+                # Links.
+                links = [moved(link, new.address) for link in part["links"]]
+                for old_link, new_link in CHANGED_LINKS.get(page, {}).get(name, []):
+                    if old_link is None:
+                        links.append(new_link)
+                        continue
+                    self.assertEqual(links.count(old_link), 1, old_link)
+                    if new_link is None:
+                        links.remove(old_link)
+                    else:
+                        links[links.index(old_link)] = new_link
+                self.assertEqual([unquote_plus(link) for link in found["links"]], links)
+
+    def compare_rewritten(self, anchor, old_html, new_html, old_address, new_address):
+        """A section that moved to a page that tells it in its own words: its ids and code arrive, each of its
+        sentences is said there or left out on purpose, and its commands keep their labels or take a new one."""
+        self.assertLessEqual(set(Page(old_html, old_address).ids), set(Page(new_html, new_address).ids))
+        old, new = Parts(old_html, old_address), Parts(new_html, new_address)
+        prose = lambda parts: " ".join(part["prose"] for part in parts.parts if part["prose"])
+        sentences = REWRITTEN[anchor]
+        self.assertEqual(prose(old), " ".join(sentences))
+        for sentence, said in sentences.items():
+            if said is not None:
+                self.assertIn(said, prose(new), sentence)
+        samples = lambda parts: [pair for part in parts.parts for pair in zip(part["code"], part["labels"])]
+        arrived = dict(samples(new))
+        for code, label in samples(old):
+            self.assertEqual(arrived.get(code), RELABELED.get(label, label), code)
 
     def test_generated_output_is_the_library_s(self):
         """Every result block is the library's JSON as printed, folded only where the rules allow."""
@@ -648,6 +912,74 @@ class BuiltPages(unittest.TestCase):
                 call = f"{name}()" if name == "processors" else f"{name}({json.dumps(entry['input'], ensure_ascii=False)})"
                 self.assertIn(f"Call {call}", [html_text(re.sub("<[^>]+>", "", found)) for found in
                                                re.findall(r'<p class="example-input">(.*?)</p>', html)], entry["id"])
+
+    def test_docs_outline(self):
+        """The docs page opens with decide(), then its decisions, lookups, inspections and the MCP server, each
+        command labelled as before. The recipes, the contract and the previews follow as they were published."""
+        html = (BUILD / "docs/index.html").read_text(encoding="utf-8")
+        parts = Parts(html, BASE + "docs/").parts
+        # An h2 is named by its own id or by the id of the section it opens.
+        outline = [(part["tag"], part["section"] if part["tag"] == "h2" and not part["id"] else part["id"],
+                    part["key"], part["labels"]) for part in parts]
+        js = ["JavaScript", "Python", "PHP"]
+        self.assertEqual(outline[:15], [
+            ("", None, "", []),
+            ("h2", "decide", "Get the next step with decide()", []),
+            ("h3", "response-decision", "Get the primary decision from a response", [*js, "curl"]),
+            ("h3", "offline-decide", "Get a cited next step in JavaScript, Python or PHP",
+             [*js, "Held transaction with AVS"]),
+            ("h3", "http-decide", "Get the next step for a code over HTTP", ["Nacha return"]),
+            ("h2", "rest-request", "REST request", ["HTTP", "curl"]),
+            ("h2", "", "Read the same code in JavaScript, Python or PHP", js),
+            ("h2", "catalog-discovery", "Discover codes and vocabulary", ["curl"]),
+            ("h2", "http-inspect", "Inspect a response over HTTP", ["curl"]),
+            ("h2", "inspect-batch", "Inspect a batch", [*js, "curl"]),
+            ("h2", "inspect-detect", "Detect the operation and inspect", [*js, "curl"]),
+            ("h2", "mcp", "Use Decline with an MCP client", ["Codex", "Claude Code", "Cursor and Claude Desktop"]),
+            ("h3", None, "Try two questions", []),
+            ("h3", None, "Read all the signals", []),
+            ("h2", "official-sdks", "Using with official provider SDKs", []),
+        ])
+        self.assertEqual(re.findall(r'<h1 id="page-heading">(.*?)</h1>', html), ["API &amp; Client Usage"])
+        published, _ = cut((DOCS / "usage.html").read_text(encoding="utf-8"), MOVED_SECTIONS["usage.html"])
+        old = [part["key"] for part in Parts(published, BASE + "usage.html").parts]
+        self.assertEqual([part["key"] for part in parts[14:]], old[old.index("Using with official provider SDKs"):])
+        # decide() comes first: its section holds the page's first table and first result.
+        main = html[html.index("<main"):]
+        decide = main.index('<section id="decide">')
+        self.assertEqual(main.index("<section"), decide)
+        self.assertLess(decide, main.index("<table"))
+        self.assertLess(main.index("<table"), main.index('id="response-decision"'))
+        self.assertLess(main.index("json-view"), main.index('id="response-decision"'))
+        self.assertNotIn('id="local-api"', html)
+        self.assertNotIn("start-first", html)
+        self.assertNotIn("Start the local API first", html)
+
+    def test_decided_lines_name_their_field(self):
+        """In decide()'s results, each line that holds an action carries the field and code that decided it, as the
+        Python client finds them: a stop's from its signal in the report. No other line and no other result has one."""
+        decided = []
+        for entry in EXAMPLES["returns"]["decide"]:
+            result = python_result(entry)
+            notes = {}
+            if "stops" in result:
+                primary = result["primaryDecision"]
+                if primary and "action" in primary:
+                    notes["primaryDecision.action"] = f"decided by {primary['field']} {primary['code']}"
+                for i, stop in enumerate(result["stops"]):
+                    signal = result["report"]["signals"][stop["signalIndex"]]
+                    notes[f"stops.{i}.action"] = f"decided by {signal['field']} {signal['result']['code']}"
+            elif "action" in result:
+                notes["action"] = f"decided by {result['field']} {result['code']}"
+            decided.append((result, notes))
+            decided.append((transported(result), notes))
+        self.assertIn("decided by merchantAdviceCode 21", str(decided))
+        for path in ("docs/index.html", "reference/index.html", "install/index.html"):
+            for view in JsonViews((BUILD / path).read_text(encoding="utf-8")).views:
+                value = json.loads("\n".join(view["lines"]))
+                expected = next(({spans(value)[at][0]: note for at, note in notes.items()}
+                                 for result, notes in decided if result == value), {})
+                self.assertEqual(view["notes"], expected, (path, view["label"]))
 
     @staticmethod
     def value_at(value, path):
@@ -750,6 +1082,11 @@ class BuiltPages(unittest.TestCase):
                                *({"curl"} if tab == "HTTP" else ())}
                     self.assertTrue(code in allowed or (tab == "MCP" and code.endswith(" tool arguments")),
                                     (path, name, tab, code))
+            if path == "docs/index.html":
+                self.assertEqual(parsed.example_grids, 0)
+                self.assertEqual([name for name in names if name.endswith("-language")],
+                                 [f"{name}-language" for name in ("response-decision", "offline-decide", "hold",
+                                  "inspect-batch", "inspect-detect", "stripe-exceptions")])
             if path == "reference/index.html":
                 self.assertEqual(parsed.example_grids, 0)
                 self.assertEqual([name for name in names if name.endswith("-signatures")],
@@ -757,6 +1094,43 @@ class BuiltPages(unittest.TestCase):
                                   "detect-and-inspect", "decide", "customer-text", "processors",
                                   "provider-operations")])
         self.assertGreater(found, 9)
+
+    def test_status_menus_name_each_status_once(self):
+        """Each HTTP call lists the statuses its route answers once each, with a dot for success or failure. A route
+        that reads its query lists no unexpected_query, which only routes without one answer."""
+        menus = 0
+        for path in ("docs/index.html", "reference/index.html"):
+            html = (BUILD / path).read_text(encoding="utf-8")
+            for route in re.finditer(r'<p class="route"><span class="method">([A-Z]+)</span> <code>([^<]*)</code>', html):
+                name = re.escape(re.search(r'name="([^"]+-status)"', html[route.end():])[1])
+                statuses = re.findall(rf'<input type="radio" id="{name}-\d+"[^>]* value="([^"]+)"', html)
+                dots = re.findall(rf'<label for="{name}-\d+" data-tab=""><span class="(status-dot [a-z]+)"', html)
+                where = (path, route[1], route[2], name)
+                menus += 1
+                self.assertEqual(len(statuses), len(set(statuses)), where)
+                self.assertEqual(dots, ["status-dot ok" if int(status[:3]) < 400 else "status-dot fail"
+                                        for status in statuses], where)
+                if (route[1], route[2]) == ("GET", "/v1/decide"):
+                    self.assertNotIn("400 unexpected_query", statuses, where)
+        self.assertGreater(menus, 20)
+
+    def test_calls_lead_to_the_api_and_the_inspector(self):
+        """Every curl call says which address it calls and where to start the API. The decide() and inspect()
+        examples lead to the homepage inspector, with nothing in the address."""
+        line = ('<p class="code-line">Calls the self-hosted API at <code>http://127.0.0.1:3000</code>. To start it, '
+                'see <a href="/decline/install/#local-api">Install</a>.</p>')
+        try_it = '<p class="try-it"><a href="/decline/">Try it with your own response</a></p>'
+        for path, functions in (("docs/index.html", ["decide"]), ("reference/index.html", list(FUNCTIONS))):
+            # React marks where one text node ends and the next begins.
+            html = (BUILD / path).read_text(encoding="utf-8").replace("<!-- -->", "")
+            self.assertEqual(html.count(line), html.count('<p class="route">'), path)
+            self.assertEqual(html.count("Try it with your own response"), html.count(try_it), path)
+            for name in functions:
+                anchor = FUNCTIONS[name]
+                # A function's examples run up to the next heading.
+                start = html.index(f'id="{anchor}-example')
+                end = min(html.find(tag, start) % len(html) for tag in ("<h2", "<h3"))
+                self.assertEqual(html[start:end].count(try_it), int(name in ("decide", "inspect")), (path, name))
 
     def test_menu_marks_the_methods_each_function_answers_over_http(self):
         """The API Reference's menu shows beside each function the methods of the HTTP routes its examples call."""

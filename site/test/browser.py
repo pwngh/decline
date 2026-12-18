@@ -244,14 +244,18 @@ def check_code_samples(browser, site):
     context = browser.new_context(**CLIPBOARD)
     page = context.new_page()
     page.goto(site + "docs/")
-    sample = page.locator(".code-block").filter(has=page.get_by_text("Python", exact=True)).first
+    started(page)
+    tabs = page.locator("#response-decision ~ .language-tabs").first
+    tabs.locator("label", has_text="Python").click()
+    sample = tabs.locator(".radio-panel:visible .code-block")
     sample.get_by_role("button", name="Copy Python").click()
     expect(page.get_by_text("Python copied.", exact=True)).to_be_visible()
     copied = page.evaluate("navigator.clipboard.readText()")
     assert copied == sample.locator("pre").text_content()
+    assert "primary_decision" in copied
     compile(copied, "Python sample", "exec")
 
-    result = page.locator(".result").first
+    result = page.locator("#rest-request .result")
     copy = result.get_by_role("button", name="Copy payment")
     expect(copy).to_be_hidden()
     result.get_by_text("Example result").click()
@@ -293,15 +297,17 @@ T1 = {"processor": "braintree", "response": {"processorResponseCode": "2001", "m
 
 def check_json_opens_at_the_answer(browser, site):
     """A result opens settled at its answer: long parts fold under their first line, no box clips a line,
-    Enter opens a fold and Escape folds it again. Copy takes the whole result, folded parts included."""
+    Enter opens a fold and Escape folds it again. Copy takes the whole result, folded parts included, and leaves out
+    the notes that name the field that decided each action. The docs page shows decide() as the reference does."""
     sys.path.insert(0, str(BUILD.parents[2] / "clients/python"))
     import decline  # noqa: PLC0415  The library's Python client reads the same catalog.
 
-    for width, scripts in ((390, False), (390, True), (1280, True), (1280, False)):
+    for width, scripts, path in ((390, False, "reference/"), (390, True, "reference/"), (1280, True, "reference/"),
+                                 (1280, False, "reference/"), (390, True, "docs/"), (1280, False, "docs/")):
         context = browser.new_context(viewport={"width": width, "height": 900}, java_script_enabled=scripts,
                                       **(CLIPBOARD if scripts else {}))
         page = context.new_page()
-        page.goto(site + "reference/")
+        page.goto(site + path)
         if scripts:
             started(page)
         cases = page.get_by_role("group", name="decide() examples")
@@ -309,6 +315,13 @@ def check_json_opens_at_the_answer(browser, site):
         expect(result).to_have_count(1)
         expect(result).to_contain_text('"action": "contact_customer"')
         expect(result.get_by_text('"action": "stop_recurring"')).to_be_visible()
+        notes = result.locator(".l[data-note]").evaluate_all("""lines => lines.map((line) =>
+            [line.textContent.trim(), line.dataset.note, getComputedStyle(line, "::after").content])""")
+        assert [[text, note] for text, note, _ in notes] == [
+            ['"action": "contact_customer",', "decided by processorResponseCode 2001"],
+            ['"action": "stop_recurring"', "decided by merchantAdviceCode 21"]], notes
+        # Engines report the note's content resolved, or as the attribute it reads.
+        assert all(shown in (f'"{note}"', "attr(data-note)") for _, note, shown in notes), notes
         report = result.locator(".json-fold")
         expect(report).to_have_count(1)
         expect(report.locator("summary")).to_contain_text('"report": {')
@@ -334,6 +347,9 @@ def check_json_opens_at_the_answer(browser, site):
         expect(second).to_contain_text('"primaryDecision": null')
         expect(second).to_contain_text('"action": "stop_recurring"')
 
+        if path == "docs/":
+            context.close()
+            continue
         # A docs result folds a signal that repeats the primary entry, so the stop is in view once it opens.
         page.goto(site + "docs/")
         sale = page.locator("#braintree-sale ~ details.result").first
@@ -346,40 +362,115 @@ def check_json_opens_at_the_answer(browser, site):
         context.close()
 
 
+def decide_call(page, path):
+    """decide()'s call, with its text and fields beside its examples, and the heading above it."""
+    if path == "docs/":
+        return page.locator("#decide > .call"), page.locator("#decide > h2")
+    return page.locator(".call").filter(has=page.locator("#decide")), page.locator("#decide")
+
+
 def check_calls_beside_their_text(browser, site):
     """On wide screens each call's example sits beside its text and stays in view while the text scrolls. It scrolls
-    on its own when it is taller than the window. Phones stack the example under the returned fields."""
-    for scripts in (True, False):
+    on its own when it is taller than the window. Phones stack the example under the returned fields. decide() on
+    the docs page sits as it does on the API Reference."""
+    for scripts, path in ((True, "reference/"), (False, "reference/"), (True, "docs/"), (False, "docs/")):
         context = browser.new_context(viewport={"width": 1280, "height": 900}, java_script_enabled=scripts)
         page = context.new_page()
-        page.goto(site + "reference/#decide")
+        page.goto(site + path + "#decide")
         if scripts:
             started(page)
-        call = page.locator(".call").filter(has=page.locator("#decide"))
+        call, heading = decide_call(page, path)
         text, example = call.locator("> .call-text"), call.locator("> .call-example")
         assert call.evaluate("call => getComputedStyle(call).display") == "grid"
         assert example.bounding_box()["x"] > text.bounding_box()["x"] + text.bounding_box()["width"]
-        assert page.locator(".call").filter(has=page.locator("#customer-text")).evaluate(
-            "call => getComputedStyle(call).display") == "block"
+        if path == "reference/":
+            assert page.locator(".call").filter(has=page.locator("#customer-text")).evaluate(
+                "call => getComputedStyle(call).display") == "block"
+        # Scroll until the call runs past both edges of the window.
+        box = call.bounding_box()
         page.mouse.move(300, 450)
-        page.mouse.wheel(0, 1500)
-        expect(page.locator("#decide")).not_to_be_in_viewport()
+        page.mouse.wheel(0, box["y"] + (box["height"] - 900) / 2)
+        expect(heading).not_to_be_in_viewport()
         top = example.bounding_box()["y"]
         assert -1 <= top <= 1, top
         assert example.evaluate("box => box.scrollHeight > box.clientHeight && box.scrollWidth <= box.clientWidth")
         stop = example.locator(".example-result:visible").get_by_text('"action": "stop_recurring"')
         stop.scroll_into_view_if_needed()
         expect(stop).to_be_in_viewport()
-        expect(page.locator("#decide")).not_to_be_in_viewport()
+        expect(heading).not_to_be_in_viewport()
         context.close()
 
-    page = browser.new_page(viewport={"width": 390, "height": 800})
-    page.goto(site + "reference/#decide")
-    call = page.locator(".call").filter(has=page.locator("#decide"))
-    assert call.evaluate("call => getComputedStyle(call).display") == "block"
-    fields = call.get_by_role("region", name="decide() returned fields").bounding_box()
-    assert call.locator("> .call-example").bounding_box()["y"] >= fields["y"] + fields["height"]
-    page.close()
+    for path in ("reference/", "docs/"):
+        page = browser.new_page(viewport={"width": 390, "height": 800})
+        page.goto(site + path + "#decide")
+        call, _ = decide_call(page, path)
+        assert call.evaluate("call => getComputedStyle(call).display") == "block"
+        fields = call.get_by_role("region", name="decide() returned fields").bounding_box()
+        assert call.locator("> .call-example").bounding_box()["y"] >= fields["y"] + fields["height"]
+        page.close()
+
+
+STOPS = ['"stops": [', "{", '"signalIndex": 1,', '"action": "stop_recurring"', "}", "],"]
+
+
+def center(locator):
+    box = locator.bounding_box()
+    return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+
+def check_fields_mark_their_lines(browser, site):
+    """A row of decide()'s fields table marks its field's lines in the result shown, from the pointer or the
+    keyboard, and the result beside the table scrolls them into view while the page stays. A marked line leads back
+    to its row. Without scripts nothing is marked and the rows take no focus."""
+    for path in ("docs/", "reference/"):
+        page = browser.new_page(viewport={"width": 1280, "height": 900}, java_script_enabled=False)
+        page.goto(site + path + "#decide")
+        call, _ = decide_call(page, path)
+        call.get_by_role("region", name="decide() returned fields").locator("tr", has_text="stops[]").hover()
+        expect(call.locator(".marked")).to_have_count(0)
+        expect(call.locator("tr[tabindex]")).to_have_count(0)
+        page.close()
+
+        page = browser.new_page(viewport={"width": 1280, "height": 900})
+        page.goto(site + path + "#decide")
+        started(page)
+        call, _ = decide_call(page, path)
+        rows = call.get_by_role("region", name="decide() returned fields")
+        stops, report = rows.locator("tr[data-row='stops[]']"), rows.locator("tr[data-row=report]")
+        lines = call.locator(".example-result:visible .l.marked:visible")
+        expect(rows.locator("tr[tabindex='0']")).to_have_count(7)
+        stops.scroll_into_view_if_needed()
+        scrolled = page.evaluate("scrollY")
+        stops.hover()
+        expect(stops).to_have_class("marked")
+        expect(lines).to_have_count(len(STOPS))
+        assert [text.strip() for text in lines.all_text_contents()] == STOPS
+        expect(lines.first).to_be_in_viewport()
+        expect(lines.last).to_be_in_viewport()
+        assert page.evaluate("scrollY") == scrolled
+        # The pointer crosses to the result and the marks stay. A click on a marked line leads back to its row.
+        page.mouse.move(*center(lines.nth(1)))
+        expect(lines).to_have_count(len(STOPS))
+        lines.nth(1).click()
+        expect(stops).to_be_focused()
+        expect(stops).to_be_in_viewport()
+
+        # From the keyboard: a row's focus marks its lines, Enter goes to them and back, Escape clears them.
+        report.focus()
+        expect(lines).to_have_text(['"report": {'])
+        page.keyboard.press("Enter")
+        expect(lines).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(report).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(call.locator(".marked")).to_have_count(0)
+        # Another case shows the same row's lines in its own result.
+        call.get_by_role("group", name="decide() examples").locator("label", has_text="Single field matched").click()
+        rows.locator("tr[data-row=action]").hover()
+        expect(lines).to_have_text(['"action": "check_status_first",'])
+        page.mouse.move(5, 5)
+        expect(call.locator(".marked")).to_have_count(0)
+        page.close()
 
 
 def check_menu(browser, site):
@@ -436,7 +527,8 @@ def main():
             browser = launch(driver)
             for check in (check_every_page, check_filter, check_early_typing, check_row_links, check_stacked_rows,
                           check_copied_link, check_code_samples, check_previews, check_json_opens_at_the_answer,
-                          check_calls_beside_their_text, check_menu, check_current_page_in_sidebar):
+                          check_calls_beside_their_text, check_fields_mark_their_lines, check_menu,
+                          check_current_page_in_sidebar):
                 check(browser, site)
                 print(check.__name__.replace("_", " "), "passed")
             browser.close()

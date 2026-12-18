@@ -182,6 +182,60 @@ def check_reference_follows_the_choice(browser, site):
     context.close()
 
 
+DOCS_SETS = ["response-decision", "offline-decide", "hold", "inspect-batch", "inspect-detect", "stripe-exceptions"]
+
+
+def check_docs_follow_the_choice(browser, site):
+    """On the docs page, one pick switches its six sets of code samples and decide()'s example calls, and the next
+    visit opens on it. A choice the sets lack leaves them on JavaScript. Without scripts each set switches on its
+    own, and nothing is kept."""
+    context = browser.new_context(java_script_enabled=False)
+    page = context.new_page()
+    page.goto(site + "docs/")
+    sets = page.locator(".language-tabs:has(> input[name$='-language']) > input:checked + label")
+    expect(sets).to_have_text(["JavaScript"] * len(DOCS_SETS))
+    page.locator("#inspect-batch .language-tabs label", has_text="PHP").click()
+    expect(sets).to_have_text(["JavaScript", "JavaScript", "JavaScript", "PHP", "JavaScript", "JavaScript"])
+    expect(page.locator("#inspect-batch .radio-panel:visible")).to_contain_text("<?php")
+    state = context.storage_state()
+    assert state["cookies"] == [] and all(not origin["localStorage"] for origin in state["origins"]), state
+    context.close()
+
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    page = context.new_page()
+    page.goto(site + "docs/")
+    started(page)
+    sets = page.locator(".language-tabs:has(> input[name$='-language']) > input:checked + label")
+    calls = shown(page, "call")
+    names = page.locator(".language-tabs > input[name$='-language']:first-child").evaluate_all(
+        "inputs => inputs.map((input) => input.name)")
+    assert names == [f"{name}-language" for name in DOCS_SETS], names
+    expect(sets).to_have_text(["JavaScript"] * len(DOCS_SETS))
+    expect(calls).to_have_count(5)
+    expect(calls).to_have_text(["JavaScript"] * 5)
+    cases = page.get_by_role("group", name="decide() examples")
+    cases.locator("label", has_text="Single field matched").click()
+    assert page.evaluate(KEPT) == EMPTY
+
+    page.locator("#offline-decide ~ .language-tabs").first.locator("label", has_text="Python").click()
+    expect(sets).to_have_text(["Python"] * len(DOCS_SETS))
+    expect(calls).to_have_text(["Python"] * 5)
+    assert page.evaluate(KEPT) == kept("Python")
+    expect(page.locator("#inspect-detect .radio-panel:visible")).to_contain_text("detect_and_inspect(response)")
+    page.reload()
+    started(page)
+    expect(sets).to_have_text(["Python"] * len(DOCS_SETS))
+
+    # The command line is a language of decide()'s response calls only. The sets and the field calls keep their
+    # first, and the choice stays.
+    cases.get_by_text("Resolved with stop", exact=True).click()
+    cases.locator(".radio-panel:visible .language-tabs label", has_text="CLI").click()
+    expect(calls).to_have_text(["CLI", "CLI", "CLI", "JavaScript", "JavaScript"])
+    expect(sets).to_have_text(["JavaScript"] * len(DOCS_SETS))
+    assert page.evaluate(KEPT) == kept("CLI")
+    context.close()
+
+
 def main():
     ThreadingHTTPServer.request_queue_size = 128
     with ThreadingHTTPServer(("127.0.0.1", 0), Pages) as server:
@@ -191,7 +245,7 @@ def main():
         with sync_playwright() as driver:
             browser = launch(driver)
             for check in (check_nothing_kept_until_a_pick, check_receipt_and_tabs_share_the_choice,
-                          check_reference_follows_the_choice,
+                          check_reference_follows_the_choice, check_docs_follow_the_choice,
                           check_other_tabs_follow, check_pick_before_scripts_load):
                 try:
                     check(browser, site)
