@@ -122,7 +122,7 @@ def check_tabs_and_retry(browser, site):
         "The catalog could not be loaded. Check your connection and try again.")
     page.unroute("**/catalog.json")
     page.get_by_role("button", name="Try again").click()
-    expect(page.locator(".receipt .outcome h3")).to_have_text("Insufficient funds")
+    expect(page.locator(".receipt .outcome h2")).to_have_text("Insufficient funds")
     page.close()
 
 
@@ -180,7 +180,7 @@ def check_pasted_responses(browser, site):
 
     # Part of a response, without its braces, and a form body.
     paste(page, '"processorResponseCode": "2001"')
-    expect(page.locator(".receipt .outcome h3")).to_have_text("Insufficient funds")
+    expect(page.locator(".receipt .outcome h2")).to_have_text("Insufficient funds")
     form = "response=3&responsetext=Stop+Recurring&response_code=262"
     paste(page, form)
     expect(page.locator(".receipt .alert")).to_contain_text("STOP_RECURRING · 262")
@@ -193,7 +193,7 @@ def check_pasted_responses(browser, site):
     choices = page.locator(".matches li")
     expect(choices).to_have_count(9)
     choices.filter(has_text="Braintree").filter(has_text="merchantAdviceCode").get_by_role("button").click()
-    expect(page.locator(".receipt .outcome h3")).to_have_text("Payment stopped")
+    expect(page.locator(".receipt .outcome h2")).to_have_text("Payment stopped")
     assert receipt_json(page) == decline.decide(
         {"processor": "braintree", "api": "node", "field": "merchantAdviceCode", "code": "21"})
 
@@ -212,7 +212,7 @@ def check_pasted_details_stay_in_the_tab(browser, site):
     page.goto(site)
     started(page)
     paste(page, json.dumps(PERSONAL, indent=2))
-    expect(page.locator(".receipt .outcome h3")).to_have_text("Insufficient funds")
+    expect(page.locator(".receipt .outcome h2")).to_have_text("Insufficient funds")
     output = page.locator(".inspector-output")
     for tab in ("Summary", "JSON", "Code"):
         page.get_by_role("tab", name=tab).click()
