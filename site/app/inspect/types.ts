@@ -35,6 +35,15 @@ export interface DecisionView {
   sources?: SignalSource[];
   /** The text the view was read from, to tell when the box no longer holds it. */
   stamp?: TextStamp;
+  /** The smallest response that decides exactly as the receipt does, for the Code tab to write into its call. */
+  reproduction?: Reproduction;
+}
+
+export interface Reproduction {
+  /** Only field names, codes the catalog maps or that pass the strict rule, blanks and operation literals. */
+  response: Record<string, unknown>;
+  /** It needed a literal from operations.json besides the signals' own values. */
+  literals: boolean;
 }
 
 /** Where the value of one of a decision's signals sits in the text it was read from. */

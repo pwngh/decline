@@ -1,12 +1,10 @@
 import type { Matched, Source } from "@pwngh/decline";
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Code } from "../components/code.tsx";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { ExternalLink } from "../components/external-link.tsx";
 import { addedIn, label } from "../content/catalog.ts";
 import { ACTIONS } from "../content/meanings.ts";
 import { chooseLanguage, useLanguage } from "../language.ts";
 import { to } from "../site.ts";
-import { callCode, highlightCode } from "./code.ts";
 import {
   bandsOf,
   blocks,
@@ -23,7 +21,7 @@ import {
 } from "./outcome.ts";
 import { chipsOf, Provenance, type Trace } from "./provenance.tsx";
 import { Stamp, Why } from "./stamp.tsx";
-import { LANGUAGES, type DecisionView, type Language } from "./types.ts";
+import { LANGUAGES, type DecisionView } from "./types.ts";
 
 function Sources({ sources }: { sources: Source[] }) {
   return (
@@ -138,31 +136,34 @@ function cited(mapped: (Line & { entry: Matched })[], primary: Matched | undefin
   return groups;
 }
 
-function Json({ view }: { view: DecisionView }) {
-  const json = JSON.stringify(view.result, null, 2);
-  return <Code label="decide() result" html={highlightCode(json, "JSON")} />;
+type Panels = typeof import("./panels.tsx");
+
+let panels: Panels | undefined;
+let loading: Promise<unknown> | undefined;
+const listeners = new Set<() => void>();
+
+/** Loads the JSON and Code tabs' contents once, with the reading code or when one of them opens. A failed load is forgotten. */
+export function loadPanels() {
+  loading ??= import("./panels.tsx").then(
+    (module) => {
+      panels = module;
+      for (const listener of listeners) listener();
+    },
+    (error: unknown) => {
+      loading = undefined;
+      throw error;
+    },
+  );
+  return loading;
 }
 
-function CallCode({ view, language, onLanguage }: { view: DecisionView; language: Language; onLanguage: (next: Language) => void }) {
-  const response = "report" in view.result;
-  return (
-    <>
-      <div className="receipt-languages" role="group" aria-label="Language">
-        {LANGUAGES.map((name) => (
-          <button key={name} type="button" aria-pressed={name === language} onClick={() => onLanguage(name)}>
-            {name}
-          </button>
-        ))}
-      </div>
-      <Code label={language} html={highlightCode(callCode(language, view.call, response), language)} />
-      <p className="receipt-warning">
-        {response
-          ? "Read stops as well as primaryDecision. A stop applies even when the primary outcome is unresolved, and an empty list never authorizes a retry."
-          : "One field can miss a stop that another field of the same response carries. When you have the whole response, pass it as response instead."}
-      </p>
-    </>
-  );
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
 }
+
+// The Install section's languages. The Code tab follows its JavaScript, Python and PHP.
+const INSTALL = [...LANGUAGES, "CLI", "MCP"] as const;
 
 const TABS = ["Summary", "JSON", "Code"] as const;
 type Tab = (typeof TABS)[number];
@@ -182,11 +183,16 @@ export function Receipt({ view, scope, decorated = false, level = 3, trace }: Re
   // A short code shows large beside the heading, unless it is one item of several.
   const main = primary && lines.find(({ entry }) => entry && entry.field === primary.field && entry.code === primary.code);
   const [tab, setTab] = useState<Tab>("Summary");
-  // The Code tab follows the language chosen anywhere on the site.
+  // The Code tab follows the language chosen anywhere on the site, and keeps it while Install shows CLI or MCP.
   const language = useLanguage(LANGUAGES);
+  const install = useLanguage(INSTALL);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   // A Why panel can go without a toggle, with its tab or its result, so the open ones are reported after each render.
   useLayoutEffect(trace.onWhy);
+  const Panels = useSyncExternalStore(subscribe, () => panels, () => undefined);
+  useEffect(() => {
+    if (tab !== "Summary") void loadPanels().catch(() => {});
+  }, [tab]);
 
   function onKey(event: KeyboardEvent) {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
@@ -243,13 +249,9 @@ export function Receipt({ view, scope, decorated = false, level = 3, trace }: Re
       </div>
       <div className="receipt-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
         {tab === "Summary" && <Summary view={view} trace={trace} />}
-        {tab === "JSON" && <Json view={view} />}
-        {tab === "Code" && (
-          <CallCode
-            view={view}
-            language={language}
-            onLanguage={chooseLanguage}
-          />
+        {Panels && tab === "JSON" && <Panels.Json view={view} />}
+        {Panels && tab === "Code" && (
+          <Panels.CallCode view={view} language={language} waiting={install === "CLI" || install === "MCP"} onLanguage={chooseLanguage} />
         )}
       </div>
     </section>

@@ -9,6 +9,7 @@ import { locate } from "./locate.ts";
 import { operationLabel, providerFor } from "./operations.ts";
 import { textStamp } from "./outcome.ts";
 import { read, type Read } from "./read.ts";
+import { reproduce } from "./reproduce.ts";
 import type { DecideCall, DecisionView, InspectorView, Match, MatchesView } from "./types.ts";
 
 // The homepage's examples name their providers this way when the site is built.
@@ -61,7 +62,11 @@ interface StoredRow {
 /** The library's functions, bound to the catalog this tab loaded. */
 export interface Engine {
   bindings: Record<string, Binding>;
-  catalog: { dataVersion: string; entriesByScope: Record<string, unknown> };
+  catalog: {
+    dataVersion: string;
+    entriesByScope: Record<string, unknown>;
+    processors?: { processor: string; api: string; codePatterns?: Record<string, string | undefined> }[];
+  };
   /** Every `processor|api|field` the catalog has codes for. */
   scopes: string[];
   lookup: (input: LookupInput) => LookupResult;
@@ -398,6 +403,8 @@ function traced(engine: Engine, view: DecisionView, reading: Read, text: string)
   if (reading.value !== null && typeof reading.value === "object") {
     const sources = locate(reading, text, signals, engine, call);
     if (sources.length) out.sources = sources;
+    const reproduction = reproduce(engine, view, reading, sources);
+    if (reproduction) out.reproduction = reproduction;
   }
   return out;
 }

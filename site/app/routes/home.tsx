@@ -14,6 +14,8 @@ import { pageMeta, to } from "../site.ts";
 import "../styles/home.css";
 import type { Route } from "./+types/home";
 
+const LOCAL = ["CLI", "MCP"] as const;
+
 export function loader() {
   return { examples: EXAMPLES, pairs: PAIRS, matched: MATCHED, install: INSTALL, coverage: COVERAGE, status: STATUS };
 }
@@ -147,6 +149,8 @@ export default function Home({ loaderData: { examples, pairs, matched, install, 
           <LanguageTabs
             name="client"
             label="Client"
+            // The command line and the MCP server are this section's own: picking one keeps nothing.
+            local={LOCAL}
             samples={install.map(({ name, install: command, example, prints }) => ({
               choice: name,
               panel: (

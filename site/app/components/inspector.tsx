@@ -11,7 +11,7 @@ import { ReadNotice } from "../inspect/notice.tsx";
 import { OPERATIONS } from "../inspect/operations.ts";
 import { textStamp, unloaded } from "../inspect/outcome.ts";
 import { chipsOf, type Trace } from "../inspect/provenance.tsx";
-import { Receipt } from "../inspect/receipt.tsx";
+import { loadPanels, Receipt } from "../inspect/receipt.tsx";
 import { reveal } from "../inspect/reveal.ts";
 import { ToolLine } from "../inspect/toolline.tsx";
 import type { Answer, DecisionView, Example, MatchesView } from "../inspect/types.ts";
@@ -26,10 +26,10 @@ let warming: Promise<unknown> | undefined;
 
 /**
  * Loads what reading a response needs: the library, the catalog, the reading code and the code of the
- * /inspect route. React Router fetches a route's code at its first submission and reloads the page if
- * that fails, which would lose what was pasted. Loaded here first, a failure leaves a message and a
- * retry instead. A failed load is forgotten, so the next try asks again. The box's line numbers load
- * with it, though reading does not wait for them.
+ * /inspect route, and the receipt's JSON and Code tabs, so a read's tabs show at once. React Router fetches
+ * a route's code at its first submission and reloads the page if that fails, which would lose what was
+ * pasted. Loaded here first, a failure leaves a message and a retry instead. A failed load is forgotten, so
+ * the next try asks again. The box's line numbers load with it, though reading does not wait for them.
  */
 function warmUp() {
   void loadMarks().catch(() => {});
@@ -39,6 +39,7 @@ function warmUp() {
   warming ??= Promise.all([
     import("../browser/engine.ts").then(({ loadEngine }) => loadEngine()),
     import("../inspect/run.ts"),
+    loadPanels(),
     ...files.map((file) => import(/* @vite-ignore */ file)),
   ]).catch((error: unknown) => {
     warming = undefined;

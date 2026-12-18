@@ -1,5 +1,6 @@
 // The Code tab: the decide() call that reproduces a result, in each client's language. The values come
-// from the catalog and the chosen operation. A pasted response is never written into the code.
+// from the catalog and the chosen operation. Of a pasted response, only its smallest reproduction is
+// written into the code (reproduce.ts): field names, codes and the operation's own literals.
 import type { DecideCall, Language } from "./types.ts";
 
 function escapeHtml(text: string) {
@@ -10,16 +11,37 @@ function quote(value: string, language: Language) {
   return language === "PHP" ? `'${value.replaceAll("\\", "\\\\").replaceAll("'", "\\'")}'` : JSON.stringify(value);
 }
 
+const INDENT: Record<Language, string> = { JavaScript: "  ", Python: "    ", PHP: "    " };
+
+/** A key as each language writes it in a literal, with what comes between it and its value. */
+function keyOf(key: string, language: Language) {
+  if (language === "PHP") return `${quote(key, language)} => `;
+  return `${language === "JavaScript" && /^[A-Za-z_$][\w$]*$/u.test(key) ? key : JSON.stringify(key)}: `;
+}
+
+/** A value written as a literal of the language, for the call's `response` argument. */
+export function literal(value: unknown, language: Language, depth = 1): string {
+  if (value === null) return language === "Python" ? "None" : "null";
+  if (typeof value === "boolean") return language === "Python" ? (value ? "True" : "False") : String(value);
+  if (typeof value === "string") return quote(value, language);
+  if (typeof value !== "object") return String(value);
+  const list = Array.isArray(value);
+  const pad = INDENT[language].repeat(depth);
+  const items = Object.entries(value).map(([key, item]) => `${pad}${INDENT[language]}${list ? "" : keyOf(key, language)}${literal(item, language, depth + 1)},`);
+  const [open, close] = list || language === "PHP" ? ["[", "]"] : ["{", "}"];
+  return items.length ? `${open}\n${items.join("\n")}\n${pad}${close}` : `${open}${close}`;
+}
+
 function entries(call: DecideCall) {
   const keys = ["processor", "operation", "api", "field", "code"] as const;
   return keys.flatMap((key) => (call[key] === undefined ? [] : [[key, call[key]!] as const]));
 }
 
-/** The call as code, with the response read from a variable named `body`. */
-export function callCode(language: Language, call: DecideCall, response: boolean) {
+/** The call as code. `response` is the response it passes, as code: a literal or the variable `body`. */
+export function callCode(language: Language, call: DecideCall, response?: string) {
   const pairs = entries(call);
   if (language === "JavaScript") {
-    const args = [...pairs.map(([key, value]) => `  ${key}: ${quote(value, language)},`), ...(response ? ["  response: body,"] : [])];
+    const args = [...pairs.map(([key, value]) => `  ${key}: ${quote(value, language)},`), ...(response ? [`  response: ${response},`] : [])];
     return `import { decide } from "@pwngh/decline";
 
 const result = decide({
@@ -29,7 +51,7 @@ ${args.join("\n")}
 console.log(JSON.stringify(result, null, 2));`;
   }
   if (language === "Python") {
-    const args = [...pairs.map(([key, value]) => `    "${key}": ${quote(value, language)},`), ...(response ? ['    "response": body,'] : [])];
+    const args = [...pairs.map(([key, value]) => `    "${key}": ${quote(value, language)},`), ...(response ? [`    "response": ${response},`] : [])];
     return `import json
 
 from decline import decide
@@ -40,7 +62,7 @@ ${args.join("\n")}
 
 print(json.dumps(result, indent=2))`;
   }
-  const args = [...pairs.map(([key, value]) => `    '${key}' => ${quote(value, language)},`), ...(response ? ["    'response' => $body,"] : [])];
+  const args = [...pairs.map(([key, value]) => `    '${key}' => ${quote(value, language)},`), ...(response ? [`    'response' => ${response},`] : [])];
   return `<?php
 
 use function Decline\\decide;
