@@ -1,9 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent as CardDrag } from "react";
 import { useFetcher } from "react-router";
 import { label } from "../content/catalog.ts";
 import { useCopy } from "./copy.tsx";
 import { takeEarlyInput } from "../inspect/early.ts";
-import { Editor, loadMarks } from "../inspect/editor.tsx";
+import { Editor, loadMarks, useMarks } from "../inspect/editor.tsx";
+import { MAX_INPUT, TOO_LONG } from "../inspect/limits.ts";
 import { initial, reduce, type Effect, type Event as InspectorEvent, type State } from "../inspect/machine.ts";
 import { ReadNotice } from "../inspect/notice.tsx";
 import { OPERATIONS } from "../inspect/operations.ts";
@@ -109,6 +110,11 @@ function lineTop(node: HTMLTextAreaElement, line: number) {
 /** Keys that scroll the page when focus is not in a field. */
 const SCROLL_KEYS = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "]);
 
+/** Whether a drag carries files, as dragging one from the desktop does, rather than text. */
+const carriesFiles = (data: DataTransfer | null) => !!data?.types.includes("Files");
+/** Whether an event happened on an inspector's card, which reads a file dropped on it. */
+const onCard = (target: EventTarget | null) => target instanceof Element && !!target.closest(".inspector-form");
+
 export interface InspectorProps {
   examples: Example[];
   /** Text to read as soon as the inspector opens, such as a response pasted into search. */
@@ -153,6 +159,16 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
   // A paste or drop not yet followed by the person scrolling the box, so its result scrolls the box to it.
   const pasted = useRef(false);
   const [copy, copied] = useCopy();
+  // What the tool line last said, such as "Formatted.", or why a file was not read.
+  const [notice, setNotice] = useState("");
+  // A file dragged over the card, and how many of the card's elements it is over: one it enters is
+  // counted before the one it leaves.
+  const [dropping, setDropping] = useState(false);
+  const drags = useRef(0);
+  const picker = useRef<HTMLInputElement>(null);
+  // Format and Minify, which load with the line numbers, and whether the box's text is changing by them.
+  const tools = useMarks();
+  const formatting = useRef(false);
 
   function dispatch(event: InspectorEvent) {
     const { state: next, effects } = reduce(current.current, event);
@@ -251,6 +267,7 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
   useEffect(() => {
     const onHide = () => {
       setExpanded(false);
+      setNotice("");
       dispatch({ type: "pagehide" });
     };
     addEventListener("pagehide", onHide);
@@ -285,12 +302,78 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
     };
   }, []);
 
+  // A file dropped anywhere but on the card is refused, so the browser does not open it in place of the page.
+  useEffect(() => {
+    const refuse = (event: DragEvent) => {
+      if (!carriesFiles(event.dataTransfer) || onCard(event.target)) return;
+      event.preventDefault();
+      event.dataTransfer!.dropEffect = "none";
+      drags.current = 0;
+      setDropping(false);
+    };
+    addEventListener("dragover", refuse);
+    addEventListener("drop", refuse);
+    return () => {
+      removeEventListener("dragover", refuse);
+      removeEventListener("drop", refuse);
+    };
+  }, []);
+
   useEffect(() => {
     const data = fetcher.data;
     if (fetcher.state !== "idle" || !data || handled.current === data) return;
     handled.current = data;
     dispatch({ type: "result", ticket: data.ticket, view: data });
   }, [fetcher.state, fetcher.data]);
+
+  /**
+   * Reads a file dropped on the card or opened with Open file…, as a paste of its text. Only its type, its
+   * size and its text are read: its name is never shown or kept.
+   */
+  async function openFile(file: File) {
+    if (file.type && !/^text\/|json|xml/.test(file.type)) return setNotice("Use a JSON or text file.");
+    // A character takes at most three bytes, after a byte order mark of three, so a larger file is too long.
+    if (file.size > MAX_INPUT * 3 + 3) return setNotice(TOO_LONG);
+    const read = await file.text().catch(() => undefined);
+    if (read === undefined) return setNotice("This file could not be read.");
+    // The box keeps each line break as one character, so text with others would never match it.
+    const text = read.replace(/\r\n?/g, "\n");
+    if (text.length > MAX_INPUT) return setNotice(TOO_LONG);
+    // An empty file leaves the box as it was.
+    if (!text.trim()) return setNotice("This file is empty.");
+    setNotice("");
+    pasted.current = true;
+    dispatch({ type: "input", text, cause: "file" });
+  }
+
+  /** A file dragged over the card shows the drop frame, and is read once dropped. Dragged text is the box's own. */
+  function onDrag(event: CardDrag) {
+    if (!carriesFiles(event.dataTransfer)) return;
+    event.preventDefault();
+    const { type } = event;
+    if (type === "dragover") event.dataTransfer.dropEffect = "copy";
+    else {
+      drags.current = type === "dragenter" ? drags.current + 1 : type === "dragleave" ? Math.max(0, drags.current - 1) : 0;
+      setDropping(drags.current > 0);
+    }
+    const file = type === "drop" && event.dataTransfer.files[0];
+    if (file) void openFile(file);
+  }
+
+  /** Formats the person's JSON, or minifies it once formatted, as an edit that ⌘/Ctrl+Z undoes. */
+  function format() {
+    const node = box.current;
+    if (!node || !tools || shown === undefined) return;
+    let undoable = false;
+    formatting.current = true;
+    try {
+      undoable = tools.replaceText(node, formatted ? tools.reindent(shown, "") : shown);
+    } finally {
+      formatting.current = false;
+    }
+    if (!undoable) dispatch({ type: "input", text: node.value, cause: "format" });
+    setNotice(`${formatted ? "Minified." : "Formatted."}${undoable ? "" : " Undo is not available in this browser."}`);
+  }
 
   /** Selects part of the box, with its line scrolled into view, and remembers where to return on Esc. */
   function select(start: number, end: number, line: number, from: HTMLElement) {
@@ -314,7 +397,7 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
   const example = phase.name === "example" ? phase.index : null;
   // A pick keeps its list in view, marked, while its decision is read and after.
   const matches = list ?? (view?.kind === "matches" ? { view, picked: undefined } : null);
-  // Expand is for the person's own text, once it is taller than the box.
+  // Expand is for the person's own text, once it is taller than the box. So are Format and Minify, for JSON.
   const expandable = example === null && (overflow || expanded);
   const decision = view?.kind === "decision" ? view : null;
   // After a detection the menu stays on Detect and names what it found, until new text or another choice.
@@ -351,6 +434,9 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
     pasted.current = false;
   }, [view]);
 
+  const shown = useMemo(() => (example === null ? tools?.pretty(state.text) : undefined), [tools, example, state.text]);
+  const formatted = shown === state.text.trim();
+
   return (
     <div
       className={`inspector${decorated ? " decorated" : ""}`}
@@ -362,7 +448,14 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
       }}
       onPointerLeave={() => activate(null)}
     >
-      <form className="inspector-form" aria-label="Inspect a payment response">
+      <form
+        className="inspector-form"
+        aria-label="Inspect a payment response"
+        onDragEnter={onDrag}
+        onDragOver={onDrag}
+        onDragLeave={onDrag}
+        onDrop={onDrag}
+      >
         <div className="inspector-head">
           <label htmlFor={`${id}-text`}>Response, field or code</label>
           {detected && (
@@ -394,6 +487,9 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
           expanded={expanded}
           selectOnFocus={example !== null}
           onText={(text, cause) => {
+            // The edit Format or Minify makes comes as an input event, like typing.
+            if (formatting.current) return dispatch({ type: "input", text, cause: "format" });
+            setNotice("");
             pasted.current = cause === "paste" || cause === "drop";
             dispatch({ type: "input", text, cause });
           }}
@@ -411,20 +507,36 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
           onOverflow={setOverflow}
           marks={decision && !edited ? { marks: chips, active: trace.active, onActive: activate } : undefined}
         />
-        {(examples.length > 0 || expandable) && (
-          <ToolLine
-            examples={examples}
-            example={example}
-            onExample={(index) => {
-              setExpanded(false);
-              dispatch({ type: "example", index });
-            }}
-            box={`${id}-text`}
-            expandable={expandable}
-            expanded={expanded}
-            onExpand={() => setExpanded(!expanded)}
-          />
-        )}
+        <ToolLine
+          examples={examples}
+          example={example}
+          onExample={(index) => {
+            setExpanded(false);
+            setNotice("");
+            dispatch({ type: "example", index });
+          }}
+          box={`${id}-text`}
+          canFormat={shown !== undefined}
+          formatted={formatted}
+          onFormat={format}
+          expandable={expandable}
+          expanded={expanded}
+          onExpand={() => setExpanded(!expanded)}
+          onOpenFile={() => picker.current?.click()}
+          notice={notice}
+        />
+        {/* The picker Open file… opens. Its value is emptied at once, so the page keeps no file name. */}
+        <input
+          ref={picker}
+          type="file"
+          accept=".json,.txt,application/json,text/plain"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void openFile(file);
+          }}
+        />
         <div className="inspector-foot">
           <span id={`${id}-privacy`} className="privacy">
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
@@ -437,6 +549,7 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
             className="inspector-clear script-only"
             onClick={() => {
               setExpanded(false);
+              setNotice("");
               dispatch({ type: "clear" });
             }}
           >
@@ -447,6 +560,11 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
             Inspect
           </button>
         </div>
+        {dropping && (
+          <p className="drop-note" aria-hidden="true">
+            Drop to read. It stays in this tab.
+          </p>
+        )}
       </form>
       <div className="inspector-output" ref={output} aria-busy={busy}>
         <p className={`inspector-status${status.quiet ? " is-quiet" : ""}`} role="status">

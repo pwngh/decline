@@ -75,8 +75,9 @@ FUNCTIONS = {"lookup": "lookup", "inspect": "inspect", "inspectBatch": "inspect-
 ADDED_LINKS = {"reference/": [f"{BASE}reference/#{anchor}-returns" for anchor in FUNCTIONS.values()]}
 # Gzipped size limits, in bytes, for the homepage's first load and for what it loads later, by chunk name. The
 # preloaded sum was 154,000 until the docs pages' language choice and styles, which every page loads, added about
-# 3,300 bytes to it.
-FIRST_LOAD = {"index.html": 16_000, "preloaded": 157_500, "inspector.js": 15_000, "inspector.css": 3_500,
+# 3,300 bytes to it. The inspector chunk was 15,000 until the receipt's field chips and the card's file drops,
+# which work from the first paint, took it to 15,235.
+FIRST_LOAD = {"index.html": 16_000, "preloaded": 157_500, "inspector.js": 16_000, "inspector.css": 3_500,
               "operations.js": 3_000, "home.js": 3_000, "home.css": 2_600}
 LATER = {"run.js": 14_000, "marks.js": 6_000, "tree.js": 3_000, "search-dialog.js": 6_000}
 # Links the menu changes on a page, as (old, new).

@@ -74,7 +74,8 @@ export interface State {
   lastSubmit: SubmitFields | null;
 }
 
-type TextCause = "type" | "paste" | "drop" | "file";
+/** How text changed: typed, pasted, dropped, read from a file, or formatted or minified by the tool line. */
+type TextCause = "type" | "paste" | "drop" | "file" | "format";
 
 export type Event =
   | { type: "input"; text: string; cause: TextCause }
@@ -200,7 +201,10 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
           effects: stopTimers,
         };
       }
-      if (event.cause !== "type") return submit(next, event.cause, { text: event.text, operation: next.ui.operation });
+      // A paste, a drop or a file is read at once. Format and Minify wait like typing, and never scroll.
+      if (event.cause !== "type" && event.cause !== "format") {
+        return submit(next, event.cause, { text: event.text, operation: next.ui.operation });
+      }
       // A read under way is dropped: its text is gone. The result shown stays, out of date, until the next one.
       const reading = phase.name === "reading";
       return {

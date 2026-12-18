@@ -124,6 +124,21 @@ describe("R2 to R4: typing", () => {
     assert.equal(state.ticket, pasted.ticket + 1);
     assert.equal(state.commit, null);
   });
+
+  test("R4: Format and Minify wait like typing, drop a read under way, and never scroll", () => {
+    const pasted = after(initial(EXAMPLES), { type: "input", text: STRIPE, cause: "paste" }).state;
+    const formatted = JSON.stringify(JSON.parse(STRIPE), null, 2);
+    const { state, effects } = after(pasted, { type: "input", text: formatted, cause: "format" });
+    assert.deepEqual(state.phase, { name: "typing" });
+    assert.equal(state.text, formatted);
+    assert.equal(state.ticket, pasted.ticket + 1);
+    assert.equal(state.commit, null);
+    assert.deepEqual(effects, [{ type: "cancel", name: "slow" }, { type: "timer", name: "debounce", ms: 350 }]);
+    const paused = after(state, { type: "debounced" });
+    assert.deepEqual(paused.state.phase, { name: "reading", cause: "type", slow: false });
+    assert.equal(paused.state.commit, null);
+    assert.ok(!has(paused.effects, "reveal"));
+  });
 });
 
 describe("R5: a paste", () => {
@@ -134,6 +149,15 @@ describe("R5: a paste", () => {
     assert.deepEqual(submits(effects), [{ type: "submit", ticket: 1, fields: { text: STRIPE, operation: "", ticket: "1" } }]);
     assert.ok(effects.some((effect) => effect.type === "timer" && effect.name === "slow" && effect.ms === 400));
     assert.deepEqual(state.lastSubmit, { text: STRIPE, operation: "", ticket: "1" });
+  });
+
+  test("so is a file dropped on the card or opened with Open file…", () => {
+    for (const cause of ["drop", "file"] as const) {
+      const { state, effects } = after(initial(EXAMPLES), { type: "input", text: STRIPE, cause });
+      assert.deepEqual(state.phase, { name: "reading", cause, slow: false });
+      assert.deepEqual(state.commit, { ticket: state.ticket, cause });
+      assert.deepEqual(submits(effects), [{ type: "submit", ticket: 1, fields: { text: STRIPE, operation: "", ticket: "1" } }]);
+    }
   });
 });
 

@@ -857,6 +857,7 @@ def check_closing(browser, site):
         expect(dialog.get_by_role("button", name="2001", exact=True)).to_be_visible()
 
     button.click()
+    loaded(page)
     fill()
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
