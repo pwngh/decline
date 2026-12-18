@@ -48,9 +48,41 @@
 .editor-mark.is-stop { border-bottom: 3px double #c5f2d3; }
 .editor-mark.is-active { outline: 1px solid #fff; }
 .editor-mirror.is-off .editor-mark { visibility: hidden; }
+/* A marked value's line, while a pointer is on its field or its Why panel is open: a bar at the numbers' edge. */
+.editor-line.is-active .editor-num { color: #fff; }
+.editor-line.is-active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: calc(100% + .65rem);
+  bottom: 0;
+  width: 3px;
+  visibility: visible;
+  background: #c5f2d3;
+}
+.editor-mirror.is-off .editor-line::before { visibility: hidden; }
+/* An arrow on the box's edge points to a marked value scrolled out of view. A finger has no pointer to follow. */
+.editor-arrow {
+  position: absolute;
+  left: 1px;
+  display: none;
+  justify-content: center;
+  width: calc(var(--numbers) - 1px);
+  padding: .2rem 0;
+  background: #192928;
+  color: #c5f2d3;
+  pointer-events: none;
+}
+.editor-arrow.is-up { top: 1px; border-radius: .25rem 0 0; }
+.editor-arrow.is-down { bottom: 1px; border-radius: 0 0 0 .25rem; }
+@media (hover: hover) and (pointer: fine) {
+  .editor-arrow { display: flex; }
+}
 
 @media (forced-colors: active) {
   .editor-num { color: GrayText; }
   .editor-mark { border-bottom-color: Highlight; }
   .editor-mark.is-active { background: Mark; color: MarkText; }
+  .editor-line.is-active::before { forced-color-adjust: none; background: Highlight; }
+  .editor-arrow { color: Highlight; }
 }

@@ -1,5 +1,5 @@
 import type { Matched, Source } from "@pwngh/decline";
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Code } from "../components/code.tsx";
 import { ExternalLink } from "../components/external-link.tsx";
 import { addedIn, label } from "../content/catalog.ts";
@@ -75,7 +75,7 @@ function Summary({ view, trace }: { view: DecisionView; trace: Trace }) {
       {step && (
         // Below a stop band the next step is plain text, not a second box.
         <div className={mapped.some(({ entry }) => warns(entry)) ? "next after-stop" : "next"}>
-          <details className="next-why">
+          <details className="next-why" onToggle={trace.onWhy}>
             <summary data-signal={main?.signal}>
               <strong>Next step</strong>
             </summary>
@@ -185,6 +185,8 @@ export function Receipt({ view, scope, decorated = false, level = 3, trace }: Re
   // The Code tab follows the language chosen anywhere on the site.
   const language = useLanguage(LANGUAGES);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  // A Why panel can go without a toggle, with its tab or its result, so the open ones are reported after each render.
+  useLayoutEffect(trace.onWhy);
 
   function onKey(event: KeyboardEvent) {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];

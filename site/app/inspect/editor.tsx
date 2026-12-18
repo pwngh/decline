@@ -10,7 +10,8 @@ type MarksModule = typeof import("./marks.tsx");
 /** The values a receipt read, for the box to mark while it holds the text they were read from. */
 export interface Traced {
   marks: { signal: number; kind: MarkKind; value: Span }[];
-  active: number | null;
+  /** The signals to mark, between spaces: first the one a pointer is on, or none, then those of open Why panels. */
+  active: string;
   onActive(signal: number | null): void;
 }
 

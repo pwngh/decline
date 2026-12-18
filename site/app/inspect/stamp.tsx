@@ -48,6 +48,12 @@ export function Why({ view, signal, trace }: { view: DecisionView; signal: numbe
             <button type="button" className="script-only" onClick={() => trace.onCopy(signal)}>
               Copy path
             </button>
+            {/* A chip's tap leaves the keyboard closed, so a finger gets to the value from here. */}
+            {trace.touch && (
+              <button type="button" onClick={(event) => trace.onEdit(signal, event.currentTarget)}>
+                {`Edit at line ${source.value.line}`}
+              </button>
+            )}
           </>
         )}
       </p>
@@ -111,7 +117,7 @@ export function Stamp({ view, heading, code, level, bands, compact, trace }: Sta
         const opened = open[i] === true;
         return (
           <div key={`${band.field} ${band.label}`} className={`alert${cut ? " is-clampable" : ""}${opened ? " is-open" : ""}`}>
-            <details className="band-why">
+            <details className="band-why" onToggle={trace.onWhy}>
               <summary data-signal={band.signal}>
                 <b>{band.label}</b>
                 {band.adds && <span className="band-adds">{`adds to ${band.adds}`}</span>}

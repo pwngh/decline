@@ -326,6 +326,26 @@
 .chip.is-stop { border: 2px solid var(--red); }
 .chip:is(.is-unknown, .is-invalid) { border-style: dashed; }
 .chip.is-active { outline: 2px solid var(--ink); }
+/* Under a mouse, a chip shows an icon at its end that copies its path. */
+.chip-slot { position: relative; display: inline-flex; }
+.chip-copy { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .chip-slot:hover .chip-copy {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: calc(100% - 1px);
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 100%;
+    padding: 0;
+    border: 1px solid #c9c2b4;
+    border-radius: 0 .3rem .3rem 0;
+    background: white;
+    color: var(--accent);
+  }
+}
 .edited { color: var(--muted); font-size: .8125rem; }
 .band-adds {
   margin-left: auto;

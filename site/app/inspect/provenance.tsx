@@ -24,8 +24,15 @@ export interface Trace {
   fold: number;
   /** Opens the receipt's pair in Side by side, on the homepage. */
   compare?: () => void;
+  /** A finger pressed last in the inspector, so a Why panel offers to put the caret at its line. */
+  touch: boolean;
+  /** Shows a value in the box: selected, or for a finger only marked and scrolled to, so the keyboard stays closed. */
   onShow(signal: number, from: HTMLElement): void;
   onCopy(signal: number): void;
+  /** Puts the caret after a value, for a finger that means to change it. */
+  onEdit(signal: number, from: HTMLElement): void;
+  /** A Why panel opened or closed. While one is open, the box marks its line. */
+  onWhy(): void;
 }
 
 /** What a band does, in the words of its chip and its Why panel. */
@@ -66,7 +73,8 @@ let hydrated = false;
 
 /**
  * The chips are plain text in the prerendered page. Once the page's scripts run they become buttons in a
- * toolbar: arrows move between them, Enter shows the value in the box and Shift+Enter copies its path.
+ * toolbar: arrows move between them, Enter shows the value in the box and Shift+Enter copies its path. A mouse
+ * over a chip shows an icon at its end that copies the path.
  */
 export function Provenance({ chips, trace }: { chips: Chip[]; trace: Trace }) {
   const [ready, setReady] = useState(hydrated);
@@ -121,21 +129,27 @@ export function Provenance({ chips, trace }: { chips: Chip[]; trace: Trace }) {
       {shown.map((chip, i) => {
         const className = `chip is-${chip.kind}${chip.signal === trace.active ? " is-active" : ""}`;
         return ready ? (
-          <button
-            key={chip.signal}
-            {...roving(i)}
-            className={className}
-            data-signal={chip.signal}
-            aria-label={`${chip.name}. Show in response`}
-            onClick={(event) => trace.onShow(chip.signal, event.currentTarget)}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" || !event.shiftKey) return;
-              event.preventDefault();
-              trace.onCopy(chip.signal);
-            }}
-          >
-            {chip.text}
-          </button>
+          <span key={chip.signal} className="chip-slot" data-signal={chip.signal}>
+            <button
+              {...roving(i)}
+              className={className}
+              aria-label={`${chip.name}. Show in response`}
+              onClick={(event) => trace.onShow(chip.signal, event.currentTarget)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || !event.shiftKey) return;
+                event.preventDefault();
+                trace.onCopy(chip.signal);
+              }}
+            >
+              {chip.text}
+            </button>
+            {/* Shown only under a mouse. Keys copy with Shift+Enter, so the icon takes no Tab stop. */}
+            <button type="button" className="chip-copy" tabIndex={-1} aria-label="Copy path" onClick={() => trace.onCopy(chip.signal)}>
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M5 1h9v10h-2V3H5Zm-3 4h8v10H2Zm2 2v6h4V7Z" fill="currentColor" />
+              </svg>
+            </button>
+          </span>
         ) : (
           <span key={chip.signal} className={className}>
             {chip.text}

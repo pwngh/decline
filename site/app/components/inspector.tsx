@@ -175,8 +175,13 @@ export function Inspector({
   // Whether the person's text is taller than the box, and whether they let the box grow.
   const [overflow, setOverflow] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  // The signal a mouse is over, in the receipt or in the box, for the view it belongs to.
+  // The signal a mouse is over, in the receipt or in the box, or a finger last showed, for the view it belongs to.
   const [hover, setHover] = useState<{ view: unknown; signal: number } | null>(null);
+  // The signals of the open Why panels, as the receipt shows them, which the box marks.
+  const [whys, setWhys] = useState("");
+  // How the last press in the inspector began, and whether that was a finger.
+  const input = useRef("");
+  const [touch, setTouch] = useState(false);
   // A paste or drop not yet followed by the person scrolling the box, so its result scrolls the box to it.
   const pasted = useRef(false);
   const [copy, copied] = useCopy();
@@ -416,15 +421,20 @@ export function Inspector({
     setNotice(`${formatted ? "Minified." : "Formatted."}${undoable ? "" : " Undo is not available in this browser."}`);
   }
 
-  /** Selects part of the box, with its line scrolled into view, and remembers where to return on Esc. */
-  function select(start: number, end: number, line: number, from: HTMLElement) {
+  /**
+   * Selects part of the box, with its line scrolled into view, and remembers where to return on Esc. For a finger
+   * the box only scrolls to the line, without focus, so a phone keeps its keyboard closed.
+   */
+  function select(start: number, end: number, line: number, from: HTMLElement, tap = false) {
     const node = box.current;
     if (!node) return;
-    node.focus({ preventScroll: true });
-    node.setSelectionRange(start, end);
+    if (!tap) {
+      node.focus({ preventScroll: true });
+      node.setSelectionRange(start, end);
+      returnTo.current = from;
+    }
     node.scrollTop = Math.max(0, lineTop(node, line) - node.clientHeight / 3);
     node.scrollIntoView({ block: "nearest" });
-    returnTo.current = from;
   }
 
   /**
@@ -434,7 +444,7 @@ export function Inspector({
    */
   function onEscape(event: KeyboardEvent<HTMLElement>) {
     const root = event.currentTarget;
-    if (event.key !== "Escape" || event.nativeEvent.isComposing || !root.querySelector("[open],.is-open,.chip:nth-child(7)")) return;
+    if (event.key !== "Escape" || event.nativeEvent.isComposing || !root.querySelector("[open],.is-open,.chip-slot:nth-child(7)")) return;
     event.preventDefault();
     event.stopPropagation();
     for (const panel of root.querySelectorAll("details")) {
@@ -469,19 +479,32 @@ export function Inspector({
   const pair = decision?.pair;
   const activate = (signal: number | null) =>
     setHover((now) => (signal === null ? null : now?.view === view && now.signal === signal ? now : { view, signal }));
+  const active = hover?.view === view ? hover.signal : null;
   const trace: Trace = {
-    active: hover?.view === view ? hover.signal : null,
+    active,
     edited,
     fold,
     compare: onCompare && pair !== undefined ? () => onCompare(pair) : undefined,
+    touch,
     onShow(signal, from) {
       const source = sourceOf(signal);
-      if (source && !edited) select(source.value.start, source.value.end, source.value.line, from);
-      else box.current?.focus();
+      const tap = input.current === "touch";
+      if (tap) activate(signal);
+      if (source && !edited) select(source.value.start, source.value.end, source.value.line, from, tap);
+      else if (!tap) box.current?.focus();
     },
     onCopy(signal) {
       const source = sourceOf(signal);
       if (source) void copy(source.path, "Path copied.");
+    },
+    onEdit(signal, from) {
+      const source = sourceOf(signal);
+      if (source && !edited) select(source.value.end, source.value.end, source.value.line, from);
+      else box.current?.focus();
+    },
+    onWhy() {
+      const open = output.current?.querySelectorAll<HTMLElement>("details[open] > [data-signal]") ?? [];
+      setWhys([...open].map((summary) => summary.dataset.signal).join(" "));
     },
   };
 
@@ -510,7 +533,10 @@ export function Inspector({
         const signal = (event.target as Element).closest<HTMLElement>("[data-signal]")?.dataset.signal;
         activate(signal ? Number(signal) : null);
       }}
-      onPointerLeave={() => activate(null)}
+      onPointerLeave={(event) => event.pointerType === "mouse" && activate(null)}
+      // WebKit reports a tap's click as a mouse's, so a press is known by how it began.
+      onPointerDownCapture={(event) => setTouch((input.current = event.pointerType) === "touch")}
+      onKeyDownCapture={() => (input.current = "")}
       onKeyDown={onEscape}
     >
       <form
@@ -570,7 +596,7 @@ export function Inspector({
             return true;
           }}
           onOverflow={setOverflow}
-          marks={decision && !edited ? { marks: chips, active: trace.active, onActive: activate } : undefined}
+          marks={decision && !edited ? { marks: chips, active: `${active ?? ""} ${whys}`, onActive: activate } : undefined}
         />
         <ToolLine
           examples={examples}
