@@ -153,7 +153,8 @@ function Summary({ view, level }: { view: DecisionView; level: 2 | 3 }) {
         <p className="caution">This result does not authorize a retry.</p>
       )}
       {mapped.length > 0 && (
-        <details className="receipt-cited">
+        // Each new result starts with its sources closed.
+        <details key={matchedLine(view)} className="receipt-cited">
           <summary>Sources</summary>
           {cited(mapped, primary, decision).map(({ line: { entry, field, index }, sources }) => (
             <div key={`${field}${index ?? ""}`}>
