@@ -7,7 +7,7 @@ import { createEngine } from "./engine.ts";
 import { formatLink } from "./link.ts";
 import { copyNote, formatNote, noteParts } from "./note.ts";
 import { inspectText } from "./run.ts";
-import type { DecisionView, InspectorView, MatchesView } from "./types.ts";
+import type { BatchView, DecisionView, InspectorView, MatchesView } from "./types.ts";
 
 const root = new URL("../../../", import.meta.url);
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -116,4 +116,15 @@ test("a note with no catalog code has no link, and still names the catalog", () 
     ["No catalog match · Braintree / transaction", "Read: `processorResponseCode` (a value not in the catalog)", `decline ${VERSION}`].join("\n"),
   );
   assert.equal(note(read({ foo: "bar" }, "braintree transaction")).text, `No catalog match · Braintree / transaction\ndecline ${VERSION}`);
+});
+
+test("each event carries the note it has when read alone, one with no catalog code too", () => {
+  const attempts = [{ status: "processor_declined", processorResponseCode: "2001", merchantAdviceCode: "21" }, { processorResponseCode: "zq7v" }];
+  const batch = inspectText(engine, { text: JSON.stringify(attempts, null, 2), operation: "" }) as BatchView;
+  assert.equal(batch.kind, "batch");
+  const events = batch.events.map(({ view }) => decision(view));
+  assert.deepEqual(events.map((view) => view.note), attempts.map((attempt) => read(attempt).note));
+  // With no catalog code there is no link, and the note still names the catalog.
+  assert.equal(events[1]!.share, undefined);
+  assert.equal(note(events[1]!).text.split("\n").at(-1), `decline ${VERSION}`);
 });

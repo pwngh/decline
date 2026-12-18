@@ -229,6 +229,9 @@ WEBHOOK_LINK = ("#receipt=1&p=braintree&o=transaction" + "".join(f"&f={field}:{c
 WEBHOOK_TEXT = json.dumps(dict(WEBHOOK_ITEMS), indent=2)
 # What would say where a read sat in the text: the keys around it, a path or an index, a line or a column.
 PLACES = re.compile(r"subject|subscription|transactions|customer|attempts|\$|%24|\[|%5B|\bline\b|\bcolumn\b", re.I)
+# What would say where a read sat in a note, whose catalog text has words of its own: the receipt's line on where it was
+# read, a path or an index, a line or a column.
+NOTE_PLACES = re.compile(r"Read from|\$\.|\[\d|\bline \d|\bcolumn \d")
 ADDRESS = "[location.href, history.length, document.title]"
 
 
@@ -652,11 +655,57 @@ def check_copy_link_on_events_and_parts(browser, site):
     context.close()
 
 
+def check_copy_note_on_events_and_parts(browser, site):
+    """Copy note on an event writes the note of the event shown, and on a part or the webhook the note of the object
+    read: the note each has when pasted alone, whose link is the one Copy link writes for it, and nothing that says
+    where it was read from, no path, line or column. An event with no catalog code has its note too, without a link."""
+    context, page, problems = homepage(browser, site, **CLIPBOARD)
+    attempts = [ATTEMPTS[0], ATTEMPTS[1], {"processorResponseCode": "zq7v"}]
+    alone = []
+    for attempt in attempts:
+        paste(page, json.dumps(attempt, indent=2), "braintree transaction")
+        alone.append(copy_note(page))
+    assert alone[2] == "\n".join(["Invalid for this field · Braintree / transaction",
+                                  "Read: `processorResponseCode` (a value the library does not accept)",
+                                  f"decline {VERSION}"]), alone
+
+    radios = receipt(page).get_by_role("radiogroup", name="Events").get_by_role("radio")
+    paste(page, json.dumps(attempts, indent=2), "braintree transaction")
+    expect(radios).to_have_count(3)
+    for event in (1, 2, 0):
+        radios.nth(event).click()
+        expect(radios.nth(event)).to_have_attribute("aria-checked", "true")
+        note = copy_note(page)
+        assert note == alone[event] and not NOTE_PLACES.search(note), (event, note)
+        if event != 2:
+            assert note.endswith(f"decline {VERSION} · {copy_link(page)}"), (event, note)
+
+    detect(page)
+    paste(page, json.dumps({"customer": {"email": EMAIL}, "attempts": ATTEMPTS}, indent=2))
+    page.locator(".nested-offer").get_by_role("button").nth(1).click()
+    settled(page)
+    expect(receipt(page).locator(".ticket span")).to_have_text("Part · transaction")
+    note = copy_note(page)
+    assert note == alone[1] and not NOTE_PLACES.search(note), note
+
+    paste(page, WEBHOOK_TEXT, "braintree transaction")
+    transaction = copy_note(page)
+    detect(page)
+    real_paste(page, WEBHOOK)
+    settled(page)
+    expect(receipt(page).locator(".ticket span")).to_have_text("Detected · transaction")
+    note = copy_note(page)
+    assert note == transaction and note.endswith(f"decline {VERSION} · {site}{WEBHOOK_LINK}"), note
+    assert not NOTE_PLACES.search(note), note
+    assert not problems, problems
+    context.close()
+
+
 CHECKS = (check_code_tab_follows_install, check_reproduction_fallback, check_reproduction_leaves_out_identifiers,
           check_code_tab_inlines_only_codes, check_code_tab_names_the_release, check_copy_link_codes_only,
-          check_webhook_link_opens_its_transaction, check_copy_link_on_events_and_parts, check_copy_note,
-          check_note_holds_no_secrets, check_receipt_link_loads, check_receipt_link_rejects_junk,
-          check_address_never_changes, check_receipt_link_elsewhere_opens_the_dialog,
+          check_webhook_link_opens_its_transaction, check_copy_link_on_events_and_parts,
+          check_copy_note_on_events_and_parts, check_copy_note, check_note_holds_no_secrets, check_receipt_link_loads,
+          check_receipt_link_rejects_junk, check_address_never_changes, check_receipt_link_elsewhere_opens_the_dialog,
           check_receipt_link_after_back_forward, check_shown_holds_no_secrets)
 
 
