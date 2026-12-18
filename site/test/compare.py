@@ -468,6 +468,14 @@ def check_column_headings(browser, site):
             started(page)
             table = page.get_by_role("table", name="Code comparison")
             expect(table).to_be_visible()
+            # Each heading stands over its own column.
+            misplaced = table.evaluate("""table => [...table.tBodies[0].rows[0].cells].slice(1).filter(cell => {
+                const heading = table.tHead.rows[0].cells[cell.cellIndex].getBoundingClientRect();
+                const box = cell.getBoundingClientRect();
+                const middle = (heading.left + heading.right) / 2;
+                return middle < box.left || middle > box.right;
+            }).map(cell => cell.dataset.record)""")
+            assert not misplaced, (width, misplaced)
             for cell in body_row(table, "Sources").locator("td").all():
                 source = cell.get_by_role("link").last
                 source.focus()

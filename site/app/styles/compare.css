@@ -173,7 +173,8 @@ main p.compare-warning { border-color: var(--red); background: #ffede6; color: #
       font-weight: 650;
     }
     .compare-scroll.count-2 tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .compare-scroll.count-2 thead th { display: block; position: static; }
+    /* The hidden Code heading stays out of the grid, so each code's heading stands over its column. */
+    .compare-scroll.count-2 thead th:not(:first-child) { display: block; position: static; }
     .compare-scroll.count-2 thead { position: sticky; top: 0; z-index: 1; }
     .compare-scroll.count-2 tbody :is(a, button) { scroll-margin-top: 7.5rem; }
     .compare-scroll:not(.count-2) tbody :is(a, button) { scroll-margin-top: 1rem; }
