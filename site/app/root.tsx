@@ -1,15 +1,8 @@
 import { Links, Meta, Outlet, Scripts } from "react-router";
 import icon from "../../docs/icon.png";
 import type { Route } from "./+types/root";
-import { to } from "./site.ts";
+import { POLICY, to } from "./site.ts";
 import "./styles/site.css";
-
-/**
- * GitHub Pages cannot send headers, so every page carries its security policy as a meta tag.
- * entry.server.tsx adds the exact hash of each inline block React Router writes.
- */
-const POLICY =
-  "default-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'";
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: icon },
