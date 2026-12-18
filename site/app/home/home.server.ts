@@ -33,8 +33,9 @@ function example(id: string, label: string, processor: string, operation: string
   const wire = Object.entries(bindings).some(([name, found]) => found.processor === processor && name.endsWith(`.${operation}`) && "format" in found);
   if (!wire && !view.reproduction) throw new Error(`The ${processor} example no longer reproduces in the Code tab.`);
   // Copy note writes an example's note from its link's catalog version when pressed, so the page does not carry it.
+  // An example has no settled view, and every value it holds is a catalog code.
   if (!view.share) throw new Error(`The ${processor} example no longer has a link.`);
-  const { note: _, ...shown } = view;
+  const { note: _, settle: __, ...shown } = view;
   return { id, label, text, operation: `${processor} ${operation}`, view: shown };
 }
 

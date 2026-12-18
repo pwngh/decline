@@ -11,8 +11,11 @@ export interface CodeBlock {
   line?: string;
 }
 
-/** A code sample with its Copy button. With `lines`, each line carries its number. */
-export function Code({ label, html, line, lines = false }: CodeBlock & { lines?: boolean }) {
+/**
+ * A code sample with its Copy button. With `lines`, each line carries its number. `copied`, when given, is what
+ * Copy writes in place of the shown text, and the notice it gives.
+ */
+export function Code({ label, html, line, lines = false, copied }: CodeBlock & { lines?: boolean; copied?: [string, string] }) {
   const code = useRef<HTMLElement>(null);
   const [copy, copyStatus] = useCopy();
   return (
@@ -24,7 +27,7 @@ export function Code({ label, html, line, lines = false }: CodeBlock & { lines?:
             type="button"
             className="copy"
             aria-label={`Copy ${label}`}
-            onClick={() => copy(code.current!.textContent!, `${label} copied.`)}
+            onClick={() => copy(...(copied ?? [code.current!.textContent!, `${label} copied.`]))}
           >
             Copy
           </button>

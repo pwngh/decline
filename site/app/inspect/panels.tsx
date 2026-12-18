@@ -1,14 +1,31 @@
 // The JSON and Code tabs' contents, with the code that highlights the result and writes the call. They load
 // with the reading code, so a read's tabs show at once, or when one of these tabs opens first.
+import type { ResponseDecision } from "@pwngh/decline";
 import { Code } from "../components/code.tsx";
 import { addedIn } from "../content/catalog.ts";
 import { callCode, highlightCode, literal } from "./code.ts";
 import { linesOf, versionNote } from "./outcome.ts";
 import { LANGUAGES, type DecisionView, type Language } from "./types.ts";
 
-export function Json({ view }: { view: DecisionView }) {
+/**
+ * The library's output, as it returned it. With Scrub PII on, its copy writes `"•••"` for each value the library
+ * echoed as unknown that the strict rule refuses, and says how many. The output is not translated: page translation
+ * would send its text, which may hold such a value, away.
+ */
+export function Json({ view, scrub }: { view: DecisionView; scrub: boolean }) {
   const json = JSON.stringify(view.result, null, 2);
-  return <Code label="decide() result" html={highlightCode(json, "JSON")} />;
+  const echoes = scrub && "report" in view.result ? (view.echoes ?? []) : [];
+  let copied: [string, string] | undefined;
+  if (echoes.length) {
+    const masked = structuredClone(view.result) as ResponseDecision;
+    for (const i of echoes) (masked.report.signals[i]!.result as { code: string }).code = "•••";
+    copied = [JSON.stringify(masked, null, 2), `decide() result copied with ${echoes.length} ${echoes.length > 1 ? "values" : "value"} masked by Scrub PII.`];
+  }
+  return (
+    <div translate="no">
+      <Code label="decide() result" html={highlightCode(json, "JSON")} copied={copied} />
+    </div>
+  );
 }
 
 interface CallCodeProps {

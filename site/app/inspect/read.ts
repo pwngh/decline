@@ -43,14 +43,14 @@ const WORDS = new Map<string, { value: unknown; python: boolean }>([
 const ESCAPES = new Map(Object.entries({ '"': '"', "'": "'", "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" }));
 
 /** The offset each line starts at. */
-function lineStarts(text: string) {
+export function lineStarts(text: string) {
   const starts = [0];
   for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
   return starts;
 }
 
 /** The 1-based line and column of an offset. */
-function place(starts: number[], offset: number) {
+export function place(starts: number[], offset: number) {
   let low = 0;
   let high = starts.length - 1;
   while (low < high) {

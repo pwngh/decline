@@ -1,11 +1,12 @@
 // The box: a native textarea in a frame. Once the page is idle or the box is used, inspect/marks.tsx draws
 // a number beside each line in the box's left padding, in step with its scrolling, marks each value a
-// receipt read, and brings Format and Minify. The textarea stays as the browser makes it: what is typed,
-// pasted, undone or selected is the browser's own.
+// receipt read, covers the box with its settled view once focus leaves it, and brings Format and Minify. The
+// textarea stays as the browser makes it: what is typed, pasted, undone or selected is the browser's own.
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ChangeEvent, type RefObject } from "react";
 import type { MarkKind, Span } from "./types.ts";
 
 type MarksModule = typeof import("./marks.tsx");
+type Settled = import("./marks.tsx").Settled;
 
 /** The values a receipt read, for the box to mark while it holds the text they were read from. */
 export interface Traced {
@@ -70,9 +71,11 @@ export interface EditorProps {
   /** Whether the text is taller than the box. */
   onOverflow(overflow: boolean): void;
   marks?: Traced;
+  /** What the box shows once focus leaves it, while it holds the text a read was made from. */
+  settled?: Settled;
 }
 
-export function Editor({ id, box, text, describedBy, expanded, selectOnFocus, marks, ...on }: EditorProps) {
+export function Editor({ id, box, text, describedBy, expanded, selectOnFocus, marks, settled, ...on }: EditorProps) {
   const frame = useRef<HTMLDivElement>(null);
   const Marks = useMarks()?.Marks;
 
@@ -98,7 +101,8 @@ export function Editor({ id, box, text, describedBy, expanded, selectOnFocus, ma
     return () => removeEventListener("resize", resized);
   }, []);
 
-  // The mirror holds the text as the page's own, which a page translator would send away: it is not translated.
+  // The mirror and the settled view hold the text as the page's own, which a page translator would send away: they
+  // are not translated.
   return (
     <div ref={frame} className={`editor${expanded ? " is-expanded" : ""}`} translate="no">
       <textarea
@@ -131,7 +135,7 @@ export function Editor({ id, box, text, describedBy, expanded, selectOnFocus, ma
           }
         }}
       />
-      {Marks && <Marks box={box} frame={frame} text={text} traced={marks} />}
+      {Marks && <Marks box={box} frame={frame} text={text} traced={marks} settled={settled} />}
     </div>
   );
 }

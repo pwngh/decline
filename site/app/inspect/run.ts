@@ -6,14 +6,16 @@ import { rowId } from "../content/catalog.ts";
 import { canonical, EVENTS, hits, isEvents, lines, valueAt, within, wrapper, type Hit, type Step } from "./batch.ts";
 import { pairOf } from "./bridge.ts";
 import { MAX_INPUT, TOO_LONG } from "./limits.ts";
-import { locate, shown, stepsOf } from "./locate.ts";
+import { leavesOf, locate, shown, stepsOf } from "./locate.ts";
 import { copyNote, noteParts } from "./note.ts";
 import { operationLabel, providerFor } from "./operations.ts";
 import { bandsOf, headline, linesOf, outcomeLine, textStamp } from "./outcome.ts";
 import { read, type Read } from "./read.ts";
 import { put, reproduce } from "./reproduce.ts";
+import type { Kept } from "./scrub.ts";
 import { readLink, shareSpec } from "./share.ts";
-import type { BatchView, DecideCall, DecisionView, EventView, InspectorView, Match, MatchesView, Part } from "./types.ts";
+import { strictCode } from "./strict.ts";
+import type { BatchView, DecideCall, DecisionView, EventView, InspectorView, Match, MatchesView, Part, Settle } from "./types.ts";
 
 // The homepage's examples name their providers this way when the site is built. The receipt's Copy note loads
 // with this code, which makes every other note.
@@ -413,6 +415,10 @@ function linked(engine: Engine, fragment: string): InspectorView {
   return view.kind === "decision" ? { ...view, ...extra, loaded: { text, operation, ...named } } : view;
 }
 
+/** The catalog's pattern for a field's codes, when it has one. */
+const patternOf = (engine: Engine, processor: string, api: string, field: string) =>
+  engine.catalog.processors?.find((row) => row.processor === processor && row.api === api)?.codePatterns?.[field];
+
 /** What the box holds, read. Every decision carries what its link and its note would hold, each event's too. */
 export function inspectText(engine: Engine, request: Request): InspectorView {
   const view = inspectRequest(engine, request);
@@ -423,10 +429,73 @@ export function inspectText(engine: Engine, request: Request): InspectorView {
   return view.kind === "decision" ? copied(engine, view) : view;
 }
 
-/** A decision with what Copy link and Copy note write: its link, as rows when its read gave none, and its note. */
+/**
+ * A decision with what Copy link and Copy note write: its link, as rows when its read gave none, and its note. And
+ * the signals whose value the library echoed and the strict rule refuses, which Copy decide() result masks under
+ * Scrub PII.
+ */
 function copied(engine: Engine, view: DecisionView): DecisionView {
   const out = view.share ? view : withShare(view, shareSpec(engine, view, true));
-  return { ...out, note: noteParts(out, engine.catalog.dataVersion) };
+  const { result } = out;
+  const echoes =
+    "report" in result
+      ? result.report.signals.flatMap(({ field, result: found }, i) =>
+          "reason" in found && found.reason === "unknown" && !strictCode(found.code, patternOf(engine, result.report.processor, result.report.api, field))
+            ? [i]
+            : [],
+        )
+      : [];
+  return { ...out, note: noteParts(out, engine.catalog.dataVersion), ...(echoes.length && { echoes }) };
+}
+
+/**
+ * A view of text read as JSON, with what the box shows of it once focus leaves it: the reading, its values, and the
+ * values the reads used, from which marks.tsx works out the rows of Matched only and what Scrub PII masks. Both cover
+ * the whole text, whatever part of it a decision was read from. A batch keeps the values of all its events, without
+ * the signals they were read as.
+ */
+function settled(engine: Engine, reading: Read, text: string, view: InspectorView): InspectorView {
+  if (reading.value === null || typeof reading.value !== "object") return view;
+  const leaves = leavesOf(reading);
+  // A value read keeps a catalog code, and any other value only when it passes the strict rule.
+  const keptOf = ({ result, sources = [] }: DecisionView, named: boolean) =>
+    sources.flatMap(({ signal, value }): Kept[] => {
+      const leaf = leaves.find(({ span }) => span.start <= value.start && value.end <= span.end);
+      const report = "report" in result ? result.report : undefined;
+      const found = report?.signals[signal];
+      const keep = !found || "sources" in found.result || strictCode(leaf?.value, patternOf(engine, report!.processor, report!.api, found.field));
+      return leaf ? [{ leaf, ...(named && { signal }), keep }] : [];
+    });
+  let kept: Kept[];
+  let operation: string | undefined;
+  if (view.kind === "decision") {
+    kept = keptOf(view, true);
+    operation = view.call.operation && `${view.call.processor} ${view.call.operation}`;
+  } else if (view.kind === "batch") {
+    kept = view.events.flatMap((event) => (event.view.kind === "decision" ? keptOf(event.view, false) : []));
+  } else if (view.kind === "matches" && !view.bare) {
+    // A response the library did not recognize keeps the codes its fields matched, wherever they sit.
+    kept = leaves
+      .filter(({ steps, value }) => view.matches.some(({ field, code }) => steps.at(-1) === lastName(field) && String(value) === code))
+      .map((leaf) => ({ leaf, keep: true }));
+  } else return view;
+  const settle: Settle = { stamp: textStamp(text), cover: () => ({ read: reading, leaves, kept, operation }) };
+  return { ...view, settle };
+}
+
+// The box's settled view is worked out in marks.tsx, where it shows, by outline.ts and scrub.ts. They take the
+// reading code they use from here, so that it stays in this module's chunk, which marks.tsx then loads with it.
+export { lineStarts, place } from "./read.ts";
+export { stepsOf } from "./locate.ts";
+export { detected, strictValue } from "./strict.ts";
+
+/** Lines that each hold a response, as one reading of a list of them, with their places in the whole text. */
+function joined(reads: Read[]): Read {
+  const spans: Read["spans"] = new Map();
+  reads.forEach((line, i) => {
+    for (const [path, span] of line.spans) spans.set(`$[${i}]${path.slice(1)}`, span);
+  });
+  return { ...reads[0]!, value: reads.map(({ value }) => value), spans };
 }
 
 const withShare = (view: DecisionView, share: DecisionView["share"]): DecisionView => (share ? { ...view, share } : view);
@@ -451,18 +520,20 @@ function inspectRequest(engine: Engine, { text, operation, pick, shared, close, 
   const reading = read(text, { close });
   if (reading.error) {
     const each = lines(text);
-    if (each) return batch(engine, text, operation, "ndjson", each.reads.map((line) => [line, []]), each.total);
-    return { kind: "invalid", error: reading.error, repairs: reading.repairs };
+    if (!each) return { kind: "invalid", error: reading.error, repairs: reading.repairs };
+    const view = batch(engine, text, operation, "ndjson", each.reads.map((line) => [line, []]), each.total);
+    // Lines past those read would show as they are, so then the box has no settled view.
+    return each.total > each.reads.length ? view : settled(engine, joined(each.reads), text, view);
   }
   const { value } = reading;
   if (isEvents(value)) {
     const items = value.slice(0, EVENTS).map((_, i): [Read, Step[]] => [within(reading, [i]), [i]]);
-    return batch(engine, text, operation, "array", items, value.length);
+    return settled(engine, reading, text, batch(engine, text, operation, "array", items, value.length));
   }
   const steps = part ? stepsOf(part) : [];
   const node = valueAt(value, steps);
-  if (steps.length && node !== null && typeof node === "object") return partView(engine, text, operation, reading, steps, node);
-  return readRoot(engine, text, operation, reading, [], true);
+  const inside = steps.length && node !== null && typeof node === "object";
+  return settled(engine, reading, text, inside ? partView(engine, text, operation, reading, steps, node) : readRoot(engine, text, operation, reading, [], true));
 }
 
 /**

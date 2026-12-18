@@ -5,6 +5,7 @@ import { useCopy } from "./copy.tsx";
 import { registerTarget } from "./search.tsx";
 import { takeEarlyInput } from "../inspect/early.ts";
 import { Editor, loadMarks, useMarks } from "../inspect/editor.tsx";
+import type { Look } from "../inspect/marks.tsx";
 import { MAX_INPUT, TOO_LONG } from "../inspect/limits.ts";
 import { initial, reduce, type Effect, type Event as InspectorEvent, type State } from "../inspect/machine.ts";
 import { ReadNotice } from "../inspect/notice.tsx";
@@ -14,7 +15,7 @@ import { chipsOf, type Trace } from "../inspect/provenance.tsx";
 import { loadPanels, Receipt } from "../inspect/receipt.tsx";
 import { reveal } from "../inspect/reveal.ts";
 import { ToolLine } from "../inspect/toolline.tsx";
-import type { Answer, DecisionView, Example, MatchesView, Part } from "../inspect/types.ts";
+import type { Answer, DecisionView, Example, MatchesView, Part, TextStamp } from "../inspect/types.ts";
 import "../styles/inspector.css";
 
 interface RouteFiles {
@@ -32,6 +33,9 @@ let warming: Promise<unknown> | undefined;
  * the next try asks again. The box's line numbers load with it. So do a batch's events and the offers for
  * what a response holds, so reading waits for them, though not for a failure to load them.
  */
+/** Scrub PII on, and the settled view showing the lines a read used: as the box starts, and after Clear. */
+const LOOK: Look = { scrub: true, fold: "matched" };
+
 function warmUp() {
   const marks = loadMarks().catch(() => {});
   const { __reactRouterManifest: manifest } = window as { __reactRouterManifest?: { routes: Record<string, RouteFiles | undefined> } };
@@ -190,6 +194,8 @@ export function Inspector({
   // Whether the person's text is taller than the box, and whether they let the box grow.
   const [overflow, setOverflow] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  // Scrub PII, on until switched off and on again after Clear, and what the box shows once focus leaves it.
+  const look = useState(LOOK);
   // The signal a mouse is over, in the receipt or in the box, or a finger last showed, for the view it belongs to.
   const [hover, setHover] = useState<{ view: unknown; signal: number } | null>(null);
   // The signals of the open Why panels, as the receipt shows them, which the box marks.
@@ -459,8 +465,8 @@ export function Inspector({
 
   /**
    * The first Esc closes what the receipt has open: Why panels, Sources, a band's "more" and "+n more", which
-   * leaves a seventh chip only while it is open. It is used up, so the search dialog around the inspector stays
-   * open. Focus in a panel that closes goes to its summary.
+   * leaves a seventh chip only while it is open. And the fold rows opened in the box's settled view. It is used up,
+   * so the search dialog around the inspector stays open. Focus in a panel that closes goes to its summary.
    */
   function onEscape(event: KeyboardEvent<HTMLElement>) {
     const root = event.currentTarget;
@@ -498,7 +504,11 @@ export function Inspector({
   const detected = kept && !ui.operation && /^(detected|nested)$/.test(decision?.found ?? "") ? operationName(decision!) : "";
   const chips = useMemo(() => (decision ? chipsOf(decision) : []), [decision]);
   const typed = useMemo(() => textStamp(state.text), [state.text]);
-  const edited = !!decision?.stamp && (decision.stamp.length !== typed.length || decision.stamp.hash !== typed.hash);
+  // Whether the box still holds the text a read was made from.
+  const holds = (stamp?: TextStamp) => stamp?.length === typed.length && stamp.hash === typed.hash;
+  const edited = !!decision?.stamp && !holds(decision.stamp);
+  // The box's settled view: the decision's, that of the list a field was picked from, or a batch's.
+  const settle = [decision, matches?.view, batch].find((one) => holds(one?.settle?.stamp))?.settle;
   const sourceOf = (signal: number) => decision?.sources?.find((found) => found.signal === signal);
   const pair = decision?.pair;
   const activate = (signal: number | null) =>
@@ -508,6 +518,7 @@ export function Inspector({
     active,
     edited,
     fold,
+    scrub: look[0].scrub,
     compare: onCompare && pair !== undefined ? () => onCompare(pair) : undefined,
     touch,
     onShow(signal, from) {
@@ -622,6 +633,7 @@ export function Inspector({
           }}
           onOverflow={setOverflow}
           marks={decision && !edited ? { marks: chips, active: `${active ?? ""} ${whys}`, onActive: activate } : undefined}
+          settled={settle && { settle, ...look[0], closed: fold }}
         />
         <ToolLine
           examples={examples}
@@ -640,6 +652,7 @@ export function Inspector({
           onExpand={() => setExpanded(!expanded)}
           onOpenFile={() => picker.current?.click()}
           notice={notice}
+          views={settle && tools && <tools.BoxView look={look} />}
         />
         {/* The picker Open file… opens. Its value is emptied at once, so the page keeps no file name. */}
         <input
@@ -659,6 +672,7 @@ export function Inspector({
               <path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7Zm2 0h4V5a2 2 0 0 0-4 0Z" fill="currentColor" />
             </svg>
             Stays in this tab · Runs locally in your browser
+            {example === null && state.text.trim() && tools && <tools.ScrubSwitch look={look} />}
           </span>
           <button
             type="button"
@@ -666,6 +680,7 @@ export function Inspector({
             onClick={() => {
               setExpanded(false);
               setNotice("");
+              look[1](LOOK);
               dispatch({ type: "clear" });
             }}
           >
