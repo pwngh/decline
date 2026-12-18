@@ -147,6 +147,11 @@ def visit(page, url):
     ready(page)
 
 
+def loaded(page):
+    """Wait until open search has its codes. In WebKit, a fill that lands as they arrive can be lost."""
+    expect(page.locator(".search-dialog .search-count")).to_have_text(EMPTY)
+
+
 def watch(page, site, *expected):
     """Collect console errors and warnings, page errors and requests to other servers, except expected messages."""
     problems = []
@@ -301,6 +306,7 @@ def check_ranking(browser, site):
     share = dialog.get_by_role("button", name="Copy search link")
     warnings = {published(text)[1] for text in QUERIES}
     assert warnings == {"", "Meaning depends on the processor, API and field.", "Same reason, different next steps."}
+    loaded(page)
     for text in QUERIES:
         found, warning, shared = published(text)
         query.fill(text)
@@ -336,6 +342,7 @@ def check_shared_links(browser, site):
     warning = page.locator(".search-warning")
     share = page.get_by_role("button", name="Copy search link")
 
+    loaded(page)
     query.fill("processor:paypal field:RESULT -2")
     expect(page.get_by_text("No matching codes.", exact=True)).to_be_visible()
     expect(share).to_be_disabled()
@@ -484,6 +491,7 @@ def check_more_results(browser, site):
     text = "baseAction:reverify_card"
     found = published(text)[0]
     assert 60 < len(found) < 90, len(found)
+    loaded(page)
 
     def expect_selected(position):
         expect(query).to_have_attribute("aria-activedescendant", f"search-result-{position}")
@@ -660,6 +668,7 @@ def check_comparison_picks(browser, site):
     chips = dialog.locator(".compare-chip")
     feedback = dialog.locator(".search-feedback")
 
+    loaded(page)
     query.fill(MARKER)
     expect(dialog.get_by_text("No matching codes.", exact=True)).to_be_visible()
     expect(add).to_have_count(0)
@@ -737,6 +746,7 @@ def check_guides(browser, site):
     dialog = page.get_by_role("dialog", name="Search codes")
     query = dialog.get_by_role("combobox")
     guides = dialog.get_by_role("list", name="Matching documentation").get_by_role("link")
+    loaded(page)
     for text, titles in (("sdk", ["API Reference", "Public Calls & Parameters"]), ("SD", []),
                          ("processor:stripe sdk", []), ("inspect_many", ["Public Calls & Parameters"]),
                          ("docker", ["Install"]), ("air-gapped", ["Install"]), ("api", ["API Reference", "Install"]),
