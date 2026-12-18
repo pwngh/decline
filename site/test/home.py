@@ -225,10 +225,16 @@ def check_pasted_details_stay_in_the_tab(browser, site):
     page.close()
 
 
+def shortcuts(page):
+    """Wait until the search shortcuts listen. The search button shows once they do."""
+    started(page)
+    expect(page.locator(".search-trigger[data-ready]")).to_be_visible()
+
+
 def check_search_reads_a_pasted_response(browser, site):
     page = browser.new_page()
     page.goto(site + "docs/")
-    started(page)
+    shortcuts(page)
     page.keyboard.press("/")
     search = page.get_by_role("combobox", name="Code or meaning")
     search.focus()
@@ -268,7 +274,7 @@ def check_search_loads_the_inspector_when_needed(browser, site):
 
     page.route("**/assets/inspector-*.css", fail_once)
     page.goto(site + "docs/")
-    started(page)
+    shortcuts(page)
     page.keyboard.press("/")
     dialog = page.get_by_role("dialog")
     dialog.get_by_role("combobox", name="Code or meaning").fill("insufficient")

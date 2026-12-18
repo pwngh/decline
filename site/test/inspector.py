@@ -742,6 +742,8 @@ def check_search_paste_mode(browser, site):
     page.on("request", requests.append)
     page.goto(site + "docs/")
     started(page)
+    # The search button shows once the shortcuts listen.
+    expect(page.locator(".search-trigger[data-ready]")).to_be_visible()
     dialog = page.get_by_role("dialog")
     query = dialog.get_by_role("combobox", name="Code or meaning")
 
