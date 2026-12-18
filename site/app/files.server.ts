@@ -26,7 +26,7 @@ export function llms() {
   const exampleCount = new Set(Object.values(examples)).size;
   return `# Decline
 
-> Offline payment response lookup. Catalog ${dataVersion} uses the processor, API, field, and exact code string to identify each result.
+> Payment response lookup that runs locally. Catalog ${dataVersion} uses the processor, API, field, and exact code string to identify each result.
 
 ## Agent use
 
@@ -40,7 +40,7 @@ Check the installed catalog before diagnosing advice. From \`0.74.0\`, include S
 
 ## Guides
 
-- [Install and run](${raw}README.md): Offline clients and the self-hosted HTTP API.
+- [Install and run](${raw}README.md): JavaScript, Python and PHP clients and the self-hosted HTTP API.
 - [Install](${SITE_URL}install/): Package managers, offline installs, the command line, MCP and the self-hosted HTTP API.
 - [Decline agent skill](${raw}skills/decline/SKILL.md): Look up a code or inspect a response.
 - [Local MCP setup](${SITE_URL}docs/#mcp): Connect Codex, Claude Code, Cursor or Claude Desktop.

@@ -6,7 +6,7 @@ import { to } from "../site.ts";
 import type { DocsProps } from "./props.ts";
 
 /** decide(): its returned fields beside its examples, then the response, client and HTTP decisions. */
-export function Decisions({ code, results, returns, setup }: DocsProps) {
+export function Decisions({ code, results, returns, setup, shapes }: DocsProps) {
   return (
     <section id="decide">
       <h2>
@@ -48,7 +48,7 @@ export function Decisions({ code, results, returns, setup }: DocsProps) {
         advice. <code>primaryDecision</code> describes the selected field and is <code>null</code> for an
         unresolved primary. Check for an <code>error</code> on the outer result when processing arbitrary
         input. A decision that requires an unsupported rule has{" "}
-        <code>error: "decision_unavailable"</code>.
+        <code>{shapes.decisionUnavailable}</code>.
       </p>
       <p>
         Check <code>stops</code> even if the primary decision is null. Each <code>stop</code> or{" "}
@@ -107,7 +107,7 @@ export function Decisions({ code, results, returns, setup }: DocsProps) {
         For <code>R24</code>, <code>reason</code> is <code>duplicate</code> and <code>action</code> is{" "}
         <code>check_status_first</code>. <code>staffText</code> explains why, and <code>sources</code>{" "}
         provides the dated evidence. An unmapped code returns <code>404</code> with{" "}
-        <code>reason: "unknown"</code> and the catalog version.
+        <code>{shapes.httpDecideUnknown}</code>.
       </p>
     </section>
   );

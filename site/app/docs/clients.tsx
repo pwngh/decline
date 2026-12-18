@@ -67,9 +67,9 @@ export function Mcp({ code }: DocsProps) {
         <code>lookup</code> takes an exact field and string code. <code>decide</code> and{" "}
         <code>inspect</code> take a processor, its response, and an operation when required.{" "}
         <code>decide</code> returns the suggested next step and every stop ahead of the inspection.{" "}
-        <code>inspect_batch</code> takes <code>{"{items}"}</code> and returns <code>{"{results}"}</code> in
-        the same order. <code>detect_and_inspect</code> takes <code>{"{response}"}</code> and reports an
-        explicit diagnostic when the parsed response does not identify a single operation. The tools read
+        <code>inspect_batch</code> takes an <code>items</code> array and returns a <code>results</code> array
+        in the same order. <code>detect_and_inspect</code> takes the parsed <code>response</code> and reports
+        an explicit diagnostic when the parsed response does not identify a single operation. The tools read
         the installed catalog and reply over stdio. Unmapped results omit the code in both text and
         structured content. On a field error, use the returned <code>choices</code> to select a field and
         API for that processor.

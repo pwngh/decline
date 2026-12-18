@@ -4,7 +4,7 @@ import { LanguageTabs } from "../components/language-tabs.tsx";
 import type { DocsProps } from "./props.ts";
 
 /** Inspecting one response, a batch, or a response of unknown origin. */
-export function Inspection({ code, results, detectPrints }: DocsProps) {
+export function Inspection({ code, results, detectPrints, shapes }: DocsProps) {
   return (
     <>
       <section>
@@ -27,9 +27,9 @@ export function Inspection({ code, results, detectPrints }: DocsProps) {
         <h2>Inspect a batch</h2>
         <p>
           Pass an array of inspection requests. Each response stays at its input position, including{" "}
-          <code>{"{error: \"invalid_input\"}"}</code> for an invalid item. Submit at most 1,000 items. A
-          larger batch returns <code>{"{error: \"invalid_input\"}"}</code> for the whole batch and HTTP
-          returns status 413. Send the array directly as the JSON body.
+          <code>{shapes.batchItemInvalid}</code> for an invalid item. Submit at most 1,000 items. A larger
+          batch returns <code>{shapes.batchTooLarge}</code> for the whole batch and HTTP returns status 413.
+          Send the array directly as the JSON body.
         </p>
         <LanguageTabs
           name="inspect-batch-language"

@@ -14,7 +14,7 @@ export function ProviderSdks({ code, results }: DocsProps) {
         Save <a href={to("examples/sdk-replies.mjs")} download>sdk-replies.mjs</a> beside your handler.
         With <code>@pwngh/decline</code> installed, use{" "}
         <code>import * as sdk from "./sdk-replies.mjs";</code> and call the recipe for the request you
-        made. CI runs each official SDK against offline replies.
+        made. CI runs each official SDK against fixture replies.
       </p>
       <div className="table-scroll decision-fields sdk-inputs">
         <table>
@@ -78,7 +78,7 @@ export function ProviderSdks({ code, results }: DocsProps) {
         </table>
       </div>
       <p>
-        The summaries omit raw codes. Keep SDK objects, projected fields and offline unknowns out of logs
+        The summaries omit raw codes. Keep SDK objects, projected fields and unmapped codes out of logs
         and prompts. If <code>incomplete</code> is true, review the original locally. Always check{" "}
         <code>signals</code> and <code>stops</code>, even with no primary result. An empty list never
         authorizes retry.

@@ -41,7 +41,7 @@ const ON_PAGE: Record<string, Record<string, Record<string, string>>> = {
   },
   "docs/": {
     "SDK recipes": {
-      "Node SDK inputs": "sdk-replies",
+      "JavaScript SDK inputs": "sdk-replies",
       Stripe: "stripe-snapshot",
       Braintree: "braintree-sale",
       Square: "square-payment-errors",

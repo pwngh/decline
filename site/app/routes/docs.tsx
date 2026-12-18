@@ -9,7 +9,7 @@ import { PREVIEWS } from "../docs/previews.server.ts";
 import { ProviderSdks } from "../docs/provider-sdks.tsx";
 import { RESULTS } from "../docs/results.server.ts";
 import { CODE, DETECT_PRINTS, STATUS_CODES } from "../docs/samples.server.ts";
-import { CALL_SETUP, RETURNS } from "../returns/returns.server.ts";
+import { CALL_SETUP, RETURNS, shape } from "../returns/returns.server.ts";
 import { pageMeta, to } from "../site.ts";
 import type { Route } from "./+types/docs";
 
@@ -23,6 +23,12 @@ export function loader() {
     returns: { decide: RETURNS.decide },
     setup: CALL_SETUP,
     detectPrints: DETECT_PRINTS,
+    shapes: {
+      batchItemInvalid: shape("batch-item-invalid"),
+      batchTooLarge: shape("batch-too-large"),
+      decisionUnavailable: shape("decision-unavailable"),
+      httpDecideUnknown: shape("http-decide-unknown"),
+    },
   };
 }
 
