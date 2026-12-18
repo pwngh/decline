@@ -246,7 +246,16 @@
   gap: 0 1.25rem;
   border-bottom: 1px solid var(--rule);
 }
-.receipt-tabs button, .receipt-languages button {
+/* The tabs and Copy link share one rule under them. */
+.receipt-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+.receipt-bar .receipt-tabs { border: 0; }
+.receipt-tabs button, .receipt-languages button, .receipt-actions button {
   min-height: 2.75rem;
   padding: 0;
   border: 0;
@@ -258,7 +267,7 @@
 }
 /* Red is kept for stops, so a selected tab is marked in ink. */
 .receipt-tabs [aria-selected="true"], .receipt-languages [aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
-.receipt-tabs button:hover, .receipt-languages button:hover { color: var(--accent); }
+.receipt-tabs button:hover, .receipt-languages button:hover, .receipt-actions button:enabled:hover { color: var(--accent); }
 .receipt-panel { padding-top: 1.1rem; }
 .receipt-languages { border: 0; }
 /* The outcome and each band, above the tabs, so they show on every tab. */
@@ -407,7 +416,7 @@
 
 @media (forced-colors: active) {
   /* Forced colors draw every border, so the unselected ones take the page's color and the selected one stands out. */
-  .receipt-tabs button, .receipt-languages button { border-bottom-color: Canvas; }
+  .receipt-tabs button, .receipt-languages button, .receipt-actions button { border-bottom-color: Canvas; }
   .receipt-tabs [aria-selected="true"], .receipt-languages [aria-pressed="true"] { border-bottom-color: Highlight; }
   .examples button[aria-pressed="true"] { color: Highlight; text-decoration-color: Highlight; }
   .drop-note { border-color: Highlight; }

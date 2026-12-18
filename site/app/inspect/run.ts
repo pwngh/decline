@@ -9,7 +9,8 @@ import { locate } from "./locate.ts";
 import { operationLabel, providerFor } from "./operations.ts";
 import { textStamp } from "./outcome.ts";
 import { read, type Read } from "./read.ts";
-import { reproduce } from "./reproduce.ts";
+import { put, reproduce } from "./reproduce.ts";
+import { readLink, shareSpec } from "./share.ts";
 import type { DecideCall, DecisionView, InspectorView, Match, MatchesView } from "./types.ts";
 
 // The homepage's examples name their providers this way when the site is built.
@@ -87,6 +88,8 @@ export interface Request {
   shared?: string;
   /** Close the brackets a cut-off response leaves open, and read it. */
   close?: boolean;
+  /** A receipt's link, `receipt=1&…` without its `#`. */
+  link?: string;
 }
 
 function decision(engine: Engine, call: DecideCall, response: unknown, found: DecisionView["found"]): InspectorView {
@@ -372,7 +375,49 @@ function sharedView(engine: Engine, hash: string): InspectorView {
 const NO_MATCH = "No catalog match. Choose the provider and operation, or check the response.";
 const EMPTY = "This JSON has no fields to read.";
 
-export function inspectText(engine: Engine, { text, operation, pick, shared, close, load }: Request): InspectorView {
+/**
+ * A receipt's link read back. Its codes as a response, read with its operation, give the box's text and a
+ * receipt on the link's tab. Rows of an API give their decision, or a list to choose from when there are several.
+ */
+function linked(engine: Engine, fragment: string): InspectorView {
+  const link = readLink(engine, fragment);
+  if ("kind" in link) return link;
+  const { share, tab } = link;
+  const { processor, api = "", items } = share;
+  // The receipt and the status name the link, as they name a loaded row.
+  const named = { scope: "Shared link", status: "Shared link. " };
+  const extra = {
+    found: "link" as const,
+    tab,
+    ...(share.version !== engine.catalog.dataVersion && { madeWith: `Made with catalog ${share.version}; read here with this page's catalog.` }),
+  };
+  if (share.mode === "rows") {
+    const matches = items
+      .flatMap(({ field, code }) => asMatch(processor, api, field, engine.lookup({ processor, api, field, code })))
+      .filter((match, i, all) => all.findIndex(({ id }) => id === match.id) === i);
+    if (matches.length > 1) return { kind: "matches", bare: false, shared: true, matches };
+    const [{ field, code }] = matches as [Match];
+    const view = decision(engine, { processor, api, field, code }, undefined, "link");
+    return view.kind === "decision" ? { ...view, ...extra, loaded: { text: code, operation: "", ...named } } : view;
+  }
+  const response = {};
+  for (const { field, index, code } of items) put(response, field, index, code);
+  const text = JSON.stringify(response, null, 2);
+  const operation = `${processor} ${share.operation}`;
+  const view = inspectText(engine, { text, operation });
+  return view.kind === "decision" ? { ...view, ...extra, loaded: { text, operation, ...named } } : view;
+}
+
+/** What the box holds, read. Every decision carries what its link would hold. */
+export function inspectText(engine: Engine, request: Request): InspectorView {
+  const view = inspectRequest(engine, request);
+  return view.kind === "decision" && !view.share ? withShare(view, shareSpec(engine, view, true)) : view;
+}
+
+const withShare = (view: DecisionView, share: DecisionView["share"]): DecisionView => (share ? { ...view, share } : view);
+
+function inspectRequest(engine: Engine, { text, operation, pick, shared, close, load, link }: Request): InspectorView {
+  if (link) return linked(engine, link);
   if (shared) return sharedView(engine, shared);
   if (load || pick) {
     try {
@@ -405,6 +450,8 @@ function traced(engine: Engine, view: DecisionView, reading: Read, text: string)
     if (sources.length) out.sources = sources;
     const reproduction = reproduce(engine, view, reading, sources);
     if (reproduction) out.reproduction = reproduction;
+    // A link never holds an operation's literals, so a response that needs one to decide links to its rows.
+    return withShare(out, shareSpec(engine, out, reproduction?.literals));
   }
   return out;
 }

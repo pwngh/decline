@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Code } from "../components/code.tsx";
 import { ExternalLink } from "../components/external-link.tsx";
 import { Footer } from "../components/footer.tsx";
@@ -15,6 +15,34 @@ import "../styles/home.css";
 import type { Route } from "./+types/home";
 
 const LOCAL = ["CLI", "MCP"] as const;
+
+/**
+ * A receipt's link in the address, `#receipt=1&…`, for the inspector to read: when the page opens, when the
+ * address changes to another link, and again when the page comes back from the back-forward cache, which shows
+ * the first example instead of what was on it. The page never writes to the address itself.
+ */
+function useReceiptLink() {
+  const [link, setLink] = useState<{ fragment: string }>();
+  useEffect(() => {
+    let last: string | undefined;
+    const read = () => {
+      const fragment = location.hash.slice(1);
+      if (fragment.startsWith("receipt=") && fragment !== last) setLink({ fragment: (last = fragment) });
+    };
+    const forget = () => (last = undefined);
+    const show = (event: PageTransitionEvent) => event.persisted && read();
+    read();
+    addEventListener("hashchange", read);
+    addEventListener("pagehide", forget);
+    addEventListener("pageshow", show);
+    return () => {
+      removeEventListener("hashchange", read);
+      removeEventListener("pagehide", forget);
+      removeEventListener("pageshow", show);
+    };
+  }, []);
+  return link;
+}
 
 export function loader() {
   return { examples: EXAMPLES, pairs: PAIRS, matched: MATCHED, install: INSTALL, coverage: COVERAGE, status: STATUS };
@@ -95,6 +123,7 @@ export default function Home({ loaderData: { examples, pairs, matched, install, 
   const providers = coverage.flatMap(({ providers: members }) => members);
   // The pair whose codes mean what the receipt says, which follows each new receipt.
   const [pair, setPair] = useState(matched);
+  const link = useReceiptLink();
   return (
     <div className="home">
       <Mast version={status.version} />
@@ -105,6 +134,7 @@ export default function Home({ loaderData: { examples, pairs, matched, install, 
         </div>
         <Inspector
           examples={examples}
+          link={link}
           decorated
           level={2}
           target

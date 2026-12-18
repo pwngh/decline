@@ -21,6 +21,7 @@ export type Cause =
   | "retry"
   | "online"
   | "shared"
+  | "link"
   | "initial"
   | "early";
 
@@ -49,6 +50,7 @@ export interface SubmitFields {
   load?: string;
   shared?: string;
   close?: "1";
+  link?: string;
 }
 
 export interface Status {
@@ -97,6 +99,7 @@ export type Event =
   | { type: "user-scroll" }
   | { type: "pagehide" }
   | { type: "shared"; link: string }
+  | { type: "link"; link: string }
   | { type: "initial"; text: string }
   | { type: "early"; text: string };
 
@@ -128,6 +131,7 @@ const REVEALS = new Set<Cause>([
   "load",
   "retry",
   "shared",
+  "link",
   "initial",
   "early",
 ]);
@@ -280,12 +284,17 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
           effects: [cancel, ...(listen ? [{ type: "listen-online" } as const] : [])],
         };
       }
+      // A link to several rows lists them with the first picked, and empties the box, as an old link does.
+      if (phase.cause === "link" && view.kind === "matches") {
+        const listed = { ...state, view, text: "", ui: { operation: "", chosen: false }, read: null };
+        return reduce(listed, { type: "pick", id: view.matches[0]!.id });
+      }
       const owed = state.commit?.ticket === event.ticket ? state.commit.cause : undefined;
       const effects: Effect[] = [cancel];
       if (owed) {
         effects.push({ type: "reveal" });
-        // Only the Inspect button and a loaded row hand focus to the result: their job is done. Elsewhere focus stays.
-        if ((owed === "inspect" || owed === "load") && view.kind === "decision") effects.push({ type: "focus", to: "receipt" });
+        // Only the Inspect button, a loaded row and a link hand focus to the result: their job is done. Elsewhere focus stays.
+        if ((owed === "inspect" || owed === "load" || owed === "link") && view.kind === "decision") effects.push({ type: "focus", to: "receipt" });
         if (owed === "inspect" && view.kind === "matches") effects.push({ type: "focus", to: "first-match" });
         if (owed === "inspect" && view.kind === "invalid" && (!stopsEarly(view.error) || view.error.closable)) {
           effects.push({ type: "focus", to: "first-action" });
@@ -295,7 +304,7 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
           effects.push({ type: "focus", to: view.kind === "decision" ? "receipt" : view.kind === "matches" ? "first-match" : "box" });
         }
       }
-      // A loaded row puts the text it was read from in the box, without reading it again.
+      // A loaded row or a link puts the text it was read from in the box, without reading it again.
       const loaded = view.kind === "decision" ? view.loaded : undefined;
       const next = loaded ? { ...state, text: loaded.text, ui: { operation: loaded.operation, chosen: false } } : state;
       return {
@@ -327,6 +336,8 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
       const reset = initial(state.examples);
       return { state: { ...reset, ticket: state.ticket + 1 }, effects: stopTimers };
     }
+    case "link":
+      return submit(state, "link", { text: "", operation: "", link: event.link });
     case "shared":
       if (phase.name !== "example" && phase.name !== "empty") return unchanged;
       return submit({ ...state, text: "", view: null, read: null }, "shared", { text: "", operation: "", shared: event.link });

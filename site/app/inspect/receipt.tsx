@@ -5,6 +5,7 @@ import { addedIn, label } from "../content/catalog.ts";
 import { ACTIONS } from "../content/meanings.ts";
 import { chooseLanguage, useLanguage } from "../language.ts";
 import { to } from "../site.ts";
+import { formatLink, linkNotice } from "./link.ts";
 import {
   bandsOf,
   blocks,
@@ -21,7 +22,7 @@ import {
 } from "./outcome.ts";
 import { chipsOf, Provenance, type Trace } from "./provenance.tsx";
 import { Stamp, Why } from "./stamp.tsx";
-import { LANGUAGES, type DecisionView } from "./types.ts";
+import { LANGUAGES, type DecisionView, type Tab } from "./types.ts";
 
 function Sources({ sources }: { sources: Source[] }) {
   return (
@@ -165,8 +166,7 @@ function subscribe(listener: () => void) {
 // The Install section's languages. The Code tab follows its JavaScript, Python and PHP.
 const INSTALL = [...LANGUAGES, "CLI", "MCP"] as const;
 
-const TABS = ["Summary", "JSON", "Code"] as const;
-type Tab = (typeof TABS)[number];
+const TABS: Tab[] = ["Summary", "JSON", "Code"];
 
 export interface ReceiptProps {
   view: DecisionView;
@@ -175,14 +175,16 @@ export interface ReceiptProps {
   /** The outcome heading's level, which follows the headings around the inspector. */
   level?: 2 | 3;
   trace: Trace;
+  /** Copies text and says what was copied. */
+  onCopy: (text: string, done: string) => void;
 }
 
-export function Receipt({ view, scope, decorated = false, level = 3, trace }: ReceiptProps) {
+export function Receipt({ view, scope, decorated = false, level = 3, trace, onCopy }: ReceiptProps) {
   const id = useId();
   const { lines, primary } = linesOf(view);
   // A short code shows large beside the heading, unless it is one item of several.
   const main = primary && lines.find(({ entry }) => entry && entry.field === primary.field && entry.code === primary.code);
-  const [tab, setTab] = useState<Tab>("Summary");
+  const [tab, setTab] = useState(view.tab ?? "Summary");
   // The Code tab follows the language chosen anywhere on the site, and keeps it while Install shows CLI or MCP.
   const language = useLanguage(LANGUAGES);
   const install = useLanguage(INSTALL);
@@ -222,30 +224,46 @@ export function Receipt({ view, scope, decorated = false, level = 3, trace }: Re
         trace={trace}
       />
       <p className="matched">{matchedLine(view)}</p>
-      {repairNotes(view.repairs).map((note) => (
-        <p key={note} className="receipt-note">
-          {note}
-        </p>
-      ))}
+      {[...repairNotes(view.repairs), view.madeWith].map(
+        (note) =>
+          note && (
+            <p key={note} className="receipt-note">
+              {note}
+            </p>
+          ),
+      )}
       {view.sources && <Provenance chips={chipsOf(view)} trace={trace} />}
-      <div className="receipt-tabs script-only" role="tablist" aria-label="Result" onKeyDown={onKey}>
-        {TABS.map((name, i) => (
+      <div className="receipt-bar">
+        <div className="receipt-tabs script-only" role="tablist" aria-label="Result" onKeyDown={onKey}>
+          {TABS.map((name, i) => (
+            <button
+              key={name}
+              ref={(node) => {
+                tabs.current[i] = node;
+              }}
+              type="button"
+              role="tab"
+              id={`${id}-${name}`}
+              aria-controls={`${id}-panel`}
+              aria-selected={tab === name}
+              tabIndex={tab === name ? 0 : -1}
+              onClick={() => setTab(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="receipt-actions script-only">
+          {/* The link is written only now, from the codes the read kept, never from the box. */}
           <button
-            key={name}
-            ref={(node) => {
-              tabs.current[i] = node;
-            }}
             type="button"
-            role="tab"
-            id={`${id}-${name}`}
-            aria-controls={`${id}-panel`}
-            aria-selected={tab === name}
-            tabIndex={tab === name ? 0 : -1}
-            onClick={() => setTab(name)}
+            disabled={!view.share}
+            title={view.share ? undefined : "Nothing in this receipt has a catalog code to link to."}
+            onClick={() => onCopy(formatLink(view.share!, { tab, base: to("") }, location.origin), linkNotice(view.share!))}
           >
-            {name}
+            Copy link
           </button>
-        ))}
+        </div>
       </div>
       <div className="receipt-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
         {tab === "Summary" && <Summary view={view} trace={trace} />}

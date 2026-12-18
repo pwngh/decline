@@ -126,6 +126,11 @@ export interface InspectorProps {
   shared?: string;
   /** A catalog row to load as soon as the inspector opens, from search on a page without the homepage's inspector. */
   load?: string;
+  /**
+   * A receipt's link, `receipt=1&…`, read when it changes. A new object reads it again, as when the page comes
+   * back from the back-forward cache with the link still in its address.
+   */
+  link?: { fragment: string };
   /** The receipt's torn edge and barcode, shown on the homepage only. */
   decorated?: boolean;
   /** The level of the receipt's outcome heading, which follows the headings around the inspector. */
@@ -150,6 +155,7 @@ export function Inspector({
   initialText,
   shared,
   load,
+  link,
   decorated = false,
   level = 3,
   onSearch,
@@ -309,6 +315,10 @@ export function Inspector({
         : undefined,
     [],
   );
+
+  useEffect(() => {
+    if (link) dispatch({ type: "link", link: link.fragment });
+  }, [link]);
 
   // A page restored from the back-forward cache shows the first example, not what was pasted.
   useEffect(() => {
@@ -702,7 +712,18 @@ export function Inspector({
           </ul>
         )}
         {matches && <Matches view={matches.view} picked={matches.picked} onPick={(pick) => dispatch({ type: "pick", id: pick })} />}
-        {decision && <Receipt view={decision} scope={scopeOf(decision)} decorated={decorated} level={level} trace={trace} />}
+        {decision && (
+          <Receipt
+            // A shared link's receipt opens on the link's tab.
+            key={decision.tab && (decision as Answer).ticket}
+            view={decision}
+            scope={scopeOf(decision)}
+            decorated={decorated}
+            level={level}
+            trace={trace}
+            onCopy={copy}
+          />
+        )}
         {copied}
       </div>
     </div>

@@ -26,6 +26,8 @@ export interface SearchRequest {
   inspect?: string;
   /** An old `#inspect=` link, which names catalog rows. */
   shared?: string;
+  /** A receipt's link, `receipt=1&…`, read in the inspector. */
+  link?: string;
 }
 
 export interface SearchDialogProps {
@@ -92,11 +94,12 @@ export default function SearchDialog({ request, onClose, slash, onSlash }: Searc
   const [filters, setFilters] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; manual?: string }>({ text: "" });
   // The inspector's starting text while the dialog reads a response instead of searching.
-  const [pasted, setPasted] = useState(request.shared === undefined ? request.inspect : "");
-  // An old `#inspect=` link is read by the first inspector only, not again after Back to search.
+  const [pasted, setPasted] = useState(request.shared === undefined && request.link === undefined ? request.inspect : "");
+  // An old `#inspect=` link or a receipt's link is read by the first inspector only, not again after Back to search.
   const [shared, setShared] = useState(request.shared);
   // A row to load in the dialog's inspector, on a page without the homepage's.
   const [load, setLoad] = useState<string>();
+  const [link, setLink] = useState(() => (request.link === undefined ? undefined : { fragment: request.link }));
   const inspecting = pasted !== undefined;
   const [Inspector, setInspector] = useState(() => loadedInspector);
   const [inspectorFailed, setInspectorFailed] = useState(false);
@@ -291,6 +294,7 @@ export default function SearchDialog({ request, onClose, slash, onSlash }: Searc
     setPasted(undefined);
     setShared(undefined);
     setLoad(undefined);
+    setLink(undefined);
     if (nextQuery !== undefined) changeQuery(nextQuery.slice(0, 256));
   }
 
@@ -352,7 +356,7 @@ export default function SearchDialog({ request, onClose, slash, onSlash }: Searc
             </div>
           </div>
           {Inspector ? (
-            <Inspector examples={[]} initialText={pasted} shared={shared} load={load} onSearch={backToSearch} />
+            <Inspector examples={[]} initialText={pasted} shared={shared} load={load} link={link} onSearch={backToSearch} />
           ) : (
             <div className="search-meta">
               <span className="search-count" role="status">

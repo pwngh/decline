@@ -39,7 +39,7 @@ function valueAt(reading: Read, at: Span): unknown {
 }
 
 /** Puts a value at a field's path, `[]` taking the signal's index. Earlier items of an array are empty objects. */
-function put(target: Value, field: string, index: number | undefined, value: unknown) {
+export function put(target: Value, field: string, index: number | undefined, value: unknown) {
   const keys = field.split(".");
   let holder = target;
   keys.forEach((key, i) => {
