@@ -285,7 +285,9 @@ def check_copy_icon_on_hover(browser, site):
 def check_arrow_to_a_value_out_of_view(browser, site):
     """A mouse on a chip whose value is scrolled out of the box puts an arrow on the box's edge, toward the value. The
     arrow is drawn for the eye only."""
-    page, problems = homepage(browser, site)
+    # Tall enough that the chip shows without scrolling the page. With the page scrolled, WebKit on Linux scrolls it
+    # back to the box's caret when the box scrolls, and the mouse is no longer on the chip.
+    page, problems = homepage(browser, site, height=1300)
     real_paste(page, LONG)
     settled(page)
     expect(marks(page)).to_have_count(2)
