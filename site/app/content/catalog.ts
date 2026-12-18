@@ -131,7 +131,6 @@ export function cardNote({ baseAction, cardStatus }: Pick<Matched, "baseAction" 
   return CARD_STATUSES[cardStatus];
 }
 
-/** A row's id is its catalog key joined by colons, with `~` in place of the URL escape character. */
 /** Fields whose codes arrived in a release. Older installs return no entry for their codes. */
 export const ADDED_IN: Partial<Record<string, string>> = {
   "stripe|v1|error.advice_code": "0.74.0",
@@ -139,6 +138,12 @@ export const ADDED_IN: Partial<Record<string, string>> = {
   "checkout.com|payments-201|processing.partner_merchant_advice_code": "0.74.0",
 };
 
+/** The release a catalog entry's field arrived in, when an older install would not know its codes. */
+export function addedIn({ processor, api, field }: Pick<Matched, "processor" | "api" | "field">) {
+  return ADDED_IN[`${processor}|${api}|${field}`];
+}
+
+/** A row's id is its catalog key joined by colons, with `~` in place of the URL escape character. */
 export function rowId(processor: string, api: string, field: string, code: string) {
   const parts = [processor, api, field, code].map((part) =>
     encodeURIComponent(part)

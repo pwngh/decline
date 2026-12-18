@@ -1,7 +1,7 @@
 // The words a decision is summed up in: the receipt's heading and matched line, and the inspector's status.
 // Plain TypeScript with no JSX, so the unit tests import it as the page does.
 import type { Matched } from "@pwngh/decline";
-import { label } from "../content/catalog.ts";
+import { addedIn, label } from "../content/catalog.ts";
 import type { DecisionView, InspectorView, MessageView } from "./types.ts";
 
 export interface Line {
@@ -42,6 +42,57 @@ const WARNINGS: Partial<Record<string, string>> = {
   stop_recurring: "Stop recurring",
   pause_customer_transfers: "Pause transfers",
 };
+
+/** The primary decision's advice for staff, or the primary entry's own text when there is no decision. */
+export function staffTextOf(view: DecisionView) {
+  const decision = "primaryDecision" in view.result ? view.result.primaryDecision : undefined;
+  return decision && "staffText" in decision ? decision.staffText : linesOf(view).primary?.processorText;
+}
+
+/** A conspicuous band for one signal: a stop, a stop to recurring payments, paused transfers or a retired card. */
+export interface Band {
+  kind: "stop" | "stop_recurring" | "pause" | "retire";
+  /** Such as `STOP_RECURRING · 21`: what the band does, then the code. */
+  label: string;
+  text: string;
+  field: string;
+  /** The primary code a stop band adds a stop to. None for the primary's own band, or with no primary. */
+  adds?: string;
+  /** The release the field's codes arrived in. */
+  addedIn?: string;
+}
+
+/** What a band or a signal says when an older install would not know its field's codes. */
+export const versionNote = (version: string) => `This advice requires decline ${version} or later. Check the installed dataVersion.`;
+
+/** The bands a decision shows, in the order the library read their signals. */
+export function bandsOf(view: DecisionView): Band[] {
+  const { lines, primary } = linesOf(view);
+  const staffText = staffTextOf(view);
+  return lines.flatMap((line) => {
+    const { entry } = line;
+    if (!entry || !warns(entry)) return [];
+    const kind =
+      entry.baseAction === "stop" || entry.baseAction === "stop_recurring"
+        ? entry.baseAction
+        : entry.baseAction === "pause_customer_transfers"
+          ? "pause"
+          : "retire";
+    const own = entry === primary;
+    let text = (own ? staffText : entry.processorText) ?? "";
+    if (blocks(entry) && entry.cardStatus === "retire") text += " Retire the card.";
+    const band: Band = {
+      kind,
+      label: `${(blocks(entry) ? entry.baseAction : "retire card").toUpperCase()} · ${entry.code}${item(line)}`,
+      text,
+      field: line.field,
+    };
+    if ((kind === "stop" || kind === "stop_recurring") && primary && !own) band.adds = primary.code;
+    const version = addedIn(entry);
+    if (version) band.addedIn = version;
+    return [band];
+  });
+}
 
 /** The Summary's heading: the primary outcome, or why there is none. */
 export function headline(view: DecisionView) {

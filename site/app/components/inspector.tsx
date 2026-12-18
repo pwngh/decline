@@ -7,6 +7,7 @@ import { OPERATIONS } from "../inspect/operations.ts";
 import { unloaded } from "../inspect/outcome.ts";
 import { Receipt } from "../inspect/receipt.tsx";
 import { reveal } from "../inspect/reveal.ts";
+import { ToolLine } from "../inspect/toolline.tsx";
 import type { Answer, DecisionView, Example, MatchesView } from "../inspect/types.ts";
 import "../styles/inspector.css";
 
@@ -219,6 +220,24 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
     else if (initialText?.trim()) dispatch({ type: "initial", text: initialText });
   }, []);
 
+  // Where the browser cannot size the box to its text (CSS `field-sizing`), it is sized here after each
+  // change of text or width, within the same limits, which the stylesheet sets.
+  const fit = useRef(() => {});
+  fit.current = () => {
+    const node = box.current;
+    if (!node || CSS.supports("field-sizing", "content")) return;
+    const top = node.scrollTop;
+    node.style.height = "0";
+    node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`;
+    node.scrollTop = top;
+  };
+  useLayoutEffect(() => fit.current(), [state.text]);
+  useEffect(() => {
+    const resized = () => fit.current();
+    addEventListener("resize", resized);
+    return () => removeEventListener("resize", resized);
+  }, []);
+
   // A page restored from the back-forward cache shows the first example, not what was pasted.
   useEffect(() => {
     const onHide = () => dispatch({ type: "pagehide" });
@@ -310,6 +329,9 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
             }
           }}
         />
+        {examples.length > 0 && (
+          <ToolLine examples={examples} example={example} onExample={(index) => dispatch({ type: "example", index })} />
+        )}
         <div className="inspector-foot">
           <span id={`${id}-privacy`} className="privacy">
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
@@ -326,17 +348,6 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
           </button>
         </div>
       </form>
-      {examples.length > 0 && (
-        <div className="examples script-only" role="group" aria-label="Examples">
-          <span aria-hidden="true">Examples</span>
-          {examples.map((item, i) => (
-            <button key={item.id} type="button" aria-pressed={example === i} onClick={() => dispatch({ type: "example", index: i })}>
-              {item.label}
-            </button>
-          ))}
-        </div>
-      )}
-      {examples.length > 0 && <p className="no-script">Enable JavaScript to inspect another response.</p>}
       <div className="inspector-output" ref={output} aria-busy={busy}>
         <p className={`inspector-status${status.quiet ? " is-quiet" : ""}`} role="status">
           {status.text}
