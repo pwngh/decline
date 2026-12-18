@@ -105,7 +105,28 @@ main p.compare-warning { border-color: var(--red); background: #ffede6; color: #
 .compare-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--wash); }
 /* A link or button reached by keyboard comes into view below the column headings. */
 .compare-scroll tbody :is(a, button) { scroll-margin-top: 4.5rem; }
-.compare-scroll tr > th:first-child { width: 7rem; color: var(--muted); font-size: .83rem; }
+.compare-scroll tr > th:first-child {
+  width: 7rem;
+  /* Room for the edge that marks a row, so every name starts at the same place. */
+  border-inline-start: 3px solid transparent;
+  color: var(--muted);
+  font-size: .83rem;
+}
+/* A row where the codes disagree on what to do, tinted as a linked row is on a provider page. */
+.compare-scroll tr.differs > :is(th, td) { background: #edf6ef; }
+.compare-scroll tr.differs > th { border-inline-start-color: var(--accent); }
+.compare-differs {
+  display: inline-block;
+  padding: 0 .3rem;
+  border: 1px solid currentColor;
+  border-radius: .3rem;
+  color: var(--accent);
+  font-size: .68rem;
+  font-weight: 650;
+  letter-spacing: .04em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
 .compare-scroll thead a { display: block; width: fit-content; max-width: 100%; }
 .compare-scroll code { font: .8rem/1.5 var(--mono); }
 .compare-scroll td.warning code { color: var(--red); font-weight: 650; }
@@ -143,6 +164,7 @@ main p.compare-warning { border-color: var(--red); background: #ffede6; color: #
       clip-path: inset(50%);
     }
     .compare-scroll tbody tr > th:first-child { width: 100%; background: var(--paper); }
+    .compare-scroll tbody tr.differs > th:first-child { background: #edf6ef; }
     .compare-scroll :is(th, td) { padding: .6rem .75rem; }
     .compare-scroll:not(.count-2) td::before {
       content: attr(data-record) / "";
@@ -158,4 +180,9 @@ main p.compare-warning { border-color: var(--red); background: #ffede6; color: #
     .compare-scroll tbody th { grid-column: 1 / -1; }
     .compare-scroll td + td { border-inline-start: 1px dashed var(--rule); }
   }
+}
+
+@media (forced-colors: active) {
+  .compare-scroll tr > th:first-child { border-inline-start-color: Canvas; }
+  .compare-scroll tr.differs > th { border-inline-start-color: Highlight; }
 }

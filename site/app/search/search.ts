@@ -218,15 +218,18 @@ export function summary(record: SearchRecord, url: string) {
   return terms.join(" · ");
 }
 
+/** A code as a comparison names it: the provider's name, the API, the field and the code. */
+export type Named = Pick<SearchRecord, "display" | "api" | "field" | "code">;
+
 /** The shortest name that tells this code apart from the others being compared. */
-export function pickLabel(record: SearchRecord, picks: SearchRecord[]) {
+export function pickLabel(record: Named, picks: Named[]) {
   const full = [record.display, record.api, record.field, record.code].join(" ");
   const peers = picks.filter((other) => other !== record && other.display === record.display && other.code === record.code);
   const names = [
-    (r: SearchRecord) => r.display,
-    (r: SearchRecord) => r.field.split(".").pop(),
-    (r: SearchRecord) => r.api,
-    (r: SearchRecord) => r.field,
+    (r: Named) => r.display,
+    (r: Named) => r.field.split(".").pop(),
+    (r: Named) => r.api,
+    (r: Named) => r.field,
   ];
   const distinct = names.find((name) => peers.every((other) => name(other) !== name(record)));
   return { short: distinct ? `${distinct(record)} ${record.code}` : full, full };
