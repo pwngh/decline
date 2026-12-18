@@ -2,79 +2,26 @@ import type { Matched, Source } from "@pwngh/decline";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Code } from "../components/code.tsx";
 import { ExternalLink } from "../components/external-link.tsx";
-import { label } from "../content/catalog.ts";
+import { addedIn, label } from "../content/catalog.ts";
 import { ACTIONS } from "../content/meanings.ts";
 import { to } from "../site.ts";
 import { callCode, highlightCode } from "./code.ts";
+import {
+  bandsOf,
+  blocks,
+  headline,
+  item,
+  linesOf,
+  matchedLine,
+  plural,
+  repairNotes,
+  staffTextOf,
+  versionNote,
+  warns,
+  type Line,
+} from "./outcome.ts";
+import { Stamp } from "./stamp.tsx";
 import { LANGUAGES, type DecisionView, type Language } from "./types.ts";
-
-interface Line {
-  field: string;
-  index?: number;
-  /** The catalog entry, when the code has one. */
-  entry?: Matched;
-  /** The library refused the value: a wrong type or format, or a value the field does not take here. */
-  invalid?: boolean;
-}
-
-/** The signals behind a decision, whether it came from a whole response or from one field. */
-function linesOf({ result }: DecisionView): { lines: Line[]; primary?: Matched } {
-  if ("report" in result) {
-    const lines = result.report.signals.map(({ field, index, result: found }) => ({
-      field,
-      index,
-      entry: "sources" in found ? found : undefined,
-      invalid: "error" in found,
-    }));
-    return { lines, primary: result.report.primary ?? undefined };
-  }
-  if (!("action" in result)) return { lines: [] };
-  const { action, staffText, ...rest } = result;
-  const entry = { ...rest, baseAction: action, processorText: staffText, rules: [] } as Matched;
-  return { lines: [{ field: result.field, entry }], primary: entry };
-}
-
-const STOPS = ["stop", "stop_recurring", "pause_customer_transfers"];
-const blocks = (entry: Matched) => STOPS.includes(entry.baseAction);
-const warns = (entry: Matched) => blocks(entry) || entry.cardStatus === "retire";
-const item = ({ index }: Line) => (index === undefined ? "" : ` · Item ${index + 1}`);
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-
-/** Labels for the actions and card states that warn, in the words the status line reads out. */
-const WARNINGS: Partial<Record<string, string>> = {
-  stop: "Stop",
-  stop_recurring: "Stop recurring",
-  pause_customer_transfers: "Pause transfers",
-};
-
-/** The Summary's heading: the primary outcome, or why there is none. */
-function headline(view: DecisionView) {
-  const { lines, primary } = linesOf(view);
-  if (primary) return label(primary.reason);
-  if (lines.some((line) => line.entry)) return "Outcome unresolved";
-  if (lines.length && lines.every((line) => line.invalid)) return "Invalid for this field";
-  return "No catalog match";
-}
-
-/** The outcome in one line, with each stop and retired card, for the inspector's status. */
-export function outcomeLine(view: DecisionView) {
-  const warnings = linesOf(view)
-    .lines.flatMap(({ entry }) => (entry && warns(entry) ? [`${WARNINGS[entry.baseAction] ?? "Retire card"} ${entry.code}`] : []));
-  return [headline(view), ...warnings].join(" · ");
-}
-
-/** One line naming what was read, such as `Braintree · matched processorResponseCode 2001`. */
-export function matchedLine(view: DecisionView) {
-  const { lines } = linesOf(view);
-  const mapped = lines.filter((line) => line.entry);
-  const invalid = lines.filter((line) => line.invalid).length;
-  const unknown = lines.length - mapped.length - invalid;
-  let text = `${view.provider.name} · `;
-  text += mapped.length ? `matched ${mapped.map((line) => `${line.field} ${line.entry!.code}${item(line)}`).join(", ")}` : "no field matched";
-  if (unknown) text += ` · ${plural(unknown, "field", "fields")} without a catalog entry`;
-  if (invalid) text += ` · ${plural(invalid, "field", "fields")} with an invalid value`;
-  return text;
-}
 
 function Sources({ sources }: { sources: Source[] }) {
   return (
@@ -88,15 +35,19 @@ function Sources({ sources }: { sources: Source[] }) {
   );
 }
 
-function Summary({ view, level }: { view: DecisionView; level: 2 | 3 }) {
+/** The sentence naming the release a signal's field arrived in, under a signal that is no band. */
+function SignalVersion({ entry }: { entry: Matched }) {
+  const version = addedIn(entry);
+  return version ? <p className="signal-version">{versionNote(version)}</p> : null;
+}
+
+function Summary({ view }: { view: DecisionView }) {
   const { lines, primary } = linesOf(view);
   const mapped = lines.filter((line): line is Line & { entry: Matched } => Boolean(line.entry));
-  const main = primary && mapped.find(({ entry }) => entry.field === primary.field && entry.code === primary.code);
   const decision = "primaryDecision" in view.result ? view.result.primaryDecision : undefined;
-  const staffText = decision && "staffText" in decision ? decision.staffText : primary?.processorText;
+  const staffText = staffTextOf(view);
   const invalid = lines.filter((line) => line.invalid).length;
   const unknown = lines.length - mapped.length - invalid;
-  const Heading = `h${level}` as const;
 
   let step: ReactNode;
   if (primary && !blocks(primary)) {
@@ -105,10 +56,6 @@ function Summary({ view, level }: { view: DecisionView; level: 2 | 3 }) {
   }
   return (
     <>
-      <div className="outcome">
-        <Heading>{headline(view)}</Heading>
-        {primary && <code className={primary.code.length < 6 && !main?.index ? "short" : undefined}>{primary.code}</code>}
-      </div>
       {primary && !warns(primary) && <p className="explanation">{staffText}</p>}
       {!primary && mapped.length > 0 && <p className="explanation">No primary outcome. Review each signal before acting.</p>}
       {!mapped.length && (
@@ -118,23 +65,16 @@ function Summary({ view, level }: { view: DecisionView; level: 2 | 3 }) {
             : "Check the operation and the exact codes. This is not a retry decision."}
         </p>
       )}
-      {mapped.filter(({ entry }) => warns(entry)).map((line) => (
-        <div key={`${line.field}${item(line)}`} className="alert">
-          <b>{`${(blocks(line.entry) ? line.entry.baseAction : "retire card").toUpperCase()} · ${line.entry.code}${item(line)}`}</b>
-          <p>
-            {line.entry === primary ? staffText : line.entry.processorText}
-            {blocks(line.entry) && line.entry.cardStatus === "retire" && " Retire the card."}
-          </p>
-        </div>
-      ))}
       {unknown > 0 && <p className="notice">{`${plural(unknown, "field has", "fields have")} no catalog entry for the value sent.`}</p>}
       {invalid > 0 && (
         <p className="notice">{`${plural(invalid, "field has a value", "fields have values")} the library does not accept.`}</p>
       )}
       {step && (
-        <div className="next">
+        // Below a stop band the next step is plain text, not a second box.
+        <div className={mapped.some(({ entry }) => warns(entry)) ? "next after-stop" : "next"}>
           <strong>Next step</strong>
           <p>{step}</p>
+          {primary && !warns(primary) && <SignalVersion entry={primary} />}
         </div>
       )}
       {mapped
@@ -147,6 +87,7 @@ function Summary({ view, level }: { view: DecisionView; level: 2 | 3 }) {
                 ? "The issuer advice is listed in the sources. Do not reuse the retired card."
                 : line.entry.processorText}
             </p>
+            <SignalVersion entry={line.entry} />
           </div>
         ))}
       {mapped.length > 0 && !mapped.some(({ entry }) => entry.baseAction === "stop" || entry.baseAction === "stop_recurring") && (
@@ -226,6 +167,9 @@ export interface ReceiptProps {
 
 export function Receipt({ view, scope, decorated = false, level = 3 }: ReceiptProps) {
   const id = useId();
+  const { lines, primary } = linesOf(view);
+  // A short code shows large beside the heading, unless it is one item of several.
+  const main = primary && lines.find(({ entry }) => entry && entry.field === primary.field && entry.code === primary.code);
   const [tab, setTab] = useState<Tab>("Summary");
   const [language, setLanguage] = useState(chosenLanguage);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -240,12 +184,27 @@ export function Receipt({ view, scope, decorated = false, level = 3 }: ReceiptPr
   }
 
   return (
-    <section className={`receipt${decorated ? " decorated" : ""}`} aria-label="Decision">
+    // Inspect moves focus here once the result shows, so the next Tab starts in the result.
+    <section className={`receipt${decorated ? " decorated" : ""}`} aria-label="Decision" tabIndex={-1}>
       <div className="ticket">
         <strong>{view.provider.slug ? <a href={to(`providers/${view.provider.slug}/`)}>{view.provider.name}</a> : view.provider.name}</strong>
         <span>{scope}</span>
       </div>
+      <Stamp
+        // Each new result starts with its bands cut and closed again.
+        key={matchedLine(view)}
+        heading={headline(view)}
+        code={primary && { text: primary.code, short: primary.code.length < 6 && !main?.index }}
+        level={level}
+        bands={bandsOf(view)}
+        compact={tab !== "Summary"}
+      />
       <p className="matched">{matchedLine(view)}</p>
+      {repairNotes(view.repairs).map((note) => (
+        <p key={note} className="receipt-note">
+          {note}
+        </p>
+      ))}
       <div className="receipt-tabs script-only" role="tablist" aria-label="Result" onKeyDown={onKey}>
         {TABS.map((name, i) => (
           <button
@@ -266,7 +225,7 @@ export function Receipt({ view, scope, decorated = false, level = 3 }: ReceiptPr
         ))}
       </div>
       <div className="receipt-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
-        {tab === "Summary" && <Summary view={view} level={level} />}
+        {tab === "Summary" && <Summary view={view} />}
         {tab === "JSON" && <Json view={view} />}
         {tab === "Code" && (
           <CallCode

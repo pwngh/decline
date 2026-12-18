@@ -5,6 +5,7 @@ import { storedEntries } from "../../../clients/javascript/catalog-format.mjs";
 import { rowId } from "../content/catalog.ts";
 import { MAX_INPUT } from "./limits.ts";
 import { operationLabel, providerFor } from "./operations.ts";
+import { read } from "./read.ts";
 import type { DecideCall, DecisionView, InspectorView, Match, MatchesView } from "./types.ts";
 
 // The homepage's examples name their providers this way when the site is built.
@@ -73,69 +74,18 @@ export interface Request {
   pick?: string;
   /** An old `#inspect=` link. */
   shared?: string;
+  /** Close the brackets a cut-off response leaves open, and read it. */
+  close?: boolean;
 }
 
 function decision(engine: Engine, call: DecideCall, response: unknown, found: DecisionView["found"]): InspectorView {
   const result = engine.decide(response === undefined ? call : { ...call, response });
   if ("error" in result) {
-    const text =
-      result.error === "operation_required"
-        ? "Choose the provider and operation for this response."
-        : "This response does not fit the chosen operation. Check the operation and the response.";
-    return { kind: "message", text };
+    return result.error === "operation_required"
+      ? { kind: "message", text: "Choose the provider and operation for this response.", reason: "choose-operation" }
+      : { kind: "message", text: "This response does not fit the chosen operation. Check the operation and the response.", reason: "misfit" };
   }
   return { kind: "decision", call, result, provider: providerFor(call.processor), found };
-}
-
-/** The brackets left open at the end of `text`, whether it stops inside a string, and its last `,`, `{` or `[` outside one. */
-function scan(text: string) {
-  const open: string[] = [];
-  let quoted = false;
-  let last = -1;
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    if (quoted) {
-      if (char === "\\") i++;
-      else if (char === '"') quoted = false;
-    } else if (char === '"') {
-      quoted = true;
-    } else if (char === "{" || char === "[") {
-      open.push(char === "{" ? "}" : "]");
-      last = i;
-    } else if (char === "}" || char === "]") {
-      open.pop();
-    } else if (char === ",") {
-      last = i;
-    }
-  }
-  return { closers: open.reverse().join(""), quoted, last };
-}
-
-/**
- * A cut-off object or array with its brackets closed: as it stands when it stops after a whole string
- * or bracket, then without the member it stops in. A number or word at the end may be cut short.
- */
-function closed(text: string) {
-  if (!/^[[{]/u.test(text)) return [];
-  const { closers, quoted, last } = scan(text);
-  if (!closers) return [];
-  const head = text.slice(0, text[last] === "," ? last : last + 1);
-  return [...(!quoted && /["\]}]$/u.test(text) ? [text + closers] : []), head + scan(head).closers];
-}
-
-/**
- * Parses JSON, or `"key": value` lines without their braces. Lines copied from a pretty-printed
- * response end in a comma, and a long response is often cut off. Anything else is not JSON.
- */
-function parseJson(text: string): unknown {
-  for (const candidate of [text, `{${text.replace(/,$/u, "")}}`, ...closed(text)]) {
-    try {
-      return JSON.parse(candidate);
-    } catch {
-      // Try the next reading.
-    }
-  }
-  return undefined;
 }
 
 /** `field: value` or `field=value` on one line, as copied from a log. */
@@ -324,7 +274,7 @@ function picked(engine: Engine, id: string): InspectorView {
     .slice(1)
     .map((part) => decodeURIComponent(part.replaceAll("~", "%")));
   if (!engine.scopes.includes([processor, api, field].join("|")) || rowId(processor, api, field, code) !== id) {
-    return { kind: "message", text: "That code is not in this catalog." };
+    return { kind: "message", text: "That code is not in this catalog.", reason: "unknown-row" };
   }
   return decision(engine, { processor, api, field, code }, undefined, "code");
 }
@@ -333,6 +283,7 @@ const SHARED = "#inspect=";
 const INVALID_LINK: InspectorView = {
   kind: "message",
   text: "This example link is invalid or belongs to a different catalog version.",
+  reason: "old-link",
 };
 
 /**
@@ -374,33 +325,39 @@ function sharedView(engine: Engine, hash: string): InspectorView {
 }
 
 const NO_MATCH = "No catalog match. Choose the provider and operation, or check the response.";
-const UNREADABLE = "This JSON cannot be read. Check its quotes, commas and brackets.";
 const EMPTY = "This JSON has no fields to read.";
 
-export function inspectText(engine: Engine, { text, operation, pick, shared }: Request): InspectorView {
+export function inspectText(engine: Engine, { text, operation, pick, shared, close }: Request): InspectorView {
   if (shared) return sharedView(engine, shared);
   if (pick) {
     try {
       return picked(engine, pick);
     } catch {
-      return { kind: "message", text: "That code is not in this catalog." };
+      return { kind: "message", text: "That code is not in this catalog.", reason: "unknown-row" };
     }
   }
   const trimmed = text.trim();
-  if (!trimmed) return { kind: "message", text: "Paste a response or type a code." };
-  if (text.length > MAX_INPUT) return { kind: "message", text: "Use a redacted response up to 32,768 characters." };
+  if (!trimmed) return { kind: "message", text: "Paste a response or type a code.", reason: "empty" };
+  if (text.length > MAX_INPUT) return { kind: "message", text: "Use a redacted response up to 32,768 characters.", reason: "too-long" };
 
-  const parsed = parseJson(trimmed);
+  // Text that opens like JSON is never a code or a form body. JSON cut off part way is not read as far as
+  // it goes unless asked, since a stop in the part that was cut off would vanish without a word.
+  const reading = read(text, { close });
+  if (reading.error) return { kind: "invalid", error: reading.error, repairs: reading.repairs };
+  const view = inspectValue(engine, text, trimmed, operation, reading.value);
+  return view.kind === "decision" && reading.repairs.length ? { ...view, repairs: reading.repairs } : view;
+}
+
+/** Reads what the box holds once it is known whether it is JSON: a response, part of one, a code or a wire format. */
+function inspectValue(engine: Engine, text: string, trimmed: string, operation: string, parsed: unknown): InspectorView {
   const json = parsed ?? pair(trimmed);
   const structured = json !== null && typeof json === "object";
-  // Text that opens like JSON is never a code or a form body.
-  if (/^[[{]/u.test(trimmed) && !structured) return { kind: "message", text: UNREADABLE };
-  if (structured && !leaves(json).length) return { kind: "message", text: EMPTY };
+  if (structured && !leaves(json).length) return { kind: "message", text: EMPTY, reason: "no-fields" };
 
   if (operation) {
     const [processor = "", name = ""] = operation.split(" ");
     const binding = Object.entries(engine.bindings).find(([key, b]) => b.processor === processor && key.endsWith(`.${name}`));
-    if (!binding) return { kind: "message", text: "Choose an operation from the list." };
+    if (!binding) return { kind: "message", text: "Choose an operation from the list.", reason: "unknown-operation" };
     if (isWire(binding[1])) {
       // The form, Heartland, Nacha and ISO 8583 readers take a decoded JSON object too. Only Elavon needs
       // XML. A `field=value` line is a form body, so it goes as written, percent-encoding and all.
@@ -428,13 +385,14 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
     // The library knows the operation and refuses the response. Its fields are not read some other way.
     if (name) {
       const label = operationLabel(name, engine.bindings[name]!);
-      return { kind: "message", text: `This response has the keys of ${label} but does not fit that operation. Check the response.` };
+      const text = `This response has the keys of ${label} but does not fit that operation. Check the response.`;
+      return { kind: "message", text, reason: "refused" };
     }
     if (detected.error === "ambiguous_operation" && detected.candidates?.length) return choose(engine, detected.candidates);
     const best = bestOperations(engine, json, false);
     if (best.length === 1) return viaOperation(engine, best[0]!, json, "fields");
     if (best.length > 1) return choose(engine, best);
-    return fromMatches(engine, { bare: false, ...fieldMatches(engine, json) }) ?? { kind: "message", text: NO_MATCH };
+    return fromMatches(engine, { bare: false, ...fieldMatches(engine, json) }) ?? { kind: "message", text: NO_MATCH, reason: "no-match" };
   }
 
   // A code on its own: one word, as a gateway sends it. A code in JSON quotes is the code inside them.
@@ -444,6 +402,7 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
       fromMatches(engine, { bare: true, matches: codeMatches(engine, code) }) ?? {
         kind: "message",
         text: "No field has this exact code. Search codes and meanings instead.",
+        reason: "bare-code",
         search: code,
       }
     );
@@ -456,7 +415,8 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
   if (best.length === 1) return viaOperation(engine, best[0]!, wire, "fields");
   if (best.length > 1) return choose(engine, best);
   if (/^[\w\s'-]{3,128}$/u.test(trimmed)) {
-    return { kind: "message", text: "No field has this exact code. Search codes and meanings instead.", search: trimmed };
+    const text = "No field has this exact code. Search codes and meanings instead.";
+    return { kind: "message", text, reason: "bare-code", search: trimmed };
   }
-  return { kind: "message", text: NO_MATCH };
+  return { kind: "message", text: NO_MATCH, reason: "no-match" };
 }

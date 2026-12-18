@@ -10,14 +10,22 @@
   background: #192928;
   color: white;
 }
+/* On the homepage the receipt prints out of the card's bottom edge. */
+.inspector.decorated .inspector-form { border-radius: .65rem .65rem 0 0; }
 .inspector-head, .inspector-foot {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: .5rem .75rem;
 }
-.inspector-head label { font-weight: 620; }
+/* The head is one row on wide screens. Narrower, the menu gets a row of its own at full width. */
+.inspector-head { flex-wrap: wrap; justify-content: space-between; }
+.inspector-head label { flex: 1 0 100%; font-weight: 620; }
+.inspector-head select { flex: 1 1 100%; }
+@media (min-width: 40rem) {
+  .inspector-head { flex-wrap: nowrap; }
+  .inspector-head label { flex: none; }
+  .inspector-head select { flex: 0 1 auto; }
+}
 .inspector-head select, .inspector textarea {
   min-width: 0;
   border: 1px solid #6b837c;
@@ -27,19 +35,32 @@
   font-size: 1rem;
 }
 .inspector-head select { max-width: 100%; min-height: 2.75rem; padding: 0 .6rem; }
+/* The box grows with its text from 4 lines to 10, then scrolls. */
 .inspector textarea {
   display: block;
   width: 100%;
-  min-height: 9.5rem;
+  min-height: calc(4lh + 1.3rem + 2px);
+  max-height: calc(10lh + 1.3rem + 2px);
   padding: .65rem;
   color: #c3f5d4;
   font-family: var(--mono);
   line-height: 1.5;
+  field-sizing: content;
   resize: vertical;
 }
 .inspector textarea::placeholder { color: #a9bbb3; }
+/* One row at every width: the privacy sentence wraps in its own column beside Clear and Inspect. */
 .inspector-foot { font-size: .875rem; }
-.privacy { display: inline-flex; align-items: center; gap: .4rem; color: #c5d4cc; font-size: .8125rem; }
+.privacy {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: .4rem;
+  min-width: 0;
+  color: #c5d4cc;
+  font-size: .8125rem;
+}
+.privacy svg { flex: none; }
 .inspector-clear {
   margin-left: auto;
   min-height: 2.75rem;
@@ -59,45 +80,59 @@
 }
 .inspector-clear:hover, .inspector-go:hover { text-decoration: underline; text-underline-offset: .2em; }
 
-.examples {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0 1.75rem;
-  margin: .55rem 0 1rem;
-}
+/* The line under the box: the examples, or a note when the page's scripts do not run. */
+.tool-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 1.75rem; }
+.tool-line .no-script { margin: 0; color: #c5d4cc; font-size: .875rem; }
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
 .examples span {
-  color: var(--muted);
-  font: 600 .75rem/1.4 var(--mono);
+  color: #a9bbb3;
+  font: 600 .6875rem/1.4 var(--mono);
   letter-spacing: .08em;
   text-transform: uppercase;
 }
 .examples button {
-  min-height: 2.75rem;
+  min-height: 1.75rem;
   padding: 0;
   border: 0;
-  border-bottom: 2px solid transparent;
   background: none;
-  color: var(--muted);
-  font-size: .875rem;
-  font-weight: 550;
+  color: #c5d4cc;
+  font-size: .8125rem;
 }
-.examples button[aria-pressed="true"] { border-color: var(--red); color: var(--ink); font-weight: 670; }
-.examples button:hover { color: var(--red); }
-.inspector > .no-script { margin: .55rem 0 1rem; color: var(--muted); font-size: .875rem; text-align: center; }
+.examples button:hover { color: white; }
+.examples button[aria-pressed="true"] {
+  color: white;
+  text-decoration: underline 2px #c5f2d3;
+  text-underline-offset: .3em;
+}
 
-.inspector-status { margin: 0 0 .75rem; color: #852317; font-size: .9375rem; }
+.inspector-output { position: relative; }
+/* A receipt under a quiet status prints straight out of the card. Anything else keeps a gap. */
+.inspector.decorated .inspector-output { margin-top: 1rem; }
+.inspector.decorated .inspector-output > .is-quiet + .receipt { margin-top: -1rem; }
+/* A result scrolled into view keeps a little of what is above it in view. */
+.inspector-output > * { scroll-margin-top: .75rem; }
+.inspector-status { margin: 0 0 .75rem; color: var(--ink); font-size: .9375rem; }
 .inspector-status:empty { margin: 0; }
+/* Read out but not shown while the receipt or list below states the same outcome. */
+.inspector-status.is-quiet {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
 .inspector-output[aria-busy="true"] .receipt { opacity: .55; transition: opacity .2s .15s; }
-.inspector-search, .operations button, .matches button {
+.inspector-search, .read-notice button, .operations button, .matches button {
   border: 0;
   background: none;
   color: var(--accent);
   font-weight: 600;
   text-align: left;
 }
-.inspector-search { min-height: 2.75rem; padding: 0; }
+.inspector-search, .read-notice button { min-height: 2.75rem; padding: 0; }
+.read-notice { margin: -.5rem 0 .5rem; }
 .operations, .matches ul { margin: 0 0 1rem; padding: 0; list-style: none; }
 .operations li + li, .matches li + li { border-top: 1px solid var(--rule); }
 .operations button { width: 100%; min-height: 2.75rem; padding: .5rem .75rem; }
@@ -146,7 +181,17 @@
 .ticket a { color: inherit; text-decoration: none; }
 .ticket a:hover { text-decoration: underline; }
 .ticket span { min-width: 0; padding-left: .75rem; border-left: 1px solid #ccd1c9; overflow-wrap: anywhere; }
-.matched { margin: 0 0 .25rem; color: var(--muted); font: .8125rem/1.5 var(--mono); }
+/* How the text was read, when that took more than plain JSON. */
+.receipt .receipt-note { margin: 0 0 .25rem; color: var(--muted); font-size: .8125rem; }
+/* One line; its whole text stays in the page. */
+.matched {
+  margin: 0 0 .25rem;
+  overflow: hidden;
+  color: var(--muted);
+  font: .8125rem/1.5 var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .receipt-tabs, .receipt-languages {
   display: flex;
   flex-wrap: wrap;
@@ -163,10 +208,14 @@
   font-size: .875rem;
   font-weight: 600;
 }
-.receipt-tabs [aria-selected="true"], .receipt-languages [aria-pressed="true"] { border-color: var(--red); color: var(--ink); }
-.receipt-tabs button:hover, .receipt-languages button:hover { color: var(--red); }
+/* Red is kept for stops, so a selected tab is marked in ink. */
+.receipt-tabs [aria-selected="true"], .receipt-languages [aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
+.receipt-tabs button:hover, .receipt-languages button:hover { color: var(--accent); }
 .receipt-panel { padding-top: 1.1rem; }
 .receipt-languages { border: 0; }
+/* The outcome and each band, above the tabs, so they show on every tab. */
+.stamp { display: grid; gap: .6rem; margin: .5rem 0 .6rem; }
+.stamp .outcome, .stamp .alert { margin: 0; }
 .outcome {
   display: flex;
   flex-wrap: wrap;
@@ -201,10 +250,42 @@
 }
 .alert { border-color: var(--red); background: #fff0e9; color: #841f11; }
 .alert b { font: 700 .9375rem/1.4 var(--mono); }
-.alert ~ .next { padding: 0; border: 0; background: transparent; color: var(--ink); }
+.band-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; }
+.band-adds {
+  margin-left: auto;
+  font: 600 .75rem/1.4 var(--mono);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.band-body { position: relative; }
+/* Only the browser cuts a band's advice, once it has measured it and can offer "more". */
+.alert.is-clampable .band-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; }
+.alert.is-clampable.is-open .band-text { -webkit-line-clamp: unset; }
+.band-more {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0 0 0 .5rem;
+  border: 0;
+  background: #fff0e9;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.alert.is-open .band-more { position: static; padding: 0; }
+.receipt .band-version { margin: .35rem 0 0; font-size: .8125rem; }
+/* On the JSON and Code tabs each band keeps its label line. */
+.stamp.is-compact .alert > :is(.band-body, .band-version) { display: none; }
+/* Below a stop band the next step is plain text, not a second box. */
+.next.after-stop { padding: 0; border: 0; background: transparent; color: var(--ink); }
 .signal { margin-top: .9rem; font-size: .9375rem; }
 .receipt .signal p { margin: .2rem 0 0; color: var(--muted); }
-.receipt .notice { margin: .75rem 0 0; color: #852317; }
+.receipt .signal-version { font-size: .8125rem; }
+.receipt .next .signal-version { color: var(--muted); }
+/* Red is kept for stops. */
+.receipt .notice { margin: .75rem 0 0; color: var(--muted); }
 .receipt .caution { margin: .75rem 0 0; color: var(--muted); font-size: .8125rem; }
 .receipt-cited { margin-top: .9rem; border-top: 1px dashed #c4c8bf; }
 .receipt-cited summary {
@@ -230,10 +311,9 @@
 
 @media (forced-colors: active) {
   /* Forced colors draw every border, so the unselected ones take the page's color and the selected one stands out. */
-  .examples button, .receipt-tabs button, .receipt-languages button { border-bottom-color: Canvas; }
-  .examples button[aria-pressed="true"], .receipt-tabs [aria-selected="true"], .receipt-languages [aria-pressed="true"] {
-    border-bottom-color: Highlight;
-  }
+  .receipt-tabs button, .receipt-languages button { border-bottom-color: Canvas; }
+  .receipt-tabs [aria-selected="true"], .receipt-languages [aria-pressed="true"] { border-bottom-color: Highlight; }
+  .examples button[aria-pressed="true"] { color: Highlight; text-decoration-color: Highlight; }
   .matches button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .inspector-clear, .inspector-go { border: 1px solid ButtonText; }
 }
@@ -242,9 +322,10 @@
   .inspector-form { padding: .75rem; }
   .inspector-foot, .privacy { font-size: .75rem; }
   .inspector-go { padding: 0 .65rem; }
-  .examples { justify-content: space-between; gap: 0 .5rem; margin: .25rem .1rem .5rem; }
+  /* The examples spread over the line, without their label. */
+  .examples { flex: 1 1 auto; flex-wrap: nowrap; justify-content: space-between; gap: 0 .5rem; }
   .examples span { display: none; }
-  .examples button { font-size: .8125rem; }
+  .alert.is-clampable .band-text { -webkit-line-clamp: 4; }
   .receipt { padding: 1.2rem 1.25rem .75rem; font-size: .9375rem; }
   .ticket { gap: .5rem; margin-bottom: .6rem; padding-bottom: .8rem; font-size: .6875rem; }
   .ticket strong { font-size: .8125rem; }
@@ -255,6 +336,11 @@
   .alert b, .receipt .alert p { font-size: .875rem; }
   .signal { font-size: .875rem; }
   .receipt-tabs, .receipt-languages { gap: 0 1rem; }
+}
+@media (max-width: 30rem) {
+  .inspector-form { gap: .5rem; }
+  .stamp { gap: .5rem; }
+  .alert.is-clampable .band-text { -webkit-line-clamp: 3; }
 }
 @media (max-width: 24rem) {
   .receipt { padding-inline: .95rem; }

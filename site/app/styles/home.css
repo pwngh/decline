@@ -52,13 +52,19 @@
  * The receipt's torn bottom edge and the barcode on its ticket line. The paper and its shadow are drawn
  * behind the receipt, because a filter on the receipt itself would hold its copy notices inside it.
  */
-.receipt.decorated { isolation: isolate; border-radius: 0; background: none; box-shadow: none; }
+.receipt.decorated {
+  isolation: isolate;
+  /* The slot in the card the receipt prints from. */
+  border-top: 6px solid #11201f;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
 .receipt.decorated::before {
   content: "";
   position: absolute;
   inset: 0 0 -7px;
   z-index: -1;
-  border-radius: .35rem .35rem 0 0;
   background:
     linear-gradient(white, white) 0 0 / 100% calc(100% - 8px) no-repeat,
     conic-gradient(from 315deg at 50% 100%, white 90deg, transparent 0) 0 100% / 16px 8px repeat-x;
@@ -114,9 +120,10 @@
   font-weight: 560;
   cursor: pointer;
 }
-.radio-tabs > label:hover { color: var(--red); }
+/* Red is kept for stops, so a checked label is marked in ink. */
+.radio-tabs > label:hover { color: var(--accent); }
 .radio-tabs > input:focus-visible + label { outline: 3px solid #2478ae; outline-offset: 2px; }
-.radio-tabs > input:checked + label { border-color: var(--red); color: var(--red); font-weight: 670; }
+.radio-tabs > input:checked + label { border-color: var(--ink); color: var(--ink); font-weight: 670; }
 @media (forced-colors: active) {
   .radio-tabs > label { border-bottom-color: Canvas; }
   .radio-tabs > input:checked + label { border-bottom-color: Highlight; }
@@ -219,6 +226,9 @@
   .pair article { padding: 1rem 1.2rem .1rem; font-size: .9rem; }
   .pair article > p { margin-top: .6rem; padding-top: .6rem; }
   #install { margin-top: 1.75rem; }
+}
+@media (max-width: 30rem) {
+  .hero { margin-top: 1rem; margin-bottom: .75rem; }
 }
 @media (max-width: 24rem) {
   .mast .wrap { gap: 0 .5rem; }

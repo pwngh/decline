@@ -1,6 +1,6 @@
 // The operations the inspector's menu offers, for the homepage and the search dialog. The labels live
 // here rather than in run.ts, so pages that show the menu do not load the inspection code.
-import bindings from "../../../clients/operations.json";
+import bindings from "../../../clients/operations.json" with { type: "json" };
 import { PROVIDERS } from "../content/catalog.ts";
 
 /** The provider a processor id belongs to. */

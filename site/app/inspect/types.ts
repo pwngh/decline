@@ -17,8 +17,55 @@ export interface DecisionView {
   /** decide() output, exactly as the library returned it. */
   result: ResponseDecision | Decision;
   provider: { name: string; slug: string };
-  /** How the operation was found: chosen, detected by its keys or the only one whose fields match. */
-  found: "chosen" | "detected" | "fields" | "code";
+  /**
+   * How the operation was found: chosen, detected by its keys or the only one whose fields match. An
+   * example shown as built says so instead.
+   */
+  found: "example" | "chosen" | "detected" | "fields" | "code";
+  /** What reading the text took beyond plain JSON, such as a trailing comma or closed brackets. */
+  repairs?: Repair[];
+}
+
+/** A place in the box's text, with the 1-based line and column of its start. */
+export interface Span {
+  start: number;
+  end: number;
+  line: number;
+  column: number;
+}
+
+export type RepairKind =
+  | "bom"
+  | "comment"
+  | "trailing-comma"
+  | "single-quote"
+  | "python-literal"
+  | "unquoted-key"
+  | "http-headers"
+  | "curl"
+  | "log-prefix"
+  | "quoted-code"
+  | "closed-brackets";
+
+/** One kind of repair, how often it was needed and on which lines. */
+export interface Repair {
+  kind: RepairKind;
+  count: number;
+  lines: number[];
+}
+
+/** Where JSON stops being readable, named by line, column and kinds of token, never by its text. */
+export interface ParseError {
+  line: number;
+  column: number;
+  offset: number;
+  /** Such as "a comma or a closing brace". */
+  expected: string;
+  found: "a letter" | "a digit" | "a string" | "a symbol" | "the end of the text";
+  /** Brackets still open at the end of the text. */
+  open: number;
+  /** Closing them, without a member cut off part way, leaves at least one member to read. */
+  closable: boolean;
 }
 
 /** One catalog row a code or a field and value could be. */
@@ -50,6 +97,13 @@ export interface MatchesView {
   matches: Match[];
 }
 
+/** Text that opens like JSON and cannot be read as it stands. */
+export interface InvalidView {
+  kind: "invalid";
+  error: ParseError;
+  repairs: Repair[];
+}
+
 /** The response fits more than one operation. */
 export interface ChoiceView {
   kind: "choose";
@@ -59,13 +113,35 @@ export interface ChoiceView {
 export interface MessageView {
   kind: "message";
   text: string;
+  /** Why there is no result, one reason for each text. */
+  reason: MessageReason;
   /** Text to offer to code search, when the input was a word or phrase. */
   search?: string;
   /** The catalog did not load, so the same input can be tried again. */
   retry?: boolean;
 }
 
-export type InspectorView = DecisionView | MatchesView | ChoiceView | MessageView;
+export type MessageReason =
+  | "empty"
+  | "too-long"
+  | "catalog"
+  | "offline"
+  | "refused"
+  | "misfit"
+  | "no-match"
+  | "no-fields"
+  | "bare-code"
+  | "choose-operation"
+  | "unknown-operation"
+  | "unknown-row"
+  | "old-link"
+  | "stops-early"
+  | "invalid-json";
+
+export type InspectorView = DecisionView | MatchesView | ChoiceView | MessageView | InvalidView;
+
+/** A view read in the browser, with the number of the submission it answers, so a late one can be dropped. */
+export type Answer = InspectorView & { ticket: number };
 
 /** An example response the homepage can show without loading the catalog. */
 export interface Example {
