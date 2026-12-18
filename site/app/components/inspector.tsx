@@ -1,7 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import { label } from "../content/catalog.ts";
 import { takeEarlyInput } from "../inspect/early.ts";
+import { Editor, loadMarks } from "../inspect/editor.tsx";
 import { initial, reduce, type Effect, type Event as InspectorEvent, type State } from "../inspect/machine.ts";
 import { ReadNotice } from "../inspect/notice.tsx";
 import { OPERATIONS } from "../inspect/operations.ts";
@@ -23,9 +24,11 @@ let warming: Promise<unknown> | undefined;
  * Loads what reading a response needs: the library, the catalog, the reading code and the code of the
  * /inspect route. React Router fetches a route's code at its first submission and reloads the page if
  * that fails, which would lose what was pasted. Loaded here first, a failure leaves a message and a
- * retry instead. A failed load is forgotten, so the next try asks again.
+ * retry instead. A failed load is forgotten, so the next try asks again. The box's line numbers load
+ * with it, though reading does not wait for them.
  */
 function warmUp() {
+  void loadMarks().catch(() => {});
   const { __reactRouterManifest: manifest } = window as { __reactRouterManifest?: { routes: Record<string, RouteFiles | undefined> } };
   const route = manifest?.routes["routes/inspect"];
   const files = route ? [route.module, route.clientActionModule].filter((file) => file !== undefined) : [];
@@ -92,13 +95,6 @@ function Matches({ view, picked, onPick }: { view: MatchesView; picked?: string;
 /** Keys that scroll the page when focus is not in a field. */
 const SCROLL_KEYS = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "]);
 
-/** The kind of change an input event made: a paste or a drop is read at once, typing after a pause. */
-function causeOf(event: ChangeEvent<HTMLTextAreaElement>) {
-  const kind = (event.nativeEvent as InputEvent).inputType ?? "";
-  if (kind.startsWith("insertFromPaste")) return "paste";
-  return kind === "insertFromDrop" ? "drop" : "type";
-}
-
 export interface InspectorProps {
   examples: Example[];
   /** Text to read as soon as the inspector opens, such as a response pasted into search. */
@@ -135,6 +131,9 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
   const offline = useRef<(() => void) | undefined>(undefined);
   // The control a jump into the box came from, which Esc in the box returns to.
   const returnTo = useRef<HTMLElement | null>(null);
+  // Whether the person's text is taller than the box, and whether they let the box grow.
+  const [overflow, setOverflow] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   function dispatch(event: InspectorEvent) {
     const { state: next, effects } = reduce(current.current, event);
@@ -197,11 +196,17 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
     }
   });
 
-  // Warm the catalog when the page is idle, so the first paste reads at once. Data savers wait.
+  // Warm the catalog when the page is idle, so the first paste reads at once. Data savers wait. Where the
+  // browser has no idle callback (WebKit), a timer stands in for it.
   useEffect(() => {
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (connection?.saveData || typeof requestIdleCallback !== "function") return;
-    const idle = requestIdleCallback(() => void warmUp().catch(() => {}), { timeout: 10_000 });
+    if (connection?.saveData) return;
+    const warm = () => void warmUp().catch(() => {});
+    if (typeof requestIdleCallback !== "function") {
+      const timer = setTimeout(warm, 2000);
+      return () => clearTimeout(timer);
+    }
+    const idle = requestIdleCallback(warm, { timeout: 10_000 });
     return () => cancelIdleCallback(idle);
   }, []);
 
@@ -223,27 +228,12 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
     else if (initialText?.trim()) dispatch({ type: "initial", text: initialText });
   }, []);
 
-  // Where the browser cannot size the box to its text (CSS `field-sizing`), it is sized here after each
-  // change of text or width, within the same limits, which the stylesheet sets.
-  const fit = useRef(() => {});
-  fit.current = () => {
-    const node = box.current;
-    if (!node || CSS.supports("field-sizing", "content")) return;
-    const top = node.scrollTop;
-    node.style.height = "0";
-    node.style.height = `${node.scrollHeight + node.offsetHeight - node.clientHeight}px`;
-    node.scrollTop = top;
-  };
-  useLayoutEffect(() => fit.current(), [state.text]);
-  useEffect(() => {
-    const resized = () => fit.current();
-    addEventListener("resize", resized);
-    return () => removeEventListener("resize", resized);
-  }, []);
-
   // A page restored from the back-forward cache shows the first example, not what was pasted.
   useEffect(() => {
-    const onHide = () => dispatch({ type: "pagehide" });
+    const onHide = () => {
+      setExpanded(false);
+      dispatch({ type: "pagehide" });
+    };
     addEventListener("pagehide", onHide);
     return () => removeEventListener("pagehide", onHide);
   }, []);
@@ -302,6 +292,8 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
   const example = phase.name === "example" ? phase.index : null;
   // A pick keeps its list in view, marked, while its decision is read and after.
   const matches = list ?? (view?.kind === "matches" ? { view, picked: undefined } : null);
+  // Expand is for the person's own text, once it is taller than the box.
+  const expandable = example === null && (overflow || expanded);
 
   return (
     <div className={`inspector${decorated ? " decorated" : ""}`}>
@@ -323,42 +315,40 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
             ))}
           </select>
         </div>
-        <textarea
-          ref={box}
+        <Editor
           id={`${id}-text`}
-          rows={6}
-          spellCheck={false}
-          autoCapitalize="none"
-          autoComplete="off"
-          autoCorrect="off"
-          aria-describedby={`${id}-privacy`}
-          placeholder="Paste a gateway response, part of one, or a code such as 2001"
-          value={state.text}
-          onFocus={(event) => {
-            void warmUp().catch(() => {});
-            // An example is selected whole, so a paste replaces it.
-            if (example !== null) event.target.select();
-          }}
+          box={box}
+          text={state.text}
+          describedBy={`${id}-privacy`}
+          expanded={expanded}
+          selectOnFocus={example !== null}
+          onText={(text, cause) => dispatch({ type: "input", text, cause })}
+          onFocus={() => void warmUp().catch(() => {})}
           onBlur={() => {
             returnTo.current = null;
           }}
-          onChange={(event) => dispatch({ type: "input", text: event.target.value, cause: causeOf(event) })}
-          onKeyDown={(event) => {
-            if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              dispatch({ type: "inspect", key: true });
-            }
-            // After a jump into the box, Esc returns to where it came from, and does not close search.
-            if (event.key === "Escape" && returnTo.current?.isConnected) {
-              event.preventDefault();
-              event.stopPropagation();
-              returnTo.current.focus();
-              returnTo.current = null;
-            }
+          onInspectKey={() => dispatch({ type: "inspect", key: true })}
+          onEscape={() => {
+            if (!returnTo.current?.isConnected) return false;
+            returnTo.current.focus();
+            returnTo.current = null;
+            return true;
           }}
+          onOverflow={setOverflow}
         />
-        {examples.length > 0 && (
-          <ToolLine examples={examples} example={example} onExample={(index) => dispatch({ type: "example", index })} />
+        {(examples.length > 0 || expandable) && (
+          <ToolLine
+            examples={examples}
+            example={example}
+            onExample={(index) => {
+              setExpanded(false);
+              dispatch({ type: "example", index });
+            }}
+            box={`${id}-text`}
+            expandable={expandable}
+            expanded={expanded}
+            onExpand={() => setExpanded(!expanded)}
+          />
         )}
         <div className="inspector-foot">
           <span id={`${id}-privacy`} className="privacy">
@@ -367,7 +357,14 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
             </svg>
             Stays in this tab · Runs locally in your browser
           </span>
-          <button type="button" className="inspector-clear script-only" onClick={() => dispatch({ type: "clear" })}>
+          <button
+            type="button"
+            className="inspector-clear script-only"
+            onClick={() => {
+              setExpanded(false);
+              dispatch({ type: "clear" });
+            }}
+          >
             Clear
           </button>
           {/* Not a submit button: before the page's scripts run, a click must not try to send the box. */}

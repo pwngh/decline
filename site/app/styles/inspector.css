@@ -35,7 +35,7 @@
   font-size: 1rem;
 }
 .inspector-head select { max-width: 100%; min-height: 2.75rem; padding: 0 .6rem; }
-/* The box grows with its text from 4 lines to 10, then scrolls. */
+/* The box grows with its text from 4 lines to 10, then scrolls. Expand lets it grow to 21 lines. */
 .inspector textarea {
   display: block;
   width: 100%;
@@ -49,6 +49,22 @@
   resize: vertical;
 }
 .inspector textarea::placeholder { color: #a9bbb3; }
+/* The frame holds the box, and its line numbers once they load (marks.css). The frame shows the focus. */
+.editor { --numbers: 2.6rem; position: relative; container-type: inline-size; }
+.editor:focus-within { outline: 2px solid #c5f2d3; outline-offset: 2px; }
+.editor textarea { overflow-wrap: anywhere; scrollbar-gutter: stable; }
+.editor textarea:focus-visible { outline: none; }
+.editor.is-expanded textarea { max-height: min(calc(21lh + 1.3rem + 2px), 70vh); }
+/* With a mouse, scrolling past the end of the box does not move the page. A finger still can. */
+@media (hover: hover) and (pointer: fine) {
+  .editor textarea { overscroll-behavior: contain; }
+}
+/* Line numbers need a box at least 30rem wide. The box keeps room for them while scripts can draw them. */
+@media (scripting: enabled) {
+  @container (min-width: 30rem) {
+    .editor textarea { padding-left: calc(var(--numbers) + .65rem); }
+  }
+}
 /* One row at every width: the privacy sentence wraps in its own column beside Clear and Inspect. */
 .inspector-foot { font-size: .875rem; }
 .privacy {
@@ -90,7 +106,7 @@
   letter-spacing: .08em;
   text-transform: uppercase;
 }
-.examples button {
+.examples button, .tools button {
   min-height: 1.75rem;
   padding: 0;
   border: 0;
@@ -98,7 +114,8 @@
   color: #c5d4cc;
   font-size: .8125rem;
 }
-.examples button:hover { color: white; }
+.examples button:hover, .tools button:hover { color: white; }
+.tools { display: flex; gap: 0 1rem; margin-left: auto; }
 .examples button[aria-pressed="true"] {
   color: white;
   text-decoration: underline 2px #c5f2d3;
@@ -314,6 +331,7 @@
   .receipt-tabs button, .receipt-languages button { border-bottom-color: Canvas; }
   .receipt-tabs [aria-selected="true"], .receipt-languages [aria-pressed="true"] { border-bottom-color: Highlight; }
   .examples button[aria-pressed="true"] { color: Highlight; text-decoration-color: Highlight; }
+  .editor:focus-within { outline-color: Highlight; }
   .matches button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .inspector-clear, .inspector-go { border: 1px solid ButtonText; }
 }

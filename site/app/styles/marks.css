@@ -1,0 +1,48 @@
+/*
+ * The box's line numbers, which load with inspect/marks.tsx. A mirror copies the text in the box's font and
+ * width, so its lines wrap where the box's do. Its text is hidden, which also keeps it out of the page's text
+ * and its find: only the numbers show. The bottom padding is a block of its own, which every engine counts
+ * in the height the mirror is compared with.
+ */
+.editor-mirror, .editor-gutter { position: absolute; pointer-events: none; }
+.editor-mirror {
+  inset: 0;
+  overflow: hidden;
+  padding: .65rem .65rem 0 calc(var(--numbers) + .65rem);
+  border: 1px solid transparent;
+  visibility: hidden;
+  color: transparent;
+  font: 400 1rem/1.5 var(--mono);
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: start;
+  text-indent: 0;
+  text-transform: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.editor-mirror::after { content: ""; display: block; height: .65rem; }
+.editor-gutter {
+  inset: 1px auto 1px 1px;
+  width: var(--numbers);
+  border-right: 1px solid #6b837c;
+  border-radius: .25rem 0 0 .25rem;
+  background: #192928;
+}
+.editor-line { position: relative; }
+.editor-num {
+  position: absolute;
+  right: calc(100% + .65rem);
+  width: var(--numbers);
+  padding-right: .6rem;
+  visibility: visible;
+  color: #a9bbb3;
+  font-size: .75rem;
+  line-height: 2;
+  text-align: right;
+}
+.editor-mirror.is-off .editor-num { visibility: hidden; }
+
+@media (forced-colors: active) {
+  .editor-num { color: GrayText; }
+}
