@@ -199,7 +199,7 @@ def _other_error_source(body, sources, source):
 
 
 def _competing_error_source(body, sources):
-    """A resource read in place of an error must not also carry an API error or another error source."""
+    """The top level of a body read as a resource must not also carry an API error or another error source."""
     return "error" in body or _other_error_source(body, sources, _own_error_source(body, sources))
 
 
