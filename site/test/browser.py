@@ -24,14 +24,15 @@ XML_ERRORS = {
     "firefox": ("XML Parsing Error:",),
     "webkit": ("Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither",),
 }.get(ENGINE, ())
-# Firefox can warn that it reordered a page's microtasks, naming the page but no script line, and warns when leaving a
-# page stops a module that was still loading. The checks ignore both, which come from the engine rather than from the
-# site. A module that fails to load for good fails the same checks in Chromium.
-ENGINE_WARNINGS = (
-    ("The execution of microtasks on this page was reordered to avoid unsafe execution.",
-     "Loading failed for the module with source")
-    if ENGINE == "firefox" else ()
-)
+# Warnings the checks ignore, as they come from the engine rather than from the site. Firefox can warn that it reordered
+# a page's microtasks, naming the page but no script line, and warns when leaving a page stops a module that was still
+# loading. A module that fails to load for good fails the same checks in Chromium. WebKit warns when a preloaded script
+# runs more than a few seconds after the page has loaded, as it can while a slow runner hydrates a large page.
+ENGINE_WARNINGS = {
+    "firefox": ("The execution of microtasks on this page was reordered to avoid unsafe execution.",
+                "Loading failed for the module with source"),
+    "webkit": ("was preloaded using link preload but not used within a few seconds from the window's load event",),
+}.get(ENGINE, ())
 # How each engine reports a request cut short by leaving the page.
 ABORTED = {"chromium": "net::ERR_ABORTED", "firefox": "NS_BINDING_ABORTED", "webkit": "Load request cancelled"}[ENGINE]
 # On a CI runner, the largest provider page (2.4 MB of HTML) can take longer than Playwright's 5 seconds to hydrate,
