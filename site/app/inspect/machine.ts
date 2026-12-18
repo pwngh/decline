@@ -17,6 +17,7 @@ export type Cause =
   | "operation"
   | "pick"
   | "close"
+  | "load"
   | "retry"
   | "online"
   | "shared"
@@ -45,6 +46,7 @@ export interface SubmitFields {
   operation: string;
   ticket: string;
   pick?: string;
+  load?: string;
   shared?: string;
   close?: "1";
 }
@@ -87,6 +89,8 @@ export type Event =
   | { type: "close" }
   | { type: "example"; index: number }
   | { type: "clear" }
+  /** A catalog row from search or Side by side: the box takes a response that reproduces it, or its code. */
+  | { type: "load"; id: string; from: "palette" | "pair" }
   | { type: "result"; ticket: number; view: InspectorView }
   | { type: "retry" }
   | { type: "online" }
@@ -121,6 +125,7 @@ const REVEALS = new Set<Cause>([
   "operation",
   "pick",
   "close",
+  "load",
   "retry",
   "shared",
   "initial",
@@ -279,8 +284,8 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
       const effects: Effect[] = [cancel];
       if (owed) {
         effects.push({ type: "reveal" });
-        // Only the Inspect button hands focus to the result: its job is done. Elsewhere focus stays.
-        if (owed === "inspect" && view.kind === "decision") effects.push({ type: "focus", to: "receipt" });
+        // Only the Inspect button and a loaded row hand focus to the result: their job is done. Elsewhere focus stays.
+        if ((owed === "inspect" || owed === "load") && view.kind === "decision") effects.push({ type: "focus", to: "receipt" });
         if (owed === "inspect" && view.kind === "matches") effects.push({ type: "focus", to: "first-match" });
         if (owed === "inspect" && view.kind === "invalid" && (!stopsEarly(view.error) || view.error.closable)) {
           effects.push({ type: "focus", to: "first-action" });
@@ -290,20 +295,25 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
           effects.push({ type: "focus", to: view.kind === "decision" ? "receipt" : view.kind === "matches" ? "first-match" : "box" });
         }
       }
+      // A loaded row puts the text it was read from in the box, without reading it again.
+      const loaded = view.kind === "decision" ? view.loaded : undefined;
+      const next = loaded ? { ...state, text: loaded.text, ui: { operation: loaded.operation, chosen: false } } : state;
       return {
         state: {
-          ...state,
+          ...next,
           phase: { name: "settled", cause: phase.cause },
           view,
           // A pick keeps the list it came from. Any other result replaces it.
           list: phase.cause === "pick" ? state.list : null,
-          read: { text: state.text, operation: ui.operation },
+          read: { text: next.text, operation: next.ui.operation },
           status: statusFor(view),
           commit: null,
         },
         effects,
       };
     }
+    case "load":
+      return submit(state, "load", { text: "", operation: "", load: event.id });
     case "retry":
       if (phase.name !== "failed" || !state.lastSubmit) return unchanged;
       return submit(state, "retry", state.lastSubmit);

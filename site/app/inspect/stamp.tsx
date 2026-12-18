@@ -74,6 +74,11 @@ export function Stamp({ view, heading, code, level, bands, compact, trace }: Sta
   const texts = useRef<(HTMLParagraphElement | null)[]>([]);
   const [clampable, setClampable] = useState<readonly boolean[]>([]);
   const [open, setOpen] = useState<readonly boolean[]>([]);
+  const [fold, setFold] = useState(trace.fold);
+  if (fold !== trace.fold) {
+    setFold(trace.fold);
+    setOpen([]);
+  }
   const Heading = `h${level}` as const;
 
   const measure = useRef(() => {});

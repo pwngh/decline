@@ -101,6 +101,11 @@ function Summary({ view, trace }: { view: DecisionView; trace: Trace }) {
       {mapped.length > 0 && !mapped.some(({ entry }) => entry.baseAction === "stop" || entry.baseAction === "stop_recurring") && (
         <p className="caution">This result does not authorize a retry.</p>
       )}
+      {trace.compare && (
+        <button type="button" className="bridge script-only" onClick={trace.compare}>
+          Compare side by side <span aria-hidden="true">↓</span>
+        </button>
+      )}
       {mapped.length > 0 && (
         // Each new result starts with its sources closed.
         <details key={matchedLine(view)} className="receipt-cited">

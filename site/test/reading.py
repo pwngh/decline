@@ -95,7 +95,7 @@ def check_decoded_object_with_chosen_operation(browser, site):
         expect(page.locator(".inspector-output")).to_have_attribute("aria-busy", "false")
     # The Nacha example, read again under its own operation.
     page.get_by_role("group", name="Examples").get_by_role("button", name="Nacha").click()
-    page.get_by_role("button", name="Inspect").click()
+    page.get_by_role("button", name="Inspect", exact=True).click()
     expect(page.locator(".inspector-output")).to_have_attribute("aria-busy", "false")
     expect(page.locator(".receipt .outcome :is(h2, h3)")).to_have_text("Unauthorized")
     assert receipt_json(page) == decline.decide(

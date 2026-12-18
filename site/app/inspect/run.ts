@@ -3,6 +3,7 @@
 import type { Decision, LookupInput, LookupResult, ResponseDecision } from "@pwngh/decline";
 import { storedEntries } from "../../../clients/javascript/catalog-format.mjs";
 import { rowId } from "../content/catalog.ts";
+import { pairOf } from "./bridge.ts";
 import { MAX_INPUT, TOO_LONG } from "./limits.ts";
 import { locate } from "./locate.ts";
 import { operationLabel, providerFor } from "./operations.ts";
@@ -75,6 +76,8 @@ export interface Request {
   operation: string;
   /** A row id chosen from a list of matches. */
   pick?: string;
+  /** A row id that search or Side by side loads into the box. */
+  load?: string;
   /** An old `#inspect=` link. */
   shared?: string;
   /** Close the brackets a cut-off response leaves open, and read it. */
@@ -88,7 +91,7 @@ function decision(engine: Engine, call: DecideCall, response: unknown, found: De
       ? { kind: "message", text: "Choose the provider and operation for this response.", reason: "choose-operation" }
       : { kind: "message", text: "This response does not fit the chosen operation. Check the operation and the response.", reason: "misfit" };
   }
-  return { kind: "decision", call, result, provider: providerFor(call.processor), found };
+  return { kind: "decision", call, result, provider: providerFor(call.processor), found, pair: pairOf(engine.lookup, result) };
 }
 
 /** `field: value` or `field=value` on one line, as copied from a log. */
@@ -282,6 +285,40 @@ function picked(engine: Engine, id: string): InspectorView {
   return decision(engine, { processor, api, field, code }, undefined, "code");
 }
 
+/**
+ * A catalog row as a response that reproduces it: the row's code alone at its field, read by the first
+ * operation of its API where that code is the only value read and the decision is that code's own, as
+ * the primary or a stop. The box takes that response. A row no operation reproduces is decided as a
+ * field, and the box takes its code.
+ */
+export function loadRow(engine: Engine, id: string): InspectorView {
+  const view = picked(engine, id);
+  if (view.kind !== "decision") return view;
+  const { processor, api = "", field = "", code = "" } = view.call;
+  const named = { scope: `Loaded · ${api} / ${field}`, status: `Loaded ${view.provider.name} ${field} ${code}. ` };
+  const text = JSON.stringify(placed(field, { [lastName(field)]: code }), null, 2);
+  for (const [name, binding] of Object.entries(engine.bindings)) {
+    if (binding.processor !== processor || binding.api !== api || !ownFields(binding).has(field)) continue;
+    const operation = `${processor} ${name.split(".")[1]}`;
+    const read = inspectText(engine, { text, operation });
+    if (read.kind !== "decision" || !("report" in read.result)) continue;
+    const { report, stops } = read.result;
+    const [signal] = report.signals;
+    const entry = signal?.result;
+    if (
+      report.signals.length === 1 &&
+      signal!.field === field &&
+      entry &&
+      "sources" in entry &&
+      entry.code === code &&
+      (report.primary === entry || stops.some(({ signalIndex }) => signalIndex === 0))
+    ) {
+      return { ...read, found: "load", loaded: { text, operation, ...named } };
+    }
+  }
+  return { ...view, found: "load", loaded: { text: code, operation: "", ...named } };
+}
+
 const SHARED = "#inspect=";
 const INVALID_LINK: InspectorView = {
   kind: "message",
@@ -330,11 +367,11 @@ function sharedView(engine: Engine, hash: string): InspectorView {
 const NO_MATCH = "No catalog match. Choose the provider and operation, or check the response.";
 const EMPTY = "This JSON has no fields to read.";
 
-export function inspectText(engine: Engine, { text, operation, pick, shared, close }: Request): InspectorView {
+export function inspectText(engine: Engine, { text, operation, pick, shared, close, load }: Request): InspectorView {
   if (shared) return sharedView(engine, shared);
-  if (pick) {
+  if (load || pick) {
     try {
-      return picked(engine, pick);
+      return load ? loadRow(engine, load) : picked(engine, pick!);
     } catch {
       return { kind: "message", text: "That code is not in this catalog.", reason: "unknown-row" };
     }

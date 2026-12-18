@@ -185,7 +185,7 @@ export function repairNotes(repairs: Repair[] = []) {
  * is quiet: read out, not shown. Everything else shows, as the only text that explains it.
  */
 export function statusFor(view: InspectorView, example = false): { text: string; quiet: boolean } {
-  if (view.kind === "decision") return { text: `${example ? "Example: " : ""}${outcomeLine(view)}`, quiet: true };
+  if (view.kind === "decision") return { text: `${example ? "Example: " : (view.loaded?.status ?? "")}${outcomeLine(view)}`, quiet: true };
   if (view.kind === "matches") return { text: `${view.matches.length} matching fields. Choose one.`, quiet: true };
   if (view.kind === "choose") return { text: "This response fits more than one operation.", quiet: false };
   if (view.kind === "invalid") return { text: parseMessage(view.error), quiet: false };

@@ -124,9 +124,22 @@
 .radio-tabs > label:hover { color: var(--accent); }
 .radio-tabs > input:focus-visible + label { outline: 3px solid #2478ae; outline-offset: 2px; }
 .radio-tabs > input:checked + label { border-color: var(--ink); color: var(--ink); font-weight: 670; }
+/* The tab whose codes mean what the receipt says. The dot is ink, not the label's color, so it is never red. */
+#compare label.matches-receipt { position: relative; }
+#compare label.matches-receipt::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 3.5px);
+  right: -.6rem;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+}
 @media (forced-colors: active) {
   .radio-tabs > label { border-bottom-color: Canvas; }
   .radio-tabs > input:checked + label { border-bottom-color: Highlight; }
+  #compare label.matches-receipt::after { background: CanvasText; forced-color-adjust: none; }
 }
 .radio-tabs > input:not(:checked) + label + .radio-panel { display: none; }
 .radio-panel { order: 1; flex-basis: 100%; min-width: 0; }
@@ -184,6 +197,19 @@
 .pair summary::-webkit-details-marker { display: none; }
 .pair summary::after { content: "\a0+" / ""; }
 .pair details[open] summary::after { content: "\a0\2212" / ""; }
+/* Load in inspector sets no display, so it stays hidden without scripts. */
+.pair article > button {
+  width: fit-content;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
 .pair blockquote { margin: .5rem 0; font-size: .87rem; }
 
 #install { max-width: 56rem; margin: 2.25rem auto 2rem; }

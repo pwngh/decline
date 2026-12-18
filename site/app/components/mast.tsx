@@ -1,6 +1,6 @@
 import { REPOSITORY_URL, to } from "../site.ts";
+import { GITHUB_MARK } from "./github-mark.ts";
 import { SearchButton } from "./search.tsx";
-import { GITHUB_MARK } from "./sidebar.tsx";
 
 /** The homepage's top bar. Inner pages have the sidebar instead. */
 export function Mast({ version }: { version: string }) {

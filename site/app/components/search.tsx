@@ -2,7 +2,34 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from "re
 import { flushSync } from "react-dom";
 import type { SearchDialogProps, SearchRequest } from "./search-dialog.tsx";
 
+/**
+ * The homepage's inspector, for search and Side by side to hand a catalog row or an operation to. Other pages
+ * have none, so search reads a row in its own dialog there. It lives in this module, which every page loads,
+ * so it adds no file to load.
+ */
+export interface InspectTarget {
+  /** Puts a response that reproduces the row in the box, or its code, and shows its decision. */
+  load(rowId: string, from: "palette" | "pair"): void;
+  /** Chooses an operation in the menu. */
+  setOperation(value: string): void;
+  focus(): void;
+  /** The operations the menu offers. */
+  operations: readonly { value: string; label: string }[];
+}
+
+let target: InspectTarget | null = null;
+
+/** The homepage's inspector registers while it is mounted. */
+export function registerTarget(next: InspectTarget) {
+  target = next;
+  return () => void (target = null);
+}
+
+export const inspectTarget = () => target;
+
 let dialogModule: Promise<ComponentType<SearchDialogProps>> | undefined;
+/** Whether `/` opens search. The dialog turns it off for this tab, in memory only. */
+let slashOn = true;
 
 /** The dialog's code arrives the first time someone reaches for search. */
 function loadDialog() {
@@ -49,6 +76,7 @@ export function SearchButton() {
   const [request, setRequest] = useState<SearchRequest | null>(null);
   const [Dialog, setDialog] = useState<ComponentType<SearchDialogProps> | null>(null);
   const [failed, setFailed] = useState(false);
+  const [slash, setSlash] = useState(slashOn);
 
   const close = useCallback((restoreFocus: boolean) => {
     isOpen.current = false;
@@ -99,7 +127,7 @@ export function SearchButton() {
         return;
       }
       const command = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
-      if (command || (event.key === "/" && !event.ctrlKey && !event.metaKey)) {
+      if (command || (event.key === "/" && slashOn && !event.ctrlKey && !event.metaKey)) {
         event.preventDefault();
         open();
       }
@@ -137,7 +165,7 @@ export function SearchButton() {
         type="button"
         className="search-trigger"
         aria-haspopup="dialog"
-        aria-keyshortcuts="Control+K Meta+K /"
+        aria-keyshortcuts={slash ? "Control+K Meta+K /" : "Control+K Meta+K"}
         data-ready={ready ? "" : undefined}
         onClick={() => open()}
         onPointerEnter={() => void loadDialog().catch(() => {})}
@@ -146,12 +174,12 @@ export function SearchButton() {
         <span>
           Search<span className="search-more"> codes</span>
         </span>{" "}
-        <kbd aria-hidden="true">/</kbd>
+        {slash && <kbd aria-hidden="true">/</kbd>}
       </button>
       <span className="copy-notice search-notice" role="status">
         {failed && "Search could not load. Try again, or reload the page."}
       </span>
-      {request && Dialog && <Dialog request={request} onClose={close} />}
+      {request && Dialog && <Dialog request={request} onClose={close} slash={slash} onSlash={(on) => setSlash((slashOn = on))} />}
     </>
   );
 }

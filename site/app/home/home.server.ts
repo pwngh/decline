@@ -6,6 +6,7 @@ import { allRows, dataVersion } from "../catalog.server.ts";
 import type { CodeBlock } from "../components/code.tsx";
 import { PROVIDER_GROUPS, PROVIDERS, rowId } from "../content/catalog.ts";
 import { highlight } from "../highlight.server.ts";
+import { PAIR_ROWS, type Row } from "../inspect/bridge.ts";
 import { createEngine } from "../inspect/engine.ts";
 import { inspectText, providerFor, type Engine } from "../inspect/run.ts";
 import type { Example } from "../inspect/types.ts";
@@ -53,32 +54,25 @@ export interface Side {
   entry: Matched;
 }
 
-function side(processor: string, api: string, field: string, code: string): Side {
+function side(pair: number, [processor, api, field, code]: Row): Side {
   const entry = lookup({ processor, api, field, code });
   if (!("sources" in entry)) throw new Error(`${processor} ${field} ${code} is not in the catalog.`);
+  const id = rowId(processor, api, field, code);
+  // Load in inspector reads the row as search's Inspect does, and the receipt it gives must match this pair.
+  const loaded = inspectText(engine, { text: "", operation: "", load: id });
+  if (loaded.kind !== "decision" || loaded.pair !== pair) {
+    throw new Error(`Loading ${processor} ${field} ${code} no longer gives a receipt that matches its pair.`);
+  }
   const { name, slug } = providerFor(processor);
-  return { id: rowId(processor, api, field, code), provider: name, slug, api, field, code, entry };
+  return { id, provider: name, slug, api, field, code, entry };
 }
 
 /** Pairs of codes from different providers that mean the same thing. */
-export const PAIRS = [
-  {
-    title: "Held for review",
-    sides: [side("authorize.net", "json", "transactionResponse.responseCode", "4"), side("paypal", "payflow-gateway", "RESULT", "126")],
-  },
-  {
-    title: "Recurring stop",
-    sides: [side("nmi", "direct-post", "response_code", "262"), side("worldpay", "access-card-payments-v7", "advice.code", "21")],
-  },
-  {
-    title: "Lost or stolen",
-    sides: [side("braintree", "node", "processorResponseCode", "2012"), side("checkout.com", "payments-201", "response_code", "30041")],
-  },
-  {
-    title: "Unauthorized ACH",
-    sides: [side("nacha", "ach", "returnCode", "R10"), side("dwolla", "ach-transfers", "code", "R10")],
-  },
-];
+export const PAIRS = PAIR_ROWS.map(({ title, rows }, pair) => ({ title, sides: rows.map((row) => side(pair, row)) }));
+
+const first = EXAMPLES[0]!.view;
+/** The pair the first example matches, which Side by side marks before any script runs. */
+export const MATCHED = first.kind === "decision" ? first.pair : undefined;
 
 const HOLD = { processor: "authorize.net", operation: "transaction", response: { transactionResponse: { responseCode: "4" } } } as const;
 const held = decide(HOLD);

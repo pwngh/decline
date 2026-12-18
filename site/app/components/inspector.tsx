@@ -1,7 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent as CardDrag } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type DragEvent as CardDrag, type KeyboardEvent } from "react";
 import { useFetcher } from "react-router";
 import { label } from "../content/catalog.ts";
 import { useCopy } from "./copy.tsx";
+import { registerTarget } from "./search.tsx";
 import { takeEarlyInput } from "../inspect/early.ts";
 import { Editor, loadMarks, useMarks } from "../inspect/editor.tsx";
 import { MAX_INPUT, TOO_LONG } from "../inspect/limits.ts";
@@ -48,6 +49,7 @@ function warmUp() {
 
 function scopeOf(view: DecisionView) {
   const { api, field, operation = "" } = view.call;
+  if (view.loaded) return view.loaded.scope;
   if (view.found === "example") return "Example";
   if (view.found === "code") return `${api} / ${field}`;
   if (view.found === "detected") return `Detected · ${operation}`;
@@ -121,12 +123,20 @@ export interface InspectorProps {
   initialText?: string;
   /** An old `#inspect=` link to read as soon as the inspector opens. */
   shared?: string;
+  /** A catalog row to load as soon as the inspector opens, from search on a page without the homepage's inspector. */
+  load?: string;
   /** The receipt's torn edge and barcode, shown on the homepage only. */
   decorated?: boolean;
   /** The level of the receipt's outcome heading, which follows the headings around the inspector. */
   level?: 2 | 3;
   /** Offers code search for a word that matched no code. */
   onSearch?: (query: string, from: HTMLElement) => void;
+  /** Takes rows and operations from search and Side by side: the homepage's inspector. */
+  target?: boolean;
+  /** Side by side follows the receipt: the pair its decision matches, if any. */
+  onPair?: (pair: number | undefined) => void;
+  /** Opens a pair in Side by side, for the receipt's Compare side by side. */
+  onCompare?: (pair: number) => void;
 }
 
 /**
@@ -134,7 +144,18 @@ export interface InspectorProps {
  * the box submits to routes/inspect.ts, whose clientAction runs the library over the loaded catalog.
  * What the box is doing lives in inspect/machine.ts; this component runs the effects it asks for.
  */
-export function Inspector({ examples, initialText, shared, decorated = false, level = 3, onSearch }: InspectorProps) {
+export function Inspector({
+  examples,
+  initialText,
+  shared,
+  load,
+  decorated = false,
+  level = 3,
+  onSearch,
+  target,
+  onPair,
+  onCompare,
+}: InspectorProps) {
   const id = useId();
   const fetcher = useFetcher<Answer>();
   const [state, setState] = useState(() => initial(examples));
@@ -169,6 +190,8 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
   // Format and Minify, which load with the line numbers, and whether the box's text is changing by them.
   const tools = useMarks();
   const formatting = useRef(false);
+  // Counts the Esc presses that closed what the receipt had open.
+  const [fold, setFold] = useState(0);
 
   function dispatch(event: InspectorEvent) {
     const { state: next, effects } = reduce(current.current, event);
@@ -259,9 +282,27 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
   useLayoutEffect(() => {
     const early = takeEarlyInput();
     if (shared) dispatch({ type: "shared", link: shared });
+    else if (load) dispatch({ type: "load", id: load, from: "palette" });
     else if (early !== undefined) dispatch({ type: "early", text: early });
     else if (initialText?.trim()) dispatch({ type: "initial", text: initialText });
   }, []);
+
+  useEffect(
+    () =>
+      target
+        ? registerTarget({
+            load: (id, from) => {
+              // A card in Side by side brings the inspector's top into view.
+              if (from === "pair") output.current?.parentElement?.scrollIntoView();
+              dispatch({ type: "load", id, from });
+            },
+            setOperation: (value) => dispatch({ type: "operation", value }),
+            focus: () => box.current?.focus(),
+            operations: OPERATIONS,
+          })
+        : undefined,
+    [],
+  );
 
   // A page restored from the back-forward cache shows the first example, not what was pasted.
   useEffect(() => {
@@ -386,6 +427,23 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
     returnTo.current = from;
   }
 
+  /**
+   * The first Esc closes what the receipt has open: Why panels, Sources, a band's "more" and "+n more", which
+   * leaves a seventh chip only while it is open. It is used up, so the search dialog around the inspector stays
+   * open. Focus in a panel that closes goes to its summary.
+   */
+  function onEscape(event: KeyboardEvent<HTMLElement>) {
+    const root = event.currentTarget;
+    if (event.key !== "Escape" || event.nativeEvent.isComposing || !root.querySelector("[open],.is-open,.chip:nth-child(7)")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    for (const panel of root.querySelectorAll("details")) {
+      if (panel.contains(document.activeElement)) (panel.firstElementChild as HTMLElement).focus();
+      panel.open = false;
+    }
+    setFold(fold + 1);
+  }
+
   function goToLine(line: number, from: HTMLElement) {
     const lines = state.text.split("\n");
     const start = lines.slice(0, line - 1).reduce((sum, text) => sum + text.length + 1, 0);
@@ -408,11 +466,14 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
   const typed = useMemo(() => textStamp(state.text), [state.text]);
   const edited = !!decision?.stamp && (decision.stamp.length !== typed.length || decision.stamp.hash !== typed.hash);
   const sourceOf = (signal: number) => decision?.sources?.find((found) => found.signal === signal);
+  const pair = decision?.pair;
   const activate = (signal: number | null) =>
     setHover((now) => (signal === null ? null : now?.view === view && now.signal === signal ? now : { view, signal }));
   const trace: Trace = {
     active: hover?.view === view ? hover.signal : null,
     edited,
+    fold,
+    compare: onCompare && pair !== undefined ? () => onCompare(pair) : undefined,
     onShow(signal, from) {
       const source = sourceOf(signal);
       if (source && !edited) select(source.value.start, source.value.end, source.value.line, from);
@@ -423,6 +484,9 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
       if (source) void copy(source.path, "Path copied.");
     },
   };
+
+  // Side by side marks the pair the receipt matches.
+  useEffect(() => onPair?.(pair), [pair]);
 
   // Once a paste is read, the box shows the first line a decision came from, unless the person scrolled it.
   useLayoutEffect(() => {
@@ -447,6 +511,7 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
         activate(signal ? Number(signal) : null);
       }}
       onPointerLeave={() => activate(null)}
+      onKeyDown={onEscape}
     >
       <form
         className="inspector-form"

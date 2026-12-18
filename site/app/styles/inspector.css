@@ -171,14 +171,15 @@
   white-space: nowrap;
 }
 .inspector-output[aria-busy="true"] .receipt { opacity: .55; transition: opacity .2s .15s; }
-.inspector-search, .read-notice button, .operations button, .matches button {
+.inspector-search, .read-notice button, .operations button, .matches button, .receipt .bridge {
   border: 0;
   background: none;
   color: var(--accent);
   font-weight: 600;
   text-align: left;
 }
-.inspector-search, .read-notice button { min-height: 2.75rem; padding: 0; }
+.inspector-search, .read-notice button, .receipt .bridge { min-height: 2.75rem; padding: 0; }
+.receipt .bridge { font-size: .875rem; }
 .read-notice { margin: -.5rem 0 .5rem; }
 .operations, .matches ul { margin: 0 0 1rem; padding: 0; list-style: none; }
 .operations li + li, .matches li + li { border-top: 1px solid var(--rule); }

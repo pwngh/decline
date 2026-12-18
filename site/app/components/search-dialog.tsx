@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { label } from "../content/catalog.ts";
+import { suggest } from "../search/palette.ts";
 import {
   comparisonPath,
   isRisk,
@@ -15,6 +16,7 @@ import {
 } from "../search/search.ts";
 import { to } from "../site.ts";
 import "../styles/search.css";
+import { inspectTarget } from "./search.tsx";
 
 export interface SearchRequest {
   query: string;
@@ -29,6 +31,9 @@ export interface SearchRequest {
 export interface SearchDialogProps {
   request: SearchRequest;
   onClose: (restoreFocus: boolean) => void;
+  /** Whether `/` opens search in this tab. */
+  slash: boolean;
+  onSlash: (on: boolean) => void;
 }
 
 const PAGE = 30;
@@ -70,7 +75,7 @@ function matchingGuides(index: LoadedIndex | undefined, query: string) {
   return index.guides.filter(([title, , terms]) => ` ${plain(`${title} ${terms}`)} `.includes(` ${needle} `));
 }
 
-export default function SearchDialog({ request, onClose }: SearchDialogProps) {
+export default function SearchDialog({ request, onClose, slash, onSlash }: SearchDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -90,6 +95,8 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
   const [pasted, setPasted] = useState(request.shared === undefined ? request.inspect : "");
   // An old `#inspect=` link is read by the first inspector only, not again after Back to search.
   const [shared, setShared] = useState(request.shared);
+  // A row to load in the dialog's inspector, on a page without the homepage's.
+  const [load, setLoad] = useState<string>();
   const inspecting = pasted !== undefined;
   const [Inspector, setInspector] = useState(() => loadedInspector);
   const [inspectorFailed, setInspectorFailed] = useState(false);
@@ -151,6 +158,12 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
   const guides = useMemo(() => matchingGuides(index, trimmed), [index, trimmed]);
   const matches = results?.matches ?? [];
   const current = matches[selected];
+  // The homepage's inspector takes a row or an operation from search. Elsewhere the dialog reads it.
+  const target = inspectTarget();
+  const suggestions = useMemo(
+    () => (index ? suggest(index.records, trimmed, target?.operations ?? [], matches.length) : []),
+    [index, trimmed, target, matches.length],
+  );
 
   useEffect(() => {
     if (!reveal.current) return;
@@ -218,6 +231,25 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
     location.assign(url);
   }
 
+  /** Reads the selected row: in the homepage's inspector, or in this dialog on other pages. The address stays. */
+  function inspectRow() {
+    if (!current) return;
+    if (!target) {
+      setLoad(current.anchor);
+      setPasted("");
+      return;
+    }
+    close();
+    target.load(current.anchor, "palette");
+  }
+
+  /** Sets the homepage's menu to an operation, ready for a paste. */
+  function readAs(operation: string) {
+    close();
+    target?.setOperation(operation);
+    target?.focus();
+  }
+
   async function copy(text: string, done: string) {
     const sequence = ++copies.current;
     try {
@@ -258,6 +290,7 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
   function backToSearch(nextQuery?: string) {
     setPasted(undefined);
     setShared(undefined);
+    setLoad(undefined);
     if (nextQuery !== undefined) changeQuery(nextQuery.slice(0, 256));
   }
 
@@ -276,7 +309,8 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
     if (event.nativeEvent.isComposing || event.metaKey || event.ctrlKey) return;
     if (event.key === "Enter") {
       event.preventDefault();
-      openRow();
+      if (event.shiftKey) inspectRow();
+      else openRow();
     } else if (matches.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
       move(event.key === "ArrowDown" ? 1 : -1);
@@ -318,7 +352,7 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
             </div>
           </div>
           {Inspector ? (
-            <Inspector examples={[]} initialText={pasted} shared={shared} onSearch={backToSearch} />
+            <Inspector examples={[]} initialText={pasted} shared={shared} load={load} onSearch={backToSearch} />
           ) : (
             <div className="search-meta">
               <span className="search-count" role="status">
@@ -411,6 +445,16 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
             </button>
           )}
         </div>
+        {suggestions.length > 0 && (
+          <div className="search-suggestions" role="group" aria-label="Suggestions">
+            {suggestions.map(({ kind, label: text, query: next, operation }) => (
+              <button key={text} type="button" onClick={() => (operation ? readAs(operation) : applyQuery(next!))}>
+                {text}
+                {kind === "read-as" && <span aria-hidden="true"> ↑</span>}
+              </button>
+            ))}
+          </div>
+        )}
         {index && !trimmed && (
           <div className="search-samples">
             {SAMPLES.map((sample) => (
@@ -487,6 +531,10 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
             <button type="button" className="search-open" disabled={!current} onClick={openRow}>
               Open row
             </button>
+            <button type="button" className="search-load" disabled={!current} aria-keyshortcuts="Shift+Enter" onClick={inspectRow}>
+              Inspect
+              {target && <span aria-hidden="true"> ↑</span>}
+            </button>
             <button
               type="button"
               className="search-summary"
@@ -546,6 +594,12 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
           <span className="search-tip">
             {trimmed ? "Search runs in this tab." : "Use + Compare to select two or three codes."}
           </span>
+          <p className="search-keys">
+            <span aria-hidden="true">{`↵ Open · ⇧↵ Inspect · ${/Mac|iP/.test(navigator.platform) ? "⌘↵" : "Ctrl+↵"} Copy summary · Esc Close`}</span>
+            <button type="button" onClick={() => onSlash(!slash)}>
+              {slash ? "Turn off /" : "Turn on /"}
+            </button>
+          </p>
         </div>
       </div>
       )}

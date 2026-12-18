@@ -100,12 +100,38 @@
 #search-help .search-example { margin-top: .5rem; }
 .search-samples .search-example { min-width: 40px; text-align: center; }
 .search-meta { min-height: 2.85rem; }
+/* Suggestions are buttons beside the results, not options in their list. */
+.search-suggestions { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .55rem; }
+.search-dialog .search-suggestions button {
+  min-height: 32px;
+  padding: .3rem .65rem;
+  border-color: transparent;
+  background: var(--wash);
+  color: var(--ink);
+  font-size: .8rem;
+  text-align: left;
+}
 .search-meta button { padding: .4rem; font-size: inherit; }
 .search-count { font-weight: 580; }
 .search-note { padding-top: .6rem; }
 .compare-picks + .search-note { padding-top: .25rem; }
 .compare-picks + .search-note .search-tip,
 .search-feedback:not(:empty) + .search-tip { display: none; }
+.search-note .search-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 .6rem;
+  margin-top: .2rem;
+}
+.search-dialog .search-keys button {
+  min-height: 24px;
+  padding: 0 .3rem;
+  border: 0;
+  background: transparent;
+  font-size: inherit;
+}
 .search-feedback textarea {
   display: block;
   width: 100%;
@@ -203,8 +229,10 @@
   font-size: .9rem;
 }
 .search-actions { padding-top: .65rem; border-top: 1px solid var(--rule); }
-/* Copy summary counts only its longest word when the row breaks, so the buttons keep one row and its label wraps first. */
-.search-actions .search-summary { flex: 1 1 0; max-width: max-content; }
+/* Copy summary counts only its longest word when the row breaks, so the buttons keep one row and its label wraps first.
+   Its label breaks only between words: under the dialog's overflow-wrap it would count one letter and narrow to a
+   column. */
+.search-actions .search-summary { flex: 1 1 0; max-width: max-content; overflow-wrap: break-word; }
 .search-dialog :is(.search-open, .search-compare):enabled {
   border-color: transparent;
   background: var(--ink);
@@ -256,10 +284,12 @@
   .search-meta { min-height: 2rem; }
   .search-input { margin-top: .25rem; }
   .search-layout { padding-block: .5rem; }
-  .search-actions ~ .search-note .search-tip { display: none; }
+  .search-actions ~ .search-note :is(.search-tip, .search-keys) { display: none; }
   .search-note { padding-top: 0; }
   .search-layout .search-actions { padding-top: .35rem; }
   .compare-picks [role=group] { max-height: 4.75rem; overflow-y: auto; }
+  /* Compare sits beside the first picked code, so it stays in view under two rows of actions. */
+  .compare-picks { align-items: flex-start; }
 }
 
 @media (forced-colors: active) {

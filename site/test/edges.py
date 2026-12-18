@@ -52,7 +52,7 @@ def check_early_input(browser, site):
     page.goto(site, wait_until="commit")
     box = page.get_by_role("textbox", name=BOX)
     box.fill(STRIPE)
-    page.get_by_role("button", name="Inspect").click()
+    page.get_by_role("button", name="Inspect", exact=True).click()
     while not held:
         page.wait_for_timeout(20)
     for route in held:
