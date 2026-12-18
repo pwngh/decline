@@ -365,13 +365,22 @@ def check_json_opens_at_the_answer(browser, site):
             continue
         # A docs result folds a signal that repeats the primary entry, so the stop is in view once it opens.
         page.goto(site + "docs/")
+        if scripts:
+            started(page)
         sale = page.locator("#braintree-sale ~ details.result").first
         sale.locator("summary").first.click()
         repeat = sale.locator(".json-fold")
         expect(repeat.locator(".fold-note")).to_have_text(re.compile(r"^\d+ lines, same as primary$"))
         stop = sale.get_by_text('"baseAction": "stop_recurring"')
         stop.scroll_into_view_if_needed()
-        expect(stop).to_be_in_viewport()
+        try:
+            expect(stop).to_be_in_viewport()
+        except AssertionError as error:
+            # Rare in WebKit on Linux and not reproduced yet. Where things are next time tells which step failed.
+            where = stop.evaluate("""line => [line.closest("details.result").open, Math.round(scrollY),
+                Math.round(line.getBoundingClientRect().top), innerHeight, location.href]""")
+            raise AssertionError(f"The stop is out of view at {width} px, scripts {scripts}: open, scrollY, top, "
+                                 f"height, address {where}") from error
         context.close()
 
 

@@ -338,7 +338,11 @@ def check_offline_retries_on_reconnect(browser, site):
     expect(page.get_by_role("button", name="Try again")).to_be_visible()
     page.unroute("**/catalog.json")
     context.set_offline(False)
-    expect(page.locator(".receipt .outcome :is(h2, h3)")).to_have_text("Lost or stolen")
+    try:
+        expect(page.locator(".receipt .outcome :is(h2, h3)")).to_have_text("Lost or stolen")
+    except AssertionError as error:
+        # Rare in WebKit on Linux and not reproduced yet. What the page says next time tells which step failed.
+        raise AssertionError(f"Not read once back online. The status says {status.text_content()!r}") from error
     expect(box(page)).to_have_value(json.dumps(STOLEN))
     assert not problems, problems
     context.close()
