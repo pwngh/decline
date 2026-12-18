@@ -77,6 +77,25 @@ def cases():
     grouped["inspect"].extend(plaid)
     grouped["inspectBatch"].append(plaid)
 
+    card = {"type": "card", "card": {"brand": "visa"}}
+    failure = "https://api.dwolla.com/transfers/synthetic-id/failure"
+    for value in CODES:
+        charges = [{"object": "charge", "status": "failed", "failure_code": code, "payment_method_details": card,
+                    "outcome": {"type": "issuer_declined", "reason": reason, "advice_code": "do_not_try_again"}}
+                   for reason, code in ((value, "card_declined"), ("insufficient_funds", value))]
+        resources = [
+            *(request("stripe", "error", charge) for charge in charges),
+            *(request("stripe", "error", {"object": "event", "type": "charge.failed", "data": {"object": charge}})
+              for charge in charges),
+            request("dwolla", "failure", {"_links": {"self": {"href": failure}}, "code": value,
+                                          "description": "Insufficient Funds"}),
+            request("nacha", "returnEntry", {"id": "", "typeCode": "99", "returnCode": value,
+                                             "originalTrace": "091000010000001", "traceNumber": "091000019999999"}),
+        ]
+        grouped["inspect"].extend(resources)
+        grouped["detectAndInspect"].extend(item["response"] for item in resources)
+        grouped["inspectBatch"].append(resources)
+
     for _ in range(450):
         first, second = rng.choices(CODES, k=2)
         held = auth(first)
