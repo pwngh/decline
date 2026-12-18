@@ -263,8 +263,8 @@ def until(page, expression, what):
     raise AssertionError(what)
 
 
-def wide_page(browser, site, width, height=900):
-    page = browser.new_page(viewport={"width": width, "height": height})
+def wide_page(browser, site, width, height=900, **options):
+    page = browser.new_page(viewport={"width": width, "height": height}, **options)
     problems = watch(page, site)
     page.goto(site)
     started(page)
@@ -832,7 +832,8 @@ def check_overlay_passes_clicks(browser, site):
     """A press on a fold row of the settled view opens it and leaves the box as it was, and Esc in the inspector folds
     it again. A press on a line puts the caret at the start of that line in the box, which takes focus and shows its
     frame's ring."""
-    page, problems = wide_page(browser, site, 1440)
+    # Without smooth scrolling, the scroll that brings the result into view cannot move a row under a press.
+    page, problems = wide_page(browser, site, 1440, reduced_motion="reduce")
     view = settle_view(page, WEBHOOK)
     # The settled view shows the lines the box shows, so the box's first lines bring line 46 into view.
     box(page).evaluate("node => { node.scrollTop = 0; }")
