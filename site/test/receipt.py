@@ -690,6 +690,29 @@ def check_typo_nearest(browser, site):
     page.close()
 
 
+def check_unknown_code_offline(browser, site):
+    """Offline after the first reading, a code the catalog does not have is still read and named by its field and line,
+    and a code typed one edit from a catalog code still offers a search. Only the nearest codes and the offer to try
+    one, whose code is not loaded yet, are left out."""
+    page, problems = homepage(browser, site)
+    paste(page, json.dumps({"processorResponseCode": "2001"}, indent=2))
+    expect(page.locator(".receipt")).to_be_visible()
+    assert not problems, problems
+    page.context.set_offline(True)
+    paste(page, json.dumps(UNKNOWN, indent=2))
+    expect(page.locator(".receipt .notice")).to_have_text(["1 field has no catalog entry for the value sent."])
+    expect(not_in_catalog(page).locator("p")).to_have_text(["Not in the catalog", "processorResponseCode · line 2",
+                                                            "This value is not in the catalog for Braintree node / processorResponseCode."])
+    expect(not_in_catalog(page).locator("li")).to_have_count(0)
+    paste(page, "20O1")
+    expect(page.get_by_role("button", name="Search codes and meanings for “20O1”")).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile("^Try "))).to_have_count(0)
+    page.context.set_offline(False)
+    # The browser reports each load of that code that failed, and nothing else.
+    assert all(text.startswith("Failed to load resource:") for text in problems), problems
+    page.close()
+
+
 def check_did_you_mean(browser, site):
     """A typed code one edit from a catalog code offers that code, with how many fields have it. The offer writes it
     into the box as the box's own edit, which reads it, with focus in the box, and ⌘/Ctrl+Z brings back what was
@@ -795,8 +818,9 @@ CHECKS = (check_band_why, check_chip_goes_to_source, check_hover_highlights_both
           check_edited_since_this_read, check_marks_are_solid, check_copy_icon_on_hover, check_arrow_to_a_value_out_of_view,
           check_open_why_marks_its_line, check_tap_keeps_the_keyboard_closed, check_edit_at_line,
           check_webhook_reads_nested_transaction, check_two_nested_hits_become_events, check_batch_switcher, check_ndjson,
-          check_display_paths_hide_unknown_keys, check_unknown_code_nearest, check_typo_nearest, check_did_you_mean,
-          check_unknown_values_never_echo, check_unknown_values_in_events_never_show, check_unmapped_keys_are_catalog_names)
+          check_display_paths_hide_unknown_keys, check_unknown_code_nearest, check_typo_nearest,
+          check_unknown_code_offline, check_did_you_mean, check_unknown_values_never_echo,
+          check_unknown_values_in_events_never_show, check_unmapped_keys_are_catalog_names)
 
 
 def main():

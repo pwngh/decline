@@ -455,12 +455,13 @@ function copied(engine: Engine, view: DecisionView): DecisionView {
 
 /**
  * A read with the catalog codes nearest each value the catalog does not have, and for a code typed on its own the
- * code one edit away. Their code loads only when a read needs it, as few do.
+ * code one edit away. Their code loads only when a read needs it, as few do. When it cannot load, as offline after
+ * the first reading, the read goes on without them.
  */
 export async function nearby(engine: Engine, view: InspectorView): Promise<InspectorView> {
   const views = view.kind === "batch" ? view.events.map((event) => event.view) : [view];
   if (!views.some((one) => (one.kind === "decision" ? one.unknown : one.kind === "message" && one.reason === "bare-code"))) return view;
-  return (await import("./nearest.ts")).near(engine, view);
+  return import("./nearest.ts").then(({ near }) => near(engine, view), () => view);
 }
 
 /**
