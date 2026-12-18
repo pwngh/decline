@@ -6,6 +6,7 @@ import { rowId } from "../content/catalog.ts";
 import { pairOf } from "./bridge.ts";
 import { MAX_INPUT, TOO_LONG } from "./limits.ts";
 import { locate } from "./locate.ts";
+import { copyNote, noteParts } from "./note.ts";
 import { operationLabel, providerFor } from "./operations.ts";
 import { textStamp } from "./outcome.ts";
 import { read, type Read } from "./read.ts";
@@ -13,8 +14,9 @@ import { put, reproduce } from "./reproduce.ts";
 import { readLink, shareSpec } from "./share.ts";
 import type { DecideCall, DecisionView, InspectorView, Match, MatchesView } from "./types.ts";
 
-// The homepage's examples name their providers this way when the site is built.
-export { providerFor };
+// The homepage's examples name their providers this way when the site is built. The receipt's Copy note loads
+// with this code, which makes every other note.
+export { copyNote, providerFor };
 
 interface Binding {
   processor: string;
@@ -411,7 +413,9 @@ function linked(engine: Engine, fragment: string): InspectorView {
 /** What the box holds, read. Every decision carries what its link would hold. */
 export function inspectText(engine: Engine, request: Request): InspectorView {
   const view = inspectRequest(engine, request);
-  return view.kind === "decision" && !view.share ? withShare(view, shareSpec(engine, view, true)) : view;
+  if (view.kind !== "decision") return view;
+  const out = view.share ? view : withShare(view, shareSpec(engine, view, true));
+  return { ...out, note: noteParts(out, engine.catalog.dataVersion) };
 }
 
 const withShare = (view: DecisionView, share: DecisionView["share"]): DecisionView => (share ? { ...view, share } : view);

@@ -246,7 +246,7 @@
   gap: 0 1.25rem;
   border-bottom: 1px solid var(--rule);
 }
-/* The tabs and Copy link share one rule under them. */
+/* The tabs, Copy link and Copy note share one rule under them. */
 .receipt-bar {
   display: flex;
   flex-wrap: wrap;
@@ -255,6 +255,7 @@
   border-bottom: 1px solid var(--rule);
 }
 .receipt-bar .receipt-tabs { border: 0; }
+.receipt-actions { display: flex; gap: 1.25rem; }
 .receipt-tabs button, .receipt-languages button, .receipt-actions button {
   min-height: 2.75rem;
   padding: 0;
@@ -443,6 +444,7 @@
   .alert b, .receipt .alert p { font-size: .875rem; }
   .signal { font-size: .875rem; }
   .receipt-tabs, .receipt-languages { gap: 0 1rem; }
+  .receipt-actions { gap: 1rem; }
 }
 @media (max-width: 34.99rem) {
   .tools .open-file { position: relative; display: grid; place-items: center; width: 1.75rem; }

@@ -2,6 +2,7 @@
 // Plain TypeScript with no JSX, so the unit tests import it as the page does.
 import type { Matched } from "@pwngh/decline";
 import { addedIn, label } from "../content/catalog.ts";
+import { ACTIONS } from "../content/meanings.ts";
 import type { DecisionView, InspectorView, MessageView, ParseError, Repair, RepairKind, TextStamp } from "./types.ts";
 
 export interface Line {
@@ -95,6 +96,13 @@ export function bandsOf(view: DecisionView): Band[] {
     if (version) band.addedIn = version;
     return [band];
   });
+}
+
+/** What to do next, as the Summary says it: the primary's own action, unless a stop band already says it. */
+export function nextStep(primary?: Matched) {
+  if (!primary || blocks(primary)) return;
+  const step = ACTIONS[primary.baseAction];
+  return primary.cardStatus === "reverify" && primary.baseAction !== "reverify_card" ? `${step} ${ACTIONS.reverify_card}` : step;
 }
 
 /** The Summary's heading: the primary outcome, or why there is none. */

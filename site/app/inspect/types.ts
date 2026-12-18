@@ -39,6 +39,8 @@ export interface DecisionView {
   reproduction?: Reproduction;
   /** What Copy link writes: field names and catalog codes only. A decision with no catalog code has none. */
   share?: ShareSpec;
+  /** What Copy note writes, in parts. An example's is made when Copy note is pressed, so the page does not carry it. */
+  note?: NoteParts;
   /** The tab a shared link opens on. */
   tab?: Tab;
   /** Says a shared link was made with another catalog than this page's. */
@@ -46,6 +48,9 @@ export interface DecisionView {
 }
 
 export type Tab = "Summary" | "JSON" | "Code";
+
+/** Copies text, or writes it some other way, and says what was copied. */
+export type Copy = (text: string, done: string, write?: () => Promise<void>) => void;
 
 /**
  * What a receipt's link holds: the provider, then the operation whose fields decide alone as the receipt
@@ -60,6 +65,25 @@ export interface ShareSpec {
   /** The fields read that the link leaves out: values without a catalog code, and any past 32. */
   omitted: number;
   /** The catalog version that decided the view. */
+  version: string;
+}
+
+/**
+ * What Copy note writes, in parts: the headline, the primary code and where it was read, a line for each band,
+ * the next step, the fields read and the catalog's version. Catalog text, the site's own wording, field names
+ * and catalog codes only, never a value that is not a catalog code.
+ */
+export interface NoteParts {
+  headline: string;
+  code?: string;
+  /** `Provider / operation`, or `Provider · api / field` for one field. */
+  scope: string;
+  bands: string[];
+  next?: string;
+  /** At most six fields read, each with its catalog code and reason, or named alone without one. */
+  read: string[];
+  /** The fields read past the six. */
+  more: number;
   version: string;
 }
 

@@ -1,7 +1,9 @@
 """What a receipt gives away: the Code tab's call, in the language Install shows, written with a response's own codes only
-when they decide as the response did, and Copy link, whose link holds field names and catalog codes only and opens the
-same receipt. The page's address never changes. In a browser against the built site."""
+when they decide as the response did, Copy link, whose link holds field names and catalog codes only and opens the same
+receipt, and Copy note, which writes the receipt and its link as a note. The page's address never changes. In a browser
+against the built site."""
 
+from html import unescape
 from http.server import ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -241,6 +243,34 @@ def copy_link(page):
     return clipboard(page)
 
 
+NOTED = "Note copied."
+
+
+def copy_note(page):
+    """Press Copy note and return the text it copied, once the last notice has gone."""
+    expect(notice(page)).to_have_text("", timeout=5000)
+    receipt(page).get_by_role("button", name="Copy note").click()
+    expect(notice(page)).to_have_text(NOTED)
+    return clipboard(page)
+
+
+def note_html(page):
+    """The HTML beside the text Copy note wrote, where the browser lets the page read it back, or nothing."""
+    return page.evaluate("""async () => {
+        try {
+            for (const item of await navigator.clipboard.read()) {
+                if (item.types.includes("text/html")) return await (await item.getType("text/html")).text();
+            }
+        } catch {}
+        return "";
+    }""")
+
+
+def html_text(html):
+    """The text of HTML read back from the clipboard, without its markup, its head or the spaces a browser adds."""
+    return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]*>", "", re.sub(r"<head>.*?</head>", "", html, flags=re.S)))).strip()
+
+
 def detect(page):
     """Put the operation menu back on detecting, after an example or a list of operations set it."""
     menu = page.get_by_role("combobox", name="Provider and operation")
@@ -313,6 +343,60 @@ def check_copy_link_codes_only(browser, site):
     context.close()
 
 
+def check_copy_note(browser, site):
+    """Copy note writes the first example as the note the spec gives, word for word, with the next step the receipt
+    shows and the link Copy link writes, and as HTML that quotes its band and marks its codes. A typed code's picked field
+    gives a note headed by that field's outcome, whose link names the row and the tab open at the press."""
+    context, page, problems = homepage(browser, site, **CLIPBOARD)
+    expect(receipt(page).get_by_role("button", name="Copy note")).to_have_attribute("title", "Copy as Markdown or Slack note")
+    step = receipt(page).locator(".next > p").inner_text()
+    assert step == "Contact the customer about the payment or authorization.", step
+    note = copy_note(page)
+    assert note == "\n".join([
+        "Insufficient funds · `2001` · Braintree / transaction",
+        "> STOP_RECURRING · `21` (adds to `2001`, from `merchantAdviceCode`): Stop the recurring payment covered by this "
+        "Mastercard instruction. Identify the corresponding billing arrangement before changing its scheduled payments.",
+        f"Next step: {step}",
+        "Read: `processorResponseCode` 2001 (insufficient_funds), `merchantAdviceCode` 21 (payment_stopped)",
+        f"decline {VERSION} · {site}{EXAMPLE}",
+    ]), note
+    # A browser can restyle HTML it reads back, so its text is compared, with each code marked and the band quoted.
+    # Firefox may not let a page read HTML back.
+    html = note_html(page)
+    assert html or ENGINE == "firefox", "Copy note wrote no HTML"
+    if html:
+        assert re.search(r"<blockquote[\s>]", html) and len(re.findall(r"<code[\s>]", html)) == 6, html
+        assert html_text(html) == re.sub(r"\s+", " ", "".join(line.removeprefix("> ") for line in note.split("\n")).replace("`", "")), html
+
+    pick_braintree_21(page)
+    lines = copy_note(page).split("\n")
+    assert lines[0] == "Payment stopped · `21` · Braintree · node / merchantAdviceCode", lines
+    assert lines[-1] == f"decline {VERSION} · {site}#receipt=1&p=braintree&a=node&r=merchantAdviceCode:21&t=summary&c={VERSION}", lines
+    show(page, "Code")
+    assert copy_note(page).endswith(f"&r=merchantAdviceCode:21&t=code&c={VERSION}")
+    assert not problems, problems
+    context.close()
+
+
+def check_note_holds_no_secrets(browser, site):
+    """Copy note holds catalog text, field names and catalog codes only. For the webhook and every response with personal
+    details, neither its text nor its HTML holds any of them, and a field read without a catalog code is named without
+    its value."""
+    context, page, problems = homepage(browser, site, **CLIPBOARD)
+    texts = {"Braintree webhook": WEBHOOK, **{what: json.dumps(response, indent=2) for what, response in RESPONSES.items()}}
+    for what, text in texts.items():
+        detect(page)
+        real_paste(page, text)
+        first_reading(page)
+        note = copy_note(page)
+        html = note_html(page)
+        assert not leaks(note) and not leaks(html), (what, note, html)
+        if what == "Stripe code holding a token":
+            assert "`error.code` (a value not in the catalog)" in note, note
+    assert not problems, problems
+    context.close()
+
+
 def check_receipt_link_loads(browser, site):
     """A fresh page opened from the first example's link shows the example's heading and bands, as a shared link, on
     the link's tab, with the link's codes in the box and the receipt focused. A link made with another catalog says so.
@@ -373,8 +457,8 @@ def check_receipt_link_rejects_junk(browser, site):
 
 
 def check_address_never_changes(browser, site):
-    """Pasting, typing, picking, closing brackets, switching tabs and copying a link change neither the address, the
-    history nor the title, and keep nothing in storage or cookies."""
+    """Pasting, typing, picking, closing brackets, switching tabs and copying a link or a note change neither the address,
+    the history nor the title, and keep nothing in storage or cookies."""
     context, page, problems = homepage(browser, site, **CLIPBOARD)
     start = page.evaluate(ADDRESS)
     assert start[0] == site, start
@@ -403,6 +487,8 @@ def check_address_never_changes(browser, site):
         unchanged(tab)
     copy_link(page)
     unchanged("copy link")
+    copy_note(page)
+    unchanged("copy note")
     assert not problems, problems
     context.close()
 
@@ -477,9 +563,9 @@ def check_shown_holds_no_secrets(browser, site):
 
 CHECKS = (check_code_tab_follows_install, check_reproduction_fallback, check_reproduction_leaves_out_identifiers,
           check_code_tab_inlines_only_codes, check_code_tab_names_the_release, check_copy_link_codes_only,
-          check_receipt_link_loads, check_receipt_link_rejects_junk, check_address_never_changes,
-          check_receipt_link_elsewhere_opens_the_dialog, check_receipt_link_after_back_forward,
-          check_shown_holds_no_secrets)
+          check_copy_note, check_note_holds_no_secrets, check_receipt_link_loads, check_receipt_link_rejects_junk,
+          check_address_never_changes, check_receipt_link_elsewhere_opens_the_dialog,
+          check_receipt_link_after_back_forward, check_shown_holds_no_secrets)
 
 
 def main():

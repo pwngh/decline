@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 
 /**
- * Copies text and reports it. A browser can refuse clipboard access even after a click, so the
- * notice then offers the text for the system's own copy command.
+ * Copies text and reports it. `write` puts more than the text on the clipboard, such as HTML beside it. A
+ * browser can refuse clipboard access even after a click, so the notice then offers the text for the
+ * system's own copy command.
  */
 export function useCopy() {
   const [notice, setNotice] = useState<{ done?: string; manual?: string }>({});
 
-  const copy = useCallback(async (text: string, done: string) => {
+  const copy = useCallback(async (text: string, done: string, write = () => navigator.clipboard.writeText(text)) => {
     try {
-      await navigator.clipboard.writeText(text);
+      await write();
       setNotice({ done });
     } catch {
       setNotice({ manual: text });

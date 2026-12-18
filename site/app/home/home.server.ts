@@ -32,7 +32,10 @@ function example(id: string, label: string, processor: string, operation: string
   // The Code tab writes each example in as its smallest reproduction, except a wire format's, which is never written out.
   const wire = Object.entries(bindings).some(([name, found]) => found.processor === processor && name.endsWith(`.${operation}`) && "format" in found);
   if (!wire && !view.reproduction) throw new Error(`The ${processor} example no longer reproduces in the Code tab.`);
-  return { id, label, text, operation: `${processor} ${operation}`, view };
+  // Copy note writes an example's note from its link's catalog version when pressed, so the page does not carry it.
+  if (!view.share) throw new Error(`The ${processor} example no longer has a link.`);
+  const { note: _, ...shown } = view;
+  return { id, label, text, operation: `${processor} ${operation}`, view: shown };
 }
 
 /** The first is shown when the page opens. Braintree advice 21 appears only here. */
