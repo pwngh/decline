@@ -555,6 +555,8 @@ def check_open_row(browser, site):
     expect(codes.first).to_have_text("lost_card")
     query.press("Enter")
     expect(page).to_have_url(f"{site}providers/stripe/#{row_id('stripe', 'v1', 'error.decline_code', 'lost_card')}")
+    # The row is the target once the new page has loaded.
+    page.wait_for_load_state()
     expect(target.locator(".key")).to_have_text("lost_card")
     expect(target).to_be_in_viewport()
 
@@ -565,6 +567,7 @@ def check_open_row(browser, site):
     query.press("ArrowDown")
     dialog.get_by_role("button", name="Open row").click()
     expect(page).to_have_url(f"{site}{row['path']}#{row_id(row['processor'], row['api'], row['field'], row['code'])}")
+    page.wait_for_load_state()
     expect(target.locator(".key")).to_have_text("R01")
     expect(target).to_be_in_viewport()
 

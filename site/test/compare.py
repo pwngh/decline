@@ -415,6 +415,8 @@ def check_code_links(browser, site):
             record = expected(key)
             page.locator(place).get_by_role("link").nth(i).click()
             expect(page).to_have_url(site.removesuffix(BASE) + record["href"])
+            # A large provider page can take seconds to finish loading, and only then is its row the target.
+            page.wait_for_load_state()
             row = page.locator("tr:target")
             expect(row).to_have_attribute("id", record["id"])
             expect(row).to_be_in_viewport()
