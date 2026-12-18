@@ -1,7 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { versionNote, type Band } from "./outcome.ts";
+import { rowId } from "../content/catalog.ts";
+import { to } from "../site.ts";
+import { linesOf, versionNote, type Band } from "./outcome.ts";
+import { bandDoes, type Trace } from "./provenance.tsx";
+import type { DecisionView } from "./types.ts";
 
 export interface StampProps {
+  view: DecisionView;
   heading: string;
   /** The primary code, large when it is short. */
   code?: { text: string; short: boolean };
@@ -9,6 +14,45 @@ export interface StampProps {
   bands: Band[];
   /** On the JSON and Code tabs each band keeps only its label line. */
   compact: boolean;
+  trace: Trace;
+}
+
+/**
+ * Why a band or the next step shows: where its code sits in the text, the catalog row it maps to and what
+ * that code does to the outcome. Stops add to the primary outcome, as the library reports them.
+ */
+export function Why({ view, signal, trace }: { view: DecisionView; signal: number; trace: Trace }) {
+  const { lines, primary } = linesOf(view);
+  const { field, entry } = lines[signal]!;
+  if (!entry) return null;
+  const source = view.sources?.find((found) => found.signal === signal);
+  const { name, slug } = view.provider;
+  const main = primary && lines.find((line) => line.entry === primary);
+  const does = bandDoes(view, signal)?.replace("a stop", "this stop");
+  let sentence = `${field} ${entry.code} ${does ?? "gives the outcome"}.`;
+  if (entry === primary) sentence = `${field} ${entry.code} gives the outcome${does ? ` and ${does}` : ""}.`;
+  else if (main) sentence += ` The outcome comes from ${main.field} ${main.entry!.code}.`;
+  else sentence += " No field gives the outcome.";
+  return (
+    <div className="why">
+      {source && <code>{`${source.local} → ${entry.code} · line ${source.value.line}`}</code>}
+      <p>{`${name} ${entry.api} / ${entry.field} ${entry.code} → ${entry.reason} · ${entry.baseAction}`}</p>
+      <p>{sentence}</p>
+      <p className="why-tools">
+        {slug && <a href={`${to(`providers/${slug}/`)}#${rowId(entry.processor, entry.api, entry.field, entry.code)}`}>{`${name} row`}</a>}
+        {source && (
+          <>
+            <button type="button" className="script-only" onClick={(event) => trace.onShow(signal, event.currentTarget)}>
+              Show in response
+            </button>
+            <button type="button" className="script-only" onClick={() => trace.onCopy(signal)}>
+              Copy path
+            </button>
+          </>
+        )}
+      </p>
+    </div>
+  );
 }
 
 /** How many lines of a band's advice show before "more", by the widest screen each applies to. */
@@ -25,7 +69,7 @@ const same = (a: readonly boolean[], b: readonly boolean[]) => a.length === b.le
  * browser cuts it, once it has measured that the advice is longer: the prerendered page shows all of
  * it, so stop advice is never cut where the page's scripts did not run.
  */
-export function Stamp({ heading, code, level, bands, compact }: StampProps) {
+export function Stamp({ view, heading, code, level, bands, compact, trace }: StampProps) {
   const id = useId();
   const texts = useRef<(HTMLParagraphElement | null)[]>([]);
   const [clampable, setClampable] = useState<readonly boolean[]>([]);
@@ -62,10 +106,13 @@ export function Stamp({ heading, code, level, bands, compact }: StampProps) {
         const opened = open[i] === true;
         return (
           <div key={`${band.field} ${band.label}`} className={`alert${cut ? " is-clampable" : ""}${opened ? " is-open" : ""}`}>
-            <div className="band-head">
-              <b>{band.label}</b>
-              {band.adds && <span className="band-adds">{`adds to ${band.adds}`}</span>}
-            </div>
+            <details className="band-why">
+              <summary data-signal={band.signal}>
+                <b>{band.label}</b>
+                {band.adds && <span className="band-adds">{`adds to ${band.adds}`}</span>}
+              </summary>
+              <Why view={view} signal={band.signal} trace={trace} />
+            </details>
             <div className="band-body">
               <p
                 className="band-text"

@@ -1,12 +1,14 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import { label } from "../content/catalog.ts";
+import { useCopy } from "./copy.tsx";
 import { takeEarlyInput } from "../inspect/early.ts";
 import { Editor, loadMarks } from "../inspect/editor.tsx";
 import { initial, reduce, type Effect, type Event as InspectorEvent, type State } from "../inspect/machine.ts";
 import { ReadNotice } from "../inspect/notice.tsx";
 import { OPERATIONS } from "../inspect/operations.ts";
-import { unloaded } from "../inspect/outcome.ts";
+import { textStamp, unloaded } from "../inspect/outcome.ts";
+import { chipsOf, type Trace } from "../inspect/provenance.tsx";
 import { Receipt } from "../inspect/receipt.tsx";
 import { reveal } from "../inspect/reveal.ts";
 import { ToolLine } from "../inspect/toolline.tsx";
@@ -52,6 +54,12 @@ function scopeOf(view: DecisionView) {
   return operation;
 }
 
+/** The operation a decision was read with, named as the menu names it. */
+function operationName({ call, provider }: DecisionView) {
+  const value = `${call.processor} ${call.operation}`;
+  return OPERATIONS.find((option) => option.value === value)?.label ?? `${provider.name} / ${call.operation}`;
+}
+
 const STOPS: Partial<Record<string, string>> = {
   stop: "Stop",
   stop_recurring: "Stop recurring",
@@ -90,6 +98,12 @@ function Matches({ view, picked, onPick }: { view: MatchesView; picked?: string;
       </ul>
     </div>
   );
+}
+
+/** Where a line of the box starts: from the line numbers' copy of the text when it shows, else one row a line. */
+function lineTop(node: HTMLTextAreaElement, line: number) {
+  const row = node.parentElement?.querySelector(".editor-mirror")?.children[line - 1];
+  return row instanceof HTMLElement ? row.offsetTop : (line - 1) * (parseFloat(getComputedStyle(node).lineHeight) || 24);
 }
 
 /** Keys that scroll the page when focus is not in a field. */
@@ -134,6 +148,11 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
   // Whether the person's text is taller than the box, and whether they let the box grow.
   const [overflow, setOverflow] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  // The signal a mouse is over, in the receipt or in the box, for the view it belongs to.
+  const [hover, setHover] = useState<{ view: unknown; signal: number } | null>(null);
+  // A paste or drop not yet followed by the person scrolling the box, so its result scrolls the box to it.
+  const pasted = useRef(false);
+  const [copy, copied] = useCopy();
 
   function dispatch(event: InspectorEvent) {
     const { state: next, effects } = reduce(current.current, event);
@@ -242,6 +261,7 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
   // result does not scroll into view when it arrives.
   useEffect(() => {
     const scrolled = (event: Event) => {
+      if (event.target === box.current && event.type !== "keydown") pasted.current = false;
       if (!current.current.commit) return;
       if (event instanceof KeyboardEvent) {
         const field = event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]");
@@ -272,19 +292,21 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
     dispatch({ type: "result", ticket: data.ticket, view: data });
   }, [fetcher.state, fetcher.data]);
 
-  /** Selects one line of the box, scrolled into view, and remembers where to return on Esc. */
-  function goToLine(line: number, from: HTMLElement) {
+  /** Selects part of the box, with its line scrolled into view, and remembers where to return on Esc. */
+  function select(start: number, end: number, line: number, from: HTMLElement) {
     const node = box.current;
     if (!node) return;
-    const lines = node.value.split("\n");
-    const start = lines.slice(0, line - 1).reduce((sum, text) => sum + text.length + 1, 0);
     node.focus({ preventScroll: true });
-    node.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0));
-    // The line's place, counting one row a line: long lines that wrap put it lower than this.
-    const height = parseFloat(getComputedStyle(node).lineHeight) || 24;
-    node.scrollTop = Math.max(0, (line - 1) * height - node.clientHeight / 3);
+    node.setSelectionRange(start, end);
+    node.scrollTop = Math.max(0, lineTop(node, line) - node.clientHeight / 3);
     node.scrollIntoView({ block: "nearest" });
     returnTo.current = from;
+  }
+
+  function goToLine(line: number, from: HTMLElement) {
+    const lines = state.text.split("\n");
+    const start = lines.slice(0, line - 1).reduce((sum, text) => sum + text.length + 1, 0);
+    select(start, start + (lines[line - 1]?.length ?? 0), line, from);
   }
 
   const { phase, ui, view, list, status } = state;
@@ -294,20 +316,69 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
   const matches = list ?? (view?.kind === "matches" ? { view, picked: undefined } : null);
   // Expand is for the person's own text, once it is taller than the box.
   const expandable = example === null && (overflow || expanded);
+  const decision = view?.kind === "decision" ? view : null;
+  // After a detection the menu stays on Detect and names what it found, until new text or another choice.
+  // Inspect reads the same text again, so the name stays while it does.
+  const kept = phase.name === "settled" || (phase.name === "reading" && (phase.cause === "inspect" || phase.cause === "inspect-key"));
+  const detected = kept && !ui.operation && decision?.found === "detected" ? operationName(decision) : "";
+  const chips = useMemo(() => (decision ? chipsOf(decision) : []), [decision]);
+  const typed = useMemo(() => textStamp(state.text), [state.text]);
+  const edited = !!decision?.stamp && (decision.stamp.length !== typed.length || decision.stamp.hash !== typed.hash);
+  const sourceOf = (signal: number) => decision?.sources?.find((found) => found.signal === signal);
+  const activate = (signal: number | null) =>
+    setHover((now) => (signal === null ? null : now?.view === view && now.signal === signal ? now : { view, signal }));
+  const trace: Trace = {
+    active: hover?.view === view ? hover.signal : null,
+    edited,
+    onShow(signal, from) {
+      const source = sourceOf(signal);
+      if (source && !edited) select(source.value.start, source.value.end, source.value.line, from);
+      else box.current?.focus();
+    },
+    onCopy(signal) {
+      const source = sourceOf(signal);
+      if (source) void copy(source.path, "Path copied.");
+    },
+  };
+
+  // Once a paste is read, the box shows the first line a decision came from, unless the person scrolled it.
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (pasted.current && decision?.sources?.length && !edited && node) {
+      const first = Math.min(...decision.sources.map(({ value }) => value.line));
+      node.scrollTop = Math.max(0, lineTop(node, first) - node.clientHeight / 3);
+    }
+    pasted.current = false;
+  }, [view]);
 
   return (
-    <div className={`inspector${decorated ? " decorated" : ""}`}>
+    <div
+      className={`inspector${decorated ? " decorated" : ""}`}
+      // With a mouse, a field read in the receipt and its value in the box are marked together.
+      onPointerOver={(event) => {
+        if (event.pointerType !== "mouse") return;
+        const signal = (event.target as Element).closest<HTMLElement>("[data-signal]")?.dataset.signal;
+        activate(signal ? Number(signal) : null);
+      }}
+      onPointerLeave={() => activate(null)}
+    >
       <form className="inspector-form" aria-label="Inspect a payment response">
         <div className="inspector-head">
           <label htmlFor={`${id}-text`}>Response, field or code</label>
+          {detected && (
+            <span id={`${id}-detected`} className="auto-pill">
+              Auto-detected
+            </span>
+          )}
           <select
             ref={menu}
             className="script-only"
             aria-label="Provider and operation"
+            aria-describedby={detected ? `${id}-detected` : undefined}
             value={ui.operation}
             onChange={(event) => dispatch({ type: "operation", value: event.target.value })}
           >
-            <option value="">Detect the provider</option>
+            <option value="">{detected ? `Detected: ${detected}` : "Detect the provider"}</option>
             {OPERATIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -322,7 +393,10 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
           describedBy={`${id}-privacy`}
           expanded={expanded}
           selectOnFocus={example !== null}
-          onText={(text, cause) => dispatch({ type: "input", text, cause })}
+          onText={(text, cause) => {
+            pasted.current = cause === "paste" || cause === "drop";
+            dispatch({ type: "input", text, cause });
+          }}
           onFocus={() => void warmUp().catch(() => {})}
           onBlur={() => {
             returnTo.current = null;
@@ -335,6 +409,7 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
             return true;
           }}
           onOverflow={setOverflow}
+          marks={decision && !edited ? { marks: chips, active: trace.active, onActive: activate } : undefined}
         />
         {(examples.length > 0 || expandable) && (
           <ToolLine
@@ -417,7 +492,8 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
           </ul>
         )}
         {matches && <Matches view={matches.view} picked={matches.picked} onPick={(pick) => dispatch({ type: "pick", id: pick })} />}
-        {view?.kind === "decision" && <Receipt view={view} scope={scopeOf(view)} decorated={decorated} level={level} />}
+        {decision && <Receipt view={decision} scope={scopeOf(decision)} decorated={decorated} level={level} trace={trace} />}
+        {copied}
       </div>
     </div>
   );

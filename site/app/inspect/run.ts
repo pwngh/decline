@@ -4,8 +4,10 @@ import type { Decision, LookupInput, LookupResult, ResponseDecision } from "@pwn
 import { storedEntries } from "../../../clients/javascript/catalog-format.mjs";
 import { rowId } from "../content/catalog.ts";
 import { MAX_INPUT } from "./limits.ts";
+import { locate } from "./locate.ts";
 import { operationLabel, providerFor } from "./operations.ts";
-import { read } from "./read.ts";
+import { textStamp } from "./outcome.ts";
+import { read, type Read } from "./read.ts";
 import type { DecideCall, DecisionView, InspectorView, Match, MatchesView } from "./types.ts";
 
 // The homepage's examples name their providers this way when the site is built.
@@ -43,7 +45,8 @@ function wireText(text: string, trimmed: string) {
 
 interface Signal {
   field: string;
-  result: { sources?: unknown; code?: string };
+  index?: number;
+  result: { sources?: unknown; code?: string; error?: string };
 }
 
 interface StoredRow {
@@ -345,7 +348,21 @@ export function inspectText(engine: Engine, { text, operation, pick, shared, clo
   const reading = read(text, { close });
   if (reading.error) return { kind: "invalid", error: reading.error, repairs: reading.repairs };
   const view = inspectValue(engine, text, trimmed, operation, reading.value);
-  return view.kind === "decision" && reading.repairs.length ? { ...view, repairs: reading.repairs } : view;
+  return view.kind === "decision" ? traced(engine, view, reading, text) : view;
+}
+
+/** A decision with the text it was read from, how that was read, and where in it each value it read sits. */
+function traced(engine: Engine, view: DecisionView, reading: Read, text: string): DecisionView {
+  const out: DecisionView = { ...view, stamp: textStamp(text) };
+  if (reading.repairs.length) out.repairs = reading.repairs;
+  const { result, call } = view;
+  // A field decision reads one value, the code it was found by.
+  const signals: Signal[] = "report" in result ? result.report.signals : [{ field: call.field!, result: { code: call.code } }];
+  if (reading.value !== null && typeof reading.value === "object") {
+    const sources = locate(reading, text, signals, engine, call);
+    if (sources.length) out.sources = sources;
+  }
+  return out;
 }
 
 /** Reads what the box holds once it is known whether it is JSON: a response, part of one, a code or a wire format. */

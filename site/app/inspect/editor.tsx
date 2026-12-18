@@ -1,9 +1,18 @@
 // The box: a native textarea in a frame. Once the page is idle or the box is used, inspect/marks.tsx draws
-// a number beside each line in the box's left padding, in step with its scrolling. The textarea stays as
-// the browser makes it: what is typed, pasted, undone or selected is the browser's own.
+// a number beside each line in the box's left padding, in step with its scrolling, and marks each value a
+// receipt read. The textarea stays as the browser makes it: what is typed, pasted, undone or selected is the
+// browser's own.
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ChangeEvent, type RefObject } from "react";
+import type { MarkKind, Span } from "./types.ts";
 
 type MarksComponent = (typeof import("./marks.tsx"))["Marks"];
+
+/** The values a receipt read, for the box to mark while it holds the text they were read from. */
+export interface Traced {
+  marks: { signal: number; kind: MarkKind; value: Span }[];
+  active: number | null;
+  onActive(signal: number | null): void;
+}
 
 let loaded: MarksComponent | undefined;
 let loading: Promise<unknown> | undefined;
@@ -54,9 +63,10 @@ export interface EditorProps {
   onEscape(): boolean;
   /** Whether the text is taller than the box. */
   onOverflow(overflow: boolean): void;
+  marks?: Traced;
 }
 
-export function Editor({ id, box, text, describedBy, expanded, selectOnFocus, ...on }: EditorProps) {
+export function Editor({ id, box, text, describedBy, expanded, selectOnFocus, marks, ...on }: EditorProps) {
   const frame = useRef<HTMLDivElement>(null);
   const Marks = useSyncExternalStore(subscribe, () => loaded, () => undefined);
 
@@ -115,7 +125,7 @@ export function Editor({ id, box, text, describedBy, expanded, selectOnFocus, ..
           }
         }}
       />
-      {Marks && <Marks box={box} frame={frame} text={text} />}
+      {Marks && <Marks box={box} frame={frame} text={text} traced={marks} />}
     </div>
   );
 }

@@ -613,6 +613,62 @@ def check_band_wording_by_kind(browser, site):
     page.close()
 
 
+def check_auto_detected_pill(browser, site):
+    """A response whose operation the library detected says so beside the menu, whose value stays on Detect. New
+    text, a chosen operation, Clear and a read that detects nothing each take it away."""
+    page = browser.new_page(viewport={"width": 1280, "height": 900})
+    page.goto(site)
+    started(page)
+    pill = page.locator(".inspector-head .auto-pill")
+    detect = menu(page).locator("option[value='']")
+    expect(detect).to_have_text("Detect the provider")
+    expect(pill).to_have_count(0)
+
+    box(page).fill(json.dumps(STRIPE, indent=2))
+    settled(page)
+    expect(pill).to_have_text("Auto-detected")
+    expect(detect).to_have_text("Detected: Stripe / error")
+    expect(menu(page)).to_have_value("")
+    assert menu(page).get_attribute("aria-describedby") == pill.get_attribute("id"), pill.get_attribute("id")
+    # New text takes it away at once, until it is read.
+    box(page).press("End")
+    page.keyboard.type(" ")
+    expect(pill).to_have_count(0)
+    expect(detect).to_have_text("Detect the provider")
+    settled(page)
+    expect(pill).to_have_text("Auto-detected")
+
+    # A chosen operation has no pill, and Clear keeps the choice without one.
+    menu(page).select_option("stripe error")
+    settled(page)
+    expect(pill).to_have_count(0)
+    expect(detect).to_have_text("Detect the provider")
+    page.get_by_role("button", name="Clear").click()
+    expect(menu(page)).to_have_value("stripe error")
+    expect(pill).to_have_count(0)
+
+    menu(page).select_option("")
+    box(page).fill(json.dumps(STRIPE))
+    settled(page)
+    expect(pill).to_be_visible()
+    page.get_by_role("button", name="Clear").click()
+    expect(pill).to_have_count(0)
+    expect(detect).to_have_text("Detect the provider")
+    expect(menu(page)).to_have_value("")
+
+    # A read that detects nothing.
+    box(page).fill(json.dumps(STRIPE))
+    settled(page)
+    expect(pill).to_be_visible()
+    box(page).fill(json.dumps({"unread": {"note": "nothing here"}}))
+    settled(page)
+    expect(page.locator(".inspector-status")).to_have_text(
+        "No catalog match. Choose the provider and operation, or check the response.")
+    expect(pill).to_have_count(0)
+    expect(detect).to_have_text("Detect the provider")
+    page.close()
+
+
 def main():
     ThreadingHTTPServer.request_queue_size = 128
     with ThreadingHTTPServer(("127.0.0.1", 0), Pages) as server:
@@ -628,7 +684,7 @@ def main():
                           check_try_again_resends_what_failed, check_first_stop_in_view, check_verdict_and_stop_in_view,
                           check_advice_names_its_version, check_box_fits_short_pastes, check_stop_band_on_every_tab,
                           check_band_more, check_band_unclamped_without_scripts, check_selected_example_contrast,
-                          check_band_wording_by_kind):
+                          check_band_wording_by_kind, check_auto_detected_pill):
                 try:
                     check(browser, site)
                     print(check.__name__.replace("_", " "), "passed")
