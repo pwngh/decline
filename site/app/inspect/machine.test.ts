@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { createEngine } from "./engine.ts";
 import { initial, READING, reduce, type Effect, type Event, type State } from "./machine.ts";
-import { inspectText } from "./run.ts";
+import { inspectText, loadRow } from "./run.ts";
 import type { Example, InspectorView, MessageView } from "./types.ts";
 
 const root = new URL("../../../", import.meta.url);
@@ -261,6 +261,51 @@ describe("R12 to R14: Inspect and the menu", () => {
     const { state, effects } = after(settledOn(STRIPE), { type: "operation", value: "stripe error" });
     assert.deepEqual(state.phase, { name: "reading", cause: "operation", slow: false });
     assert.deepEqual(submits(effects)[0]?.fields.operation, "stripe error");
+  });
+});
+
+describe("R9 and R15: a row loaded from search or Side by side", () => {
+  const ROW = "code:braintree:node:processorResponseCode:2001";
+  const PAYFLOW = "code:paypal:payflow-gateway:RESULT:126";
+
+  test("R15: puts a response that reproduces the row in the box, without reading it again, and focuses the receipt", () => {
+    const start = settledOn(STRIPE);
+    const loading = after(start, { type: "load", id: ROW, from: "palette" });
+    assert.deepEqual(loading.state.phase, { name: "reading", cause: "load", slow: false });
+    assert.deepEqual(submits(loading.effects)[0]?.fields, { text: "", operation: "", load: ROW, ticket: String(start.ticket + 1) });
+    assert.equal(loading.state.text, STRIPE);
+    const { state, effects } = after(loading.state, answer(loading.state, loadRow(engine, ROW)));
+    const text = JSON.stringify({ processorResponseCode: "2001" }, null, 2);
+    assert.equal(state.text, text);
+    assert.deepEqual(state.ui, { operation: "braintree transaction", chosen: false });
+    assert.deepEqual(state.read, { text, operation: "braintree transaction" });
+    assert.deepEqual(state.status, { text: "Loaded Braintree processorResponseCode 2001. Insufficient funds", quiet: true });
+    assert.ok(has(effects, "reveal") && !has(effects, "submit"));
+    assert.ok(effects.some((effect) => effect.type === "focus" && effect.to === "receipt"));
+    // The pause after the text is put in the box reads nothing.
+    assert.equal(after(state, { type: "debounced" }).effects.length, 0);
+  });
+
+  test("R15: a row no response reproduces is its field's decision, with its code in the box", () => {
+    const loading = after(initial(EXAMPLES), { type: "load", id: PAYFLOW, from: "pair" }).state;
+    const { state } = after(loading, answer(loading, loadRow(engine, PAYFLOW)));
+    assert.equal(state.text, "126");
+    assert.deepEqual(state.ui, { operation: "", chosen: false });
+    assert.equal(state.status.text, "Loaded PayPal RESULT 126. Held for review");
+    assert.equal(state.view?.kind === "decision" && state.view.found, "load");
+  });
+
+  test("R9: a load drops a read under way", () => {
+    const pasted = after(initial(EXAMPLES), { type: "input", text: STRIPE, cause: "paste" }).state;
+    const loading = after(pasted, { type: "load", id: ROW, from: "palette" }).state;
+    assert.equal(after(loading, answer(pasted, read(STRIPE))).state.phase.name, "reading");
+  });
+
+  test("R24: a load that failed to load is tried again as a load", () => {
+    const loading = after(initial(EXAMPLES), { type: "load", id: ROW, from: "palette" }).state;
+    const failed = after(loading, answer(loading, CATALOG_FAILED)).state;
+    const { effects } = after(failed, { type: "retry" });
+    assert.equal(submits(effects)[0]?.fields.load, ROW);
   });
 });
 
