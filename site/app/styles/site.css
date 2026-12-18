@@ -471,6 +471,36 @@ a[target="_blank"]:active { color: #0c3c34; }
 .badge.hard { border-color: #dcbcb5; background: #f7e6e2; color: #863d32; }
 .badge.soft { border-color: #d8c796; background: #f8eed6; color: #735113; }
 
+/* Each radio opens its panel, with or without scripts. */
+.radio-tabs { position: relative; display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: .55rem; }
+.radio-tabs > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.radio-tabs > label {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: .5rem .1rem;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: .9rem;
+  font-weight: 560;
+  cursor: pointer;
+}
+.radio-tabs > label:hover { color: var(--red); }
+.radio-tabs > input:focus-visible + label { outline: 3px solid #2478ae; outline-offset: 2px; }
+.radio-tabs > input:checked + label { border-color: var(--red); color: var(--red); font-weight: 670; }
+@media (forced-colors: active) {
+  .radio-tabs > label { border-bottom-color: Canvas; }
+  .radio-tabs > input:checked + label { border-bottom-color: Highlight; }
+}
+.radio-tabs > input:not(:checked) + label + .radio-panel { display: none; }
+.radio-panel { order: 1; flex-basis: 100%; min-width: 0; }
+
 .example-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));

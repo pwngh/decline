@@ -4,6 +4,7 @@ import { Code } from "../components/code.tsx";
 import { ExternalLink } from "../components/external-link.tsx";
 import { addedIn, label } from "../content/catalog.ts";
 import { ACTIONS } from "../content/meanings.ts";
+import { chooseLanguage, useLanguage } from "../language.ts";
 import { to } from "../site.ts";
 import { callCode, highlightCode } from "./code.ts";
 import {
@@ -154,9 +155,6 @@ function CallCode({ view, language, onLanguage }: { view: DecisionView; language
 const TABS = ["Summary", "JSON", "Code"] as const;
 type Tab = (typeof TABS)[number];
 
-/** The language last chosen in a Code tab, kept for the next result. */
-let chosenLanguage: Language = "JavaScript";
-
 export interface ReceiptProps {
   view: DecisionView;
   scope: string;
@@ -171,7 +169,8 @@ export function Receipt({ view, scope, decorated = false, level = 3 }: ReceiptPr
   // A short code shows large beside the heading, unless it is one item of several.
   const main = primary && lines.find(({ entry }) => entry && entry.field === primary.field && entry.code === primary.code);
   const [tab, setTab] = useState<Tab>("Summary");
-  const [language, setLanguage] = useState(chosenLanguage);
+  // The Code tab follows the language chosen anywhere on the site.
+  const language = useLanguage(LANGUAGES);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function onKey(event: KeyboardEvent) {
@@ -231,10 +230,7 @@ export function Receipt({ view, scope, decorated = false, level = 3 }: ReceiptPr
           <CallCode
             view={view}
             language={language}
-            onLanguage={(next) => {
-              chosenLanguage = next;
-              setLanguage(next);
-            }}
+            onLanguage={chooseLanguage}
           />
         )}
       </div>

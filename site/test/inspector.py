@@ -714,7 +714,9 @@ def check_pasted_text_stays_in_the_tab(browser, site):
     expect(page.locator(".inspector-output")).to_have_text("")
     assert MARKER.lower() not in page.content().lower()
     assert page.url == site
-    assert page.evaluate("JSON.stringify([{...localStorage}, {...sessionStorage}, document.cookie])") == '[{},{},""]'
+    # The language picked last in the Code tab is kept for every page, and nothing else.
+    assert page.evaluate("JSON.stringify([{...localStorage}, {...sessionStorage}, document.cookie])") == \
+        '[{"decline:language":"PHP"},{},""]'
     assert context.cookies() == []
     for request in requests:
         sent = request.url + (request.post_data or "") + json.dumps(request.headers)
