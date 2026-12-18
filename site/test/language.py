@@ -1,0 +1,164 @@
+"""One language choice for every code sample, kept in this browser only after a visitor picks, against the built site."""
+
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+import sys
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+sys.path[:0] = [str(Path(__file__).resolve().parent)]
+from browser import BASE, launch, Pages, started  # noqa: E402
+
+KEPT = "JSON.stringify([{...localStorage}, {...sessionStorage}, document.cookie])"
+EMPTY = '[{},{},""]'
+
+
+def kept(choice):
+    """What storage holds once a visitor has picked a language, and nothing else."""
+    return '[{"decline:language":"%s"},{},""]' % choice
+
+
+def install_tab(page):
+    """The language the homepage's install tabs show."""
+    return page.locator("#install .radio-tabs > input:checked + label")
+
+
+def pressed(page):
+    """The language the receipt's Code tab shows."""
+    return page.locator(".receipt-languages [aria-pressed=true]")
+
+
+def code_tab(page):
+    page.locator(".receipt").get_by_role("tab", name="Code").click()
+
+
+def check_nothing_kept_until_a_pick(browser, site):
+    """A first visit shows JavaScript and keeps nothing. A pick is kept under one key and opens the next visit.
+    Without scripts each set switches on its own, and nothing is kept."""
+    context = browser.new_context(java_script_enabled=False)
+    page = context.new_page()
+    page.goto(site)
+    expect(install_tab(page)).to_have_text("JavaScript")
+    page.locator("#install label", has_text="PHP").click()
+    expect(page.locator("#install .radio-panel:visible")).to_contain_text("composer require pwngh/decline")
+    state = context.storage_state()
+    assert state["cookies"] == [] and all(not origin["localStorage"] for origin in state["origins"]), state
+    context.close()
+
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(site)
+    started(page)
+    expect(install_tab(page)).to_have_text("JavaScript")
+    code_tab(page)
+    expect(pressed(page)).to_have_text("JavaScript")
+    # Opening tabs and the receipt's Summary, JSON and Code views is no pick.
+    page.locator("#compare label", has_text="Recurring stop").click()
+    page.locator(".receipt").get_by_role("tab", name="JSON").click()
+    assert page.evaluate(KEPT) == EMPTY
+    assert context.cookies() == []
+
+    page.locator("#install label", has_text="Python").click()
+    expect(install_tab(page)).to_have_text("Python")
+    assert page.evaluate(KEPT) == kept("Python")
+    code_tab(page)
+    expect(pressed(page)).to_have_text("Python")
+
+    page.reload()
+    started(page)
+    expect(install_tab(page)).to_have_text("Python")
+    expect(page.locator("#install .radio-panel:visible")).to_contain_text("python -m pip install decline")
+    code_tab(page)
+    expect(pressed(page)).to_have_text("Python")
+    assert page.evaluate(KEPT) == kept("Python")
+    context.close()
+
+
+def check_receipt_and_tabs_share_the_choice(browser, site):
+    """The receipt's language buttons pick for the whole site. A choice the receipt lacks leaves it on JavaScript."""
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(site)
+    started(page)
+    code_tab(page)
+    page.locator(".receipt-languages").get_by_role("button", name="PHP").click()
+    expect(pressed(page)).to_have_text("PHP")
+    expect(install_tab(page)).to_have_text("PHP")
+    assert page.evaluate(KEPT) == kept("PHP")
+
+    # The command line is a choice the install tabs offer and the receipt does not.
+    page.locator("#install label", has_text="CLI").click()
+    expect(install_tab(page)).to_have_text("CLI")
+    expect(pressed(page)).to_have_text("JavaScript")
+    assert page.evaluate(KEPT) == kept("CLI")
+    page.reload()
+    started(page)
+    expect(install_tab(page)).to_have_text("CLI")
+    code_tab(page)
+    expect(pressed(page)).to_have_text("JavaScript")
+    assert page.evaluate(KEPT) == kept("CLI")
+    context.close()
+
+
+def check_other_tabs_follow(browser, site):
+    """A pick in one tab switches the samples in another tab of the same browser."""
+    context = browser.new_context()
+    first, second = context.new_page(), context.new_page()
+    for page in (first, second):
+        page.goto(site)
+        started(page)
+    first.bring_to_front()
+    first.locator("#install label", has_text="MCP").click()
+    expect(install_tab(second)).to_have_text("MCP")
+    first.locator("#install label", has_text="PHP").click()
+    expect(install_tab(second)).to_have_text("PHP")
+    code_tab(second)
+    expect(pressed(second)).to_have_text("PHP")
+    context.close()
+
+
+def check_pick_before_scripts_load(browser, site):
+    """A tab picked while the scripts are still loading stays picked, and counts as a pick once they arrive."""
+    context = browser.new_context()
+    page = context.new_page()
+    held = []
+    page.route("**/entry.client-*.js", held.append)
+    with page.expect_request("**/entry.client-*.js"):
+        page.goto(site, wait_until="commit")
+    page.locator("#install label", has_text="Python").click()
+    expect(install_tab(page)).to_have_text("Python")
+    held.pop().continue_()
+    started(page)
+    expect(install_tab(page)).to_have_text("Python")
+    expect(page.locator("#install .radio-panel:visible")).to_contain_text("python -m pip install decline")
+    code_tab(page)
+    expect(pressed(page)).to_have_text("Python")
+    assert page.evaluate(KEPT) == kept("Python")
+    context.close()
+
+
+def main():
+    ThreadingHTTPServer.request_queue_size = 128
+    with ThreadingHTTPServer(("127.0.0.1", 0), Pages) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        site = f"http://127.0.0.1:{server.server_port}{BASE}"
+        failed = []
+        with sync_playwright() as driver:
+            browser = launch(driver)
+            for check in (check_nothing_kept_until_a_pick, check_receipt_and_tabs_share_the_choice,
+                          check_other_tabs_follow, check_pick_before_scripts_load):
+                try:
+                    check(browser, site)
+                    print(check.__name__.replace("_", " "), "passed")
+                except Exception as error:  # noqa: BLE001
+                    failed.append(check.__name__)
+                    print(check.__name__.replace("_", " "), "FAILED:", (str(error) or repr(error)).splitlines()[0])
+            browser.close()
+        server.shutdown()
+    if failed:
+        raise SystemExit(f"{len(failed)} failed: {', '.join(failed)}")
+
+
+if __name__ == "__main__":
+    main()
