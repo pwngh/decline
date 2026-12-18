@@ -257,6 +257,27 @@ def check_opening(browser, site):
     page.close()
 
 
+def check_button_words(browser, site):
+    """The search button in the wide menu keeps its words together, with its shortcut at the far end."""
+    page = browser.new_page(viewport={"width": 1280, "height": 800})
+    problems = watch(page, site)
+    visit(page, site + "docs/")
+    space, end = page.locator(".sidebar .search-trigger").evaluate("""button => {
+        const more = button.querySelector('.search-more');
+        const search = document.createRange();
+        search.selectNodeContents(more.previousSibling);
+        const codes = document.createRange();
+        codes.setStart(more.firstChild, 1);
+        codes.setEnd(more.firstChild, more.firstChild.length);
+        return [codes.getBoundingClientRect().left - search.getBoundingClientRect().right,
+                button.getBoundingClientRect().right - button.querySelector('kbd').getBoundingClientRect().right];
+    }""")
+    # One word space between the words, and the shortcut just inside the button's right edge.
+    assert 0 < space < 8 and end < 16, (space, end)
+    assert not problems, problems
+    page.close()
+
+
 def check_query_in_address(browser, site):
     """A link with ?q= opens search with its first 256 characters. Searching leaves the address alone."""
     page = browser.new_page()
@@ -1102,7 +1123,7 @@ def check_forced_colors(browser, site):
     page.close()
 
 
-CHECKS = (check_opening, check_query_in_address, check_ranking, check_shared_links, check_results, check_more_results,
+CHECKS = (check_opening, check_button_words, check_query_in_address, check_ranking, check_shared_links, check_results, check_more_results,
           check_open_row, check_copy_summary, check_comparison_picks, check_guides, check_same_code_link, check_closing,
           check_failed_index, check_privacy, check_early_click, check_menu, check_styles_load_again,
           check_selection_in_view, check_forced_colors)
