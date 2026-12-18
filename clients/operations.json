@@ -340,6 +340,7 @@
     },
     "inspectResource": {
       "when": {"object": "charge", "status": "failed", "outcome.type": true},
+      "whenObjects": ["payment_method_details"],
       "event": {"when": {"object": "event", "type": "charge.failed"}, "path": "data.object"},
       "fields": {
         "error.decline_code": "outcome.reason",

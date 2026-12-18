@@ -181,11 +181,20 @@ function fieldConditions(resource, conditions = {}) {
   });
 }
 
+// Each whenObjects path must hold a non-empty object. Associative PHP decoding cannot tell {} from [].
+function resourceMatch(value, rule) {
+  return detectionMatch(value, rule.when) && (rule.whenObjects ?? []).every(path => {
+    const object = detectionValue(value, path);
+    return object !== null && typeof object === 'object' && !Array.isArray(object) &&
+      Reflect.ownKeys(object).length > 0;
+  });
+}
+
 function resourceTarget(body, rule) {
-  if (detectionMatch(body, rule.when)) return body;
+  if (resourceMatch(body, rule)) return body;
   if (rule.event && detectionMatch(body, rule.event.when)) {
     const resource = detectionValue(body, rule.event.path);
-    if (detectionMatch(resource, rule.when)) return resource;
+    if (resourceMatch(resource, rule)) return resource;
   }
 }
 

@@ -82,9 +82,27 @@ function resourceFieldApplies(mixed $resource, array $conditions): bool
     return true ;
 }
 
+// Each whenObjects path must hold a non-empty object. Associative PHP decoding cannot tell {} from [].
+function resourceMatches(mixed $value, array $rule): bool
+{
+    if (!detectionMatches($value, $rule['when']))
+    {
+        return false ;
+    }
+    foreach ($rule['whenObjects'] ?? [] as $path)
+    {
+        $object = detectionValue($value, $path) ;
+        if (!isRecord($object) || recordProperties($object) === [])
+        {
+            return false ;
+        }
+    }
+    return true ;
+}
+
 function resourceTarget(mixed $body, array $rule): mixed
 {
-    if (detectionMatches($body, $rule['when']))
+    if (resourceMatches($body, $rule))
     {
         return $body ;
     }
@@ -92,7 +110,7 @@ function resourceTarget(mixed $body, array $rule): mixed
     if ($event !== null && detectionMatches($body, $event['when']))
     {
         $resource = detectionValue($body, $event['path']) ;
-        if (detectionMatches($resource, $rule['when']))
+        if (resourceMatches($resource, $rule))
         {
             return $resource ;
         }

@@ -642,13 +642,24 @@ def _resource_fields(resource, conditions):
     return True
 
 
+def _resource_match(value, rule):
+    """Each whenObjects path must hold a non-empty object. Associative PHP decoding cannot tell {} from []."""
+    if not _detection_match(value, rule["when"]):
+        return False
+    for path in rule.get("whenObjects", ()):
+        item = _detection_value(value, path)
+        if not issubclass(type(item), dict) or not dict.__len__(item):
+            return False
+    return True
+
+
 def _resource_target(body, rule):
-    if _detection_match(body, rule["when"]):
+    if _resource_match(body, rule):
         return body
     event = rule.get("event")
     if event and _detection_match(body, event["when"]):
         resource = _detection_value(body, event["path"])
-        if _detection_match(resource, rule["when"]):
+        if _resource_match(resource, rule):
             return resource
     return None
 

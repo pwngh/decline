@@ -957,6 +957,7 @@ class Inspection(DecisionExpectations, unittest.TestCase):
             # Associative PHP decoding represents both empty JSON containers as [].
             ("empty decoded outcome object", charge({})),
             ("empty decoded outcome list", charge([])),
+            ("string payment method details", charge(issuer, details="card")),
             ("other charge event", event(charge(issuer), "charge.updated")),
             ("charge.failed event around another object", event({**charge(issuer), "object": "payment_intent"})),
             ("untagged charge.failed event", {"type": "charge.failed", "data": {"object": charge(issuer)}}),
@@ -1642,10 +1643,15 @@ class InspectionDetection(unittest.TestCase):
                 with self.subTest(language=language, operation=name):
                     self.assertEqual(client_results(command, [body], ROOT), [{**explicit, "detectedOperation": name}])
 
+        # A Clover Ecommerce charge has the same tags, with a string payment_method_details or none.
+        clover = {**charge, "payment_method_details": "card"}
         unrecognized = [
             {**charge, "status": "succeeded"}, {**charge, "outcome": None}, {**charge, "object": "Charge"},
             {**charge, "outcome": {"type": "invalid"}, "failure_code": None},
             {"object": "event", "type": "charge.updated", "data": {"object": charge}},
+            clover, {key: value for key, value in clover.items() if key != "payment_method_details"},
+            {"object": "event", "type": "charge.failed", "data": {"object": clover}},
+            {**charge, "payment_method_details": {}},
             {"object": "charge", "status": "failed", "failure_code": "insufficient_fund", "failure_message": "x"},
             {"object": "charge", "paid": False, "failure_code": "card_declined", "failure_message": "x"},
             {"code": "R01", "description": "Insufficient Funds"},
@@ -1739,7 +1745,8 @@ class InspectionDetection(unittest.TestCase):
                                         "payment_method_details": {"type": "card", "card": {}}}),
             ("stripe.error", "stripe", {"object": "event", "type": "charge.failed", "data": {"object": {
                 "object": "charge", "status": "failed", "failure_code": "card_declined",
-                "outcome": {"type": "blocked", "reason": "highest_risk_level"}}}}),
+                "outcome": {"type": "blocked", "reason": "highest_risk_level"},
+                "payment_method_details": {"type": "card", "card": {}}}}}),
             ("dwolla.failure", "dwolla", {"_links": {"self": {"href": "https://api.dwolla.com/transfers/synthetic-id/failure"}},
                                           "code": "R01", "description": "Insufficient Funds"}),
             ("nacha.returnEntry", "nacha", {"returnCode": "R10", "traceNumber": "091000019999999"}),
