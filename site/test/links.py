@@ -36,6 +36,9 @@ def check_old_pages(browser, site):
     for old, new in (
         ("usage.html?from=readme#mcp", "docs/?from=readme#mcp"),
         ("usage.html#offline-decide", "docs/#offline-decide"),
+        # These sections moved to the install page.
+        ("usage.html#container", "install/#container"),
+        ("usage.html?from=readme#http-pins", "install/?from=readme#http-pins"),
         ("reference.html#outputs", "reference/#outputs"),
         (f"providers/braintree.html#{BRAINTREE_ROW}", f"providers/braintree/#{BRAINTREE_ROW}"),
         ("categories/fraud-suspected.html", "categories/fraud-suspected/"),
