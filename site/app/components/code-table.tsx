@@ -12,6 +12,7 @@ import {
 import { ACTIONS } from "../content/meanings.ts";
 import { REPOSITORY_URL, SITE_URL, to } from "../site.ts";
 import { ExternalLink } from "./external-link.tsx";
+import { openSearch } from "./search.tsx";
 
 /** Lets a long name wrap after each separator without changing what a reader copies. */
 export function Breakable({ text, after }: { text: string; after: string }) {
@@ -77,7 +78,12 @@ const CodeRow = memo(function CodeRow({ provider, api, field, row, version, hidd
           {varies && (
             <a
               className="same-code"
-              href={to(`?${new URLSearchParams({ q: `processor:${provider.id} ${code}` })}`)}
+              href={`?${new URLSearchParams({ q: `processor:${provider.id} ${code}` })}`}
+              onClick={(event) => {
+                if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                openSearch({ query: `processor:${provider.id} ${code}` });
+              }}
             >
               Compare next steps by field
             </a>

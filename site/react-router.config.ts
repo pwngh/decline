@@ -8,6 +8,9 @@ export default {
   prerender: [
     "/docs/",
     "/reference/",
+    "/compare/",
+    "/search-index.json",
+    "/catalog.json",
     ...PROVIDERS.map(({ slug }) => `/providers/${slug}/`),
     ...Object.keys(CATEGORIES).map((slug) => `/categories/${slug}/`),
   ],

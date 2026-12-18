@@ -94,7 +94,12 @@ export default function ProviderPage({ loaderData }: Route.ComponentProps) {
       target.scrollIntoView();
     }
     addEventListener("hashchange", reveal);
-    return () => removeEventListener("hashchange", reveal);
+    // Search sends this when it opens the row already in the address, which fires no hashchange.
+    document.addEventListener("reveal-row", reveal);
+    return () => {
+      removeEventListener("hashchange", reveal);
+      document.removeEventListener("reveal-row", reveal);
+    };
   }, []);
 
   return (

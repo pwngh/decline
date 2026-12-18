@@ -216,12 +216,20 @@ def check_previews(browser, site):
 
 
 def check_menu(browser, site):
-    for width, scripts in ((320, False), (390, True)):
+    for width, scripts in ((320, False), (320, True), (390, True)):
         page = browser.new_page(viewport={"width": width, "height": 844}, java_script_enabled=scripts)
         page.goto(site + "providers/stripe/")
+        if scripts:
+            started(page)
         menu = page.get_by_role("button", name="Menu")
         nav = page.locator("#sections")
-        expect(page.get_by_role("link", name="Decline on GitHub")).to_be_in_viewport(ratio=1)
+        github = page.get_by_role("link", name="Decline on GitHub")
+        expect(github).to_be_in_viewport(ratio=1)
+        # Nothing in the narrow header covers the GitHub link, with the search button beside it.
+        assert github.evaluate("""link => {
+            const box = link.getBoundingClientRect();
+            return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2).closest("a") === link;
+        }"""), width
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         expect(nav).to_be_hidden()
         menu.press("Enter")
