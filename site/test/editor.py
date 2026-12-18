@@ -690,7 +690,8 @@ def check_paste_outside_the_box_is_ignored(browser, site):
     page, problems = wide_page(browser, site, 1440)
     example = box(page).input_value()
     for target in (page.get_by_role("button", name="Open file…", exact=True),
-                   page.get_by_role("button", name="Stripe", exact=True), page.get_by_role("button", name="Inspect"),
+                   page.get_by_role("button", name="Stripe", exact=True),
+                   page.get_by_role("button", name="Inspect", exact=True),
                    page.locator("body")):
         target.evaluate("node => node === document.body ? document.activeElement?.blur() : node.focus()")
         assert page.evaluate(PASTE, json.dumps(STRIPE)), "A paste outside the box was taken"

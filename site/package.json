@@ -11,7 +11,7 @@
     "typecheck": "react-router typegen && tsc",
     "test": "node --test test/*.test.ts && python3 -B test/pages.py",
     "test:unit": "node --test app/inspect/*.test.ts app/search/*.test.ts",
-    "test:browser": "python3 -B test/browser.py && python3 -B test/search.py && python3 -B test/compare.py && python3 -B test/home.py && python3 -B test/edges.py && python3 -B test/states.py && python3 -B test/editor.py && python3 -B test/receipt.py && python3 -B test/palette.py && python3 -B test/inspector.py && python3 -B test/reading.py && python3 -B test/links.py && python3 -B test/privacy.py && python3 -B test/routes.py && python3 -B test/parity.py && python3 -B test/language.py && python3 -B test/snippets.py"
+    "test:browser": "python3 -B test/browser.py && python3 -B test/search.py && python3 -B test/compare.py && python3 -B test/home.py && python3 -B test/edges.py && python3 -B test/states.py && python3 -B test/editor.py && python3 -B test/receipt.py && python3 -B test/palette.py && python3 -B test/bridge.py && python3 -B test/inspector.py && python3 -B test/reading.py && python3 -B test/links.py && python3 -B test/privacy.py && python3 -B test/routes.py && python3 -B test/parity.py && python3 -B test/language.py && python3 -B test/snippets.py"
   },
   "dependencies": {
     "@pwngh/decline": "file:..",
