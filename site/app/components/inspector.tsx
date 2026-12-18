@@ -56,6 +56,12 @@ function Matches({ view, picked, onPick }: { view: MatchesView; picked?: string;
   let intro = `${view.matches.length} fields could hold this value. Choose the one your response used.`;
   if (view.shared) intro = "Partial shared example. Catalog references only. Choose a field to see its decision.";
   else if (view.bare && sameCode) intro = `${first!.code} is a code in ${view.matches.length} fields. Choose the field your response used.`;
+  else if (view.values !== undefined && view.values > 1) {
+    // The response carries all of these fields, so choosing one is not choosing what it said.
+    const providers = view.matches.length > view.values ? ", some under more than one provider" : "";
+    const stop = view.matches.some(({ action }) => STOPS[action]) ? " Stops are listed first." : "";
+    intro = `The library does not recognize this response. ${view.values} of its fields have catalog codes${providers}.${stop} Choose a field to see its decision.`;
+  }
   return (
     <div className="matches">
       <p>{intro}</p>

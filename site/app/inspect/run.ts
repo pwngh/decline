@@ -5,7 +5,7 @@ import { storedEntries } from "../../../clients/javascript/catalog-format.mjs";
 import { rowId } from "../content/catalog.ts";
 import { MAX_INPUT } from "./limits.ts";
 import { operationLabel, providerFor } from "./operations.ts";
-import type { DecideCall, DecisionView, InspectorView, Match } from "./types.ts";
+import type { DecideCall, DecisionView, InspectorView, Match, MatchesView } from "./types.ts";
 
 // The homepage's examples name their providers this way when the site is built.
 export { providerFor };
@@ -249,14 +249,20 @@ function refused(engine: Engine, processor: string, api: string, field: string, 
   return refusal;
 }
 
+const STOPS = new Set(["stop", "stop_recurring", "pause_customer_transfers"]);
+const stops = (match: Match) => STOPS.has(match.action);
+
 /**
  * Catalog rows whose field has the same name as a key in the snippet and whose code is its value,
- * unless the library refuses that reading.
+ * unless the library refuses that reading. Values from several keys are fields the response carries
+ * together, so any stop comes first.
  */
-function fieldMatches(engine: Engine, json: object) {
+function fieldMatches(engine: Engine, json: object): Omit<MatchesView, "kind" | "bare"> {
   const found: Match[] = [];
+  let values = 0;
   for (const { path, value, holder } of leaves(json)) {
     const name = lastName(path);
+    const before = found.length;
     for (const scope of engine.scopes) {
       const [processor = "", api = "", field = ""] = scope.split("|");
       if (lastName(field) !== name) continue;
@@ -269,8 +275,9 @@ function fieldMatches(engine: Engine, json: object) {
         if (!found.some(({ id }) => id === match.id)) found.push(match);
       }
     }
+    if (found.length > before) values++;
   }
-  return found;
+  return { matches: [...found.filter(stops), ...found.filter((match) => !stops(match))], values };
 }
 
 function codeMatches(engine: Engine, code: string) {
@@ -280,9 +287,9 @@ function codeMatches(engine: Engine, code: string) {
   });
 }
 
-function fromMatches(engine: Engine, matches: Match[], bare: boolean): InspectorView | undefined {
-  if (matches.length > 1) return { kind: "matches", bare, matches };
-  const [only] = matches;
+function fromMatches(engine: Engine, view: Omit<MatchesView, "kind">): InspectorView | undefined {
+  if (view.matches.length > 1) return { kind: "matches", ...view };
+  const [only] = view.matches;
   if (only) return decision(engine, { processor: only.processor, api: only.api, field: only.field, code: only.code }, undefined, "code");
 }
 
@@ -381,14 +388,14 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
     const best = bestOperations(engine, json, false);
     if (best.length === 1) return viaOperation(engine, best[0]!, json, "fields");
     if (best.length > 1) return choose(engine, best);
-    return fromMatches(engine, fieldMatches(engine, json), false) ?? { kind: "message", text: NO_MATCH };
+    return fromMatches(engine, { bare: false, ...fieldMatches(engine, json) }) ?? { kind: "message", text: NO_MATCH };
   }
 
   // A code on its own: one word, as a gateway sends it. A code in JSON quotes is the code inside them.
   const code = typeof json === "string" ? json : trimmed;
   if (/^\S{1,128}$/u.test(code) && !/[<=&]/u.test(code)) {
     return (
-      fromMatches(engine, codeMatches(engine, code), true) ?? {
+      fromMatches(engine, { bare: true, matches: codeMatches(engine, code) }) ?? {
         kind: "message",
         text: "No field has this exact code. Search codes and meanings instead.",
         search: code,

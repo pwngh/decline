@@ -42,6 +42,11 @@ export interface MatchesView {
   bare: boolean;
   /** True for the rows an old `#inspect=` link names. */
   shared?: boolean;
+  /**
+   * For a response the library did not recognize, how many of its values have rows. Above one, the
+   * rows are fields the response carries together, not candidates for one value.
+   */
+  values?: number;
   matches: Match[];
 }
 
