@@ -73,6 +73,8 @@ FIRST_LOAD = {"index.html": 16_000, "preloaded": 154_000, "inspector.js": 15_000
 LATER = {"run.js": 14_000, "marks.js": 6_000, "tree.js": 3_000, "search-dialog.js": 6_000}
 # Links the menu changes on a page, as (old, new).
 NAV_CHANGED_LINKS = {"docs/": [(BASE + "docs/#http-decide", BASE + "docs/#decide")]}
+# Text the menu changes on a page, as (old, new, count). The language is JavaScript, never Node.
+NAV_CHANGED_TEXT = {"docs/": [("Node SDK inputs", "JavaScript SDK inputs", 1)]}
 
 # The docs page opens with decide() and puts its parts in a new order, so it is compared part by part. A part starts
 # at each heading of its main region, and the text before the first one is part "". A part keeps its prose (the
@@ -101,12 +103,19 @@ CHANGED_PARTS_TEXT = {"docs/": {
           "see Install.", 1)],
     "REST request": [(HINT, "Looks up Authorize.net response code 4 by its exact field.", 1)],
     "Discover codes and vocabulary": [(HINT, "Lists Braintree’s codes by field, then the vocabulary.", 1)],
-    "Get the next step for a code over HTTP": [(HINT, "Gets the next step for Nacha return R24.", 1)],
+    "Get the next step for a code over HTTP": [
+        (HINT, "Gets the next step for Nacha return R24.", 1),
+        ('An unmapped code returns 404 with reason: "unknown" and the catalog version.',
+         'An unmapped code returns 404 with {"reason": "unknown", "dataVersion": "0.74.0"}.', 1)],
     "Get a cited next step in JavaScript, Python or PHP": [
         (HINT, "Decides Authorize.net response code 4 with AVS result A.", 1)],
-    "Get the primary decision from a response": [(HINT, "Sends the same response to POST /v1/decide.", 1)],
+    "Get the primary decision from a response": [
+        (HINT, "Sends the same response to POST /v1/decide.", 1),
+        ('A decision that requires an unsupported rule has error: "decision_unavailable".',
+         'A decision that requires an unsupported rule has {"error": "decision_unavailable"}.', 1)],
     "Inspect a response over HTTP": [(HINT, "", 1)],
-    "Inspect a batch": [(HINT, "Inspects a held transaction and a null item in one request.", 1)],
+    "Inspect a batch": [(HINT, "Inspects a held transaction and a null item in one request.", 1),
+                        ('{error: "invalid_input"}', '{"error": "invalid_input"}', 2)],
     "Detect the operation and inspect": [
         (HINT, "Prints authorizeNet.transaction, ambiguous_operation and unrecognized_operation. Sends a response "
                "with one matching operation, one with two, and one with none.", 1)],
@@ -122,7 +131,46 @@ CHANGED_PARTS_TEXT = {"docs/": {
          "configuration.", 1),
         ("For a local install or the optional agent skill, follow the registration guide.",
          "For a local installation or the agent skill, see Install.", 1)],
+    # MCP tool arguments are inputs, so words name them.
+    "Read all the signals": [
+        ("inspect_batch takes {items} and returns {results} in the same order. detect_and_inspect takes {response} "
+         "and reports",
+         "inspect_batch takes an items array and returns a results array in the same order. detect_and_inspect "
+         "takes the parsed response and reports", 1)],
+    # "Offline" is for installs with no network.
+    "Choose the right Node SDK input": [
+        ("CI runs each official SDK against offline replies.", "CI runs each official SDK against fixture replies.",
+         1),
+        ("Keep SDK objects, projected fields and offline unknowns out of logs and prompts.",
+         "Keep SDK objects, projected fields and unmapped codes out of logs and prompts.", 1)],
+    "Field decision": [
+        ('An unmapped code returns {reason: "unknown", dataVersion}. Invalid input returns {error: "invalid_input", '
+         'issue}, where issue identifies the problem with the field request. An unsupported rule returns '
+         '{error: "decision_unavailable"}.',
+         'An unmapped code returns {"reason": "unknown", "dataVersion": "0.74.0"}. Invalid input adds an issue that '
+         'identifies the problem with the field request, as in {"error": "invalid_input", "issue": '
+         '"field_required"}. An unsupported rule returns {"error": "decision_unavailable"}.', 1)],
+    "Decision for the primary field": [
+        ('An unsupported rule returns {error: "decision_unavailable"}.',
+         'An unsupported rule returns {"error": "decision_unavailable"}.', 1)],
 }}
+# Text a page changes in several of its parts, as (old, new, count): count is for the whole page. The previews that
+# repeat a result shape now show the library's JSON for it.
+CHANGED_EVERYWHERE = {"docs/": [
+    ('An unmapped code returns {reason: "unknown", code, dataVersion}. Invalid input returns {error: "invalid_input"}.',
+     'An unmapped code returns its code, as in {"reason": "unknown", "code": "04", "dataVersion": "0.74.0"}. '
+     'Invalid input returns {"error": "invalid_input"}.', 3),
+    ('For an unmapped code, the signal’s result is {reason: "unknown", code, dataVersion}. For an invalid code, its '
+     'result is {error: "invalid_input"}.',
+     'For an unmapped code, the signal’s result keeps the code, as in {"reason": "unknown", "code": '
+     '"UNMAPPED_TEST_CODE", "dataVersion": "0.74.0"}. For an invalid code, its result is {"error": "invalid_input"}.',
+     6),
+    ('Invalid input returns {error: "invalid_input"}. If the processor requires an operation and it is omitted, '
+     '{error: "operation_required", operations} lists the available operations.',
+     'Invalid input returns {"error": "invalid_input"}. If the processor requires an operation and it is omitted, '
+     'the result lists the available operations, as in {"error": "operation_required", "operations": '
+     '["transaction", "getTransactionDetails", "acceptJs"]} for Authorize.net.', 3),
+]}
 # Code a part changes on purpose: samples inserted at a position with their label, and samples rewritten in place.
 # test_language_samples_run in snippets.py runs each of them. A part with code changes compares its previews as a set.
 CODE_CHANGES = {"docs/": {
@@ -179,7 +227,10 @@ ERROR_FIELDS = {
                              'primaryDecision.'),
     "catalog_integrity_failed": ("{error}.", '{"error": "catalog_integrity_failed"}.'),
 }
-CHANGED_TEXT = {"reference/": [(f"{TRIGGERS[name]} {old}", f"{TRIGGERS[name]} {new}", 2)
+# "Offline" is for installs with no network, so the decision path is just supported.
+NEW_TRIGGERS = {**TRIGGERS, "decision_unavailable": "The entry or context requires rule evaluation outside the "
+                                                    "supported decision path."}
+CHANGED_TEXT = {"reference/": [(f"{TRIGGERS[name]} {old}", f"{NEW_TRIGGERS[name]} {new}", 2)
                                for name, (old, new) in ERROR_FIELDS.items()]}
 # Parts of a published page a new page replaces, from the first text up to the second, with the text that takes
 # their place. The old returned fields table now sits under each call, which test_returned_fields_split_keeps_every_row
@@ -188,6 +239,13 @@ REPLACED = {"reference/": [("Output Fields, Enums & Error Shapes Returned fields
                             "Output Fields, Enums & Error Shapes Returned fields Each call lists its returned fields "
                             "and examples under it: lookup, inspect, inspectBatch, detectAndInspect, decide and "
                             "processors.")]}
+# Text the site's llms.txt words differently from the published one, as (old, new). The library's own llms.txt
+# (scripts/build_docs.py) takes the same words later: then each old text is gone, this check fails, and the entry
+# goes.
+LLMS_REWORDED = [
+    ("> Offline payment response lookup.", "> Payment response lookup that runs locally."),
+    ("Offline clients and the self-hosted HTTP API.", "JavaScript, Python and PHP clients and the self-hosted HTTP API."),
+]
 # Lines llms.txt adds to the published one.
 ADDED_LINES = ["- [Install](https://pwngh.github.io/decline/install/): Package managers, offline installs, the "
                "command line, MCP and the self-hosted HTTP API."]
@@ -756,7 +814,8 @@ class BuiltPages(unittest.TestCase):
                     text = old.text(region)
                     for before, after in REWORDED.items():
                         text = text.replace(before, after)
-                    for before, after, count in CHANGED_TEXT.get(page, []) if region == "main" else []:
+                    changes = CHANGED_TEXT if region == "main" else NAV_CHANGED_TEXT
+                    for before, after, count in changes.get(page, []):
                         self.assertEqual(text.count(before), count, before)
                         text = text.replace(before, after)
                     for start, end, after in REPLACED.get(page, []) if region == "main" else []:
@@ -799,6 +858,9 @@ class BuiltPages(unittest.TestCase):
         self.assertEqual(set(after) - {renamed.get(key, key) for key in before}, set(added), page)
         for key, (prose, links) in added.items():
             self.assertEqual((after[key]["prose"], after[key]["code"], after[key]["links"]), (prose, [], links), key)
+        everywhere = CHANGED_EVERYWHERE.get(page, [])
+        for old_text, _, count in everywhere:
+            self.assertEqual(sum(part["prose"].count(old_text) for part in before.values()), count, old_text)
         for key, part in before.items():
             name = renamed.get(key, key)
             self.assertIn(name, after, f"{page} lost the part {key}")
@@ -810,6 +872,8 @@ class BuiltPages(unittest.TestCase):
                     self.assertTrue(text.startswith(key + " "), key)
                     text = name + text.removeprefix(key)
                 for old_text, new_text in REWORDED.items():
+                    text = text.replace(old_text, new_text)
+                for old_text, new_text, _ in everywhere:
                     text = text.replace(old_text, new_text)
                 for old_text, new_text, count in CHANGED_PARTS_TEXT.get(page, {}).get(name, []):
                     self.assertEqual(text.count(old_text), count, old_text)
@@ -989,16 +1053,16 @@ class BuiltPages(unittest.TestCase):
 
     def test_shapes_in_prose_are_the_library_s(self):
         """Every result shape written in prose is the library's own JSON, as the Python client returns it, except the
-        input notation kept on purpose. The docs page joins this check once its prose shows the library's JSON."""
+        input and import notation kept on purpose."""
         kept = {("reference/", "{returnCode}"): 1, ("reference/", "{code: string}"): 1, ("reference/", "{error}"): 1,
-                ("reference/", "{code}"): 1}
+                ("reference/", "{code}"): 1, ("docs/", "{ PlaidError }"): 1}
         values = [python_shape(entry) for entry in EXAMPLES["shapes"]]
         for entries in EXAMPLES["returns"].values():
             for entry in entries:
                 result = python_result(entry)
                 values.extend(self.value_at(result, path) for path in spans(result))
         found = {}
-        for page in ("reference/", "install/"):
+        for page in ("docs/", "reference/", "install/"):
             html = re.sub(r"<(pre|script)\b.*?</\1>", "", (BUILD / page / "index.html").read_text(encoding="utf-8"),
                           flags=re.S)
             for code in re.findall(r"<code[^>]*>(.*?)</code>", html, re.S):
@@ -1207,7 +1271,24 @@ class BuiltPages(unittest.TestCase):
         for line in ADDED_LINES:
             self.assertEqual(lines.count(line), 1, line)
             lines.remove(line)
+        for before, after in LLMS_REWORDED:
+            self.assertEqual(old.count(before), 1, before)
+            old = old.replace(before, after)
         self.assertEqual("\n".join(lines), ADDRESS.sub(lambda match: moved(match[0]), old))
+
+    def test_offline_means_no_network(self):
+        """Every page and llms.txt say the clients run locally. "Offline" is left for installs with no network, and
+        for a processor's own text that says it."""
+        kept = ["Offline installs", "offline installs", "Install offline", "--offline", "an offline npm install",
+                "declined the transaction offline"]
+        texts = {"llms.txt": (BUILD / "llms.txt").read_text(encoding="utf-8")}
+        for file in BUILD.rglob("index.html"):
+            page = Page(file.read_text(encoding="utf-8"), BASE)
+            texts[file.relative_to(BUILD).as_posix()] = page.text("nav") + " " + page.text("main")
+        for name, text in texts.items():
+            for phrase in kept:
+                text = text.replace(phrase, "")
+            self.assertEqual(re.findall(r"[^.]*\boffline\b[^.]*", text, re.I), [], name)
 
     def test_install_page_reads_its_sources(self):
         """The install page shows each command as its guide publishes it, at the version the README pins."""
