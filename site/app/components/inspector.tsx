@@ -133,6 +133,10 @@ export interface InspectorProps {
   onSearch?: (query: string, from: HTMLElement) => void;
   /** Takes rows and operations from search and Side by side: the homepage's inspector. */
   target?: boolean;
+  /** Side by side follows the receipt: the pair its decision matches, if any. */
+  onPair?: (pair: number | undefined) => void;
+  /** Opens a pair in Side by side, for the receipt's Compare side by side. */
+  onCompare?: (pair: number) => void;
 }
 
 /**
@@ -140,7 +144,18 @@ export interface InspectorProps {
  * the box submits to routes/inspect.ts, whose clientAction runs the library over the loaded catalog.
  * What the box is doing lives in inspect/machine.ts; this component runs the effects it asks for.
  */
-export function Inspector({ examples, initialText, shared, load, decorated = false, level = 3, onSearch, target }: InspectorProps) {
+export function Inspector({
+  examples,
+  initialText,
+  shared,
+  load,
+  decorated = false,
+  level = 3,
+  onSearch,
+  target,
+  onPair,
+  onCompare,
+}: InspectorProps) {
   const id = useId();
   const fetcher = useFetcher<Answer>();
   const [state, setState] = useState(() => initial(examples));
@@ -276,7 +291,11 @@ export function Inspector({ examples, initialText, shared, load, decorated = fal
     () =>
       target
         ? registerTarget({
-            load: (id, from) => dispatch({ type: "load", id, from }),
+            load: (id, from) => {
+              // A card in Side by side brings the inspector's top into view.
+              if (from === "pair") output.current?.parentElement?.scrollIntoView();
+              dispatch({ type: "load", id, from });
+            },
             setOperation: (value) => dispatch({ type: "operation", value }),
             focus: () => box.current?.focus(),
             operations: OPERATIONS,
@@ -447,12 +466,14 @@ export function Inspector({ examples, initialText, shared, load, decorated = fal
   const typed = useMemo(() => textStamp(state.text), [state.text]);
   const edited = !!decision?.stamp && (decision.stamp.length !== typed.length || decision.stamp.hash !== typed.hash);
   const sourceOf = (signal: number) => decision?.sources?.find((found) => found.signal === signal);
+  const pair = decision?.pair;
   const activate = (signal: number | null) =>
     setHover((now) => (signal === null ? null : now?.view === view && now.signal === signal ? now : { view, signal }));
   const trace: Trace = {
     active: hover?.view === view ? hover.signal : null,
     edited,
     fold,
+    compare: onCompare && pair !== undefined ? () => onCompare(pair) : undefined,
     onShow(signal, from) {
       const source = sourceOf(signal);
       if (source && !edited) select(source.value.start, source.value.end, source.value.line, from);
@@ -463,6 +484,9 @@ export function Inspector({ examples, initialText, shared, load, decorated = fal
       if (source) void copy(source.path, "Path copied.");
     },
   };
+
+  // Side by side marks the pair the receipt matches.
+  useEffect(() => onPair?.(pair), [pair]);
 
   // Once a paste is read, the box shows the first line a decision came from, unless the person scrolled it.
   useLayoutEffect(() => {

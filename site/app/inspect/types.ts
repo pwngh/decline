@@ -27,6 +27,8 @@ export interface DecisionView {
    * and how the receipt and the status name the row.
    */
   loaded?: { text: string; operation: string; scope: string; status: string };
+  /** The Side by side pair on the homepage whose codes mean what this decision says, by its place there. */
+  pair?: number;
   /** What reading the text took beyond plain JSON, such as a trailing comma or closed brackets. */
   repairs?: Repair[];
   /** Where each value the decision read sits in the text, for a response read as JSON. */

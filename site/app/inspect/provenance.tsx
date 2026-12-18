@@ -22,6 +22,8 @@ export interface Trace {
   edited: boolean;
   /** Counts the Esc presses that close what the receipt has open. */
   fold: number;
+  /** Opens the receipt's pair in Side by side, on the homepage. */
+  compare?: () => void;
   onShow(signal: number, from: HTMLElement): void;
   onCopy(signal: number): void;
 }

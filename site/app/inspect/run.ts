@@ -3,6 +3,7 @@
 import type { Decision, LookupInput, LookupResult, ResponseDecision } from "@pwngh/decline";
 import { storedEntries } from "../../../clients/javascript/catalog-format.mjs";
 import { rowId } from "../content/catalog.ts";
+import { pairOf } from "./bridge.ts";
 import { MAX_INPUT, TOO_LONG } from "./limits.ts";
 import { locate } from "./locate.ts";
 import { operationLabel, providerFor } from "./operations.ts";
@@ -90,7 +91,7 @@ function decision(engine: Engine, call: DecideCall, response: unknown, found: De
       ? { kind: "message", text: "Choose the provider and operation for this response.", reason: "choose-operation" }
       : { kind: "message", text: "This response does not fit the chosen operation. Check the operation and the response.", reason: "misfit" };
   }
-  return { kind: "decision", call, result, provider: providerFor(call.processor), found };
+  return { kind: "decision", call, result, provider: providerFor(call.processor), found, pair: pairOf(engine.lookup, result) };
 }
 
 /** `field: value` or `field=value` on one line, as copied from a log. */

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Code } from "../components/code.tsx";
 import { ExternalLink } from "../components/external-link.tsx";
 import { Footer } from "../components/footer.tsx";
@@ -5,16 +6,16 @@ import { Inspector } from "../components/inspector.tsx";
 import { LanguageTabs } from "../components/language-tabs.tsx";
 import { Mast } from "../components/mast.tsx";
 import { RadioTabs } from "../components/radio-tabs.tsx";
-import { openSearch } from "../components/search.tsx";
+import { inspectTarget, openSearch } from "../components/search.tsx";
 import { label } from "../content/catalog.ts";
 import { ACTIONS } from "../content/meanings.ts";
-import { COVERAGE, EXAMPLES, INSTALL, PAIRS, STATUS, type Side } from "../home/home.server.ts";
+import { COVERAGE, EXAMPLES, INSTALL, MATCHED, PAIRS, STATUS, type Side } from "../home/home.server.ts";
 import { pageMeta, to } from "../site.ts";
 import "../styles/home.css";
 import type { Route } from "./+types/home";
 
 export function loader() {
-  return { examples: EXAMPLES, pairs: PAIRS, install: INSTALL, coverage: COVERAGE, status: STATUS };
+  return { examples: EXAMPLES, pairs: PAIRS, matched: MATCHED, install: INSTALL, coverage: COVERAGE, status: STATUS };
 }
 
 export function meta() {
@@ -31,6 +32,14 @@ const STEPS: Partial<Record<string, string>> = {
   stop: "Stop this attempt",
   treat_as_dispute: "Treat as a dispute",
 };
+
+/** Opens a pair in Side by side: checks its tab, brings the section into view and focuses the tab. The address stays. */
+function showPair(pair: number) {
+  const radio = document.getElementById(`outcome-${pair}`) as HTMLInputElement;
+  radio.checked = true;
+  document.getElementById("compare")!.scrollIntoView();
+  radio.focus({ preventScroll: true });
+}
 
 function SideCard({ side: { entry, provider, slug, id, api, field, code } }: { side: Side }) {
   const warning = entry.baseAction === "stop" || entry.baseAction === "stop_recurring" || entry.cardStatus === "retire";
@@ -72,12 +81,18 @@ function SideCard({ side: { entry, provider, slug, id, api, field, code } }: { s
           </blockquote>
         ))}
       </details>
+      {/* Reads the row in the inspector above, as search's Inspect does. */}
+      <button type="button" className="script-only" onClick={() => inspectTarget()?.load(id, "pair")}>
+        Load in inspector <span aria-hidden="true">↑</span>
+      </button>
     </article>
   );
 }
 
-export default function Home({ loaderData: { examples, pairs, install, coverage, status } }: Route.ComponentProps) {
+export default function Home({ loaderData: { examples, pairs, matched, install, coverage, status } }: Route.ComponentProps) {
   const providers = coverage.flatMap(({ providers: members }) => members);
+  // The pair whose codes mean what the receipt says, which follows each new receipt.
+  const [pair, setPair] = useState(matched);
   return (
     <div className="home">
       <Mast version={status.version} />
@@ -86,13 +101,25 @@ export default function Home({ loaderData: { examples, pairs, install, coverage,
           <h1 id="page-heading">Tell a hold from a decline</h1>
           <p>{`${status.codes.toLocaleString("en-US")} payment codes. Cited next steps. Runs locally.`}</p>
         </div>
-        <Inspector examples={examples} decorated level={2} target onSearch={(query, from) => openSearch({ query, picks: [] }, from)} />
+        <Inspector
+          examples={examples}
+          decorated
+          level={2}
+          target
+          onSearch={(query, from) => openSearch({ query, picks: [] }, from)}
+          onPair={setPair}
+          onCompare={showPair}
+        />
 
         <section id="compare" aria-labelledby="compare-heading">
           <h2 id="compare-heading">Side by side</h2>
+          <p id="outcome-matched" hidden>
+            Matches your receipt
+          </p>
           <RadioTabs
             name="outcome"
             label="Compare by outcome"
+            matched={pair}
             tabs={pairs.map(({ title, sides }) => ({
               title,
               panel: (
