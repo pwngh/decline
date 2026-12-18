@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import sys
 from threading import Thread
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -16,6 +16,7 @@ from browser import BASE, Pages, started  # noqa: E402
 BRAINTREE_ROW = "code:braintree:node:merchantAdviceCode:21"
 # A pair the old homepage compared: held for review at Authorize.net and PayPal.
 HELD = ("code:authorize.net:json:transactionResponse.responseCode:4", "code:paypal:payflow-gateway:RESULT:126")
+INVALID = "This comparison link needs two or three distinct catalog rows. Search for codes to compare."
 
 
 def watch(page):
@@ -75,17 +76,42 @@ def check_old_homepage_address(browser, site):
     page.close()
 
 
-def check_old_comparison_links(browser, site):
-    """A comparison the old site shared from its homepage opens on the comparison page."""
+def check_comparison_links(browser, site):
+    """A comparison the old site shared from any page opens on the comparison page, and so does a link that names
+    its codes as a, b and c. The address it settles on replaces the one followed."""
     page = browser.new_page()
     problems = watch(page)
     page.goto(site + "docs/")
-    # The old site built these links with URLSearchParams.
-    query = page.evaluate("ids => new URLSearchParams(ids.map(id => ['compare', id])).toString()", list(HELD))
-    for old in ("index.html?" + query, "?" + query, "usage.html?" + query):
+    # The old site built these links with URLSearchParams, and the site still writes them so.
+    pair, three = (page.evaluate("ids => new URLSearchParams(ids.map(id => ['compare', id])).toString()", ids)
+                   for ids in (list(HELD), [*HELD, BRAINTREE_ROW]))
+    columns = ["Code", "Authorize.net 4", "PayPal 126"]
+    for old, new, headings in (
+        ("index.html?" + pair, "compare/?" + pair, columns),
+        ("?" + pair, "compare/?" + pair, columns),
+        ("usage.html?" + pair, "compare/?" + pair, columns),
+        ("index.html?" + three, "compare/?" + three, [*columns, "Braintree 21"]),
+        # An old provider page forwards to its new address, which forwards to the comparison.
+        (f"providers/stripe.html?{pair}#x", f"compare/?{pair}#x", columns),
+        # Named as a, b and c, the codes are compared in that order.
+        ("compare/?" + urlencode({"a": HELD[0], "b": HELD[1]}), "compare/?" + pair, columns),
+        ("compare?" + urlencode({"c": BRAINTREE_ROW, "b": HELD[1], "a": HELD[0]}) + "#x", f"compare/?{three}#x",
+         [*columns, "Braintree 21"]),
+        ("compare/index.html?" + urlencode({"b": HELD[1], "a": HELD[0]}), "compare/?" + pair, columns),
+    ):
+        before = page.evaluate("history.length")
         page.goto(site + old)
-        expect(page).to_have_url(site + "compare/?" + query)
-        expect(page.locator("thead th")).to_have_text(["Code", "Authorize.net 4", "PayPal 126"])
+        expect(page).to_have_url(site + new)
+        expect(page.locator("thead th")).to_have_text(headings)
+        assert page.evaluate("history.length") == before + 1, old
+
+    # A link that names codes both ways stays as it is, and the page says it cannot compare them.
+    mixed = "compare/?" + urlencode([("a", BRAINTREE_ROW), ("compare", HELD[0]), ("compare", HELD[1])])
+    page.goto(site + mixed)
+    started(page)
+    expect(page.locator("main").get_by_role("status")).to_have_text(INVALID)
+    expect(page).to_have_url(site + mixed)
+    expect(page.locator("table")).to_have_count(0)
     assert not problems, problems
     page.close()
 
@@ -134,7 +160,7 @@ def main():
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
             browser = driver.chromium.launch()
-            for check in (check_old_pages, check_old_homepage_address, check_old_comparison_links,
+            for check in (check_old_pages, check_old_homepage_address, check_comparison_links,
                           check_without_scripts, check_missing_page):
                 check(browser, site)
                 print(check.__name__.replace("_", " "), "passed")

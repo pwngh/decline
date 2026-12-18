@@ -33,6 +33,8 @@ ACH = (("nacha", "ach", "returnCode", "R10"), ("dwolla", "ach-transfers", "code"
 # The same provider and code in two fields. The labels add the API and field.
 SAME_CODE = (("authorize.net", "json", "transactionResponse.responseCode", "4"),
              ("authorize.net", "json", "transactionResponse.cavvResultCode", "4"))
+# The homepage's recurring stop pair. Only the error kind differs.
+HOME_STOP = (("nmi", "direct-post", "response_code", "262"), ("worldpay", "access-card-payments-v7", "advice.code", "21"))
 # Three codes from the old test's selection.
 THREE = (("braintree", "node", "processorResponseCode", "2000"), ("stripe", "v1", "error.decline_code", "do_not_honor"),
          ("iso8583", "iso8583tool-spec87ascii", "39", "05"))
@@ -46,7 +48,14 @@ RETIRED = (("stripe", "v1", "error.decline_code", "lost_card"), ("stripe", "v1",
 
 FIELDS = {"Next step": "baseAction", "Card status": "cardStatus", "Meaning": "processorText", "Reason": "reason",
           "Field": "field", "API": "api", "Processor": "processor", "Error kind": "errorKind", "Audience": "audience"}
+# The rows that say what to do. Only these are marked where the codes differ.
+DECISIONS = ("Next step", "Card status", "Reason", "Error kind", "Audience")
 STOPS = ("stop", "stop_recurring", "pause_customer_transfers")
+
+# The page's own title, description and address. Link previews show them for every comparison.
+TITLE = "Compare Codes · Decline"
+DESCRIPTION = "Compare two or three payment codes side by side: what each means, the next step and the sources."
+ADDRESS = "https://pwngh.github.io/decline/compare/"
 
 INVALID = "This comparison link needs two or three distinct catalog rows. Search for codes to compare."
 MISSING = "A linked code is missing from this catalog. Select two or three available codes to compare."
@@ -113,14 +122,48 @@ def column_labels(records):
             else r["provider"] for r in records]
 
 
-def chip(record, records):
-    """The search dialog's label for a picked code: the shortest name that tells it apart."""
-    full = " ".join([record["provider"], record["api"], record["field"], record["code"]])
+def short_name(record, records):
+    """The shortest name that tells a code apart from the others compared."""
     peers = [o for o in records if o is not record and o["provider"] == record["provider"] and o["code"] == record["code"]]
     for name in (lambda r: r["provider"], lambda r: r["field"].split(".")[-1], lambda r: r["api"], lambda r: r["field"]):
         if all(name(other) != name(record) for other in peers):
-            return f"{name(record)} {record['code']} \N{MULTIPLICATION SIGN}"
-    return f"{full} \N{MULTIPLICATION SIGN}"
+            return f"{name(record)} {record['code']}"
+    return " ".join([record["provider"], record["api"], record["field"], record["code"]])
+
+
+def chip(record, records):
+    """The search dialog's label for a picked code."""
+    return f"{short_name(record, records)} \N{MULTIPLICATION SIGN}"
+
+
+def joined(items):
+    """'a', 'a and b' or 'a, b and c'."""
+    return f"{', '.join(items[:-1])} and {items[-1]}" if len(items) > 1 else "".join(items)
+
+
+def differing(records):
+    """The rows that say what to do and hold more than one value, in the table's order."""
+    return [name for name in DECISIONS if len({r[FIELDS[name]] for r in records}) > 1]
+
+
+def differences(records):
+    """The sentence above the table."""
+    differs = differing(records)
+    return (f"Differs in {joined([name.lower() for name in differs])}." if differs
+            else f"Same {joined([name.lower() for name in DECISIONS])}.")
+
+
+def titles(page):
+    """Every title the page shows, in order, across its navigations."""
+    seen = []
+    page.expose_function("reportTitle", seen.append)
+    page.add_init_script("""{
+        let last;
+        new MutationObserver(() => {
+            if (document.title !== last) reportTitle(last = document.title);
+        }).observe(document, {childList: true, subtree: true, characterData: true});
+    }""")
+    return seen
 
 
 def watch(page, site, expected_errors=()):
@@ -148,7 +191,8 @@ def fits(page):
 
 
 def body_row(table, name):
-    return table.get_by_role("rowheader", name=name, exact=True).locator("..")
+    """A row by its heading, which ends in Differs where the codes differ."""
+    return table.get_by_role("rowheader", name=re.compile(rf"^{re.escape(name)}( Differs)?$")).locator("..")
 
 
 def check_comparison(page, keys):
@@ -156,11 +200,22 @@ def check_comparison(page, keys):
     records = [expected(key) for key in keys]
     labels = column_labels(records)
     shared = len({(r["baseAction"], r["cardStatus"]) for r in records}) == 1
+    differs = differing(records)
     main = page.locator("main")
     overview = main.locator(".compare-overview")
     expect(overview).to_be_visible()
     assert parse_qsl(urlsplit(page.url).query) == [("compare", r["id"]) for r in records], page.url
-    expect(page).to_have_title("Compare Codes · Decline")
+    # Once the catalog has found the codes, the tab names them. Link previews and the address keep the page's own text.
+    names = joined([short_name(r, records) for r in records])
+    expect(page).to_have_title(f"Compare {names} · Decline")
+    head = page.locator("head")
+    expect(head.locator("title")).to_have_count(1)
+    expect(head.locator('meta[name="description"]')).to_have_attribute(
+        "content", f"Compare {names} side by side. {differences(records)}")
+    expect(head.locator('meta[property="og:title"]')).to_have_attribute("content", TITLE)
+    expect(head.locator('meta[property="og:description"]')).to_have_attribute("content", DESCRIPTION)
+    expect(head.locator('meta[property="og:url"]')).to_have_attribute("content", ADDRESS)
+    expect(head.locator('link[rel="canonical"]')).to_have_attribute("href", ADDRESS)
     expect(main.get_by_text("This page was built with catalog")).to_have_count(0)
 
     cards = overview.get_by_role("article")
@@ -194,7 +249,19 @@ def check_comparison(page, keys):
     heads = table.locator("thead a")
     expect(heads).to_have_text([r["code"] for r in records])
     assert heads.evaluate_all("links => links.map(link => link.getAttribute('href'))") == [r["href"] for r in records]
-    expect(table.locator("tbody th[scope=row]")).to_have_text([*FIELDS, "Sources"])
+    # Only the rows that say what to do and differ are marked, and the sentence above the table names them.
+    expect(table.locator("tbody th[scope=row]")).to_have_text(
+        [f"{name} Differs" if name in differs else name for name in FIELDS] + ["Sources"])
+    marked = table.locator("tbody tr").evaluate_all("rows => rows.map(row => row.classList.contains('differs'))")
+    assert marked == [name in differs for name in FIELDS] + [False], (marked, differs)
+    badges = table.locator(".compare-differs")
+    expect(badges).to_have_count(len(differs))
+    for badge in badges.all():
+        expect(badge).to_be_visible()
+    expect(table).to_have_accessible_description(differences(records))
+    sentence = main.locator(f"#{table.get_attribute('aria-describedby')}")
+    expect(sentence).to_have_text(differences(records))
+    expect(sentence).to_be_visible()
     for name, key in FIELDS.items():
         cells = body_row(table, name).locator("td")
         expect(cells).to_have_text([r[key] for r in records])
@@ -344,15 +411,18 @@ def check_pairs(browser, site):
     for width in (320, 390, 1280):
         page = browser.new_page(viewport={"width": width, "height": 844})
         problems = watch(page, site)
-        for keys in (HELD, RECURRING, LOST, ACH, SAME_CODE, RETIRED, THREE, ESCAPED, WARNINGS):
+        for keys in (HELD, RECURRING, LOST, ACH, SAME_CODE, RETIRED, THREE, ESCAPED, WARNINGS, HOME_STOP):
             page.goto(link(site, keys))
             started(page)
             check_comparison(page, keys)
             steps = page.locator(".compare-step")
+            table = page.get_by_role("table", name="Code comparison")
             if keys == RECURRING:
                 expect(steps).to_have_text(["Same next step" + ACTIONS["stop_recurring"]])
                 expect(steps).to_contain_class("compare-warning")
                 expect(steps).to_be_in_viewport(ratio=1)
+                expect(table).to_have_accessible_description(
+                    "Same next step, card status, reason, error kind and audience.")
             elif keys in (HELD, ACH):
                 expect(steps).to_have_count(1)
                 expect(steps).not_to_contain_class("compare-warning")
@@ -361,6 +431,8 @@ def check_pairs(browser, site):
                 expect(page.locator(".compare-warning")).to_have_count(2)
                 expect(steps.last).to_contain_text(CARD_STATUSES["retire"])
                 expect(steps.first).not_to_contain_text(CARD_STATUSES["retire"])
+                expect(page).to_have_title("Compare Braintree 2012 and Checkout.com 30041 · Decline")
+                expect(table).to_have_accessible_description("Differs in card status and error kind.")
             elif keys == RETIRED:
                 expect(steps).to_have_text(["Same next step" + ACTIONS["ask_new_card"] + " " + CARD_STATUSES["retire"]])
                 expect(steps).to_contain_class("compare-warning")
@@ -370,8 +442,16 @@ def check_pairs(browser, site):
                 expect(steps.nth(1)).to_contain_class("compare-warning")
                 expect(steps.nth(2)).not_to_contain_class("compare-warning")
                 expect(steps.nth(2)).to_have_text(ACTIONS["fix_request"] + " " + CARD_STATUSES["reverify"])
+                expect(table).to_have_accessible_description(
+                    "Differs in next step, card status, reason, error kind and audience.")
+            elif keys == HOME_STOP:
+                # gateway_state against network_advice
+                expect(table).to_have_accessible_description("Differs in error kind.")
+                expect(table.locator("tbody tr.differs > th")).to_have_text(["Error kind Differs"])
             elif keys in (SAME_CODE, ESCAPED):
                 expect(page.locator("thead th[scope=col]")).to_contain_text([key[2] for key in keys])
+            if keys == SAME_CODE:
+                expect(page).to_have_title("Compare responseCode 4 and cavvResultCode 4 · Decline")
             check_focus_clearance(page)
         assert not problems, problems
         page.close()
@@ -388,6 +468,14 @@ def check_column_headings(browser, site):
             started(page)
             table = page.get_by_role("table", name="Code comparison")
             expect(table).to_be_visible()
+            # Each heading stands over its own column.
+            misplaced = table.evaluate("""table => [...table.tBodies[0].rows[0].cells].slice(1).filter(cell => {
+                const heading = table.tHead.rows[0].cells[cell.cellIndex].getBoundingClientRect();
+                const box = cell.getBoundingClientRect();
+                const middle = (heading.left + heading.right) / 2;
+                return middle < box.left || middle > box.right;
+            }).map(cell => cell.dataset.record)""")
+            assert not misplaced, (width, misplaced)
             for cell in body_row(table, "Sources").locator("td").all():
                 source = cell.get_by_role("link").last
                 source.focus()
@@ -494,9 +582,10 @@ def check_reason_keeps_picks(browser, site):
 
 
 def check_invalid_links(browser, site):
-    """A link that cannot name two or three rows says so, and offers search with the rows it does name."""
+    """A link that cannot name two or three rows says so, and offers search with the rows it does name. The title stays
+    the page's own, so nothing from the link reaches the tab or its history."""
     a, b, c, d = (row_id(*key) for key in (*THREE, HELD[0]))
-    # The last value says whether the catalog has to load to tell.
+    # The fourth value says whether the catalog has to load to tell. A fifth names a code as a, b or c.
     cases = (
         ([a], INVALID, [a], False),
         ([a, b, c, d], INVALID, [a, b, c], False),
@@ -514,16 +603,21 @@ def check_invalid_links(browser, site):
         ([a, "code:authorize.net:json:transactionResponse.avsResultCode:~41"], MISSING, [a], True),
         ([a, "code:acme-pay:v1:status:declined"], MISSING, [a], True),
         ([a, "code:stripe:v1:error.decline_code:~FF"], MISSING, [a], True),
+        ([a, f"code:stripe:v1:error.decline_code:{MARKER}"], MISSING, [a], True),
+        # A link that names codes both ways is read neither way.
+        ([a, b], INVALID, [a, b], False, ("a", c)),
     )
     page = browser.new_page(viewport={"width": 320, "height": 700})
     problems = watch(page, site)
     catalog = catalog_requests(page, site)
-    for ids, message, picks, loads in cases:
+    shown = titles(page)
+    for ids, message, picks, loads, *named in cases:
         catalog.clear()
-        page.goto(site + "compare/?" + urlencode([("compare", i) for i in ids]))
+        page.goto(site + "compare/?" + urlencode([("compare", i) for i in ids] + named))
         started(page)
         main = page.locator("main")
         expect(main.get_by_role("status")).to_have_text(message)
+        expect(page).to_have_title(TITLE)
         expect(main.locator(".compare-overview, table")).to_have_count(0)
         assert fits(page)
         page.wait_for_timeout(200)
@@ -543,6 +637,7 @@ def check_invalid_links(browser, site):
         page.keyboard.press("Escape")
         expect(dialog).to_have_count(0)
         expect(search).to_be_focused()
+    assert set(shown) == {TITLE}, shown
     assert not problems, problems
     page.close()
 
@@ -556,6 +651,7 @@ def check_empty(browser, site):
     started(page)
     main = page.locator("main")
     expect(main.get_by_role("status")).to_have_text(EMPTY)
+    expect(page).to_have_title(TITLE)
     assert fits(page)
     main.get_by_role("button", name="Search codes").click()
     dialog = search_dialog(page)
@@ -613,11 +709,14 @@ def check_catalog_failure(browser, site):
     retry = page.get_by_role("button", name="Try again")
     expect(retry).to_be_visible()
     expect(page.locator(".compare-overview")).to_have_count(0)
+    # Until the catalog has found the codes, the title does not name them.
+    expect(page).to_have_title(TITLE)
     assert fits(page)
     page.wait_for_timeout(1500)
     assert len(seen) == 1, seen
     retry.click()
     expect(status).to_have_text(LOADING)
+    expect(page).to_have_title(TITLE)
     for _ in range(250):
         if held:
             break
@@ -661,6 +760,7 @@ def check_without_scripts(browser, site):
         page.goto(link(site, HELD))
         main = page.locator("main")
         expect(main.get_by_role("heading", level=1)).to_have_text("Compare Codes")
+        expect(page).to_have_title(TITLE)
         expect(main.locator(".no-script")).to_have_text(NO_SCRIPT)
         expect(main.locator(".no-script")).to_be_visible()
         expect(main.get_by_text(LOADING)).to_be_hidden()
@@ -678,6 +778,7 @@ def check_without_scripts(browser, site):
     main = page.locator("main")
     expect(main.get_by_text(LOADING)).to_be_visible()
     expect(main.locator(".no-script")).to_be_hidden()
+    expect(page).to_have_title(TITLE)
     held.pop().continue_()
     started(page)
     check_comparison(page, HELD)
@@ -686,9 +787,29 @@ def check_without_scripts(browser, site):
     page.close()
 
 
+def check_forced_colors(browser, site):
+    """With forced colors a row where the codes differ keeps its edge and its mark, in every layout."""
+    for width in (320, 390, 1280):
+        page = browser.new_page(viewport={"width": width, "height": 844})
+        page.emulate_media(forced_colors="active")
+        problems = watch(page, site)
+        page.goto(link(site, LOST))
+        started(page)
+        table = page.get_by_role("table", name="Code comparison")
+        differs, same = (body_row(table, name).locator("th") for name in ("Card status", "Next step"))
+        edge = "heading => getComputedStyle(heading).borderLeftColor"
+        assert differs.evaluate(edge) != same.evaluate(edge), (width, differs.evaluate(edge))
+        expect(differs).to_have_css("border-left-style", "solid")
+        badge = differs.locator(".compare-differs")
+        expect(badge).to_be_visible()
+        expect(badge).to_have_css("border-top-style", "solid")
+        assert not problems, problems
+        page.close()
+
+
 CHECKS = (check_choose_and_compare, check_pairs, check_column_headings, check_code_links, check_copy_fallback,
           check_reason_search, check_reason_keeps_picks, check_invalid_links, check_empty, check_catalog_once,
-          check_catalog_failure, check_version_notice, check_without_scripts)
+          check_catalog_failure, check_version_notice, check_without_scripts, check_forced_colors)
 
 
 def main():

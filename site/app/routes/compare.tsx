@@ -8,7 +8,7 @@ import { PageHeader } from "../components/page-header.tsx";
 import { openSearch } from "../components/search.tsx";
 import { cardNote, isStop, label, PROVIDERS, rowId } from "../content/catalog.ts";
 import { ACTIONS } from "../content/meanings.ts";
-import { comparisonPath } from "../search/search.ts";
+import { comparisonPath, pickLabel } from "../search/search.ts";
 import { pageMeta, to } from "../site.ts";
 import "../styles/compare.css";
 import type { Route } from "./+types/compare";
@@ -16,6 +16,11 @@ import type { loader as layoutLoader } from "./layout.tsx";
 
 /** A row id: `code:` and four parts, each with its unsafe bytes written as `~HH`. */
 const ROW_ID = /^code(?::(?:[\w.-]|~[\dA-F]{2})+){4}$/;
+
+/** The rows that say what to do. Each is marked when the compared codes disagree on it. */
+const DECISIONS = ["baseAction", "cardStatus", "reason", "errorKind", "audience"] as const;
+
+type Decision = (typeof DECISIONS)[number];
 
 interface Compared extends Matched {
   id: string;
@@ -25,7 +30,7 @@ interface Compared extends Matched {
 
 type Comparison =
   | { state: "empty" | "invalid" | "missing"; ids: string[] }
-  | { state: "ready"; ids: string[]; records: Compared[]; dataVersion: string };
+  | { state: "ready"; ids: string[]; records: Compared[]; dataVersion: string; differs: Decision[] };
 
 function readRowId(id: string) {
   try {
@@ -44,7 +49,10 @@ function readRowId(id: string) {
  * catalog loads only for a link that names two or three distinct, well-formed rows.
  */
 export async function clientLoader({ request }: Route.ClientLoaderArgs): Promise<Comparison> {
-  const ids = new URL(request.url).searchParams.getAll("compare");
+  const query = new URL(request.url).searchParams;
+  const ids = query.getAll("compare");
+  // entry.client.tsx reads codes named a, b and c as compare, unless the link names codes both ways.
+  if (["a", "b", "c"].some((name) => query.has(name))) return { state: "invalid", ids };
   if (!ids.length) return { state: "empty", ids };
   if (![2, 3].includes(ids.length) || new Set(ids).size !== ids.length) return { state: "invalid", ids };
   if (!ids.every((id) => ROW_ID.test(id))) return { state: "missing", ids };
@@ -60,16 +68,39 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs): Promise
     }
     records.push({ ...result, id, provider: provider.name, path: `providers/${provider.slug}/` });
   }
-  return { state: "ready", ids, records, dataVersion };
+  const differs = DECISIONS.filter((key) => records.some((record) => record[key] !== records[0]![key]));
+  return { state: "ready", ids, records, dataVersion, differs };
 }
 clientLoader.hydrate = true as const;
 
-export function meta() {
-  return pageMeta(
+/** `a`, `a and b` or `a, b and c`. */
+function joined(items: string[]) {
+  return items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : items.join("");
+}
+
+/** Which of the rows that say what to do differ, or that none do. */
+function differences(differs: readonly Decision[]) {
+  const names = (keys: readonly Decision[]) =>
+    joined(keys.map((key) => FIELDS.find(([, field]) => field === key)![0].toLowerCase()));
+  return differs.length ? `Differs in ${names(differs)}.` : `Same ${names(DECISIONS)}.`;
+}
+
+/**
+ * Once the catalog has found the linked codes, the title and description name them. The canonical address
+ * and link previews keep the page's own text.
+ */
+export function meta({ loaderData }: Route.MetaArgs) {
+  const tags = pageMeta(
     "Compare Codes",
     "Compare two or three payment codes side by side: what each means, the next step and the sources.",
     "compare/",
   );
+  if (loaderData?.state !== "ready") return tags;
+  const picks = loaderData.records.map(({ provider, api, field, code }) => ({ display: provider, api, field, code }));
+  const codes = joined(picks.map((pick) => pickLabel(pick, picks).short));
+  const description = `Compare ${codes} side by side. ${differences(loaderData.differs)}`;
+  const named = pageMeta(`Compare ${codes}`, description, "compare/");
+  return tags.map((tag, i) => ("title" in tag || ("name" in tag && tag.name === "description") ? named[i]! : tag));
 }
 
 const LEAD = "See two or three codes side by side: what each means, the next step and the sources.";
@@ -177,7 +208,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
     );
   }
 
-  const { records, ids, dataVersion } = loaderData;
+  const { records, ids, dataVersion, differs } = loaderData;
   const [first] = records;
   // The same action with a different card instruction is a different next step.
   const shared = records.every((r) => r.baseAction === first!.baseAction && r.cardStatus === first!.cardStatus);
@@ -237,8 +268,9 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
       </section>
       <section aria-labelledby="fields">
         <h2 id="fields">Fields and sources</h2>
+        <p id="differences">{differences(differs)}</p>
         <div className={`compare-scroll count-${records.length}`} role="region" aria-label="Compared codes" tabIndex={0}>
-          <table aria-label="Code comparison">
+          <table aria-label="Code comparison" aria-describedby="differences">
             <thead>
               <tr>
                 <th scope="col">Code</th>
@@ -250,34 +282,45 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
               </tr>
             </thead>
             <tbody>
-              {FIELDS.map(([name, key]) => (
-                <tr key={key}>
-                  <th scope="row">{name}</th>
-                  {records.map((record, i) => (
-                    <td
-                      key={record.id}
-                      className={key === "baseAction" && isStop(record) ? "warning" : undefined}
-                      data-record={`${labels[i]} · ${record.code}`}
-                    >
-                      {key === "processorText" ? (
-                        record.processorText
-                      ) : key === "reason" && firstWithReason.get(record.reason) === record ? (
-                        <button
-                          type="button"
-                          className="compare-reason"
-                          title="Find codes with this reason"
-                          aria-label={`Find codes with reason ${record.reason}`}
-                          onClick={() => openSearch({ query: `reason:${record.reason}`, picks: ids })}
-                        >
-                          {record.reason}
-                        </button>
-                      ) : (
-                        <code>{record[key]}</code>
+              {FIELDS.map(([name, key]) => {
+                const marked = differs.some((decision) => decision === key);
+                return (
+                  <tr key={key} className={marked ? "differs" : undefined}>
+                    <th scope="row">
+                      {name}
+                      {marked && (
+                        <>
+                          {" "}
+                          <span className="compare-differs">Differs</span>
+                        </>
                       )}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+                    </th>
+                    {records.map((record, i) => (
+                      <td
+                        key={record.id}
+                        className={key === "baseAction" && isStop(record) ? "warning" : undefined}
+                        data-record={`${labels[i]} · ${record.code}`}
+                      >
+                        {key === "processorText" ? (
+                          record.processorText
+                        ) : key === "reason" && firstWithReason.get(record.reason) === record ? (
+                          <button
+                            type="button"
+                            className="compare-reason"
+                            title="Find codes with this reason"
+                            aria-label={`Find codes with reason ${record.reason}`}
+                            onClick={() => openSearch({ query: `reason:${record.reason}`, picks: ids })}
+                          >
+                            {record.reason}
+                          </button>
+                        ) : (
+                          <code>{record[key]}</code>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
               <tr>
                 <th scope="row">Sources</th>
                 {records.map((record, i) => (
