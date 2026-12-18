@@ -11,7 +11,7 @@ from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
 sys.path[:0] = [str(Path(__file__).resolve().parent)]
-from browser import BASE, CLIPBOARD, launch, Pages, problem, started, XML_ERRORS  # noqa: E402
+from browser import BASE, CLIPBOARD, launch, Pages, problem, started, TAB, XML_ERRORS  # noqa: E402
 
 BRAINTREE = {"status": "processor_declined", "processorResponseCode": "2001", "merchantAdviceCode": "21"}
 # The value is no catalog code, and could be a private token. The receipt names its field, never the value.
@@ -21,6 +21,15 @@ MINT = "rgb(197, 242, 211)"
 LONG = json.dumps({"transaction": {**{f"note{i:03}": f"line {i}" for i in range(1, 58)}, "status": "processor_declined",
                                    "processorResponseCode": "2001", **{f"note{i:03}": f"line {i}" for i in range(58, 118)}}},
                   indent=2)
+RED = "rgb(173, 43, 25)"
+# A Braintree subscription webhook, whose subject holds the transaction that failed.
+WEBHOOK = (Path(__file__).resolve().parent / "fixtures" / "braintree-webhook.json").read_text("utf-8")
+# Four Braintree attempts: the first with a stop, then three without.
+ATTEMPTS = [BRAINTREE, {"status": "processor_declined", "processorResponseCode": "2000"},
+            {"status": "processor_declined", "processorResponseCode": "2046"},
+            {"status": "processor_declined", "processorResponseCode": "2001"}]
+# A list keyed by email: no key outside the vocabulary may show, as it can be personal.
+SUBSCRIBERS = {"subscribers": {"ada.quillfeather@example.com": {"error": {"decline_code": "lost_card"}}}}
 
 
 def watch(page, site):
@@ -90,6 +99,15 @@ def selected(page):
 
 def chips(scope):
     return scope.locator(".receipt-fields .chip")
+
+
+def status(scope):
+    return scope.locator(".inspector-status")
+
+
+def line_of(text, needle):
+    """The line of `text` that first holds `needle`, from 1."""
+    return next(i for i, line in enumerate(text.split("\n"), 1) if needle in line)
 
 
 def marks(page):
@@ -363,9 +381,266 @@ def check_edit_at_line(browser, site):
     page.close()
 
 
+def check_webhook_reads_nested_transaction(browser, site):
+    """A Braintree webhook is read from the transaction its subject holds, where Braintree documents one, and the
+    receipt and the status say where it was read from. Its fields count from the transaction."""
+    page, problems = homepage(browser, site)
+    real_paste(page, WEBHOOK)
+    settled(page)
+    receipt = page.locator(".receipt")
+    expect(receipt.locator(".outcome :is(h2, h3)")).to_have_text("Insufficient funds")
+    expect(receipt.locator(".alert b")).to_have_text(["STOP_RECURRING · 21"])
+    expect(receipt.locator(".ticket span")).to_have_text("Detected · transaction")
+    expect(receipt.locator(".receipt-note")).to_have_text(["Read from subject.subscription.transactions[0]."])
+    expect(status(page)).to_have_text(re.compile(r"^Read from transactions\[0\]\. Insufficient funds · Stop recurring 21$"))
+    expect(page.get_by_role("combobox", name="Provider and operation").locator("option[value='']")).to_have_text(
+        "Detected: Braintree / transaction")
+    line = line_of(WEBHOOK, '"processorResponseCode": "2001"')
+    expect(chips(page).filter(has_text="processorResponseCode")).to_have_text(f"$.processorResponseCode → 2001 · L{line}")
+    expect(page.locator(".nested-offer")).to_have_count(0)
+    # The box marks the transaction's code, and its first value is in view.
+    expect(marks(page).first).to_be_attached()
+    expect(page.locator(".editor-line").nth(line - 1).locator(".editor-mark")).to_have_count(1)
+    first = line_of(WEBHOOK, '"status": "processor_declined"')
+    shown = line_shown(page, first)
+    assert 0 <= shown[0] <= shown[1], shown
+    for text in (page.locator(".inspector-output").inner_text(), status(page).inner_text()):
+        assert "Marisol" not in text and "brindlewick" not in text, text
+    assert not problems, problems
+    page.close()
+
+
+def check_two_nested_hits_become_events(browser, site):
+    """A response the library does not recognize offers each object inside it that reads as a response, by its line,
+    above what it read without them, and never reads one on its own. Objects side by side in a list are offered all at
+    once as events."""
+    page, problems = homepage(browser, site)
+    crm = json.dumps({"contact": {"name": "Ada Quillfeather", "email": "ada.quillfeather@example.com", "plan": "studio-monthly"},
+                      "lastPayment": {"id": "k3n9x2vq", "status": "processor_declined", "amount": "49.00",
+                                      "processorResponseCode": "2001", "processorResponseText": "Insufficient Funds",
+                                      "merchantAdviceCode": "21"}}, indent=2)
+    paste(page, crm)
+    offer = page.locator(".nested-offer")
+    expect(offer.locator("p")).to_have_text("Found inside this response:")
+    line = line_of(crm, "lastPayment")
+    expect(offer.get_by_role("button")).to_have_text([f"Read the object at line {line} as Braintree / transaction"])
+    expect(page.locator(".receipt")).to_have_count(0)
+    expect(page.locator(".matches li")).not_to_have_count(0)
+    expect(page.locator(".matches .nested-offer")).to_have_count(0)
+    expect(status(page)).to_have_text(re.compile(r"^\d+ matching fields\. Choose one\.$"))
+    offer.get_by_role("button").click()
+    receipt = page.locator(".receipt")
+    expect(receipt).to_be_focused()
+    expect(receipt.locator(".ticket span")).to_have_text("Part · transaction")
+    expect(receipt.locator(".receipt-note")).to_have_text([f"Read from the object at line {line}."])
+    expect(status(page)).to_have_text(f"Read from the object at line {line}. Insufficient funds · Stop recurring 21")
+    expect(offer).to_have_count(0)
+    expect(chips(page).filter(has_text="processorResponseCode")).to_have_text(
+        f"$.processorResponseCode → 2001 · L{line_of(crm, 'processorResponseCode')}")
+
+    # The engine track's Braintree verification keeps its list, with the offer outside it.
+    verification = json.dumps({"success": False, "message": "Do Not Honor", "verification": {
+        "status": "processor_declined", "processorResponseCode": "2000", "processorResponseText": "Do Not Honor",
+        "cvvResponseCode": "M"}}, indent=2)
+    paste(page, verification)
+    expect(offer.get_by_role("button")).to_have_text(["Read the object at line 4 as Braintree / transaction"])
+    expect(page.locator(".matches li strong")).to_have_text(["Braintree"] * 3)
+    expect(page.locator(".matches .nested-offer")).to_have_count(0)
+
+    two = json.dumps({"contact": {"name": "Ada Quillfeather"}, "payments": ATTEMPTS[1:3]}, indent=2)
+    paste(page, two)
+    expect(offer.get_by_role("button")).to_have_text(["Read the object at line 6 as Braintree / transaction",
+                                                      "Read the object at line 10 as Braintree / transaction",
+                                                      "Read all 2 as events"])
+    expect(page.locator(".receipt")).to_have_count(0)
+    offer.get_by_role("button", name="Read all 2 as events").click()
+    expect(receipt).to_be_focused()
+    strip = receipt.get_by_role("radiogroup", name="Events")
+    expect(strip.get_by_role("radio")).to_have_count(2)
+    expect(strip.get_by_role("radio", checked=True)).to_have_accessible_name("Event 1 of 2 · 2000")
+    expect(status(page)).to_have_text("2 events. Event 1: Do not honor")
+    expect(receipt.locator(".outcome :is(h2, h3)")).to_have_text("Do not honor")
+    assert not problems, problems
+    page.close()
+
+
+def check_batch_switcher(browser, site):
+    """A list of attempts is read as events. The strip in the receipt names the event shown, the arrows and Home and End
+    choose another, a red dot marks each event with a stop, and the box scrolls to the event without moving the page."""
+    page, problems = homepage(browser, site, height=700)
+    filler = {f"note{i:02}": f"line {i}" for i in range(1, 31)}
+    text = json.dumps([{**filler, **attempt} for attempt in ATTEMPTS], indent=2)
+    starts = [i for i, line in enumerate(text.split("\n"), 1) if line == "  {"]
+    paste(page, text)
+    receipt = page.locator(".receipt")
+    strip = receipt.get_by_role("radiogroup", name="Events")
+    radios = strip.get_by_role("radio")
+    expect(radios).to_have_count(4)
+    expect(strip).to_contain_text("Event 1 of 4 · 2001")
+    expect(radios.first).to_have_attribute("aria-checked", "true")
+    expect(radios.first).to_have_accessible_name("Event 1 of 4 · 2001")
+    expect(status(page)).to_have_text("4 events. Event 1: Insufficient funds · Stop recurring 21")
+    expect(receipt.locator(".alert b")).to_have_text(["STOP_RECURRING · 21"])
+    dots = radios.evaluate_all("""radios => radios.map((radio) => {
+        const dot = getComputedStyle(radio, "::after");
+        return dot.content === "none" ? null : dot.backgroundColor;
+    })""")
+    assert dots == [RED, None, None, None], dots
+    # The events come after the provider's link.
+    receipt.locator(".ticket a").focus()
+    page.keyboard.press(TAB)
+    expect(radios.first).to_be_focused()
+    page.evaluate("scrollTo(0, 200)")
+    top = page.evaluate("scrollY")
+    page.keyboard.press("ArrowRight")
+    expect(radios.nth(1)).to_be_focused()
+    expect(radios.nth(1)).to_have_attribute("aria-checked", "true")
+    expect(strip).to_contain_text("Event 2 of 4 · 2000")
+    expect(status(page)).to_have_text("Event 2 of 4: Do not honor")
+    expect(receipt.locator(".outcome :is(h2, h3)")).to_have_text("Do not honor")
+    expect(receipt.locator(".alert")).to_have_count(0)
+    expect(chips(page).filter(has_text="processorResponseCode")).to_have_text(
+        f"$.processorResponseCode → 2000 · L{starts[1] + 32}")
+    page.keyboard.press("End")
+    expect(radios.nth(3)).to_be_focused()
+    expect(status(page)).to_have_text("Event 4 of 4: Insufficient funds")
+    shown = line_shown(page, starts[3])
+    assert 0 <= shown[0] <= shown[1], shown
+    assert box(page).evaluate("node => node.scrollTop") > 0
+    page.keyboard.press("ArrowRight")
+    expect(radios.first).to_be_focused()
+    expect(status(page)).to_have_text("Event 1 of 4: Insufficient funds · Stop recurring 21")
+    assert box(page).evaluate("node => node.scrollTop") == 0
+    page.keyboard.press("ArrowLeft")
+    expect(radios.nth(3)).to_be_focused()
+    page.keyboard.press("Home")
+    expect(radios.first).to_be_focused()
+    assert page.evaluate("scrollY") == top, (page.evaluate("scrollY"), top)
+    # A pointer chooses an event too.
+    radios.nth(2).click()
+    expect(radios.nth(2)).to_have_attribute("aria-checked", "true")
+    expect(status(page)).to_have_text("Event 3 of 4: Payment declined")
+
+    # An event the library cannot read says so in its place.
+    paste(page, json.dumps([{"note": "hello"}, ATTEMPTS[1]], indent=2))
+    expect(status(page)).to_have_text(
+        "2 events. Event 1: No catalog match. Choose the provider and operation, or check the response.")
+    expect(radios.first).to_have_accessible_name("Event 1 of 2 · not read")
+    expect(receipt).to_contain_text("No catalog match.")
+    radios.nth(1).click()
+    expect(receipt.locator(".outcome :is(h2, h3)")).to_have_text("Do not honor")
+
+    # More than 50 shows the first 50 and says so.
+    paste(page, json.dumps([ATTEMPTS[1]] * 73))
+    expect(radios).to_have_count(50)
+    expect(receipt.locator(".receipt-note")).to_have_text(["Showing 50 of 73 events."])
+    assert not problems, problems
+    page.close()
+
+
+def check_ndjson(browser, site):
+    """Lines that each hold a response are read as events, each from its own line."""
+    page, problems = homepage(browser, site)
+    text = "\n".join(json.dumps(attempt) for attempt in ATTEMPTS) + "\n"
+    paste(page, text)
+    strip = page.get_by_role("radiogroup", name="Events")
+    expect(strip.get_by_role("radio")).to_have_count(4)
+    expect(strip).to_contain_text("Event 1 of 4 · 2001")
+    expect(status(page)).to_have_text("4 events. Event 1: Insufficient funds · Stop recurring 21")
+    expect(chips(page).filter(has_text="Code")).to_have_text(["$.processorResponseCode → 2001 · L1",
+                                                                "$.merchantAdviceCode → 21 · L1"])
+    strip.get_by_role("radio", name="Event 3 of 4 · 2046").click()
+    expect(status(page)).to_have_text("Event 3 of 4: Payment declined")
+    expect(chips(page).filter(has_text="processorResponseCode")).to_have_text("$.processorResponseCode → 2046 · L3")
+    # Show in response selects the event's own code.
+    chips(page).filter(has_text="processorResponseCode").click()
+    expect(box(page)).to_be_focused()
+    assert selected(page) == "2046", selected(page)
+    # A line that is no whole object leaves the text unread, as any JSON that does not parse.
+    paste(page, text + '{"status":')
+    expect(strip).to_have_count(0)
+    expect(page.locator(".receipt")).to_have_count(0)
+    expect(page.locator(".read-notice")).to_be_visible()
+    assert not problems, problems
+    page.close()
+
+
+def check_display_paths_hide_unknown_keys(browser, site):
+    """An object inside a list keyed by email is offered by its line and read on its own. Its paths show only words
+    from the vocabulary, so neither the list's name nor the email shows, in the result, the status or any copy."""
+    context = browser.new_context(**CLIPBOARD)
+    page = context.new_page()
+    problems = watch(page, site)
+    page.goto(site)
+    started(page)
+    words = ("subscribers", "ada.quillfeather", "example.com")
+
+    def hidden(where, text):
+        assert text and not [word for word in words if word in text], (where, text)
+
+    paste(page, json.dumps(SUBSCRIBERS, indent=2))
+    output = page.locator(".inspector-output")
+    offer = page.locator(".nested-offer")
+    expect(offer.get_by_role("button")).to_have_text(["Read the object at line 3 as Stripe / error"])
+    hidden("offer", output.evaluate("node => node.innerHTML"))
+    offer.get_by_role("button").click()
+    receipt = page.locator(".receipt")
+    expect(receipt).to_be_focused()
+    expect(receipt.locator(".receipt-note")).to_have_text(["Read from the object at line 3."])
+    expect(receipt.locator(".ticket span")).to_have_text("Part · error")
+    expect(chips(page)).to_have_text(["$.error.decline_code → lost_card · L5"])
+    expect(status(page)).to_have_text(re.compile(r"^Read from the object at line 3\. "))
+    receipt.locator(".next details.next-why > summary").click()
+    why = receipt.locator(".next .why")
+    expect(why).to_contain_text("$.error.decline_code → lost_card · line 5")
+    why.get_by_role("button", name="Copy path").click()
+    expect(page.get_by_text("Path copied.", exact=True)).to_be_visible()
+    assert page.evaluate("navigator.clipboard.readText()") == "$.*.*.error.decline_code"
+    copied = set()
+    for tab in receipt.get_by_role("tab").all():
+        tab.click()
+        hidden(tab.inner_text(), output.evaluate("node => node.innerHTML"))
+        for button in receipt.get_by_role("button", name=re.compile("^Copy")).all():
+            if button.is_visible():
+                name = button.get_attribute("aria-label") or button.inner_text()
+                button.click()
+                copied.add(name)
+                hidden(name, page.evaluate("navigator.clipboard.readText()"))
+    assert {"Copy path", "Copy decide() result", "Copy JavaScript"} <= copied, copied
+    hidden("status", status(page).inner_text())
+    hidden("title", page.title())
+    assert not problems, problems
+    page.close()
+
+    # Search's paste mode reads the same, and Copy summary, for a search row, holds none of it either.
+    page = context.new_page()
+    problems = watch(page, site)
+    page.goto(site + "docs/")
+    started(page)
+    expect(page.locator(".search-trigger[data-ready]")).to_be_visible()
+    page.keyboard.press("/")
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name="Paste response").click()
+    box(dialog).fill(json.dumps(SUBSCRIBERS, indent=2))
+    settled(dialog)
+    dialog.get_by_role("button", name="Read the object at line 3 as Stripe / error").click()
+    expect(dialog.locator(".receipt-note")).to_have_text(["Read from the object at line 3."])
+    hidden("dialog", dialog.locator(".inspector-output").evaluate("node => node.innerHTML"))
+    dialog.get_by_role("button", name="Back to search").click()
+    dialog.get_by_role("combobox", name="Code or meaning").fill("lost_card")
+    expect(dialog.locator("[role=option]").first).to_be_visible()
+    dialog.get_by_role("button", name="Copy summary").click()
+    expect(dialog.get_by_text("Ticket summary copied.", exact=True)).to_be_visible()
+    hidden("Copy summary", page.evaluate("navigator.clipboard.readText()"))
+    assert not problems, problems
+    context.close()
+
+
 CHECKS = (check_band_why, check_chip_goes_to_source, check_hover_highlights_both_ways, check_box_scrolls_to_the_first_match,
           check_edited_since_this_read, check_marks_are_solid, check_copy_icon_on_hover, check_arrow_to_a_value_out_of_view,
-          check_open_why_marks_its_line, check_tap_keeps_the_keyboard_closed, check_edit_at_line)
+          check_open_why_marks_its_line, check_tap_keeps_the_keyboard_closed, check_edit_at_line,
+          check_webhook_reads_nested_transaction, check_two_nested_hits_become_events, check_batch_switcher, check_ndjson,
+          check_display_paths_hide_unknown_keys)
 
 
 def main():

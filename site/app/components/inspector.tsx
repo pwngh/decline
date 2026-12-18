@@ -14,7 +14,7 @@ import { chipsOf, type Trace } from "../inspect/provenance.tsx";
 import { loadPanels, Receipt } from "../inspect/receipt.tsx";
 import { reveal } from "../inspect/reveal.ts";
 import { ToolLine } from "../inspect/toolline.tsx";
-import type { Answer, DecisionView, Example, MatchesView } from "../inspect/types.ts";
+import type { Answer, DecisionView, Example, MatchesView, Part } from "../inspect/types.ts";
 import "../styles/inspector.css";
 
 interface RouteFiles {
@@ -29,14 +29,16 @@ let warming: Promise<unknown> | undefined;
  * /inspect route, and the receipt's JSON and Code tabs, so a read's tabs show at once. React Router fetches
  * a route's code at its first submission and reloads the page if that fails, which would lose what was
  * pasted. Loaded here first, a failure leaves a message and a retry instead. A failed load is forgotten, so
- * the next try asks again. The box's line numbers load with it, though reading does not wait for them.
+ * the next try asks again. The box's line numbers load with it. So do a batch's events and the offers for
+ * what a response holds, so reading waits for them, though not for a failure to load them.
  */
 function warmUp() {
-  void loadMarks().catch(() => {});
+  const marks = loadMarks().catch(() => {});
   const { __reactRouterManifest: manifest } = window as { __reactRouterManifest?: { routes: Record<string, RouteFiles | undefined> } };
   const route = manifest?.routes["routes/inspect"];
   const files = route ? [route.module, route.clientActionModule].filter((file) => file !== undefined) : [];
   warming ??= Promise.all([
+    marks,
     import("../browser/engine.ts").then(({ loadEngine }) => loadEngine()),
     import("../inspect/run.ts"),
     loadPanels(),
@@ -50,7 +52,8 @@ function warmUp() {
 
 function scopeOf(view: DecisionView) {
   const { api, field, operation = "" } = view.call;
-  if (view.loaded) return view.loaded.scope;
+  const named = view.loaded ?? view.via;
+  if (named) return named.scope;
   if (view.found === "example") return "Example";
   if (view.found === "code") return `${api} / ${field}`;
   if (view.found === "detected") return `Detected · ${operation}`;
@@ -108,6 +111,11 @@ function Matches({ view, picked, onPick }: { view: MatchesView; picked?: string;
 function lineTop(node: HTMLTextAreaElement, line: number) {
   const row = node.parentElement?.querySelector(".editor-mirror")?.children[line - 1];
   return row instanceof HTMLElement ? row.offsetTop : (line - 1) * (parseFloat(getComputedStyle(node).lineHeight) || 24);
+}
+
+/** Scrolls the box so a line sits a third of the way down, without moving the caret or the page. */
+function scrollBox(node: HTMLTextAreaElement, line: number) {
+  node.scrollTop = Math.max(0, lineTop(node, line) - node.clientHeight / 3);
 }
 
 /** Keys that scroll the page when focus is not in a field. */
@@ -257,6 +265,7 @@ export function Inspector({
     for (const effect of effects) {
       // A pointer held down is selecting or dragging, so the page does not move under it.
       if (effect.type === "reveal" && output.current && !pressed.current) reveal(output.current);
+      if (effect.type === "scroll-box" && box.current) scrollBox(box.current, effect.to.line);
       if (effect.type !== "focus") continue;
       if (effect.to === "box") box.current?.focus();
       else {
@@ -444,7 +453,7 @@ export function Inspector({
       node.setSelectionRange(start, end);
       returnTo.current = from;
     }
-    node.scrollTop = Math.max(0, lineTop(node, line) - node.clientHeight / 3);
+    scrollBox(node, line);
     node.scrollIntoView({ block: "nearest" });
   }
 
@@ -471,18 +480,22 @@ export function Inspector({
     select(start, start + (lines[line - 1]?.length ?? 0), line, from);
   }
 
-  const { phase, ui, view, list, status } = state;
+  const { phase, ui, view, list, status, event } = state;
   const busy = phase.name === "typing" || phase.name === "reading";
   const example = phase.name === "example" ? phase.index : null;
   // A pick keeps its list in view, marked, while its decision is read and after.
   const matches = list ?? (view?.kind === "matches" ? { view, picked: undefined } : null);
   // Expand is for the person's own text, once it is taller than the box. So are Format and Minify, for JSON.
   const expandable = example === null && (overflow || expanded);
-  const decision = view?.kind === "decision" ? view : null;
+  // A batch's receipt is its chosen event's.
+  const batch = view?.kind === "batch" ? view : null;
+  const selected = batch ? batch.events[event]!.view : view;
+  const decision = selected?.kind === "decision" ? selected : null;
+  const parts = (view as { parts?: Part[] } | null)?.parts;
   // After a detection the menu stays on Detect and names what it found, until new text or another choice.
   // Inspect reads the same text again, so the name stays while it does.
   const kept = phase.name === "settled" || (phase.name === "reading" && (phase.cause === "inspect" || phase.cause === "inspect-key"));
-  const detected = kept && !ui.operation && decision?.found === "detected" ? operationName(decision) : "";
+  const detected = kept && !ui.operation && /^(detected|nested)$/.test(decision?.found ?? "") ? operationName(decision!) : "";
   const chips = useMemo(() => (decision ? chipsOf(decision) : []), [decision]);
   const typed = useMemo(() => textStamp(state.text), [state.text]);
   const edited = !!decision?.stamp && (decision.stamp.length !== typed.length || decision.stamp.hash !== typed.hash);
@@ -526,14 +539,15 @@ export function Inspector({
   useLayoutEffect(() => {
     const node = box.current;
     if (pasted.current && decision?.sources?.length && !edited && node) {
-      const first = Math.min(...decision.sources.map(({ value }) => value.line));
-      node.scrollTop = Math.max(0, lineTop(node, first) - node.clientHeight / 3);
+      scrollBox(node, Math.min(...decision.sources.map(({ value }) => value.line)));
     }
     pasted.current = false;
   }, [view]);
 
   const shown = useMemo(() => (example === null ? tools?.pretty(state.text) : undefined), [tools, example, state.text]);
   const formatted = shown === state.text.trim();
+  // A batch's events, as a strip in its receipt, once it has loaded with the line numbers.
+  const strip = batch && tools && <tools.Events view={batch} index={event} dispatch={dispatch} />;
 
   return (
     <div
@@ -711,8 +725,9 @@ export function Inspector({
             ))}
           </ul>
         )}
+        {parts && tools && <tools.Parts parts={parts} dispatch={dispatch} />}
         {matches && <Matches view={matches.view} picked={matches.picked} onPick={(pick) => dispatch({ type: "pick", id: pick })} />}
-        {decision && (
+        {decision ? (
           <Receipt
             // A shared link's receipt opens on the link's tab.
             key={decision.tab && (decision as Answer).ticket}
@@ -722,7 +737,10 @@ export function Inspector({
             level={level}
             trace={trace}
             onCopy={copy}
+            head={strip}
           />
+        ) : (
+          strip
         )}
         {copied}
       </div>

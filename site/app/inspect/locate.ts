@@ -6,7 +6,7 @@ import type { DecideCall, SignalSource, Span } from "./types.ts";
 import { isSegment } from "./vocabulary.ts";
 
 /** A key, or an index into an array. */
-type Step = string | number;
+export type Step = string | number;
 
 interface Leaf {
   steps: Step[];
@@ -48,7 +48,7 @@ export function stepsOf(path: string): Step[] {
 }
 
 /** A path as the receipt shows it: indexes as [n], vocabulary keys by name, any other key as *. */
-function shown(steps: Step[], scopes: readonly string[]) {
+export function shown(steps: Step[], scopes: readonly string[]) {
   return `$${steps.map((step) => (typeof step === "number" ? `[${step}]` : isSegment(step, scopes) ? `.${step}` : ".*")).join("")}`;
 }
 
@@ -131,8 +131,10 @@ function without(value: unknown, steps: Step[]): unknown {
  * They rank by how many of the field's keys they match, then by sharing a parent with the most other
  * signals, then the shallower. Where more than one matches as many keys, the first in that order whose
  * removal changes the signal, decided again, is the one: an order's status sits beside its captures'.
+ * A response read from inside the text, such as one event of several, has its paths from the whole text's
+ * root, where `root` leads to it, and from its own.
  */
-export function locate(read: Read, text: string, signals: Signal[], engine: Engine, call: DecideCall): SignalSource[] {
+export function locate(read: Read, text: string, signals: Signal[], engine: Engine, call: DecideCall, root: Step[] = []): SignalSource[] {
   const leaves = leavesOf(read);
   const found = signals.map((signal) => candidates(leaves, signals, signal));
   const top = found.map((list) => [...list].sort((a, b) => b.matched - a.matched || a.leaf.steps.length - b.leaf.steps.length)[0]);
@@ -163,8 +165,9 @@ export function locate(read: Read, text: string, signals: Signal[], engine: Engi
         }
       }
     }
-    const path = shown(chosen.steps, engine.scopes);
-    sources.push({ signal: i, path, local: path, key: chosen.key ?? chosen.span, value: inner(text, chosen.span) });
+    const local = shown(chosen.steps, engine.scopes);
+    const path = shown([...root, ...chosen.steps], engine.scopes);
+    sources.push({ signal: i, path, local, key: chosen.key ?? chosen.span, value: inner(text, chosen.span) });
   });
   return sources;
 }

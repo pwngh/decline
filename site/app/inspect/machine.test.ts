@@ -6,7 +6,7 @@ import { describe, test } from "node:test";
 import { createEngine } from "./engine.ts";
 import { initial, READING, reduce, type Effect, type Event, type State } from "./machine.ts";
 import { inspectText, loadRow } from "./run.ts";
-import type { Example, InspectorView, MessageView } from "./types.ts";
+import type { BatchView, Example, InspectorView, MessageView, Part } from "./types.ts";
 
 const root = new URL("../../../", import.meta.url);
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -370,6 +370,36 @@ describe("R16: a pick", () => {
   });
 });
 
+describe("R17: a part", () => {
+  const CRM = JSON.stringify(
+    { contact: { name: "Ada Quillfeather" }, lastPayment: { status: "processor_declined", processorResponseCode: "2001" } },
+    null,
+    2,
+  );
+
+  test("reads an object inside an unrecognized response on its own, then shows and focuses the receipt", () => {
+    const start = settledOn(CRM);
+    const [part] = (start.view as { parts?: Part[] }).parts ?? [];
+    assert.deepEqual(part, { path: "$.lastPayment", label: "Read the object at line 5 as Braintree / transaction" });
+    const { state, effects } = after(start, { type: "part", path: part.path });
+    assert.deepEqual(state.phase, { name: "reading", cause: "part", slow: false });
+    assert.deepEqual(state.commit, { ticket: start.ticket + 1, cause: "part" });
+    assert.deepEqual(submits(effects)[0]?.fields, { text: CRM, operation: "", part: "$.lastPayment", ticket: String(start.ticket + 1) });
+    const shown = after(state, answer(state, inspectText(engine, { text: CRM, operation: "", part: part.path })));
+    assert.equal(shown.state.view?.kind, "decision");
+    assert.deepEqual(shown.state.status, { text: "Read from the object at line 5. Insufficient funds", quiet: true });
+    assert.deepEqual(
+      shown.effects.filter((effect) => effect.type === "reveal" || effect.type === "focus"),
+      [{ type: "reveal" }, { type: "focus", to: "receipt" }],
+    );
+  });
+
+  test("waits for the response to be read", () => {
+    const typing = after(settledOn(CRM), { type: "input", text: `${CRM} `, cause: "type" }).state;
+    assert.equal(after(typing, { type: "part", path: "$.lastPayment" }).effects.length, 0);
+  });
+});
+
 describe("R18: Close", () => {
   const CUT = STRIPE.slice(0, -2);
 
@@ -460,6 +490,36 @@ describe("R23 and R24: reading again", () => {
     assert.deepEqual(submits(effects)[0]?.fields, { text: "", operation: "", shared: "#inspect=x", ticket: "2" });
     assert.deepEqual(state.commit, { ticket: 2, cause: "retry" });
     assert.equal(after(settledOn(STRIPE), { type: "retry" }).effects.length, 0);
+  });
+});
+
+describe("R25: a batch's events", () => {
+  const ATTEMPTS = JSON.stringify(
+    [
+      { status: "processor_declined", processorResponseCode: "2001", merchantAdviceCode: "21" },
+      { status: "processor_declined", processorResponseCode: "2000" },
+    ],
+    null,
+    2,
+  );
+
+  test("a batch settles on its first event; another shows with its status and the box scrolled to it", () => {
+    const start = settledOn(ATTEMPTS);
+    assert.equal(start.view?.kind, "batch");
+    assert.equal(start.event, 0);
+    assert.deepEqual(start.status, { text: "2 events. Event 1: Insufficient funds · Stop recurring 21", quiet: true });
+    const { state, effects } = after(start, { type: "event", index: 1 });
+    assert.equal(state.event, 1);
+    assert.deepEqual(state.status, { text: "Event 2 of 2: Do not honor", quiet: true });
+    // Never a reveal: the page stays where it is.
+    assert.deepEqual(effects, [{ type: "scroll-box", to: (start.view as BatchView).events[1]!.at }]);
+    const again = after(state, { type: "inspect", key: false }).state;
+    assert.equal(after(again, answer(again, read(ATTEMPTS))).state.event, 0);
+  });
+
+  test("changes nothing outside a batch or past its end", () => {
+    assert.equal(after(settledOn(STRIPE), { type: "event", index: 0 }).effects.length, 0);
+    assert.equal(after(settledOn(ATTEMPTS), { type: "event", index: 2 }).effects.length, 0);
   });
 });
 

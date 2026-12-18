@@ -18,7 +18,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent)]
 from browser import BASE, BUILD, CLIPBOARD, ENGINE, launch, Pages, started  # noqa: E402
 from inspector import BRAINTREE, clipboard, literals_of, paste, response_literals, settled, show, watch  # noqa: E402
 from leaks import leaks, RESPONSES, unfold  # noqa: E402
-from receipt import real_paste  # noqa: E402
+from receipt import ATTEMPTS, real_paste  # noqa: E402
 
 KEPT = "JSON.stringify([{...localStorage}, {...sessionStorage}, document.cookie])"
 EMPTY = '[{},{},""]'
@@ -219,6 +219,19 @@ VERSION = json.loads((BUILD / "catalog.json").read_text(encoding="utf-8"))["data
 EXAMPLE = f"#receipt=1&p=braintree&o=transaction&f=processorResponseCode:2001&f=merchantAdviceCode:21&t=summary&c={VERSION}"
 EXAMPLE_TEXT = json.dumps({"processorResponseCode": "2001", "merchantAdviceCode": "21"}, indent=2)
 WEBHOOK = (Path(__file__).resolve().parent / "fixtures/braintree-webhook.json").read_text(encoding="utf-8")
+# The webhook's link: the transaction its subject holds, by its seven codes, the primary first, then the stop, then the
+# rest. And its codes as the box shows them.
+WEBHOOK_ITEMS = (("processorResponseCode", "2001"), ("merchantAdviceCode", "21"), ("status", "processor_declined"),
+                 ("processorResponseType", "soft_declined"), ("avsPostalCodeResponseCode", "M"),
+                 ("avsStreetAddressResponseCode", "M"), ("cvvResponseCode", "M"))
+WEBHOOK_LINK = ("#receipt=1&p=braintree&o=transaction" + "".join(f"&f={field}:{code}" for field, code in WEBHOOK_ITEMS)
+                + f"&t=summary&c={VERSION}")
+WEBHOOK_TEXT = json.dumps(dict(WEBHOOK_ITEMS), indent=2)
+# What would say where a read sat in the text: the keys around it, a path or an index, a line or a column.
+PLACES = re.compile(r"subject|subscription|transactions|customer|attempts|\$|%24|\[|%5B|\bline\b|\bcolumn\b", re.I)
+# What would say where a read sat in a note, whose catalog text has words of its own: the receipt's line on where it was
+# read, a path or an index, a line or a column.
+NOTE_PLACES = re.compile(r"Read from|\$\.|\[\d|\bline \d|\bcolumn \d")
 ADDRESS = "[location.href, history.length, document.title]"
 
 
@@ -308,11 +321,12 @@ def shown_leaks(page):
 
 def check_copy_link_codes_only(browser, site):
     """Copy link holds the provider, the operation or API, field names with their catalog codes, the tab and the
-    catalog version, and nothing else pasted: not for the webhook, any response with personal details, an email used as
-    a key or a name used as a plan. A typed code and the field picked for it give a link to that row. The link names the
-    tab open at the press, and the notice says what it holds."""
+    catalog version, and nothing else pasted: not for any response with personal details, an email used as a key or a
+    name used as a plan. The webhook links the transaction its subject holds by its codes, and not where it sat. A typed
+    code and the field picked for it give a link to that row. The link names the tab open at the press, and the notice
+    says what it holds."""
     context, page, problems = homepage(browser, site, **CLIPBOARD)
-    texts = {"Braintree webhook": WEBHOOK, **{what: json.dumps(response, indent=2) for what, response in RESPONSES.items()},
+    texts = {**{what: json.dumps(response, indent=2) for what, response in RESPONSES.items()},
              "An email as a key": json.dumps({**CODES, "subscribers": {EMAIL: {"plan": "quillfeather"}}}, indent=2)}
     for what, text in texts.items():
         detect(page)
@@ -322,6 +336,10 @@ def check_copy_link_codes_only(browser, site):
         assert link.startswith(site) and LINK.fullmatch(link[len(site):]), (what, link)
         assert not leaks(link) and "quillfeather" not in link.lower(), (what, link)
         expect(notice(page)).to_have_text(re.compile("^" + re.escape(COPIED) + r"( \d+ fields? without a catalog entry (is|are) left out\.)?$"))
+    detect(page)
+    real_paste(page, WEBHOOK)
+    settled(page)
+    assert copy_link(page) == site + WEBHOOK_LINK
 
     # A receipt with no catalog code has nothing to link to.
     paste(page, '{"processorResponseCode": "zq7v"}', "braintree transaction")
@@ -561,10 +579,133 @@ def check_shown_holds_no_secrets(browser, site):
     context.close()
 
 
+def check_webhook_link_opens_its_transaction(browser, site):
+    """The webhook's link opens the receipt of the transaction its subject holds: the same decide() result, as a shared
+    link, with the transaction's codes in the box and nothing else from the webhook, not even where the transaction
+    sat."""
+    context, page, problems = homepage(browser, site, **CLIPBOARD)
+    real_paste(page, WEBHOOK)
+    settled(page)
+    expect(receipt(page).locator(".ticket span")).to_have_text("Detected · transaction")
+    link = copy_link(page)
+    assert link == site + WEBHOOK_LINK and not PLACES.search(link), link
+    show(page, "JSON")
+    result = page.locator(".receipt-panel pre code").inner_text()
+    assert '"merchantAdviceCode"' in result, result
+    opened = context.new_page()
+    seen = watch(opened, site)
+    opened.goto(link)
+    started(opened)
+    expect(receipt(opened).locator(".ticket span")).to_have_text("Shared link")
+    expect(receipt(opened).locator(".outcome :is(h2, h3)")).to_have_text("Insufficient funds")
+    expect(receipt(opened).locator(".alert b")).to_have_text(["STOP_RECURRING · 21"])
+    expect(receipt(opened).locator(".receipt-note")).to_have_count(0)
+    expect(box(opened)).to_have_value(WEBHOOK_TEXT)
+    show(opened, "JSON")
+    assert opened.locator(".receipt-panel pre code").inner_text() == result
+    shown = " ".join((opened.locator(".inspector-output").inner_text(), *opened.get_by_role("status").all_inner_texts()))
+    for word in ("subject", "subscription", "transactions", "Marisol", "brindlewick", "sub_9qk2"):
+        assert word not in shown, (word, shown)
+    assert not seen, seen
+    assert not problems, problems
+    context.close()
+
+
+def check_copy_link_on_events_and_parts(browser, site):
+    """Copy link on an event links the event shown, and on a part the object read, each by that decision's codes alone:
+    no other event's, and not the path, line or column it was read from."""
+    context, page, problems = homepage(browser, site, **CLIPBOARD)
+
+    def braintree(code, stop=""):
+        return (f"{site}#receipt=1&p=braintree&o=transaction&f=processorResponseCode:{code}{stop}"
+                f"&f=status:processor_declined&t=summary&c={VERSION}")
+
+    links = [braintree("2001", "&f=merchantAdviceCode:21"), braintree("2000"), braintree("2046"), braintree("2001")]
+    radios = receipt(page).get_by_role("radiogroup", name="Events").get_by_role("radio")
+
+    def copied(event):
+        radios.nth(event).click()
+        expect(radios.nth(event)).to_have_attribute("aria-checked", "true")
+        link = copy_link(page)
+        assert not PLACES.search(link), link
+        return link
+
+    detect(page)
+    paste(page, json.dumps(ATTEMPTS, indent=2))
+    expect(radios).to_have_count(4)
+    assert [copied(event) for event in (1, 3, 0)] == [links[1], links[3], links[0]]
+
+    record = json.dumps({"customer": {"email": EMAIL}, "attempts": ATTEMPTS}, indent=2)
+    offers = page.locator(".nested-offer").get_by_role("button")
+    paste(page, record)
+    expect(offers.last).to_have_text("Read all 4 as events")
+    offers.nth(1).click()
+    settled(page)
+    expect(receipt(page).locator(".ticket span")).to_have_text("Part · transaction")
+    link = copy_link(page)
+    assert link == links[1] and not PLACES.search(link), link
+
+    paste(page, "")
+    paste(page, record)
+    offers.last.click()
+    settled(page)
+    expect(radios).to_have_count(4)
+    assert [copied(event) for event in (2, 0)] == [links[2], links[0]]
+    assert not problems, problems
+    context.close()
+
+
+def check_copy_note_on_events_and_parts(browser, site):
+    """Copy note on an event writes the note of the event shown, and on a part or the webhook the note of the object
+    read: the note each has when pasted alone, whose link is the one Copy link writes for it, and nothing that says
+    where it was read from, no path, line or column. An event with no catalog code has its note too, without a link."""
+    context, page, problems = homepage(browser, site, **CLIPBOARD)
+    attempts = [ATTEMPTS[0], ATTEMPTS[1], {"processorResponseCode": "zq7v"}]
+    alone = []
+    for attempt in attempts:
+        paste(page, json.dumps(attempt, indent=2), "braintree transaction")
+        alone.append(copy_note(page))
+    assert alone[2] == "\n".join(["Invalid for this field · Braintree / transaction",
+                                  "Read: `processorResponseCode` (a value the library does not accept)",
+                                  f"decline {VERSION}"]), alone
+
+    radios = receipt(page).get_by_role("radiogroup", name="Events").get_by_role("radio")
+    paste(page, json.dumps(attempts, indent=2), "braintree transaction")
+    expect(radios).to_have_count(3)
+    for event in (1, 2, 0):
+        radios.nth(event).click()
+        expect(radios.nth(event)).to_have_attribute("aria-checked", "true")
+        note = copy_note(page)
+        assert note == alone[event] and not NOTE_PLACES.search(note), (event, note)
+        if event != 2:
+            assert note.endswith(f"decline {VERSION} · {copy_link(page)}"), (event, note)
+
+    detect(page)
+    paste(page, json.dumps({"customer": {"email": EMAIL}, "attempts": ATTEMPTS}, indent=2))
+    page.locator(".nested-offer").get_by_role("button").nth(1).click()
+    settled(page)
+    expect(receipt(page).locator(".ticket span")).to_have_text("Part · transaction")
+    note = copy_note(page)
+    assert note == alone[1] and not NOTE_PLACES.search(note), note
+
+    paste(page, WEBHOOK_TEXT, "braintree transaction")
+    transaction = copy_note(page)
+    detect(page)
+    real_paste(page, WEBHOOK)
+    settled(page)
+    expect(receipt(page).locator(".ticket span")).to_have_text("Detected · transaction")
+    note = copy_note(page)
+    assert note == transaction and note.endswith(f"decline {VERSION} · {site}{WEBHOOK_LINK}"), note
+    assert not NOTE_PLACES.search(note), note
+    assert not problems, problems
+    context.close()
+
+
 CHECKS = (check_code_tab_follows_install, check_reproduction_fallback, check_reproduction_leaves_out_identifiers,
           check_code_tab_inlines_only_codes, check_code_tab_names_the_release, check_copy_link_codes_only,
-          check_copy_note, check_note_holds_no_secrets, check_receipt_link_loads, check_receipt_link_rejects_junk,
-          check_address_never_changes, check_receipt_link_elsewhere_opens_the_dialog,
+          check_webhook_link_opens_its_transaction, check_copy_link_on_events_and_parts,
+          check_copy_note_on_events_and_parts, check_copy_note, check_note_holds_no_secrets, check_receipt_link_loads,
+          check_receipt_link_rejects_junk, check_address_never_changes, check_receipt_link_elsewhere_opens_the_dialog,
           check_receipt_link_after_back_forward, check_shown_holds_no_secrets)
 
 

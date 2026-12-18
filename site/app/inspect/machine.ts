@@ -3,7 +3,7 @@
 // shown only when its ticket is the latest, so a late one never overwrites newer text, a newer operation
 // or a cleared box.
 import { statusFor, stopsEarly } from "./outcome.ts";
-import type { Example, InspectorView, MatchesView } from "./types.ts";
+import type { Example, InspectorView, MatchesView, Span } from "./types.ts";
 
 /** What started a read, which decides whether its result is scrolled into view (4.4 of the spec). */
 export type Cause =
@@ -16,6 +16,7 @@ export type Cause =
   | "example"
   | "operation"
   | "pick"
+  | "part"
   | "close"
   | "load"
   | "retry"
@@ -51,6 +52,8 @@ export interface SubmitFields {
   shared?: string;
   close?: "1";
   link?: string;
+  /** The canonical path of an object or list inside the response, to read on its own. */
+  part?: string;
 }
 
 export interface Status {
@@ -67,6 +70,8 @@ export interface State {
   view: InspectorView | null;
   /** The matches a pick came from, listed above the pick's decision. */
   list: { view: MatchesView; picked: string } | null;
+  /** The event a batch's receipt shows. */
+  event: number;
   /** The text and operation the shown view was read from, so typing back to them reads nothing. */
   read: { text: string; operation: string } | null;
   status: Status;
@@ -88,6 +93,10 @@ export type Event =
   | { type: "slow" }
   | { type: "operation"; value: string }
   | { type: "pick"; id: string }
+  /** An object or list inside the response, offered by its line. */
+  | { type: "part"; path: string }
+  /** Another of a batch's events. */
+  | { type: "event"; index: number }
   | { type: "close" }
   | { type: "example"; index: number }
   | { type: "clear" }
@@ -109,6 +118,8 @@ export type Effect =
   | { type: "cancel"; name: "debounce" | "slow" }
   | { type: "reveal" }
   | { type: "focus"; to: "receipt" | "first-match" | "first-action" | "box" }
+  /** Scrolls the box to a place in its text, as an event's, without moving the caret. */
+  | { type: "scroll-box"; to: Span }
   | { type: "listen-online" };
 
 /** Typing pauses this long before the text is read. */
@@ -127,6 +138,7 @@ const REVEALS = new Set<Cause>([
   "example",
   "operation",
   "pick",
+  "part",
   "close",
   "load",
   "retry",
@@ -166,6 +178,7 @@ export function initial(examples: Example[]): State {
     text: "",
     view: null,
     list: null,
+    event: 0,
     read: null,
     // Nothing is announced on load. An example says what it shows once it is chosen.
     status: QUIET,
@@ -245,6 +258,15 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
       if (!list) return unchanged;
       return submit({ ...state, list: { view: list, picked: event.id } }, "pick", { text: "", operation: "", pick: event.id });
     }
+    case "part":
+      if (phase.name !== "settled") return unchanged;
+      return submit(state, "part", { text: state.text, operation: ui.operation, part: event.path });
+    case "event": {
+      // The page stays where it is. Only the box moves, to where the event is.
+      const shown = state.view?.kind === "batch" && state.view.events[event.index];
+      if (!shown) return unchanged;
+      return { state: { ...state, event: event.index, status: { text: shown.status, quiet: true } }, effects: [{ type: "scroll-box", to: shown.at }] };
+    }
     case "close":
       // Only JSON that stops early, with something left to read once closed, offers this.
       if (phase.name !== "settled" || state.view?.kind !== "invalid" || !state.view.error.closable) return unchanged;
@@ -291,17 +313,18 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
       }
       const owed = state.commit?.ticket === event.ticket ? state.commit.cause : undefined;
       const effects: Effect[] = [cancel];
+      const receipt = view.kind === "decision" || view.kind === "batch";
       if (owed) {
         effects.push({ type: "reveal" });
         // Only the Inspect button, a loaded row and a link hand focus to the result: their job is done. Elsewhere focus stays.
-        if ((owed === "inspect" || owed === "load" || owed === "link") && view.kind === "decision") effects.push({ type: "focus", to: "receipt" });
+        if ((owed === "inspect" || owed === "load" || owed === "link") && receipt) effects.push({ type: "focus", to: "receipt" });
         if (owed === "inspect" && view.kind === "matches") effects.push({ type: "focus", to: "first-match" });
         if (owed === "inspect" && view.kind === "invalid" && (!stopsEarly(view.error) || view.error.closable)) {
           effects.push({ type: "focus", to: "first-action" });
         }
-        // The Close button goes away with the read, so focus moves to what took its place.
-        if (owed === "close") {
-          effects.push({ type: "focus", to: view.kind === "decision" ? "receipt" : view.kind === "matches" ? "first-match" : "box" });
+        // The Close and part buttons go away with the read, so focus moves to what took its place.
+        if (owed === "close" || owed === "part") {
+          effects.push({ type: "focus", to: receipt ? "receipt" : view.kind === "matches" ? "first-match" : "box" });
         }
       }
       // A loaded row or a link puts the text it was read from in the box, without reading it again.
@@ -314,6 +337,7 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
           view,
           // A pick keeps the list it came from. Any other result replaces it.
           list: phase.cause === "pick" ? state.list : null,
+          event: 0,
           read: { text: next.text, operation: next.ui.operation },
           status: statusFor(view),
           commit: null,

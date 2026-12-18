@@ -21,7 +21,7 @@ export interface DecisionView {
    * How the operation was found: chosen, detected by its keys or the only one whose fields match. An
    * example shown as built says so instead.
    */
-  found: "example" | "chosen" | "detected" | "fields" | "code" | "load" | "link";
+  found: "example" | "chosen" | "detected" | "fields" | "code" | "load" | "link" | "nested" | "part";
   /**
    * A catalog row loaded from search or Side by side, or a receipt's link: the text the box takes, the
    * operation that reads it, and how the receipt and the status name the row or the link.
@@ -29,6 +29,10 @@ export interface DecisionView {
   loaded?: { text: string; operation: string; scope: string; status: string };
   /** The Side by side pair on the homepage whose codes mean what this decision says, by its place there. */
   pair?: number;
+  /** The object inside the text that was read: a documented wrapper's, or a part someone chose. */
+  via?: Via;
+  /** Objects inside a response the library did not recognize that read as responses of their own. */
+  parts?: Part[];
   /** What reading the text took beyond plain JSON, such as a trailing comma or closed brackets. */
   repairs?: Repair[];
   /** Where each value the decision read sits in the text, for a response read as JSON. */
@@ -92,6 +96,29 @@ export interface Reproduction {
   response: Record<string, unknown>;
   /** It needed a literal from operations.json besides the signals' own values. */
   literals: boolean;
+}
+
+/**
+ * The object inside the text a decision was read from, and how the receipt and the status say so. Its path
+ * names only words from the vocabulary, and a part is named by its line, never by its keys.
+ */
+export interface Via {
+  /** Such as `$.subject.subscription.transactions[0]`, with any key outside the vocabulary as `*`. */
+  path: string;
+  line: number;
+  /** The receipt's note: "Read from subject.subscription.transactions[0]." or "Read from the object at line 12." */
+  note: string;
+  /** What the status says first: "Read from transactions[0]. " */
+  status: string;
+  /** The ticket's scope: "Detected · transaction" or "Part · transaction". */
+  scope: string;
+}
+
+/** An offer to read an object inside an unrecognized response, or all of an array's, by a canonical path. */
+export interface Part {
+  path: string;
+  /** "Read the object at line 12 as Braintree / transaction" or "Read all 2 as events". */
+  label: string;
 }
 
 /** Where the value of one of a decision's signals sits in the text it was read from. */
@@ -175,6 +202,7 @@ export interface Match {
 
 export interface MatchesView {
   kind: "matches";
+  parts?: Part[];
   /** True when the input was a bare code rather than a field and value. */
   bare: boolean;
   /** True for the rows an old `#inspect=` link names. */
@@ -197,6 +225,7 @@ export interface InvalidView {
 /** The response fits more than one operation. */
 export interface ChoiceView {
   kind: "choose";
+  parts?: Part[];
   operations: { value: string; label: string }[];
 }
 
@@ -209,6 +238,7 @@ export interface MessageView {
   search?: string;
   /** The catalog did not load, so the same input can be tried again. */
   retry?: boolean;
+  parts?: Part[];
 }
 
 export type MessageReason =
@@ -230,7 +260,32 @@ export type MessageReason =
   | "stops-early"
   | "invalid-json";
 
-export type InspectorView = DecisionView | MatchesView | ChoiceView | MessageView | InvalidView;
+/** One response of several pasted together: where it sits, what it says and whether it has a stop. */
+export interface EventView {
+  /** The code the event's receipt is headed by, such as "2001". */
+  label: string;
+  /** What the status says once it is chosen: "Event 2 of 4: Do not honor". */
+  status: string;
+  /** The event's place in the text. */
+  at: Span;
+  /** How many bands the event's receipt has. */
+  stops: number;
+  view: DecisionView | MessageView;
+}
+
+/** Several responses pasted together: a list of them, one per line, or the ones an unrecognized response holds. */
+export interface BatchView {
+  kind: "batch";
+  shape: "array" | "ndjson" | "nested";
+  events: EventView[];
+  /** How many there were, of which the first 50 are events. */
+  total: number;
+  /** What the status says of the batch: "4 events. Event 1: Insufficient funds". */
+  status: string;
+  stamp: TextStamp;
+}
+
+export type InspectorView = DecisionView | MatchesView | ChoiceView | MessageView | InvalidView | BatchView;
 
 /** A view read in the browser, with the number of the submission it answers, so a late one can be dropped. */
 export type Answer = InspectorView & { ticket: number };

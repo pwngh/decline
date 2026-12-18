@@ -9,7 +9,9 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type React
 import type { Traced } from "./editor.tsx";
 import "../styles/marks.css";
 
-// Format and Minify load here too: only the person's own text uses them, never the first example.
+// Format and Minify load here too: only the person's own text uses them, never the first example. So do a
+// batch's events and the offers for what an unrecognized response holds, which only a read shows.
+export { Events, Parts } from "./events.tsx";
 export { pretty, reindent, replaceText } from "./format.ts";
 
 export interface MarksProps {
