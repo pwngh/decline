@@ -9,7 +9,7 @@ import { formatLink, linkNotice } from "./link.ts";
 import { same } from "./reproduce.ts";
 import { inspectText } from "./run.ts";
 import { readLink } from "./share.ts";
-import type { DecisionView, InspectorView, MatchesView, MessageView, ShareSpec } from "./types.ts";
+import type { BatchView, DecisionView, InspectorView, MatchesView, MessageView, ShareSpec } from "./types.ts";
 
 const root = new URL("../../../", import.meta.url);
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -34,6 +34,13 @@ const message = (view: InspectorView) => (view as MessageView).text;
 const BAD = "This link could not be read. It may be cut off or belong to another catalog.";
 const NEWER = "This link needs a newer version of this page.";
 const EXAMPLE = `${ORIGIN}${BASE}#receipt=1&p=braintree&o=transaction&f=processorResponseCode:2001&f=merchantAdviceCode:21&t=summary&c=${VERSION}`;
+/** A Braintree subscription webhook, whose subject holds the transaction that failed. */
+const WEBHOOK = readFileSync(new URL("site/test/fixtures/braintree-webhook.json", root), "utf8");
+/** The webhook's link: the transaction's seven codes, the primary first, then the stop, then the rest. */
+const WEBHOOK_LINK =
+  `${ORIGIN}${BASE}#receipt=1&p=braintree&o=transaction&f=processorResponseCode:2001&f=merchantAdviceCode:21` +
+  `&f=status:processor_declined&f=processorResponseType:soft_declined&f=avsPostalCodeResponseCode:M` +
+  `&f=avsStreetAddressResponseCode:M&f=cvvResponseCode:M&t=summary&c=${VERSION}`;
 
 test("the first example's link names its operation and its two codes", () => {
   const view = read({ processorResponseCode: "2001", merchantAdviceCode: "21" }, "braintree transaction");
@@ -105,6 +112,39 @@ test("a link opens on its tab, with its codes in the box and the receipt it was 
   assert.ok(same(opened.result, view.result));
   assert.equal(opened.madeWith, undefined);
   assert.equal(link(opened.share, "Code"), link(view.share, "Code"));
+});
+
+test("the webhook links the transaction its subject holds by its codes alone, and the link opens that receipt", () => {
+  const view = decision(inspectText(engine, { text: WEBHOOK, operation: "" }));
+  assert.equal(view.found, "nested");
+  assert.equal(link(view.share), WEBHOOK_LINK);
+  const opened = decision(open(WEBHOOK_LINK));
+  assert.ok(same(opened.result, view.result));
+  // Nothing in the link says where the transaction sat, so the receipt it opens cannot either.
+  assert.equal(opened.via, undefined);
+  assert.equal(opened.loaded?.scope, "Shared link");
+});
+
+test("a part and each event link their own codes, and never where they were read from", () => {
+  const attempts = [
+    { status: "processor_declined", processorResponseCode: "2001", merchantAdviceCode: "21" },
+    { status: "processor_declined", processorResponseCode: "2046" },
+  ];
+  const codes = (code: string, stop = "") =>
+    `${ORIGIN}${BASE}#receipt=1&p=braintree&o=transaction&f=processorResponseCode:${code}${stop}&f=status:processor_declined&t=summary&c=${VERSION}`;
+  const links = [codes("2001", "&f=merchantAdviceCode:21"), codes("2046")];
+  const text = JSON.stringify({ customer: { email: "ada.quillfeather@example.com" }, attempts }, null, 2);
+  const part = decision(inspectText(engine, { text, operation: "", part: "$.attempts[1]" }));
+  assert.equal(part.found, "part");
+  assert.equal(link(part.share), links[1]);
+  // The list inside the record, the list on its own and its lines.
+  const lines = attempts.map((attempt) => JSON.stringify(attempt)).join("\n");
+  const lists = [{ text, part: "$.attempts" }, { text: JSON.stringify(attempts) }, { text: lines }];
+  for (const list of lists) {
+    const batch = inspectText(engine, { operation: "", ...list }) as BatchView;
+    assert.equal(batch.kind, "batch", list.text);
+    assert.deepEqual(batch.events.map(({ view }) => link((view as DecisionView).share)), links);
+  }
 });
 
 test("a link made with another catalog says so", () => {
