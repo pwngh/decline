@@ -98,9 +98,10 @@ class Page(HTMLParser):
         if tag not in VOID:
             region = tag if tag == "main" or attrs.get("id") == "sections" else None
             # The published pages add Copy buttons and example results with scripts, or hide a control
-            # until its script runs. None of that is in their HTML.
+            # until its script runs. None of that is in their HTML. The new pages add each function's
+            # returned fields and examples, and a label for each tab of a set.
             silent = (tag in ("script", "style", "title") or (tag == "button" and "hidden" in attrs)
-                      or attrs.get("class") in ("copy", "result"))
+                      or attrs.get("class") in ("copy", "result", "returns") or "data-tab" in attrs)
             self._open.append((tag, region, silent))
         if tag not in INLINE:
             self._add_text(" ")
@@ -157,6 +158,64 @@ class Page(HTMLParser):
             self.inline_scripts[-1] += data
 
 
+class JsonViews(HTMLParser):
+    """Each result a page shows: its label, the JSON in its lines and folds, and the line numbers a fold skips."""
+
+    def __init__(self, html):
+        super().__init__()
+        self.views, self._open, self._view, self._part = [], [], None, None
+        self.feed(html)
+
+    def handle_starttag(self, tag, pairs):
+        attrs = dict(pairs)
+        classes = attrs.get("class", "").split()
+        if tag not in VOID:
+            self._open.append("fold" if tag == "details" and "json-fold" in classes else tag)
+        if "json-view" in classes:
+            self._view = {"example": attrs.get("data-example"), "label": None, "lines": [], "folds": [],
+                          "depth": len(self._open)}
+            self.views.append(self._view)
+        elif self._view is None:
+            return
+        if tag == "details" and "json-fold" in classes:
+            self._view["folds"].append({"path": attrs["data-path"], "lines": int(attrs["data-lines"]),
+                                        "same": attrs.get("data-same"), "line": None, "hidden": 0, "skips": 0})
+        if tag == "span" and self._view["label"] is None and self._open[-2:-1] == ["div"]:
+            self._part = "label"
+        if tag == "code" and self._open[-2:-1] in (["pre"], ["summary"]):
+            self._part = self._open[-2]
+            self._view["lines"].append("")
+        if tag == "i" and (skip := re.fullmatch(r"skip-(\d+)", attrs.get("class", ""))):
+            self._view["folds"][-1]["skips"] += int(skip[1])
+
+    def handle_endtag(self, tag):
+        if tag in VOID:
+            return
+        self._open.pop()
+        if self._view is None:
+            return
+        if tag == "code" and self._part in ("pre", "summary"):
+            lines = self._view["lines"].pop().split("\n")
+            if self._part == "summary":
+                self._view["folds"][-1]["line"] = len(self._view["lines"]) + 1
+            elif "fold" in self._open:
+                self._view["folds"][-1]["hidden"] = len(lines)
+            self._view["lines"].extend(lines)
+            self._part = None
+        if tag == "span" and self._part == "label":
+            self._part = None
+        if len(self._open) < self._view["depth"]:
+            self._view = None
+
+    def handle_data(self, data):
+        if self._view is None:
+            return
+        if self._part == "label":
+            self._view["label"] = (self._view["label"] or "") + data
+        elif self._part in ("pre", "summary"):
+            self._view["lines"][-1] += data
+
+
 def cut(html, ids):
     """A page without the sections that have these ids, and the sections cut out, by id."""
     sections = {}
@@ -188,6 +247,54 @@ def moved(address, here=None):
     if here and address.startswith(BASE + "?q="):
         address = here + address.removeprefix(BASE)
     return address
+
+
+EXAMPLES_FILE = SITE / "app/returns/examples.json"
+EXAMPLES = json.loads(EXAMPLES_FILE.read_text(encoding="utf-8"))
+# The JavaScript client's own text for each example, printed as the build prints it.
+NODE_EXAMPLES = r"""
+import * as client from "@pwngh/decline";
+import { readFileSync } from "node:fs";
+const { returns } = JSON.parse(readFileSync(process.argv[1], "utf8"));
+const printed = {};
+for (const entry of Object.values(returns).flat()) {
+  let result = entry.call === "processors" ? client.processors() : client[entry.call](entry.input);
+  if (entry.select) result = result.find((item) => Object.entries(entry.select).every(([key, value]) => item[key] === value));
+  printed[entry.id] = JSON.stringify(result, null, 2);
+}
+process.stdout.write(JSON.stringify(printed));
+"""
+PYTHON_CALLS = {"decide": "decide", "lookup": "lookup", "inspect": "inspect", "inspectBatch": "inspect_many",
+                "detectAndInspect": "detect_and_inspect", "processors": "processors"}
+
+
+def python_result(entry):
+    """What the Python client returns for an examples.json call."""
+    function = getattr(decline, PYTHON_CALLS[entry["call"]])
+    result = function() if entry["call"] == "processors" else function(entry["input"])
+    if isinstance(entry.get("select"), dict):
+        result, = [item for item in result if all(item.get(key) == value for key, value in entry["select"].items())]
+    return result
+
+
+def spans(value):
+    """Each path's first and last line in the value printed with two-space indents, as fold.ts lays it out."""
+    found, line = {}, 0
+
+    def walk(node, path):
+        nonlocal line
+        line += 1
+        first = line
+        items = list(enumerate(node)) if isinstance(node, list) else list(node.items()) if isinstance(node, dict) else []
+        for key, item in items:
+            walk(item, f"{path}.{key}" if path else str(key))
+        if items:
+            line += 1
+        found.setdefault(path, (first, line))
+
+    walk(value, "")
+    return found
+
 
 
 class BuiltPages(unittest.TestCase):
@@ -294,6 +401,65 @@ class BuiltPages(unittest.TestCase):
                     self.assertEqual(after.text("main"), before.text("main"))
                     self.assertEqual([unquote_plus(link) for link in after.links["main"]],
                                      [moved(link, after.address) for link in before.links["main"]])
+
+    def test_generated_output_is_the_library_s(self):
+        """Every result block is the library's JSON as printed, folded only where the rules allow."""
+        printed = json.loads(subprocess.run(["node", "--input-type=module", "-e", NODE_EXAMPLES, str(EXAMPLES_FILE)],
+                                            cwd=ROOT, check=True, capture_output=True, text=True).stdout)
+        entries = {entry["id"]: entry for entries in EXAMPLES["returns"].values() for entry in entries}
+        shown = set()
+        for path in ("docs/index.html", "reference/index.html", "install/index.html"):
+            for view in JsonViews((BUILD / path).read_text(encoding="utf-8")).views:
+                text = "\n".join(view["lines"])
+                where = (path, view["label"], view["example"])
+                value = json.loads(text)
+                self.assertEqual(text, json.dumps(value, indent=2, ensure_ascii=False), where)
+                places = spans(value)
+                hidden = [(fold["line"] + 1, fold["line"] + fold["lines"]) for fold in view["folds"]]
+                for fold, (first, last) in zip(view["folds"], hidden):
+                    # A closed fold skips the numbers of the lines it hides.
+                    self.assertEqual((fold["hidden"], fold["skips"]), (fold["lines"], fold["lines"]), where)
+                    self.assertEqual(places[fold["path"]], (fold["line"], last), where)
+                    if fold["same"]:
+                        twin = places[fold["same"]]
+                        self.assertLess(twin[1], fold["line"], where)
+                        self.assertFalse([1 for start, end in hidden if start <= twin[1] and twin[0] <= end], where)
+                        self.assertEqual(self.value_at(value, fold["same"]), self.value_at(value, fold["path"]), where)
+                self.assertEqual(hidden, sorted(hidden), where)
+                self.assertFalse([1 for (_, end), (start, _) in zip(hidden, hidden[1:]) if start <= end + 1], where)
+                if not view["example"]:
+                    continue
+                entry = entries[view["example"]]
+                shown.add(entry["id"])
+                self.assertEqual(value, python_result(entry), where)
+                self.assertEqual(text, printed[entry["id"]], where)
+                self.assertEqual({fold["path"] for fold in view["folds"]} >= set(entry.get("fold", [])), True, where)
+                for answer in entry["answer"]:
+                    first, last = places[answer]
+                    self.assertFalse([1 for start, end in hidden if start <= last and first <= end], (where, answer))
+        self.assertEqual(shown, {entry["id"] for entry in EXAMPLES["returns"]["decide"]})
+        # Each case's tab, about line and call are the ones in examples.json.
+        html = (BUILD / "reference/index.html").read_text(encoding="utf-8")
+        for name, entries in EXAMPLES["returns"].items():
+            if not re.search(f'name="{re.escape(entries[0]["id"].split("/")[0])}', html) and name != "decide":
+                continue
+            anchor = "decide" if name == "decide" else name
+            tabs = re.findall(rf'<label for="{anchor}-examples-\d+" data-tab="">(.*?)</label>', html)
+            self.assertEqual(tabs, [entry["tab"] for entry in entries] if len(entries) > 1 else [], name)
+            for entry in entries:
+                about = entry["about"].replace("{{count}}", str(len(decline.processors()))).replace("`", "")
+                self.assertIn(f'<p class="example-about">', html)
+                self.assertIn(html_text(about), [html_text(re.sub("<[^>]+>", "", found)) for found in
+                                                 re.findall(r'<p class="example-about">(.*?)</p>', html)], entry["id"])
+                call = f"{name}()" if name == "processors" else f"{name}({json.dumps(entry['input'], ensure_ascii=False)})"
+                self.assertIn(f"Call {call}", [html_text(re.sub("<[^>]+>", "", found)) for found in
+                                               re.findall(r'<p class="example-input">(.*?)</p>', html)], entry["id"])
+
+    @staticmethod
+    def value_at(value, path):
+        for key in path.split(".") if path else []:
+            value = value[int(key)] if isinstance(value, list) else value[key]
+        return value
 
     def test_old_addresses_lead_to_their_pages(self):
         published = [DOCS / "usage.html", DOCS / "reference.html",
@@ -473,6 +639,12 @@ class BuiltPages(unittest.TestCase):
                 self.assertIn(anchor, ids, f"{name} {code}")
                 ids.remove(anchor)
         self.assertEqual({path: ids for path, ids in unlisted.items() if ids}, {})
+
+
+def html_text(text):
+    """Text as a page's HTML holds it, with its entities read."""
+    from html import unescape  # noqa: PLC0415
+    return " ".join(unescape(text).split())
 
 
 def row_id(*parts):

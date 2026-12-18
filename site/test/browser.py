@@ -288,6 +288,64 @@ def check_previews(browser, site):
         page.close()
 
 
+T1 = {"processor": "braintree", "response": {"processorResponseCode": "2001", "merchantAdviceCode": "21"}}
+
+
+def check_json_opens_at_the_answer(browser, site):
+    """A result opens settled at its answer: long parts fold under their first line, no box clips a line,
+    Enter opens a fold and Escape folds it again. Copy takes the whole result, folded parts included."""
+    sys.path.insert(0, str(BUILD.parents[2] / "clients/python"))
+    import decline  # noqa: PLC0415  The library's Python client reads the same catalog.
+
+    for width, scripts in ((390, False), (390, True), (1280, True), (1280, False)):
+        context = browser.new_context(viewport={"width": width, "height": 900}, java_script_enabled=scripts,
+                                      **(CLIPBOARD if scripts else {}))
+        page = context.new_page()
+        page.goto(site + "reference/")
+        if scripts:
+            started(page)
+        cases = page.get_by_role("group", name="decide() examples")
+        result = cases.locator(".radio-panel:visible .example-result:visible .json-view")
+        expect(result).to_have_count(1)
+        expect(result).to_contain_text('"action": "contact_customer"')
+        expect(result.get_by_text('"action": "stop_recurring"')).to_be_visible()
+        report = result.locator(".json-fold")
+        expect(report).to_have_count(1)
+        expect(report.locator("summary")).to_contain_text('"report": {')
+        expect(report.locator(".fold-note")).to_have_text("97 lines")
+        expect(report.locator("pre")).to_be_hidden()
+        assert result.evaluate("""view => [...view.querySelectorAll("pre")].filter((pre) => pre.checkVisibility())
+            .every((pre) => pre.scrollHeight <= pre.clientHeight)"""), width
+        report.locator("summary").press("Enter")
+        expect(report.locator("pre")).to_contain_text('"signals": [')
+        expect(report.locator("pre")).to_be_visible()
+        if scripts:
+            report.locator("summary").press("Escape")
+            expect(report.locator("pre")).to_be_hidden()
+            expect(report.locator("summary")).to_be_focused()
+            result.get_by_role("button", name="Copy decide() result").click()
+            expect(page.get_by_text("decide() result copied.", exact=True)).to_be_visible()
+            copied = page.evaluate("navigator.clipboard.readText()")
+            # The JavaScript and Python clients print this result with the same keys in the same order.
+            assert copied == json.dumps(decline.decide(T1), indent=2, ensure_ascii=False)
+
+        cases.locator("label", has_text="Unresolved with stop").click()
+        second = cases.locator(".radio-panel:visible .example-result:visible .json-view")
+        expect(second).to_contain_text('"primaryDecision": null')
+        expect(second).to_contain_text('"action": "stop_recurring"')
+
+        # A docs result folds a signal that repeats the primary entry, so the stop is in view once it opens.
+        page.goto(site + "docs/")
+        sale = page.locator("#braintree-sale ~ details.result").first
+        sale.locator("summary").first.click()
+        repeat = sale.locator(".json-fold")
+        expect(repeat.locator(".fold-note")).to_have_text(re.compile(r"^\d+ lines, same as primary$"))
+        stop = sale.get_by_text('"baseAction": "stop_recurring"')
+        stop.scroll_into_view_if_needed()
+        expect(stop).to_be_in_viewport()
+        context.close()
+
+
 def check_menu(browser, site):
     for width, scripts in ((320, False), (320, True), (390, True)):
         page = browser.new_page(viewport={"width": width, "height": 844}, java_script_enabled=scripts)
@@ -341,8 +399,8 @@ def main():
         with sync_playwright() as driver:
             browser = launch(driver)
             for check in (check_every_page, check_filter, check_early_typing, check_row_links, check_stacked_rows,
-                          check_copied_link, check_code_samples, check_previews, check_menu,
-                          check_current_page_in_sidebar):
+                          check_copied_link, check_code_samples, check_previews, check_json_opens_at_the_answer,
+                          check_menu, check_current_page_in_sidebar):
                 check(browser, site)
                 print(check.__name__.replace("_", " "), "passed")
             browser.close()
