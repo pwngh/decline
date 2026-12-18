@@ -1,18 +1,17 @@
 import type { Matched, Source } from "@pwngh/decline";
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { ExternalLink } from "../components/external-link.tsx";
 import { addedIn, label } from "../content/catalog.ts";
-import { ACTIONS } from "../content/meanings.ts";
 import { chooseLanguage, useLanguage } from "../language.ts";
 import { to } from "../site.ts";
 import { formatLink, linkNotice } from "./link.ts";
 import {
   bandsOf,
-  blocks,
   headline,
   item,
   linesOf,
   matchedLine,
+  nextStep,
   plural,
   repairNotes,
   staffTextOf,
@@ -22,7 +21,7 @@ import {
 } from "./outcome.ts";
 import { chipsOf, Provenance, type Trace } from "./provenance.tsx";
 import { Stamp, Why } from "./stamp.tsx";
-import { LANGUAGES, type DecisionView, type Tab } from "./types.ts";
+import { LANGUAGES, type Copy, type DecisionView, type Tab } from "./types.ts";
 
 function Sources({ sources }: { sources: Source[] }) {
   return (
@@ -51,11 +50,7 @@ function Summary({ view, trace }: { view: DecisionView; trace: Trace }) {
   const invalid = lines.filter((line) => line.invalid).length;
   const unknown = lines.length - mapped.length - invalid;
 
-  let step: ReactNode;
-  if (primary && !blocks(primary)) {
-    step = ACTIONS[primary.baseAction];
-    if (primary.cardStatus === "reverify" && primary.baseAction !== "reverify_card") step += ` ${ACTIONS.reverify_card}`;
-  }
+  const step = nextStep(primary);
   return (
     <>
       {primary && !warns(primary) && <p className="explanation">{staffText}</p>}
@@ -175,8 +170,7 @@ export interface ReceiptProps {
   /** The outcome heading's level, which follows the headings around the inspector. */
   level?: 2 | 3;
   trace: Trace;
-  /** Copies text and says what was copied. */
-  onCopy: (text: string, done: string) => void;
+  onCopy: Copy;
 }
 
 export function Receipt({ view, scope, decorated = false, level = 3, trace, onCopy }: ReceiptProps) {
@@ -195,6 +189,9 @@ export function Receipt({ view, scope, decorated = false, level = 3, trace, onCo
   useEffect(() => {
     if (tab !== "Summary") void loadPanels().catch(() => {});
   }, [tab]);
+
+  /** The receipt's link, on the tab open now. */
+  const link = () => view.share && formatLink(view.share, { tab, base: to("") }, location.origin);
 
   function onKey(event: KeyboardEvent) {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
@@ -259,9 +256,16 @@ export function Receipt({ view, scope, decorated = false, level = 3, trace, onCo
             type="button"
             disabled={!view.share}
             title={view.share ? undefined : "Nothing in this receipt has a catalog code to link to."}
-            onClick={() => onCopy(formatLink(view.share!, { tab, base: to("") }, location.origin), linkNotice(view.share!))}
+            onClick={() => onCopy(link()!, linkNotice(view.share!))}
           >
             Copy link
+          </button>
+          <button
+            type="button"
+            title="Copy as Markdown or Slack note"
+            onClick={() => void import("./run.ts").then(({ copyNote }) => copyNote(view, link(), onCopy), () => {})}
+          >
+            Copy note
           </button>
         </div>
       </div>
