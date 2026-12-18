@@ -142,7 +142,11 @@ export function SearchButton() {
         onClick={() => open()}
         onPointerEnter={() => void loadDialog().catch(() => {})}
       >
-        Search<span className="search-more"> codes</span> <kbd aria-hidden="true">/</kbd>
+        {/* One box for the words, so a wide button keeps them together and puts the shortcut at its end. */}
+        <span>
+          Search<span className="search-more"> codes</span>
+        </span>{" "}
+        <kbd aria-hidden="true">/</kbd>
       </button>
       <span className="copy-notice search-notice" role="status">
         {failed && "Search could not load. Try again, or reload the page."}
