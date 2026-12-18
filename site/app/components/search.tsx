@@ -28,9 +28,12 @@ function openMenu() {
   }
 }
 
-/** Opens code search from anywhere on the page, with a query or codes to compare already filled in. */
-export function openSearch(request: Partial<SearchRequest> = {}) {
-  document.dispatchEvent(new CustomEvent("decline:search", { detail: request }));
+/**
+ * Opens code search from anywhere on the page, with a query or codes to compare already filled in. Focus returns to
+ * `from` when search closes, since Safari does not focus a button that is clicked.
+ */
+export function openSearch(request: Partial<SearchRequest> = {}, from?: HTMLElement) {
+  (from ?? document).dispatchEvent(new CustomEvent("decline:search", { bubbles: true, detail: request }));
 }
 
 /**
@@ -58,13 +61,13 @@ export function SearchButton() {
   }, []);
 
   const open = useCallback(
-    (next: Partial<SearchRequest> = {}) => {
+    (next: Partial<SearchRequest> = {}, from?: HTMLElement) => {
       if (isOpen.current) {
         document.querySelector<HTMLInputElement>(".search-dialog [role=combobox]")?.focus();
         return;
       }
       const active = document.activeElement;
-      returnFocus.current = active instanceof HTMLElement && active !== document.body ? active : button.current;
+      returnFocus.current = from ?? (active instanceof HTMLElement && active !== document.body ? active : button.current);
       menu.current = openMenu();
       isOpen.current = true;
       setFailed(false);
@@ -102,7 +105,7 @@ export function SearchButton() {
       }
     }
     function onRequest(event: Event) {
-      open((event as CustomEvent<Partial<SearchRequest>>).detail);
+      open((event as CustomEvent<Partial<SearchRequest>>).detail, event.target instanceof HTMLElement ? event.target : undefined);
     }
     // A page restored from the back-forward cache starts with search closed and empty.
     function onHide() {

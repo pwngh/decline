@@ -201,7 +201,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
         <p className="compare-status" role="status">
           {message}
         </p>
-        <button type="button" className="compare-button" onClick={() => openSearch({ picks })}>
+        <button type="button" className="compare-button" onClick={(event) => openSearch({ picks }, event.currentTarget)}>
           Search codes
         </button>
       </>
@@ -238,7 +238,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
         >
           Copy comparison link
         </button>
-        <button type="button" className="compare-button secondary" onClick={() => openSearch({ picks: ids })}>
+        <button type="button" className="compare-button secondary" onClick={(event) => openSearch({ picks: ids }, event.currentTarget)}>
           Change codes
         </button>
       </div>
@@ -309,7 +309,7 @@ export default function Compare({ loaderData }: Route.ComponentProps) {
                             className="compare-reason"
                             title="Find codes with this reason"
                             aria-label={`Find codes with reason ${record.reason}`}
-                            onClick={() => openSearch({ query: `reason:${record.reason}`, picks: ids })}
+                            onClick={(event) => openSearch({ query: `reason:${record.reason}`, picks: ids }, event.currentTarget)}
                           >
                             {record.reason}
                           </button>
