@@ -149,7 +149,9 @@ def visit(page, url):
 
 def loaded(page):
     """Wait until open search has its codes. In WebKit, a fill that lands as they arrive can be lost."""
-    expect(page.locator(".search-dialog .search-count")).to_have_text(EMPTY)
+    count = page.locator(".search-dialog .search-count")
+    expect(count).to_be_attached()
+    expect(count).not_to_have_text("Loading codes…")
 
 
 def watch(page, site, *expected):
@@ -365,6 +367,7 @@ def check_shared_links(browser, site):
         # The link opens the homepage, which a later change adds. Every page opens search from the same query.
         visit(page, f"{site}docs/?{link.query}")
         expect(query).to_have_value(canonical)
+        loaded(page)
 
     query.fill("processor:adyen field:resultCode AUTHORISED")
     expect(codes.first).to_have_text("Authorised")
