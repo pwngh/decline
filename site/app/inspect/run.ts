@@ -78,11 +78,9 @@ export interface Request {
 function decision(engine: Engine, call: DecideCall, response: unknown, found: DecisionView["found"]): InspectorView {
   const result = engine.decide(response === undefined ? call : { ...call, response });
   if ("error" in result) {
-    const text =
-      result.error === "operation_required"
-        ? "Choose the provider and operation for this response."
-        : "This response does not fit the chosen operation. Check the operation and the response.";
-    return { kind: "message", text };
+    return result.error === "operation_required"
+      ? { kind: "message", text: "Choose the provider and operation for this response.", reason: "choose-operation" }
+      : { kind: "message", text: "This response does not fit the chosen operation. Check the operation and the response.", reason: "misfit" };
   }
   return { kind: "decision", call, result, provider: providerFor(call.processor), found };
 }
@@ -312,7 +310,7 @@ function picked(engine: Engine, id: string): InspectorView {
     .slice(1)
     .map((part) => decodeURIComponent(part.replaceAll("~", "%")));
   if (!engine.scopes.includes([processor, api, field].join("|")) || rowId(processor, api, field, code) !== id) {
-    return { kind: "message", text: "That code is not in this catalog." };
+    return { kind: "message", text: "That code is not in this catalog.", reason: "unknown-row" };
   }
   return decision(engine, { processor, api, field, code }, undefined, "code");
 }
@@ -321,6 +319,7 @@ const SHARED = "#inspect=";
 const INVALID_LINK: InspectorView = {
   kind: "message",
   text: "This example link is invalid or belongs to a different catalog version.",
+  reason: "old-link",
 };
 
 /**
@@ -372,12 +371,12 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
     try {
       return picked(engine, pick);
     } catch {
-      return { kind: "message", text: "That code is not in this catalog." };
+      return { kind: "message", text: "That code is not in this catalog.", reason: "unknown-row" };
     }
   }
   const trimmed = text.trim();
-  if (!trimmed) return { kind: "message", text: "Paste a response or type a code." };
-  if (text.length > MAX_INPUT) return { kind: "message", text: "Use a redacted response up to 32,768 characters." };
+  if (!trimmed) return { kind: "message", text: "Paste a response or type a code.", reason: "empty" };
+  if (text.length > MAX_INPUT) return { kind: "message", text: "Use a redacted response up to 32,768 characters.", reason: "too-long" };
 
   const parsed = parseJson(trimmed);
   const json = parsed ?? pair(trimmed);
@@ -389,12 +388,12 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
       ? { kind: "message", text: STOPS_EARLY, reason: "stops-early" }
       : { kind: "message", text: UNPARSED, reason: "invalid-json" };
   }
-  if (structured && !leaves(json).length) return { kind: "message", text: EMPTY };
+  if (structured && !leaves(json).length) return { kind: "message", text: EMPTY, reason: "no-fields" };
 
   if (operation) {
     const [processor = "", name = ""] = operation.split(" ");
     const binding = Object.entries(engine.bindings).find(([key, b]) => b.processor === processor && key.endsWith(`.${name}`));
-    if (!binding) return { kind: "message", text: "Choose an operation from the list." };
+    if (!binding) return { kind: "message", text: "Choose an operation from the list.", reason: "unknown-operation" };
     if (isWire(binding[1])) {
       // The form, Heartland, Nacha and ISO 8583 readers take a decoded JSON object too. Only Elavon needs
       // XML. A `field=value` line is a form body, so it goes as written, percent-encoding and all.
@@ -422,13 +421,14 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
     // The library knows the operation and refuses the response. Its fields are not read some other way.
     if (name) {
       const label = operationLabel(name, engine.bindings[name]!);
-      return { kind: "message", text: `This response has the keys of ${label} but does not fit that operation. Check the response.` };
+      const text = `This response has the keys of ${label} but does not fit that operation. Check the response.`;
+      return { kind: "message", text, reason: "refused" };
     }
     if (detected.error === "ambiguous_operation" && detected.candidates?.length) return choose(engine, detected.candidates);
     const best = bestOperations(engine, json, false);
     if (best.length === 1) return viaOperation(engine, best[0]!, json, "fields");
     if (best.length > 1) return choose(engine, best);
-    return fromMatches(engine, { bare: false, ...fieldMatches(engine, json) }) ?? { kind: "message", text: NO_MATCH };
+    return fromMatches(engine, { bare: false, ...fieldMatches(engine, json) }) ?? { kind: "message", text: NO_MATCH, reason: "no-match" };
   }
 
   // A code on its own: one word, as a gateway sends it. A code in JSON quotes is the code inside them.
@@ -438,6 +438,7 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
       fromMatches(engine, { bare: true, matches: codeMatches(engine, code) }) ?? {
         kind: "message",
         text: "No field has this exact code. Search codes and meanings instead.",
+        reason: "bare-code",
         search: code,
       }
     );
@@ -450,7 +451,8 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
   if (best.length === 1) return viaOperation(engine, best[0]!, wire, "fields");
   if (best.length > 1) return choose(engine, best);
   if (/^[\w\s'-]{3,128}$/u.test(trimmed)) {
-    return { kind: "message", text: "No field has this exact code. Search codes and meanings instead.", search: trimmed };
+    const text = "No field has this exact code. Search codes and meanings instead.";
+    return { kind: "message", text, reason: "bare-code", search: trimmed };
   }
-  return { kind: "message", text: NO_MATCH };
+  return { kind: "message", text: NO_MATCH, reason: "no-match" };
 }

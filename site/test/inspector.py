@@ -853,7 +853,8 @@ def check_no_sideways_scroll(browser, site):
     """Results fit 320, 390 and 1280 pixel wide windows in every tab, on the homepage and in search."""
     pages = []
     for width in (320, 390, 1280):
-        page = browser.new_page(viewport={"width": width, "height": 844})
+        # Each pick scrolls its result into view. Without the smooth scroll, the next pick need not wait for it.
+        page = browser.new_page(viewport={"width": width, "height": 844}, reduced_motion="reduce")
         problems = watch(page, site)
         page.goto(site)
         started(page)

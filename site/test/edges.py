@@ -81,7 +81,7 @@ def check_examples_drop_pending_reads(browser, site):
     page.wait_for_timeout(1000)
     expect(page.locator(".matches")).to_have_count(0)
     expect(page.locator(".receipt .ticket strong")).to_have_text("Authorize.net")
-    expect(page.locator(".inspector-status")).to_have_text("")
+    expect(page.locator(".inspector-status")).to_have_text("Example: Held for review")
     page.close()
 
 

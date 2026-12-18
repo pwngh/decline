@@ -6,75 +6,8 @@ import { label } from "../content/catalog.ts";
 import { ACTIONS } from "../content/meanings.ts";
 import { to } from "../site.ts";
 import { callCode, highlightCode } from "./code.ts";
+import { blocks, headline, item, linesOf, matchedLine, plural, warns, type Line } from "./outcome.ts";
 import { LANGUAGES, type DecisionView, type Language } from "./types.ts";
-
-interface Line {
-  field: string;
-  index?: number;
-  /** The catalog entry, when the code has one. */
-  entry?: Matched;
-  /** The library refused the value: a wrong type or format, or a value the field does not take here. */
-  invalid?: boolean;
-}
-
-/** The signals behind a decision, whether it came from a whole response or from one field. */
-function linesOf({ result }: DecisionView): { lines: Line[]; primary?: Matched } {
-  if ("report" in result) {
-    const lines = result.report.signals.map(({ field, index, result: found }) => ({
-      field,
-      index,
-      entry: "sources" in found ? found : undefined,
-      invalid: "error" in found,
-    }));
-    return { lines, primary: result.report.primary ?? undefined };
-  }
-  if (!("action" in result)) return { lines: [] };
-  const { action, staffText, ...rest } = result;
-  const entry = { ...rest, baseAction: action, processorText: staffText, rules: [] } as Matched;
-  return { lines: [{ field: result.field, entry }], primary: entry };
-}
-
-const STOPS = ["stop", "stop_recurring", "pause_customer_transfers"];
-const blocks = (entry: Matched) => STOPS.includes(entry.baseAction);
-const warns = (entry: Matched) => blocks(entry) || entry.cardStatus === "retire";
-const item = ({ index }: Line) => (index === undefined ? "" : ` · Item ${index + 1}`);
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-
-/** Labels for the actions and card states that warn, in the words the status line reads out. */
-const WARNINGS: Partial<Record<string, string>> = {
-  stop: "Stop",
-  stop_recurring: "Stop recurring",
-  pause_customer_transfers: "Pause transfers",
-};
-
-/** The Summary's heading: the primary outcome, or why there is none. */
-function headline(view: DecisionView) {
-  const { lines, primary } = linesOf(view);
-  if (primary) return label(primary.reason);
-  if (lines.some((line) => line.entry)) return "Outcome unresolved";
-  if (lines.length && lines.every((line) => line.invalid)) return "Invalid for this field";
-  return "No catalog match";
-}
-
-/** The outcome in one line, with each stop and retired card, for the inspector's status. */
-export function outcomeLine(view: DecisionView) {
-  const warnings = linesOf(view)
-    .lines.flatMap(({ entry }) => (entry && warns(entry) ? [`${WARNINGS[entry.baseAction] ?? "Retire card"} ${entry.code}`] : []));
-  return [headline(view), ...warnings].join(" · ");
-}
-
-/** One line naming what was read, such as `Braintree · matched processorResponseCode 2001`. */
-export function matchedLine(view: DecisionView) {
-  const { lines } = linesOf(view);
-  const mapped = lines.filter((line) => line.entry);
-  const invalid = lines.filter((line) => line.invalid).length;
-  const unknown = lines.length - mapped.length - invalid;
-  let text = `${view.provider.name} · `;
-  text += mapped.length ? `matched ${mapped.map((line) => `${line.field} ${line.entry!.code}${item(line)}`).join(", ")}` : "no field matched";
-  if (unknown) text += ` · ${plural(unknown, "field", "fields")} without a catalog entry`;
-  if (invalid) text += ` · ${plural(invalid, "field", "fields")} with an invalid value`;
-  return text;
-}
 
 function Sources({ sources }: { sources: Source[] }) {
   return (
@@ -240,7 +173,8 @@ export function Receipt({ view, scope, decorated = false, level = 3 }: ReceiptPr
   }
 
   return (
-    <section className={`receipt${decorated ? " decorated" : ""}`} aria-label="Decision">
+    // Inspect moves focus here once the result shows, so the next Tab starts in the result.
+    <section className={`receipt${decorated ? " decorated" : ""}`} aria-label="Decision" tabIndex={-1}>
       <div className="ticket">
         <strong>{view.provider.slug ? <a href={to(`providers/${view.provider.slug}/`)}>{view.provider.name}</a> : view.provider.name}</strong>
         <span>{scope}</span>

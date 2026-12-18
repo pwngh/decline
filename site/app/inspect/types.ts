@@ -17,8 +17,11 @@ export interface DecisionView {
   /** decide() output, exactly as the library returned it. */
   result: ResponseDecision | Decision;
   provider: { name: string; slug: string };
-  /** How the operation was found: chosen, detected by its keys or the only one whose fields match. */
-  found: "chosen" | "detected" | "fields" | "code";
+  /**
+   * How the operation was found: chosen, detected by its keys or the only one whose fields match. An
+   * example shown as built says so instead.
+   */
+  found: "example" | "chosen" | "detected" | "fields" | "code";
 }
 
 /** One catalog row a code or a field and value could be. */
@@ -59,15 +62,35 @@ export interface ChoiceView {
 export interface MessageView {
   kind: "message";
   text: string;
+  /** Why there is no result, one reason for each text. */
+  reason: MessageReason;
   /** Text to offer to code search, when the input was a word or phrase. */
   search?: string;
   /** The catalog did not load, so the same input can be tried again. */
   retry?: boolean;
-  /** Why the text could not be read: JSON that stops before its end, or JSON that does not parse. */
-  reason?: "stops-early" | "invalid-json";
 }
 
+export type MessageReason =
+  | "empty"
+  | "too-long"
+  | "catalog"
+  | "offline"
+  | "refused"
+  | "misfit"
+  | "no-match"
+  | "no-fields"
+  | "bare-code"
+  | "choose-operation"
+  | "unknown-operation"
+  | "unknown-row"
+  | "old-link"
+  | "stops-early"
+  | "invalid-json";
+
 export type InspectorView = DecisionView | MatchesView | ChoiceView | MessageView;
+
+/** A view read in the browser, with the number of the submission it answers, so a late one can be dropped. */
+export type Answer = InspectorView & { ticket: number };
 
 /** An example response the homepage can show without loading the catalog. */
 export interface Example {

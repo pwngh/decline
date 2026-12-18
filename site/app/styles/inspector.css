@@ -87,8 +87,21 @@
 .examples button:hover { color: var(--red); }
 .inspector > .no-script { margin: .55rem 0 1rem; color: var(--muted); font-size: .875rem; text-align: center; }
 
-.inspector-status { margin: 0 0 .75rem; color: #852317; font-size: .9375rem; }
+.inspector-output { position: relative; }
+/* A result scrolled into view keeps a little of what is above it in view. */
+.inspector-output > * { scroll-margin-top: .75rem; }
+.inspector-status { margin: 0 0 .75rem; color: var(--ink); font-size: .9375rem; }
 .inspector-status:empty { margin: 0; }
+/* Read out but not shown while the receipt or list below states the same outcome. */
+.inspector-status.is-quiet {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
 .inspector-output[aria-busy="true"] .receipt { opacity: .55; transition: opacity .2s .15s; }
 .inspector-search, .operations button, .matches button {
   border: 0;
@@ -204,7 +217,8 @@
 .alert ~ .next { padding: 0; border: 0; background: transparent; color: var(--ink); }
 .signal { margin-top: .9rem; font-size: .9375rem; }
 .receipt .signal p { margin: .2rem 0 0; color: var(--muted); }
-.receipt .notice { margin: .75rem 0 0; color: #852317; }
+/* Red is kept for stops. */
+.receipt .notice { margin: .75rem 0 0; color: var(--muted); }
 .receipt .caution { margin: .75rem 0 0; color: var(--muted); font-size: .8125rem; }
 .receipt-cited { margin-top: .9rem; border-top: 1px dashed #c4c8bf; }
 .receipt-cited summary {

@@ -1,10 +1,13 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
 import { useFetcher } from "react-router";
 import { label } from "../content/catalog.ts";
 import { takeEarlyInput } from "../inspect/early.ts";
-import { outcomeLine, Receipt } from "../inspect/receipt.tsx";
+import { initial, reduce, type Effect, type Event as InspectorEvent, type State } from "../inspect/machine.ts";
 import { OPERATIONS } from "../inspect/operations.ts";
-import type { DecisionView, Example, InspectorView, MatchesView, MessageView } from "../inspect/types.ts";
+import { unloaded } from "../inspect/outcome.ts";
+import { Receipt } from "../inspect/receipt.tsx";
+import { reveal } from "../inspect/reveal.ts";
+import type { Answer, DecisionView, Example, MatchesView } from "../inspect/types.ts";
 import "../styles/inspector.css";
 
 interface RouteFiles {
@@ -15,10 +18,10 @@ interface RouteFiles {
 let warming: Promise<unknown> | undefined;
 
 /**
- * Loads what reading a response needs: the library, the catalog and the code of the /inspect route.
- * React Router fetches a route's code at its first submission and reloads the page if that fails,
- * which would lose what was pasted. Loaded here first, a failure leaves a message and a retry instead.
- * A failed load is forgotten, so the next try asks again.
+ * Loads what reading a response needs: the library, the catalog, the reading code and the code of the
+ * /inspect route. React Router fetches a route's code at its first submission and reloads the page if
+ * that fails, which would lose what was pasted. Loaded here first, a failure leaves a message and a
+ * retry instead. A failed load is forgotten, so the next try asks again.
  */
 function warmUp() {
   const { __reactRouterManifest: manifest } = window as { __reactRouterManifest?: { routes: Record<string, RouteFiles | undefined> } };
@@ -26,6 +29,7 @@ function warmUp() {
   const files = route ? [route.module, route.clientActionModule].filter((file) => file !== undefined) : [];
   warming ??= Promise.all([
     import("../browser/engine.ts").then(({ loadEngine }) => loadEngine()),
+    import("../inspect/run.ts"),
     ...files.map((file) => import(/* @vite-ignore */ file)),
   ]).catch((error: unknown) => {
     warming = undefined;
@@ -34,10 +38,9 @@ function warmUp() {
   return warming;
 }
 
-const UNLOADED: MessageView = { kind: "message", text: "The catalog could not be loaded. Check your connection and try again.", retry: true };
-
 function scopeOf(view: DecisionView) {
   const { api, field, operation = "" } = view.call;
+  if (view.found === "example") return "Example";
   if (view.found === "code") return `${api} / ${field}`;
   if (view.found === "detected") return `Detected · ${operation}`;
   if (view.found === "fields") return `Matched by its fields · ${operation}`;
@@ -84,6 +87,16 @@ function Matches({ view, picked, onPick }: { view: MatchesView; picked?: string;
   );
 }
 
+/** Keys that scroll the page when focus is not in a field. */
+const SCROLL_KEYS = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "]);
+
+/** The kind of change an input event made: a paste or a drop is read at once, typing after a pause. */
+function causeOf(event: ChangeEvent<HTMLTextAreaElement>) {
+  const kind = (event.nativeEvent as InputEvent).inputType ?? "";
+  if (kind.startsWith("insertFromPaste")) return "paste";
+  return kind === "insertFromDrop" ? "drop" : "type";
+}
+
 export interface InspectorProps {
   examples: Example[];
   /** Text to read as soon as the inspector opens, such as a response pasted into search. */
@@ -101,32 +114,84 @@ export interface InspectorProps {
 /**
  * One box for a whole gateway response, part of one, or a bare code. Reading happens in this tab:
  * the box submits to routes/inspect.ts, whose clientAction runs the library over the loaded catalog.
+ * What the box is doing lives in inspect/machine.ts; this component runs the effects it asks for.
  */
 export function Inspector({ examples, initialText, shared, decorated = false, level = 3, onSearch }: InspectorProps) {
   const id = useId();
-  const fetcher = useFetcher<InspectorView>();
+  const fetcher = useFetcher<Answer>();
+  const [state, setState] = useState(() => initial(examples));
+  // The state each event is reduced from, current even between an event and the render it causes.
+  const current = useRef<State>(state);
   const box = useRef<HTMLTextAreaElement>(null);
   const menu = useRef<HTMLSelectElement>(null);
   const output = useRef<HTMLDivElement>(null);
-  const [example, setExample] = useState<number | null>(examples.length ? 0 : null);
-  const [text, setText] = useState(initialText ?? examples[0]?.text ?? "");
-  const [operation, setOperation] = useState(examples[0]?.operation ?? "");
-  // An operation picked from the menu stays for new input. One an example set is detected again.
-  const [chosen, setChosen] = useState(false);
-  const [list, setList] = useState<{ view: MatchesView; picked?: string } | null>(null);
-  // Typed text that has not been read yet. The last result stays, dimmed, until the new one arrives.
-  const [stale, setStale] = useState(false);
-  // A submission waits for the catalog and the inspector's code before it is sent.
-  const [waiting, setWaiting] = useState(false);
-  // They could not be loaded, so the box offers to try again.
-  const [unloaded, setUnloaded] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // Counts submissions, so a wait that ends after a newer submission or a reset is dropped.
-  const round = useRef(0);
-  // What the last submission sent, which Try again sends again.
-  const last = useRef<Record<string, string>>(undefined);
-  // A field was picked from a list, so its decision is brought into view when it arrives.
-  const reveal = useRef(false);
+  const timers = useRef<Partial<Record<"debounce" | "slow", ReturnType<typeof setTimeout>>>>({});
+  // Scrolling and focus wait for the render that shows what they act on.
+  const pending = useRef<Effect[]>([]);
+  const handled = useRef<Answer>(undefined);
+  const pressed = useRef(false);
+  const offline = useRef<(() => void) | undefined>(undefined);
+
+  function dispatch(event: InspectorEvent) {
+    const { state: next, effects } = reduce(current.current, event);
+    current.current = next;
+    setState(next);
+    for (const effect of effects) run(effect);
+  }
+
+  function run(effect: Effect) {
+    switch (effect.type) {
+      case "submit": {
+        const { ticket, fields } = effect;
+        warmUp().then(
+          () => {
+            if (current.current.ticket === ticket) void fetcher.submit({ ...fields }, { method: "post", action: "/inspect" });
+          },
+          () => dispatch({ type: "result", ticket, view: unloaded() }),
+        );
+        return;
+      }
+      case "timer": {
+        const { name, ms } = effect;
+        clearTimeout(timers.current[name]);
+        timers.current[name] = setTimeout(() => {
+          timers.current[name] = undefined;
+          dispatch({ type: name === "debounce" ? "debounced" : "slow" });
+        }, ms);
+        return;
+      }
+      case "cancel":
+        clearTimeout(timers.current[effect.name]);
+        timers.current[effect.name] = undefined;
+        return;
+      case "listen-online":
+        if (offline.current) return;
+        offline.current = () => {
+          offline.current = undefined;
+          dispatch({ type: "online" });
+        };
+        addEventListener("online", offline.current, { once: true });
+        return;
+      default:
+        pending.current.push(effect);
+    }
+  }
+
+  useLayoutEffect(() => {
+    const effects = pending.current;
+    if (!effects.length) return;
+    pending.current = [];
+    for (const effect of effects) {
+      // A pointer held down is selecting or dragging, so the page does not move under it.
+      if (effect.type === "reveal" && output.current && !pressed.current) reveal(output.current);
+      if (effect.type !== "focus") continue;
+      if (effect.to === "box") box.current?.focus();
+      else {
+        const target = effect.to === "receipt" ? ".receipt" : ".matches button";
+        output.current?.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
+      }
+    }
+  });
 
   // Warm the catalog when the page is idle, so the first paste reads at once. Data savers wait.
   useEffect(() => {
@@ -136,123 +201,70 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
     return () => cancelIdleCallback(idle);
   }, []);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timers.current.debounce);
+      clearTimeout(timers.current.slow);
+      if (offline.current) removeEventListener("online", offline.current);
+    },
+    [],
+  );
 
   // Read what the inspector opened with, once. Text typed before the page's scripts ran comes first,
   // and is put back in the box before the browser paints the example over it.
   useLayoutEffect(() => {
     const early = takeEarlyInput();
-    if (shared) submit({ shared });
-    else if (early !== undefined) {
-      setText(early);
-      setOperation("");
-      inspect(early, "");
-    } else if (initialText?.trim()) inspect(initialText, "");
+    if (shared) dispatch({ type: "shared", link: shared });
+    else if (early !== undefined) dispatch({ type: "early", text: early });
+    else if (initialText?.trim()) dispatch({ type: "initial", text: initialText });
   }, []);
 
   // A page restored from the back-forward cache shows the first example, not what was pasted.
   useEffect(() => {
-    function onHide() {
-      stop();
-      setChosen(false);
-      setText(examples[0]?.text ?? "");
-      setOperation(examples[0]?.operation ?? "");
-      setExample(examples.length ? 0 : null);
-    }
+    const onHide = () => dispatch({ type: "pagehide" });
     addEventListener("pagehide", onHide);
     return () => removeEventListener("pagehide", onHide);
-  }, [examples]);
+  }, []);
+
+  // Someone who scrolls or holds a pointer down while a result loads is looking at something else, so the
+  // result does not scroll into view when it arrives.
+  useEffect(() => {
+    const scrolled = (event: Event) => {
+      if (!current.current.commit) return;
+      if (event instanceof KeyboardEvent) {
+        const field = event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]");
+        if (field || !SCROLL_KEYS.has(event.key)) return;
+      }
+      dispatch({ type: "user-scroll" });
+    };
+    const down = () => (pressed.current = true);
+    const up = () => (pressed.current = false);
+    const listeners = [
+      ["wheel", scrolled],
+      ["touchmove", scrolled],
+      ["keydown", scrolled],
+      ["pointerdown", down],
+      ["pointerup", up],
+      ["pointercancel", up],
+    ] as const;
+    for (const [type, listener] of listeners) addEventListener(type, listener, { capture: true, passive: true });
+    return () => {
+      for (const [type, listener] of listeners) removeEventListener(type, listener, { capture: true });
+    };
+  }, []);
 
   useEffect(() => {
     const data = fetcher.data;
-    if (fetcher.state !== "idle" || !data) return;
-    // A newer input waiting for its turn keeps the result marked as out of date.
-    if (timer.current === undefined) setStale(false);
-    if (data.kind === "matches") setList({ view: data });
+    if (fetcher.state !== "idle" || !data || handled.current === data) return;
+    handled.current = data;
+    dispatch({ type: "result", ticket: data.ticket, view: data });
   }, [fetcher.state, fetcher.data]);
 
-  useEffect(() => {
-    if (!reveal.current || fetcher.state !== "idle" || fetcher.data?.kind !== "decision") return;
-    reveal.current = false;
-    output.current?.querySelector(".receipt")?.scrollIntoView({ block: "nearest" });
-  }, [fetcher.state, fetcher.data]);
-
-  /** Drops what is waiting or being read, and the result it would replace. */
-  function stop() {
-    clearTimeout(timer.current);
-    timer.current = undefined;
-    round.current += 1;
-    reveal.current = false;
-    setStale(false);
-    setWaiting(false);
-    setUnloaded(false);
-    setList(null);
-    fetcher.reset();
-  }
-
-  function submit(fields: Record<string, string>) {
-    clearTimeout(timer.current);
-    timer.current = undefined;
-    setExample(null);
-    setUnloaded(false);
-    setWaiting(true);
-    last.current = fields;
-    const current = (round.current += 1);
-    warmUp().then(
-      () => {
-        if (current !== round.current) return;
-        setWaiting(false);
-        void fetcher.submit(fields, { method: "post", action: "/inspect" });
-      },
-      () => {
-        if (current !== round.current) return;
-        setWaiting(false);
-        setStale(false);
-        setUnloaded(true);
-      },
-    );
-  }
-
-  function inspect(nextText = text, nextOperation = operation, delay = 0) {
-    if (!nextText.trim()) {
-      stop();
-      setExample(null);
-      return;
-    }
-    clearTimeout(timer.current);
-    setList(null);
-    setStale(true);
-    if (delay) {
-      setExample(null);
-      timer.current = setTimeout(() => {
-        timer.current = undefined;
-        submit({ text: nextText, operation: nextOperation });
-      }, delay);
-    } else {
-      submit({ text: nextText, operation: nextOperation });
-    }
-  }
-
-  function showExample(index: number) {
-    stop();
-    setExample(index);
-    setText(examples[index]!.text);
-    setOperation(examples[index]!.operation);
-    setChosen(false);
-  }
-
-  const busy = waiting || fetcher.state !== "idle" || stale;
-  let view: InspectorView | undefined = unloaded ? UNLOADED : fetcher.data;
-  if (example !== null) view = examples[example]!.view;
-
-  // The status reads out each new outcome. "Reading" shows only while the catalog loads, so typing
-  // does not repeat it.
-  let status = "";
-  if (waiting) status = "Reading the response…";
-  else if (example === null && view?.kind === "decision") status = outcomeLine(view);
-  else if (view?.kind === "matches") status = `${view.matches.length} matching fields. Choose one.`;
-  else if (view?.kind === "choose") status = "This response fits more than one operation.";
-  else if (view?.kind === "message") status = view.text;
+  const { phase, ui, view, list, status } = state;
+  const busy = phase.name === "typing" || phase.name === "reading";
+  const example = phase.name === "example" ? phase.index : null;
+  // A pick keeps its list in view, marked, while its decision is read and after.
+  const matches = list ?? (view?.kind === "matches" ? { view, picked: undefined } : null);
 
   return (
     <div className={`inspector${decorated ? " decorated" : ""}`}>
@@ -263,12 +275,8 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
             ref={menu}
             className="script-only"
             aria-label="Provider and operation"
-            value={operation}
-            onChange={(event) => {
-              setOperation(event.target.value);
-              setChosen(event.target.value !== "");
-              inspect(text, event.target.value);
-            }}
+            value={ui.operation}
+            onChange={(event) => dispatch({ type: "operation", value: event.target.value })}
           >
             <option value="">Detect the provider</option>
             {OPERATIONS.map((option) => (
@@ -288,22 +296,17 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
           autoCorrect="off"
           aria-describedby={`${id}-privacy`}
           placeholder="Paste a gateway response, part of one, or a code such as 2001"
-          value={text}
+          value={state.text}
           onFocus={(event) => {
             void warmUp().catch(() => {});
             // An example is selected whole, so a paste replaces it.
             if (example !== null) event.target.select();
           }}
-          onChange={(event) => {
-            const next = chosen ? operation : "";
-            setText(event.target.value);
-            setOperation(next);
-            inspect(event.target.value, next, 350);
-          }}
+          onChange={(event) => dispatch({ type: "input", text: event.target.value, cause: causeOf(event) })}
           onKeyDown={(event) => {
             if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault();
-              inspect();
+              dispatch({ type: "inspect", key: true });
             }
           }}
         />
@@ -314,20 +317,11 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
             </svg>
             Stays in this tab · Runs locally in your browser
           </span>
-          <button
-            type="button"
-            className="inspector-clear script-only"
-            onClick={() => {
-              stop();
-              setText("");
-              setExample(null);
-              box.current?.focus();
-            }}
-          >
+          <button type="button" className="inspector-clear script-only" onClick={() => dispatch({ type: "clear" })}>
             Clear
           </button>
           {/* Not a submit button: before the page's scripts run, a click must not try to send the box. */}
-          <button type="button" className="inspector-go script-only" onClick={() => inspect()}>
+          <button type="button" className="inspector-go script-only" onClick={() => dispatch({ type: "inspect", key: false })}>
             Inspect
           </button>
         </div>
@@ -336,7 +330,7 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
         <div className="examples script-only" role="group" aria-label="Examples">
           <span aria-hidden="true">Examples</span>
           {examples.map((item, i) => (
-            <button key={item.id} type="button" aria-pressed={example === i} onClick={() => showExample(i)}>
+            <button key={item.id} type="button" aria-pressed={example === i} onClick={() => dispatch({ type: "example", index: i })}>
               {item.label}
             </button>
           ))}
@@ -344,8 +338,8 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
       )}
       {examples.length > 0 && <p className="no-script">Enable JavaScript to inspect another response.</p>}
       <div className="inspector-output" ref={output} aria-busy={busy}>
-        <p className="inspector-status" role="status">
-          {status}
+        <p className={`inspector-status${status.quiet ? " is-quiet" : ""}`} role="status">
+          {status.text}
         </p>
         {view?.kind === "message" && view.search && onSearch && (
           <button type="button" className="inspector-search" onClick={(event) => onSearch(view.search!, event.currentTarget)}>
@@ -359,7 +353,7 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
             onClick={() => {
               // The button goes away once the response is read, so focus moves first.
               box.current?.focus();
-              if (last.current) submit(last.current);
+              dispatch({ type: "retry" });
             }}
           >
             Try again
@@ -374,9 +368,7 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
                   onClick={() => {
                     // The list goes away with the decision, so focus moves to the menu that now names the choice.
                     menu.current?.focus();
-                    setOperation(option.value);
-                    setChosen(true);
-                    inspect(text, option.value);
+                    dispatch({ type: "operation", value: option.value });
                   }}
                 >
                   {option.label}
@@ -385,20 +377,8 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
             ))}
           </ul>
         )}
-        {list && (
-          <Matches
-            view={list.view}
-            picked={list.picked}
-            onPick={(pick) => {
-              setList({ ...list, picked: pick });
-              submit({ pick });
-              reveal.current = true;
-            }}
-          />
-        )}
-        {view?.kind === "decision" && (
-          <Receipt view={view} scope={example !== null ? "Example" : scopeOf(view)} decorated={decorated} level={level} />
-        )}
+        {matches && <Matches view={matches.view} picked={matches.picked} onPick={(pick) => dispatch({ type: "pick", id: pick })} />}
+        {view?.kind === "decision" && <Receipt view={view} scope={scopeOf(view)} decorated={decorated} level={level} />}
       </div>
     </div>
   );
