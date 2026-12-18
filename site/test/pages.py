@@ -379,6 +379,10 @@ class BuiltPages(unittest.TestCase):
         text = page.text("main")
         self.assertLessEqual(set(re.findall(r"(?<![\d.])\d+\.\d+\.\d+(?![\d.])", text)), {pin, data_version, since})
         self.assertEqual(f"The published packages bundle catalog {pin}." in text, pin != data_version)
+        # The page names the release keys as the attestation guide does. Its advice on sharing them is for signers.
+        self.assertIn("independently pinned public keys", " ".join(attestation.split()))
+        self.assertIn("the two independently pinned public keys", text)
+        self.assertEqual(re.findall(r"(?i)(?<!pinned )public keys[^.]*", text), [])
 
     def test_search_guides_reach_their_pages(self):
         """Each guide that search lists leads to a built page and anchor."""

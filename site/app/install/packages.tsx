@@ -124,7 +124,6 @@ export function Offline({ code }: InstallProps) {
               "Requires",
               "Both pinned public keys, both signatures, and both digests for every covered file. The attestation records SHA-384 and SHA3-512 for all ten files.",
             ],
-            ["Public keys", "Distributed through an independent trust channel."],
             [
               "After it passes",
               <>
