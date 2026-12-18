@@ -214,7 +214,11 @@ describe("errors", () => {
   });
 });
 
-test("reads 32,768 characters within 15 ms", () => {
+// The reader's time budget at the length limit. On CI runners this test measured several times slower than on a
+// laptop, so CI gets four times as long.
+const BUDGET = process.env.CI ? 60 : 15;
+
+test(`reads 32,768 characters within ${BUDGET} ms`, () => {
   const items = Array.from({ length: 400 }, (_, i) => ({
     id: `txn_${i}`,
     status: "processor_declined",
@@ -228,5 +232,5 @@ test("reads 32,768 characters within 15 ms", () => {
     read(text, { close: true });
     return performance.now() - start;
   });
-  assert.ok(Math.min(...times) <= 15, `${Math.min(...times).toFixed(1)} ms`);
+  assert.ok(Math.min(...times) <= BUDGET, `${Math.min(...times).toFixed(1)} ms`);
 });
