@@ -70,6 +70,17 @@ function SideCard({ side: { entry, provider, slug, id, api, field, code } }: { s
         <code>
           <strong>{`${label(entry.reason)} · ${entry.baseAction}`}</strong>
         </code>
+        {/* An unknown card status says nothing, so only a known one is listed. */}
+        {(entry.cardStatus !== "unknown" || entry.processorDeclineType) && (
+          <code>
+            {[
+              entry.cardStatus !== "unknown" && `cardStatus ${entry.cardStatus}`,
+              entry.processorDeclineType && `processorDeclineType ${entry.processorDeclineType}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </code>
+        )}
         {entry.sources.map(({ url, quote }, i) => (
           // One page can back an entry with more than one quote.
           <blockquote key={i}>
@@ -91,7 +102,7 @@ export default function Home({ loaderData: { examples, pairs, install, coverage,
           <h1 id="page-heading">Tell a hold from a decline</h1>
           <p>{`${status.codes.toLocaleString("en-US")} payment codes. Cited next steps. Runs locally.`}</p>
         </div>
-        <Inspector examples={examples} decorated onSearch={(query) => openSearch({ query, picks: [] })} />
+        <Inspector examples={examples} decorated level={2} onSearch={(query) => openSearch({ query, picks: [] })} />
 
         <section id="compare" aria-labelledby="compare-heading">
           <h2 id="compare-heading">Side by side</h2>
@@ -120,7 +131,7 @@ export default function Home({ loaderData: { examples, pairs, install, coverage,
           <h2 id="install-heading">Install</h2>
           <p className="status">
             Catalog <code>{status.version}</code> · {status.codes.toLocaleString("en-US")} codes · {status.providers} processors and
-            standards
+            standards · <a href={to("reference/")}>API reference</a>
           </p>
           <RadioTabs
             name="client"

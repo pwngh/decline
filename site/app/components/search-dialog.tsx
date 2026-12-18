@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { label } from "../content/catalog.ts";
-import { MAX_INPUT } from "../inspect/limits.ts";
 import {
   comparisonPath,
   isRisk,
@@ -89,6 +88,8 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
   const [feedback, setFeedback] = useState<{ text: string; manual?: string }>({ text: "" });
   // The inspector's starting text while the dialog reads a response instead of searching.
   const [pasted, setPasted] = useState(request.shared === undefined ? request.inspect : "");
+  // An old `#inspect=` link is read by the first inspector only, not again after Back to search.
+  const [shared, setShared] = useState(request.shared);
   const inspecting = pasted !== undefined;
   const [Inspector, setInspector] = useState(() => loadedInspector);
   const [inspectorFailed, setInspectorFailed] = useState(false);
@@ -106,7 +107,8 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
   }, []);
 
   useLayoutEffect(() => {
-    (inspecting ? dialog.current!.querySelector("textarea") : input.current)?.focus();
+    // While the inspector's code loads, focus waits on Back to search, since the search box is gone.
+    (inspecting ? (dialog.current!.querySelector("textarea") ?? back.current) : input.current)?.focus();
   }, [inspecting, Inspector]);
 
   useEffect(() => {
@@ -255,6 +257,7 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
 
   function backToSearch(nextQuery?: string) {
     setPasted(undefined);
+    setShared(undefined);
     if (nextQuery !== undefined) changeQuery(nextQuery.slice(0, 256));
   }
 
@@ -315,7 +318,7 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
             </div>
           </div>
           {Inspector ? (
-            <Inspector examples={[]} initialText={pasted} shared={request.shared} onSearch={backToSearch} />
+            <Inspector examples={[]} initialText={pasted} shared={shared} onSearch={backToSearch} />
           ) : (
             <div className="search-meta">
               <span className="search-count" role="status">
@@ -375,7 +378,7 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
               const text = event.clipboardData.getData("text");
               if (!isResponse(text)) return;
               event.preventDefault();
-              setPasted(text.slice(0, MAX_INPUT));
+              setPasted(text);
             }}
           />
           <button

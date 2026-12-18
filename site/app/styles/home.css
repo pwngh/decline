@@ -48,15 +48,21 @@
 .hero p { max-width: none; margin: .8rem 0 0; color: var(--muted); font-size: 1.0625rem; letter-spacing: -.018em; }
 .home .inspector { width: min(100%, 44.6rem); margin: auto; }
 
-/* The receipt's torn bottom edge and the barcode on its ticket line. */
-.receipt.decorated { border-radius: .35rem .35rem 0 0; box-shadow: none; filter: drop-shadow(0 1px 1px #1a2a2212) drop-shadow(0 7px 14px #312e1d10); }
-.receipt.decorated::after {
+/*
+ * The receipt's torn bottom edge and the barcode on its ticket line. The paper and its shadow are drawn
+ * behind the receipt, because a filter on the receipt itself would hold its copy notices inside it.
+ */
+.receipt.decorated { isolation: isolate; border-radius: 0; background: none; box-shadow: none; }
+.receipt.decorated::before {
   content: "";
   position: absolute;
-  top: calc(100% - 1px);
-  inset-inline: 0;
-  height: 8px;
-  background: conic-gradient(from 315deg at 50% 100%, white 90deg, transparent 0) 0 0 / 16px 8px;
+  inset: 0 0 -7px;
+  z-index: -1;
+  border-radius: .35rem .35rem 0 0;
+  background:
+    linear-gradient(white, white) 0 0 / 100% calc(100% - 8px) no-repeat,
+    conic-gradient(from 315deg at 50% 100%, white 90deg, transparent 0) 0 100% / 16px 8px repeat-x;
+  filter: drop-shadow(0 1px 1px #1a2a2212) drop-shadow(0 7px 14px #312e1d10);
 }
 .receipt.decorated .ticket::after {
   content: "";
@@ -111,6 +117,10 @@
 .radio-tabs > label:hover { color: var(--red); }
 .radio-tabs > input:focus-visible + label { outline: 3px solid #2478ae; outline-offset: 2px; }
 .radio-tabs > input:checked + label { border-color: var(--red); color: var(--red); font-weight: 670; }
+@media (forced-colors: active) {
+  .radio-tabs > label { border-bottom-color: Canvas; }
+  .radio-tabs > input:checked + label { border-bottom-color: Highlight; }
+}
 .radio-tabs > input:not(:checked) + label + .radio-panel { display: none; }
 .radio-panel { order: 1; flex-basis: 100%; min-width: 0; }
 
@@ -164,6 +174,9 @@
   font-weight: 600;
   cursor: pointer;
 }
+.pair summary::-webkit-details-marker { display: none; }
+.pair summary::after { content: "\a0+" / ""; }
+.pair details[open] summary::after { content: "\a0\2212" / ""; }
 .pair blockquote { margin: .5rem 0; font-size: .87rem; }
 
 #install { max-width: 56rem; margin: 2.25rem auto 2rem; }

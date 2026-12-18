@@ -20,7 +20,7 @@
 .inspector-head label { font-weight: 620; }
 .inspector-head select, .inspector textarea {
   min-width: 0;
-  border: 1px solid #59706a;
+  border: 1px solid #6b837c;
   border-radius: .3rem;
   background: #11201f;
   color: white;
@@ -85,6 +85,7 @@
 }
 .examples button[aria-pressed="true"] { border-color: var(--red); color: var(--ink); font-weight: 670; }
 .examples button:hover { color: var(--red); }
+.inspector > .no-script { margin: .55rem 0 1rem; color: var(--muted); font-size: .875rem; text-align: center; }
 
 .inspector-status { margin: 0 0 .75rem; color: #852317; font-size: .9375rem; }
 .inspector-status:empty { margin: 0; }
@@ -104,7 +105,8 @@
 .matches ul { border: 1px solid var(--rule); border-radius: .4rem; background: white; }
 .matches button {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* A provider's name keeps its width, and the reason beside it wraps between words instead. */
+  grid-template-columns: minmax(min-content, 1fr) auto;
   gap: .1rem 1rem;
   width: 100%;
   padding: .7rem .85rem;
@@ -112,6 +114,7 @@
   font-weight: 400;
   overflow-wrap: anywhere;
 }
+.matches button strong { overflow-wrap: normal; }
 .matches button span { color: var(--accent); font-weight: 600; text-align: right; }
 .matches button code { grid-column: 1 / -1; color: var(--muted); font-size: .8125rem; }
 .matches button b { grid-column: 1 / -1; color: var(--red); font-size: .8125rem; }
@@ -142,7 +145,7 @@
 .ticket strong { flex-shrink: 0; color: var(--ink); font-size: .875rem; }
 .ticket a { color: inherit; text-decoration: none; }
 .ticket a:hover { text-decoration: underline; }
-.ticket span { padding-left: .75rem; border-left: 1px solid #ccd1c9; overflow-wrap: break-word; }
+.ticket span { min-width: 0; padding-left: .75rem; border-left: 1px solid #ccd1c9; overflow-wrap: anywhere; }
 .matched { margin: 0 0 .25rem; color: var(--muted); font: .8125rem/1.5 var(--mono); }
 .receipt-tabs, .receipt-languages {
   display: flex;
@@ -171,7 +174,7 @@
   justify-content: space-between;
   gap: .4rem .5rem;
 }
-.receipt .outcome h3 {
+.receipt .outcome :is(h2, h3) {
   margin: 0;
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   font-weight: 670;
@@ -213,6 +216,9 @@
   font-weight: 600;
   cursor: pointer;
 }
+.receipt-cited summary::-webkit-details-marker { display: none; }
+.receipt-cited summary::after { content: "\a0+" / ""; }
+.receipt-cited[open] summary::after { content: "\a0\2212" / ""; }
 .receipt-cited > div { padding: .6rem 0; }
 .receipt-cited > div + div { border-top: 1px solid var(--rule); }
 .receipt-cited > div > code { font-size: .8125rem; }
@@ -221,6 +227,16 @@
 .receipt-sources time { color: var(--muted); font-size: .75rem; }
 .receipt-warning { margin: .5rem 0 0; color: var(--muted); font-size: .875rem; }
 .receipt .code-block { margin: .5rem 0 0; }
+
+@media (forced-colors: active) {
+  /* Forced colors draw every border, so the unselected ones take the page's color and the selected one stands out. */
+  .examples button, .receipt-tabs button, .receipt-languages button { border-bottom-color: Canvas; }
+  .examples button[aria-pressed="true"], .receipt-tabs [aria-selected="true"], .receipt-languages [aria-pressed="true"] {
+    border-bottom-color: Highlight;
+  }
+  .matches button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .inspector-clear, .inspector-go { border: 1px solid ButtonText; }
+}
 
 @media (max-width: 47rem) {
   .inspector-form { padding: .75rem; }
@@ -242,6 +258,6 @@
 }
 @media (max-width: 24rem) {
   .receipt { padding-inline: .95rem; }
-  .receipt .outcome h3 { font-size: 1.55rem; }
+  .receipt .outcome :is(h2, h3) { font-size: 1.55rem; }
   .examples button { font-size: .75rem; }
 }

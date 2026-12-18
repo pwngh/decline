@@ -13,6 +13,8 @@ interface Line {
   index?: number;
   /** The catalog entry, when the code has one. */
   entry?: Matched;
+  /** The library refused the value: a wrong type or format, or a value the field does not take here. */
+  invalid?: boolean;
 }
 
 /** The signals behind a decision, whether it came from a whole response or from one field. */
@@ -22,6 +24,7 @@ function linesOf({ result }: DecisionView): { lines: Line[]; primary?: Matched }
       field,
       index,
       entry: "sources" in found ? found : undefined,
+      invalid: "error" in found,
     }));
     return { lines, primary: result.report.primary ?? undefined };
   }
@@ -35,15 +38,41 @@ const STOPS = ["stop", "stop_recurring", "pause_customer_transfers"];
 const blocks = (entry: Matched) => STOPS.includes(entry.baseAction);
 const warns = (entry: Matched) => blocks(entry) || entry.cardStatus === "retire";
 const item = ({ index }: Line) => (index === undefined ? "" : ` · Item ${index + 1}`);
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/** Labels for the actions and card states that warn, in the words the status line reads out. */
+const WARNINGS: Partial<Record<string, string>> = {
+  stop: "Stop",
+  stop_recurring: "Stop recurring",
+  pause_customer_transfers: "Pause transfers",
+};
+
+/** The Summary's heading: the primary outcome, or why there is none. */
+function headline(view: DecisionView) {
+  const { lines, primary } = linesOf(view);
+  if (primary) return label(primary.reason);
+  if (lines.some((line) => line.entry)) return "Outcome unresolved";
+  if (lines.length && lines.every((line) => line.invalid)) return "Invalid for this field";
+  return "No catalog match";
+}
+
+/** The outcome in one line, with each stop and retired card, for the inspector's status. */
+export function outcomeLine(view: DecisionView) {
+  const warnings = linesOf(view)
+    .lines.flatMap(({ entry }) => (entry && warns(entry) ? [`${WARNINGS[entry.baseAction] ?? "Retire card"} ${entry.code}`] : []));
+  return [headline(view), ...warnings].join(" · ");
+}
 
 /** One line naming what was read, such as `Braintree · matched processorResponseCode 2001`. */
 export function matchedLine(view: DecisionView) {
   const { lines } = linesOf(view);
   const mapped = lines.filter((line) => line.entry);
-  const unmapped = lines.length - mapped.length;
+  const invalid = lines.filter((line) => line.invalid).length;
+  const unknown = lines.length - mapped.length - invalid;
   let text = `${view.provider.name} · `;
   text += mapped.length ? `matched ${mapped.map((line) => `${line.field} ${line.entry!.code}${item(line)}`).join(", ")}` : "no field matched";
-  if (unmapped) text += ` · ${unmapped} field${unmapped === 1 ? "" : "s"} without a catalog entry`;
+  if (unknown) text += ` · ${plural(unknown, "field", "fields")} without a catalog entry`;
+  if (invalid) text += ` · ${plural(invalid, "field", "fields")} with an invalid value`;
   return text;
 }
 
@@ -59,14 +88,15 @@ function Sources({ sources }: { sources: Source[] }) {
   );
 }
 
-function Summary({ view }: { view: DecisionView }) {
+function Summary({ view, level }: { view: DecisionView; level: 2 | 3 }) {
   const { lines, primary } = linesOf(view);
   const mapped = lines.filter((line): line is Line & { entry: Matched } => Boolean(line.entry));
   const main = primary && mapped.find(({ entry }) => entry.field === primary.field && entry.code === primary.code);
   const decision = "primaryDecision" in view.result ? view.result.primaryDecision : undefined;
   const staffText = decision && "staffText" in decision ? decision.staffText : primary?.processorText;
-  const unmapped = lines.length - mapped.length;
-  const cited = mapped.filter(({ entry }) => entry === primary || warns(entry));
+  const invalid = lines.filter((line) => line.invalid).length;
+  const unknown = lines.length - mapped.length - invalid;
+  const Heading = `h${level}` as const;
 
   let step: ReactNode;
   if (primary && !blocks(primary)) {
@@ -76,12 +106,18 @@ function Summary({ view }: { view: DecisionView }) {
   return (
     <>
       <div className="outcome">
-        <h3>{primary ? label(primary.reason) : mapped.length ? "Outcome unresolved" : "No catalog match"}</h3>
+        <Heading>{headline(view)}</Heading>
         {primary && <code className={primary.code.length < 6 && !main?.index ? "short" : undefined}>{primary.code}</code>}
       </div>
       {primary && !warns(primary) && <p className="explanation">{staffText}</p>}
       {!primary && mapped.length > 0 && <p className="explanation">No primary outcome. Review each signal before acting.</p>}
-      {!mapped.length && <p className="explanation">Check the operation and the exact codes. This is not a retry decision.</p>}
+      {!mapped.length && (
+        <p className="explanation">
+          {invalid && !unknown
+            ? "Check the value's type and the rest of the response. This is not a retry decision."
+            : "Check the operation and the exact codes. This is not a retry decision."}
+        </p>
+      )}
       {mapped.filter(({ entry }) => warns(entry)).map((line) => (
         <div key={`${line.field}${item(line)}`} className="alert">
           <b>{`${(blocks(line.entry) ? line.entry.baseAction : "retire card").toUpperCase()} · ${line.entry.code}${item(line)}`}</b>
@@ -91,8 +127,9 @@ function Summary({ view }: { view: DecisionView }) {
           </p>
         </div>
       ))}
-      {unmapped > 0 && (
-        <p className="notice">{`${unmapped} field${unmapped === 1 ? " has" : "s have"} no catalog entry for the value sent.`}</p>
+      {unknown > 0 && <p className="notice">{`${plural(unknown, "field has", "fields have")} no catalog entry for the value sent.`}</p>}
+      {invalid > 0 && (
+        <p className="notice">{`${plural(invalid, "field has a value", "fields have values")} the library does not accept.`}</p>
       )}
       {step && (
         <div className="next">
@@ -115,19 +152,35 @@ function Summary({ view }: { view: DecisionView }) {
       {mapped.length > 0 && !mapped.some(({ entry }) => entry.baseAction === "stop" || entry.baseAction === "stop_recurring") && (
         <p className="caution">This result does not authorize a retry.</p>
       )}
-      {cited.length > 0 && (
+      {mapped.length > 0 && (
         <details className="receipt-cited">
           <summary>Sources</summary>
-          {cited.map(({ entry, field, index }) => (
+          {cited(mapped, primary, decision).map(({ line: { entry, field, index }, sources }) => (
             <div key={`${field}${index ?? ""}`}>
-              <code>{`${entry.api} / ${field} ${entry.code}`}</code>
-              <Sources sources={entry.sources} />
+              <code>{`${entry.api} / ${field} ${entry.code}${item({ field, index })}`}</code>
+              <Sources sources={sources} />
             </div>
           ))}
         </details>
       )}
     </>
   );
+}
+
+/**
+ * Every signal the Summary shows, the primary first, each with its sources. The primary decision can
+ * also cite the context it used, such as an AVS result. Any of its sources no signal lists go with it.
+ */
+function cited(mapped: (Line & { entry: Matched })[], primary: Matched | undefined, decision: unknown) {
+  const ordered = [...mapped.filter(({ entry }) => entry === primary), ...mapped.filter(({ entry }) => entry !== primary)];
+  const groups = ordered.map((line) => ({ line, sources: line.entry.sources }));
+  const listed = new Set(groups.flatMap(({ sources }) => sources.map(({ url, quote }) => `${url} ${quote}`)));
+  const extra =
+    decision && typeof decision === "object" && "sources" in decision
+      ? (decision as { sources: Source[] }).sources.filter(({ url, quote }) => !listed.has(`${url} ${quote}`))
+      : [];
+  if (extra.length && groups[0]?.line.entry === primary) groups[0] = { ...groups[0]!, sources: [...groups[0]!.sources, ...extra] };
+  return groups;
 }
 
 function Json({ view }: { view: DecisionView }) {
@@ -162,7 +215,15 @@ type Tab = (typeof TABS)[number];
 /** The language last chosen in a Code tab, kept for the next result. */
 let chosenLanguage: Language = "JavaScript";
 
-export function Receipt({ view, scope, decorated = false }: { view: DecisionView; scope: string; decorated?: boolean }) {
+export interface ReceiptProps {
+  view: DecisionView;
+  scope: string;
+  decorated?: boolean;
+  /** The outcome heading's level, which follows the headings around the inspector. */
+  level?: 2 | 3;
+}
+
+export function Receipt({ view, scope, decorated = false, level = 3 }: ReceiptProps) {
   const id = useId();
   const [tab, setTab] = useState<Tab>("Summary");
   const [language, setLanguage] = useState(chosenLanguage);
@@ -184,7 +245,7 @@ export function Receipt({ view, scope, decorated = false }: { view: DecisionView
         <span>{scope}</span>
       </div>
       <p className="matched">{matchedLine(view)}</p>
-      <div className="receipt-tabs" role="tablist" aria-label="Result" onKeyDown={onKey}>
+      <div className="receipt-tabs script-only" role="tablist" aria-label="Result" onKeyDown={onKey}>
         {TABS.map((name, i) => (
           <button
             key={name}
@@ -204,7 +265,7 @@ export function Receipt({ view, scope, decorated = false }: { view: DecisionView
         ))}
       </div>
       <div className="receipt-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
-        {tab === "Summary" && <Summary view={view} />}
+        {tab === "Summary" && <Summary view={view} level={level} />}
         {tab === "JSON" && <Json view={view} />}
         {tab === "Code" && (
           <CallCode
