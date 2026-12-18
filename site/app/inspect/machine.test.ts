@@ -11,7 +11,7 @@ import type { Example, InspectorView, MessageView } from "./types.ts";
 const root = new URL("../../../", import.meta.url);
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
 const engine = createEngine(json("data/catalog.json"), json("clients/operations.json"));
-const read = (text: string, operation = "") => inspectText(engine, { text, operation });
+const read = (text: string, operation = "", close = false) => inspectText(engine, { text, operation, close });
 
 const BRAINTREE = JSON.stringify({ processorResponseCode: "2001", merchantAdviceCode: "21" }, null, 2);
 const AUTHORIZE = JSON.stringify({ transactionResponse: { responseCode: "4", avsResultCode: "N" } }, null, 2);
@@ -219,6 +219,20 @@ describe("R12 to R14: Inspect and the menu", () => {
     assert.ok(has(keyed.effects, "reveal") && !has(keyed.effects, "focus"));
   });
 
+  test("R13: Inspect on JSON that does not parse focuses what can be done about it, when there is something", () => {
+    for (const [text, focus] of [
+      ['{"a": "b" "c": 1}', true],
+      [STRIPE.slice(0, -2), true],
+      ["{", false],
+    ] as const) {
+      const typed = after(initial(EXAMPLES), { type: "input", text, cause: "type" }).state;
+      const button = after(typed, { type: "inspect", key: false });
+      const shown = after(button.state, answer(button.state, read(text)));
+      assert.equal(shown.state.view?.kind, "invalid");
+      assert.equal(shown.effects.some((effect) => effect.type === "focus" && effect.to === "first-action"), focus, text);
+    }
+  });
+
   test("R14: an operation chosen for a settled result reads it again", () => {
     const { state, effects } = after(settledOn(STRIPE), { type: "operation", value: "stripe error" });
     assert.deepEqual(state.phase, { name: "reading", cause: "operation", slow: false });
@@ -237,6 +251,41 @@ describe("R16: a pick", () => {
     assert.equal(state.view?.kind, "decision");
     assert.equal(state.list?.picked, id);
     assert.ok(has(effects, "reveal") && !has(effects, "focus"));
+  });
+});
+
+describe("R18: Close", () => {
+  const CUT = STRIPE.slice(0, -2);
+
+  test("reads JSON that stops early again with its brackets closed, then shows and focuses the receipt", () => {
+    const start = settledOn(CUT);
+    assert.equal(start.view?.kind, "invalid");
+    assert.deepEqual(start.status, { text: "This JSON stops early: 2 brackets are still open at the end.", quiet: false });
+    const { state, effects } = after(start, { type: "close" });
+    assert.deepEqual(state.phase, { name: "reading", cause: "close", slow: false });
+    assert.deepEqual(state.commit, { ticket: start.ticket + 1, cause: "close" });
+    assert.deepEqual(submits(effects)[0]?.fields, { text: CUT, operation: "", close: "1", ticket: String(start.ticket + 1) });
+    const shown = after(state, answer(state, read(CUT, "", true)));
+    assert.equal(shown.state.view?.kind, "decision");
+    assert.deepEqual(
+      shown.effects.filter((effect) => effect.type === "reveal" || effect.type === "focus"),
+      [{ type: "reveal" }, { type: "focus", to: "receipt" }],
+    );
+  });
+
+  test("is offered only for a settled read that stops early with something to read", () => {
+    for (const text of ["{", '{"a": "b" "c": 1}', STRIPE]) {
+      assert.equal(after(settledOn(text), { type: "close" }).effects.length, 0, text);
+    }
+    const reading = after(initial(EXAMPLES), { type: "input", text: CUT, cause: "paste" }).state;
+    assert.equal(after(reading, { type: "close" }).effects.length, 0);
+  });
+
+  test("a Close that failed to load is tried again as a Close", () => {
+    const { state } = after(settledOn(CUT), { type: "close" });
+    const failed = after(state, answer(state, CATALOG_FAILED)).state;
+    const retried = after(failed, { type: "retry" });
+    assert.equal(submits(retried.effects)[0]?.fields.close, "1");
   });
 });
 

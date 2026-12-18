@@ -3,9 +3,20 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { createEngine } from "./engine.ts";
-import { bandsOf, headline, matchedLine, outcomeLine, staffTextOf, statusFor, unloaded, versionNote } from "./outcome.ts";
+import {
+  bandsOf,
+  headline,
+  matchedLine,
+  outcomeLine,
+  parseMessage,
+  repairNotes,
+  staffTextOf,
+  statusFor,
+  unloaded,
+  versionNote,
+} from "./outcome.ts";
 import { inspectText } from "./run.ts";
-import type { DecisionView } from "./types.ts";
+import type { DecisionView, ParseError } from "./types.ts";
 
 const root = new URL("../../../", import.meta.url);
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -96,6 +107,49 @@ test("the status is quiet where a receipt or list states the outcome, and shows 
     text: "This JSON stops early, before its first field.",
     quiet: false,
   });
+});
+
+test("JSON that cannot be read is named by a place and kinds of token", () => {
+  const error: ParseError = {
+    line: 12,
+    column: 7,
+    offset: 200,
+    expected: "a comma or a closing brace",
+    found: "a string",
+    open: 0,
+    closable: false,
+  };
+  assert.equal(parseMessage(error), "This JSON does not parse at line 12, column 7: expected a comma or a closing brace, found a string.");
+  const early: ParseError = { ...error, found: "the end of the text", expected: "a value", open: 1, closable: true };
+  assert.equal(parseMessage(early), "This JSON stops early: 1 bracket is still open at the end.");
+  assert.equal(parseMessage({ ...early, open: 2 }), "This JSON stops early: 2 brackets are still open at the end.");
+  assert.equal(parseMessage({ ...early, closable: false }), "This JSON stops early, before its first field.");
+  const view = inspectText(engine, { text: '{"error": {"decline_code": "do_not_honor"}', operation: "" });
+  assert.deepEqual(statusFor(view), { text: "This JSON stops early: 1 bracket is still open at the end.", quiet: false });
+});
+
+test("the receipt notes say how the text was read, by kinds and lines", () => {
+  assert.deepEqual(repairNotes(), []);
+  assert.deepEqual(
+    repairNotes([
+      { kind: "single-quote", count: 4, lines: [2, 3] },
+      { kind: "trailing-comma", count: 2, lines: [4, 9] },
+      { kind: "closed-brackets", count: 1, lines: [] },
+    ]),
+    ["Read with 1 bracket closed at the end.", "Read leniently: trailing commas on lines 4 and 9; single quotes."],
+  );
+  assert.deepEqual(
+    repairNotes([
+      { kind: "curl", count: 1, lines: [1] },
+      { kind: "comment", count: 8, lines: [1, 2, 3, 4, 5, 6, 7, 8] },
+      { kind: "unquoted-key", count: 1, lines: [3] },
+      { kind: "quoted-code", count: 1, lines: [1] },
+    ]),
+    ["Read leniently: a curl command; comments on lines 1, 2, 3, 4, 5 and 3 more; an unquoted field name."],
+  );
+  const view = inspectText(engine, { text: "{'error': {'decline_code': 'do_not_honor',},}", operation: "" });
+  assert.equal(view.kind, "decision");
+  assert.deepEqual(repairNotes((view as DecisionView).repairs), ["Read leniently: trailing commas on line 1; single quotes."]);
 });
 
 test("a failed load says whether the browser is offline", (context) => {
