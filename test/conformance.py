@@ -880,6 +880,102 @@ class Inspection(DecisionExpectations, unittest.TestCase):
             add(label, body, invalid)
         self.assert_inspections()
 
+    def test_stripe_failed_charges(self):
+        def matched(field, code):
+            return {**PUBLISHED["stripe", "v1", field, code], "dataVersion": VERSION}
+
+        def report(signals=(), primary=None):
+            return {"processor": "stripe", "api": "v1", "operation": "error",
+                    "primary": primary, "signals": list(signals)}
+
+        def charge(outcome, failure_code="card_declined", details=None, **fields):
+            return {"object": "charge", "status": "failed", "failure_code": failure_code,
+                    "failure_message": "private diagnostic", "outcome": outcome,
+                    "payment_method_details": details or {"type": "card", "card": {"brand": "visa"}}, **fields}
+
+        def event(resource, kind="charge.failed"):
+            return {"object": "event", "type": kind, "data": {
+                "object": resource, "previous_attributes": {"outcome": {"reason": "stolen_card"}}}}
+
+        def add(label, body, want):
+            self.cases.append((label, {"processor": "stripe", "response": body}, want))
+
+        issuer = {"type": "issuer_declined", "reason": "insufficient_funds", "advice_code": "try_again_later",
+                  "network_status": "declined_by_network", "network_decline_code": "51",
+                  "seller_message": "private diagnostic"}
+        decline = signal("error.decline_code", matched("error.decline_code", "insufficient_funds"))
+        declined = signal("error.code", matched("error.code", "card_declined"))
+        later = signal("error.advice_code", matched("error.advice_code", "try_again_later"))
+        known = report([decline, declined, later], decline["result"])
+        add("failed card charge", charge(issuer), known)
+        add("charge.failed event", event(charge(issuer)), known)
+        add("charge without a failure code", charge(issuer, None), report([decline, later], decline["result"]))
+        add("absent failure code", {key: value for key, value in charge(issuer).items() if key != "failure_code"},
+            report([decline, later], decline["result"]))
+        add("null reason", charge({**issuer, "reason": None}), report([declined, later], declined["result"]))
+
+        expired = signal("error.decline_code", matched("error.decline_code", "expired_card"))
+        expired_code = signal("error.code", matched("error.code", "expired_card"))
+        add("advice outside a card_declined failure", charge(
+            {**issuer, "reason": "expired_card", "advice_code": "confirm_card_data"}, "expired_card"),
+            report([expired, expired_code], expired["result"]))
+        unknown = {"reason": "unknown", "dataVersion": VERSION}
+        invalid = {"error": "invalid_input"}
+        # An unresolved first field leaves primary empty, as for a PaymentIntent error.
+        add("unknown reason", charge({**issuer, "reason": "future_reason"}),
+            report([signal("error.decline_code", {**unknown, "code": "future_reason"}), declined, later]))
+        add("malformed reason", charge({**issuer, "reason": 4}),
+            report([signal("error.decline_code", invalid), declined, later]))
+
+        stop = {"type": "blocked", "reason": "highest_risk_level", "advice_code": "do_not_try_again",
+                "network_status": "not_sent_to_network", "risk_level": "highest"}
+        add("Radar block", charge(stop), report([declined], declined["result"]))
+        add("Radar block event", event(charge(stop)), report([declined], declined["result"]))
+        add("Adaptive Acceptance block", charge({**stop, "reason": "low_probability_of_authorization"}),
+            report([declined], declined["result"]))
+        incorrect = signal("error.code", matched("error.code", "incorrect_number"))
+        add("invalid request", charge({"type": "invalid"}, "incorrect_number"), report([incorrect], incorrect["result"]))
+        add("invalid request without a failure code", charge({"type": "invalid"}, None), report())
+
+        provider = signal("error.code", matched("error.code", "payment_method_provider_decline"))
+        for method, reason in [("klarna", "klarna_payment_canceled"), ("blik", "generic_decline")]:
+            add(f"{method} reason stays outside the card decline codes",
+                charge({**issuer, "reason": reason}, "payment_method_provider_decline", {"type": method, method: {}}),
+                report([provider], provider["result"]))
+        funds = signal("error.code", matched("error.code", "insufficient_funds"))
+        add("bank debit failure", charge({"type": "issuer_declined", "reason": None}, "insufficient_funds",
+                                         {"type": "us_bank_account", "us_bank_account": {}}),
+            report([funds], funds["result"]))
+        add("card-present reason", charge(issuer, details={"type": "card_present", "card_present": {}}),
+            report([declined], declined["result"]))
+
+        for label, body in [
+            ("succeeded charge", {**charge({"type": "authorized"}, None), "status": "succeeded"}),
+            ("pending charge", {**charge({"type": "authorized"}, None), "status": "pending"}),
+            ("failed charge without an outcome", charge(None)),
+            ("outcome without a type", charge({"reason": "insufficient_funds"})),
+            # Associative PHP decoding represents both empty JSON containers as [].
+            ("empty decoded outcome object", charge({})),
+            ("empty decoded outcome list", charge([])),
+            ("other charge event", event(charge(issuer), "charge.updated")),
+            ("charge.failed event around another object", event({**charge(issuer), "object": "payment_intent"})),
+            ("untagged charge.failed event", {"type": "charge.failed", "data": {"object": charge(issuer)}}),
+            ("thin event", {"object": "v2.core.event", "type": "v1.charge.failed", "related_object": charge(issuer)}),
+        ]:
+            add(label, body, report())
+
+        for label, body in [
+            ("charge with an API error", {**charge(issuer), "error": {"type": "api_error"}}),
+            ("charge with a null API error", {**charge(issuer), "error": None}),
+            ("charge with a last payment error", {**charge(issuer), "last_payment_error": None}),
+            ("charge with event data", {**charge(issuer), "data": {"object": {}}}),
+            ("charge with an intent event type", {**charge(issuer), "type": "payment_intent.payment_failed"}),
+            ("charge event with an API error", {**event(charge(issuer)), "error": {"type": "api_error"}}),
+            ("charge event with a last payment error", {**event(charge(issuer)), "last_payment_error": None}),
+        ]:
+            add(label, body, invalid)
+        self.assert_inspections()
+
     def test_required_operation(self):
         self.cases.append(("ambiguous operation", {"processor": "authorize.net", "response": {}}, {
             "error": "operation_required", "operations": ["transaction", "getTransactionDetails", "acceptJs"],
@@ -1426,6 +1522,35 @@ for stored, projected in [("expired_card", "card_declined"), ("card_declined", "
 """
         subprocess.run([sys.executable, "-B", "-c", script], cwd=ROOT, timeout=10, check=True)
 
+    def test_single_result_stripe_helper_still_takes_an_api_error(self):
+        charge = {"object": "charge", "status": "failed", "failure_code": "card_declined",
+                  "outcome": {"type": "issuer_declined", "reason": "insufficient_funds", "advice_code": "try_again_later"},
+                  "payment_method_details": {"type": "card", "card": {}}}
+        inputs = [charge, {"object": "event", "type": "charge.failed", "data": {"object": charge}}]
+        scripts = {
+            "JavaScript": ["node", "--input-type=module", "-e",
+                           "import {decline} from '@pwngh/decline'; import {readFileSync} from 'node:fs';"
+                           "const fields = [undefined, 'error.decline_code', 'error.code', 'error.advice_code'];"
+                           "console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).flatMap(body => fields.map(field =>"
+                           "  field ? decline.stripe.error(body, {field}) : decline.stripe.error(body)))));"],
+            "Python": [sys.executable, "-B", "-c",
+                       "import json, sys; sys.path.insert(0, 'clients/python'); from decline import decline;"
+                       "fields = [None, 'error.decline_code', 'error.code', 'error.advice_code'];"
+                       "print(json.dumps([decline.stripe.error(body, field=field) if field else decline.stripe.error(body)"
+                       " for body in json.load(sys.stdin) for field in fields]))"],
+        }
+        for mode in ("assoc", "object"):
+            scripts[f"PHP {mode}"] = ["php", "-r", r"require 'clients/php/decline.php';"
+                                      r"$inputs = json_decode(stream_get_contents(STDIN), $argv[1] === 'assoc', 512, JSON_THROW_ON_ERROR);"
+                                      r"$out = [];"
+                                      r"foreach ($inputs as $body) { foreach ([null, 'error.decline_code', 'error.code', 'error.advice_code'] as $field) {"
+                                      r"  $out[] = $field === null ? \Decline\decline()->stripe->error($body)"
+                                      r"    : \Decline\decline()->stripe->error($body, ['field' => $field]); } }"
+                                      r"echo json_encode($out, JSON_THROW_ON_ERROR);", mode]
+        for language, command in scripts.items():
+            with self.subTest(language=language):
+                self.assertEqual(client_results(command, inputs, ROOT), [{"error": "invalid_input"}] * 8)
+
     def test_batch_limit_and_hostile_keys(self):
         for language, command in client_commands("inspectBatch").items():
             with self.subTest(language=language):
@@ -1489,6 +1614,43 @@ class InspectionDetection(unittest.TestCase):
             with self.subTest(language=language):
                 self.assertEqual(client_results(command, cases, ROOT), expected)
 
+    def test_failed_charges_detection(self):
+        charge = {"object": "charge", "status": "failed", "failure_code": "card_declined",
+                  "outcome": {"type": "issuer_declined", "reason": "insufficient_funds"},
+                  "payment_method_details": {"type": "card", "card": {"brand": "visa"}}}
+        detected = [
+            ("stripe.error", charge),
+            ("stripe.error", {"object": "event", "type": "charge.failed", "data": {"object": charge}}),
+            ("stripe.error", {**charge, "outcome": {"type": "blocked", "reason": "highest_risk_level"}}),
+        ]
+        bindings = json.loads((ROOT / "clients/operations.json").read_bytes())
+        for name, body in detected:
+            processor, operation = bindings[name]["processor"], name.split(".")[1]
+            explicit = client_results(client_commands("inspect")["JavaScript"],
+                                      [{"processor": processor, "operation": operation, "response": body}], ROOT)[0]
+            self.assertTrue(explicit["signals"], name)
+            for language, command in client_commands("detectAndInspect").items():
+                with self.subTest(language=language, operation=name):
+                    self.assertEqual(client_results(command, [body], ROOT), [{**explicit, "detectedOperation": name}])
+
+        unrecognized = [
+            {**charge, "status": "succeeded"}, {**charge, "outcome": None}, {**charge, "object": "Charge"},
+            {**charge, "outcome": {"type": "invalid"}, "failure_code": None},
+            {"object": "event", "type": "charge.updated", "data": {"object": charge}},
+            {"object": "charge", "status": "failed", "failure_code": "insufficient_fund", "failure_message": "x"},
+            {"object": "charge", "paid": False, "failure_code": "card_declined", "failure_message": "x"},
+        ]
+        for language, command in client_commands("detectAndInspect").items():
+            with self.subTest(language=language):
+                self.assertEqual(client_results(command, unrecognized, ROOT),
+                                 [{"error": "unrecognized_operation"}] * len(unrecognized))
+
+        mixed = [{**charge, "error": {"type": "api_error"}}, {**charge, "last_payment_error": None}]
+        expected = [{"error": "invalid_input", "detectedOperation": "stripe.error"}] * 2
+        for language, command in client_commands("detectAndInspect").items():
+            with self.subTest(language=language, case="mixed"):
+                self.assertEqual(client_results(command, mixed, ROOT), expected)
+
     def test_nested_errors_need_a_projected_signal_for_detection(self):
         stripe = {"processor": "stripe", "api": "v1", "operation": "error"}
         plaid = {"processor": "plaid", "api": "auth-get-2020-09-14", "operation": "authError"}
@@ -1549,6 +1711,12 @@ class InspectionDetection(unittest.TestCase):
                                           "error": {"error_type": "ITEM_ERROR", "error_code": "ITEM_LOGIN_REQUIRED"}}),
             ("plaid.authWebhook", "plaid", {"webhook_type": "AUTH", "webhook_code": "SMS_MICRODEPOSITS_VERIFICATION",
                                             "status": "VERIFICATION_FAILED"}),
+            ("stripe.error", "stripe", {"object": "charge", "status": "failed", "failure_code": "card_declined",
+                                        "outcome": {"type": "issuer_declined", "reason": "insufficient_funds"},
+                                        "payment_method_details": {"type": "card", "card": {}}}),
+            ("stripe.error", "stripe", {"object": "event", "type": "charge.failed", "data": {"object": {
+                "object": "charge", "status": "failed", "failure_code": "card_declined",
+                "outcome": {"type": "blocked", "reason": "highest_risk_level"}}}}),
         ]
         explicit = [{"processor": processor, "operation": name.split(".")[1], "response": payload}
                     for name, processor, payload in inputs]

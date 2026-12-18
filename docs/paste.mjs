@@ -1,5 +1,5 @@
 import { encodeReference, decodeReference } from "./share-inspection.mjs";
-import { inspectResponse } from "./inspect/inspection.mjs";
+import { inspectResponse, inspectionResourceFields } from "./inspect/inspection.mjs";
 import * as responses from "./inspect/responses.mjs";
 import { loadCatalog } from "./load-catalog.mjs";
 import { actions } from "./debugger-data.mjs";
@@ -193,7 +193,9 @@ function renderResponse(container, status, data, name, raw) {
   let errorPath;
   let eventPath;
   let nestedPath;
+  let resourceFields;
   const resolveField = path => {
+    if (resourceFields) return resourceFields.get(path);
     if (nestedPath) return path.startsWith(nestedPath + ".") ? path.slice(nestedPath.length + 1) : undefined;
     if (errorPath) return path.startsWith(errorPath + ".") ? "error" + path.slice(errorPath.length) : undefined;
     if (eventPath) return path.startsWith(eventPath + ".") ? path.slice(eventPath.length + 1) : undefined;
@@ -205,6 +207,7 @@ function renderResponse(container, status, data, name, raw) {
   if (text.startsWith("{")) {
     try {
       response = JSON.parse(text);
+      resourceFields = inspectionResourceFields(response, binding);
       errorPath = responses.inspectionErrorPath?.(response, binding.inspectErrorSources);
       eventPath = responses.inspectionEventPath?.(response, binding);
       nestedPath = responses.inspectionNestedPath?.(response, binding);
@@ -260,6 +263,10 @@ function renderResponse(container, status, data, name, raw) {
   showVerdict(container, matched, inspected?.primary);
   if ((errorPath || nestedPath) && signals.length) {
     container.append(element("p", "Catalog error fields read from " + (errorPath || nestedPath) + "."));
+  }
+  if (resourceFields && signals.length) {
+    const read = [...resourceFields].filter(([, field]) => matchedFields.has(field)).map(([path]) => path);
+    container.append(element("p", "Catalog error fields read from " + read.join(", ") + "."));
   }
   if (eventPath && signals.length) {
     container.append(element("p", "Catalog charge fields read from " + eventPath + "."));

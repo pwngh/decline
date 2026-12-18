@@ -116,6 +116,8 @@ Starting in 0.74.0, `inspect` reads `error.advice_code` from a `card_error` with
 | `confirm_card_data` | `reverify_card` with the customer. |
 | `try_again_later` | `check_status_first`. Check the payment and other restrictions before asking the customer to try again. |
 
+From 0.75.0, a failed Charge supplies the same fields. `failure_code` is read as `error.code`. When `outcome.type` is `issuer_declined` and the payment method is a card, `outcome.reason` is read as `error.decline_code`, and `outcome.advice_code` as `error.advice_code` when `failure_code` is `card_declined`, null or absent. [Stripe](https://docs.stripe.com/declines/card) uses decline codes for that reason and that advice. A blocked or invalid Charge, a card-present payment and a local payment method report only `failure_code`. Radar reasons such as `highest_risk_level` are not decline codes, and the [local payment method table](https://docs.stripe.com/declines/codes#lpm-decline-codes) lists different Charge reasons for some decline codes.
+
 The raw `network_advice_code` and `network_decline_code` fields use different values and remain outside this mapping.
 
 For `klarna_payment_declined`, a Charge’s `outcome.reason` distinguishes a provider decline, cancellation or expired checkout. If no Charge exists, check the original payment or checkout. Network decline codes and advice have separate fields.

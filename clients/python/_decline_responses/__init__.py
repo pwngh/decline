@@ -181,22 +181,38 @@ def _event_body(body, spec):
     return data if matched else None
 
 
-def _projected_error(body, sources):
+def _own_error_source(body, sources):
     kind = body.get("object")
-    source = sources.get(kind) if isinstance(kind, str) else None
+    return sources.get(kind) if isinstance(kind, str) else None
+
+
+def _other_error_source(body, sources, source):
+    """Another source's marker or tag means the body mixes two error sources."""
+    for other in sources.values():
+        if other is source:
+            continue
+        if _data_at(body, other["marker"]) is not _MISSING:
+            return True
+        if any(_data_at(body, path) == value for path, value in other.get("when", {}).items()):
+            return True
+    return False
+
+
+def _competing_error_source(body, sources):
+    """A resource read in place of an error must not also carry an API error or another error source."""
+    return "error" in body or _other_error_source(body, sources, _own_error_source(body, sources))
+
+
+def _projected_error(body, sources):
+    source = _own_error_source(body, sources)
     api_error = "error" in body
     if api_error and "object" in body:
         return None
     if not api_error and source is None:
         return body
 
-    for other in sources.values():
-        if other is source:
-            continue
-        if _data_at(body, other["marker"]) is not _MISSING:
-            return None
-        if any(_data_at(body, path) == value for path, value in other.get("when", {}).items()):
-            return None
+    if _other_error_source(body, sources, source):
+        return None
     if source is None or any(_data_at(body, field) != value for field, value in source.get("when", {}).items()):
         return body
     error = _data_at(body, source["path"])
@@ -569,6 +585,13 @@ def _inspect(by_processor, make_lookup, request=None):
             return {"error": "operation_required", "operations": list(operations)}
 
     name, spec = operations[method]
+    resource = _resource_error(spec, raw)
+    if resource is None:
+        return {"error": "invalid_input"}
+    if resource is not _MISSING:
+        # The resource's own field conditions replace the API error conditions.
+        spec = {key: value for key, value in spec.items() if key not in ("extraWhen", "inspectErrorSources")}
+        raw = resource
     body = _response_body(name, spec, raw, inspection=True)
     if not isinstance(body, dict):
         return {"error": "invalid_input"}
@@ -600,8 +623,73 @@ def _detection_match(body, conditions, spec=None):
     return True
 
 
+def _resource_fields(resource, conditions):
+    """True requires a present, non-null value. A list allows its values, and None in it also allows absence."""
+    for path, allowed in conditions.items():
+        value = _detection_value(resource, path)
+        if allowed is True:
+            if value is _MISSING or value is None:
+                return False
+            continue
+        if value is _MISSING:
+            value = None
+        if not any(type(value) is type(item) and value == item for item in allowed):
+            return False
+    return True
+
+
+def _resource_target(body, rule):
+    if _detection_match(body, rule["when"]):
+        return body
+    event = rule.get("event")
+    if event and _detection_match(body, event["when"]):
+        resource = _detection_value(body, event["path"])
+        if _detection_match(resource, rule["when"]):
+            return resource
+    return None
+
+
+def _project_resource(resource, rule):
+    """Copy only the declared fields, under the catalog field names they carry."""
+    error = {}
+    for field, path in rule["fields"].items():
+        if not _resource_fields(resource, rule.get("fieldsWhen", {}).get(field, {})):
+            continue
+        value = _detection_value(resource, path)
+        if value is not _MISSING:
+            error[field.partition(".")[2]] = value
+    return {"error": error}
+
+
+def _resource_error(spec, raw):
+    """_MISSING for another shape, None for a resource mixed with another error source, else the projection."""
+    rule = spec.get("inspectResource")
+    if rule is None:
+        return _MISSING
+    body = decode(raw, spec.get("format", "json"))
+    resource = _resource_target(body, rule) if isinstance(body, dict) else None
+    if resource is None:
+        return _MISSING
+    if _competing_error_source(body, spec.get("inspectErrorSources", {})):
+        return None
+    return _project_resource(resource, rule)
+
+
+def _usable_primary(spec, body):
+    """Empty or diagnostic-only errors cannot distinguish operations. Unknown and invalid values can."""
+    for field in spec["primary"]:
+        value = _detection_value(body, field)
+        if value is not _MISSING and (value is not None or field not in spec.get("nullable", ())):
+            return True
+    return False
+
+
 def _detects_operation(body, spec):
     if any(_detection_match(body, rule, spec) for rule in spec.get("detect", ())):
+        return True
+    resource_rule = spec.get("inspectResource")
+    resource = _resource_target(body, resource_rule) if resource_rule else None
+    if resource is not None and _usable_primary(spec, _project_resource(resource, resource_rule)):
         return True
     wrappers = spec.get("inspectWrappers", {spec["wrapper"]: True} if "wrapper" in spec else {})
     for name, rule in wrappers.items():
@@ -616,12 +704,8 @@ def _detects_operation(body, spec):
         error = _detection_value(body, source["path"])
         if type(error) is not dict or not _detection_match(body, source.get("when", {})):
             continue
-        # Empty or diagnostic-only errors cannot distinguish operations. Unknown and invalid values can.
-        projected = {"error": error} if "inspectErrorSources" in spec else error
-        for field in spec["primary"]:
-            value = _detection_value(projected, field)
-            if value is not _MISSING and (value is not None or field not in spec.get("nullable", ())):
-                return True
+        if _usable_primary(spec, {"error": error} if "inspectErrorSources" in spec else error):
+            return True
     return False
 
 

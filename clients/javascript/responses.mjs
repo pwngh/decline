@@ -315,21 +315,33 @@ export function inspectionEventPath(body, binding) {
   return matched ? 'data' : null;
 }
 
+function ownErrorSource(body, sources) {
+  const kind = dataAt(body, 'object');
+  return typeof kind === 'string' && Object.hasOwn(sources, kind) ? sources[kind] : undefined;
+}
+
+// Another source's marker or tag means the body mixes two error sources.
+function otherErrorSource(body, sources, source) {
+  return Object.values(sources).some(other => other !== source &&
+    (dataAt(body, other.marker) !== undefined ||
+     Object.entries(other.when ?? {}).some(([path, value]) => dataAt(body, path) === value)));
+}
+
 export function inspectionErrorPath(body, sources) {
   if (!sources || !isRecord(body)) return;
-  const kind = dataAt(body, 'object');
-  const source = typeof kind === 'string' && Object.hasOwn(sources, kind) ? sources[kind] : undefined;
+  const source = ownErrorSource(body, sources);
   const apiError = Object.hasOwn(body, 'error');
   if (apiError && Object.hasOwn(body, 'object')) return null;
   if (!apiError && !source) return;
-  for (const other of Object.values(sources)) {
-    if (other === source) continue;
-    if (dataAt(body, other.marker) !== undefined ||
-        Object.entries(other.when ?? {}).some(([path, value]) => dataAt(body, path) === value)) return null;
-  }
+  if (otherErrorSource(body, sources, source)) return null;
   if (source && Object.entries(source.when ?? {}).every(([path, expected]) => dataAt(body, path) === expected)) {
     return source.path;
   }
+}
+
+// A resource read in place of an error must not also carry an API error or another error source.
+export function competingErrorSource(body, sources = {}) {
+  return Object.hasOwn(body, 'error') || otherErrorSource(body, sources, ownErrorSource(body, sources));
 }
 
 function projectedError(body, sources) {

@@ -1,4 +1,4 @@
-import {fieldApplies, presentIndices, responseFields} from './responses.mjs';
+import {competingErrorSource, fieldApplies, presentIndices, responseFields} from './responses.mjs';
 import {decodeBody, readRequest, unreadable} from './wire.mjs';
 
 function readSignals(name, binding, response, field, values, lookup) {
@@ -54,6 +54,13 @@ export function inspectResponse(bindings, lookup, request) {
 }
 
 function inspectFields(name, binding, body, lookup, processor, operation) {
+  const resource = resourceError(binding, body);
+  if (resource === null) return {error: 'invalid_input'};
+  if (resource) {
+    // The resource's own field conditions replace the API error conditions.
+    binding = {...binding, extraWhen: undefined, inspectErrorSources: undefined};
+    body = resource;
+  }
   const response = responseFields(name, binding, body, true);
   if (!response) return {error: 'invalid_input'};
   const priority = response.priority();
@@ -162,8 +169,65 @@ function detectionMatch(input, conditions, binding) {
   });
 }
 
+// true requires a present, non-null value. A list allows its values, and null in it also allows absence.
+function fieldConditions(resource, conditions = {}) {
+  return Object.entries(conditions).every(([path, allowed]) => {
+    const value = detectionValue(resource, path);
+    return allowed === true ? value !== undefined && value !== null : allowed.includes(value ?? null);
+  });
+}
+
+function resourceTarget(body, rule) {
+  if (detectionMatch(body, rule.when)) return body;
+  if (rule.event && detectionMatch(body, rule.event.when)) {
+    const resource = detectionValue(body, rule.event.path);
+    if (detectionMatch(resource, rule.when)) return resource;
+  }
+}
+
+// Copy only the declared fields, under the catalog field names they carry.
+function projectResource(resource, rule) {
+  const error = {};
+  for (const [field, path] of Object.entries(rule.fields)) {
+    if (!fieldConditions(resource, rule.fieldsWhen?.[field])) continue;
+    const value = detectionValue(resource, path);
+    if (value !== undefined) error[field.slice('error.'.length)] = value;
+  }
+  return {error};
+}
+
+// Map each input path of a recognized resource to the catalog field it can supply.
+export function inspectionResourceFields(body, binding) {
+  const rule = binding.inspectResource;
+  const resource = rule && resourceTarget(body, rule);
+  if (!resource) return;
+  const prefix = resource === body ? '' : rule.event.path + '.';
+  return new Map(Object.entries(rule.fields).map(([field, path]) => [prefix + path, field]));
+}
+
+// Returns undefined for another shape, null for a resource mixed with another error source, or the projection.
+function resourceError(binding, input) {
+  const rule = binding.inspectResource;
+  if (!rule) return;
+  const body = decodeBody(input, binding.format ?? 'json');
+  const resource = body && resourceTarget(body, rule);
+  if (!resource) return;
+  if (competingErrorSource(body, binding.inspectErrorSources)) return null;
+  return projectResource(resource, rule);
+}
+
+// Empty or diagnostic-only errors cannot distinguish operations. Unknown and invalid values can.
+function usablePrimary(spec, body) {
+  return spec.primary.some(field => {
+    const value = detectionValue(body, field);
+    return value !== undefined && (value !== null || !spec.nullable?.includes(field));
+  });
+}
+
 function detectsOperation(input, spec) {
   if (spec.detect?.some(rule => detectionMatch(input, rule, spec))) return true;
+  const resource = spec.inspectResource && resourceTarget(input, spec.inspectResource);
+  if (resource && usablePrimary(spec, projectResource(resource, spec.inspectResource))) return true;
   const wrappers = spec.inspectWrappers ?? (spec.wrapper ? {[spec.wrapper]: true} : {});
   for (const [name, rule] of Object.entries(wrappers)) {
     const wrapped = detectionValue(input, name);
@@ -176,12 +240,7 @@ function detectsOperation(input, spec) {
   return [...Object.values(spec.inspectErrorSources ?? {}), ...(spec.inspectNestedErrors ?? [])].some(source => {
     const error = readRequest(detectionValue(input, source.path));
     if (!error || !detectionMatch(input, source.when ?? {})) return false;
-    // Empty or diagnostic-only errors cannot distinguish operations. Unknown and invalid values can.
-    const body = spec.inspectErrorSources ? {error} : error;
-    return spec.primary.some(field => {
-      const value = detectionValue(body, field);
-      return value !== undefined && (value !== null || !spec.nullable?.includes(field));
-    });
+    return usablePrimary(spec, spec.inspectErrorSources ? {error} : error);
   });
 }
 

@@ -335,6 +335,19 @@
         "path": "data.object.last_payment_error"
       }
     },
+    "inspectResource": {
+      "when": {"object": "charge", "status": "failed", "outcome.type": true},
+      "event": {"when": {"object": "event", "type": "charge.failed"}, "path": "data.object"},
+      "fields": {
+        "error.decline_code": "outcome.reason",
+        "error.code": "failure_code",
+        "error.advice_code": "outcome.advice_code"
+      },
+      "fieldsWhen": {
+        "error.decline_code": {"outcome.type": ["issuer_declined"], "payment_method_details.card": true},
+        "error.advice_code": {"outcome.type": ["issuer_declined"], "payment_method_details.card": true, "failure_code": [null, "card_declined"]}
+      }
+    },
     "nullable": ["error.decline_code", "error.code"]
   },
   "usaEpay.transaction": {
