@@ -39,12 +39,12 @@ const tools = [
   },
   {
     name: 'decide',
-    description: 'Get the suggested next step for a processor response. Return primaryDecision, then every explicit stop, then the full inspection as report. Specify operation for processors with multiple bindings. Supply only relevant response fields.',
+    description: 'Get the suggested next step for a processor response. Return primaryDecision, then every explicit stop, then the full inspection as report. Specify operation for processors with multiple bindings. Supply only relevant response fields, but keep the fields that identify the response, such as object, type, status, outcome and payment_method_details with its card key.',
     inputSchema: inspectToolSchema(),
   },
   {
     name: 'inspect',
-    description: 'Inspect a processor response locally and return its matched and unmapped signals. Specify operation for processors with multiple bindings. Supply only relevant response fields.',
+    description: 'Inspect a processor response locally and return its matched and unmapped signals. Specify operation for processors with multiple bindings. Supply only relevant response fields, but keep the fields that identify the response, such as object, type, status, outcome and payment_method_details with its card key.',
     inputSchema: inspectToolSchema(),
   },
   {

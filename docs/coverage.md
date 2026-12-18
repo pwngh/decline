@@ -84,6 +84,8 @@ In delimited Card-Present replies (`x_response_format=1`), position 1 holds the 
 
 Use `nacha / ach / returnCode` for 70 [US ACH returns](https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L343). The inventory covers R01–R47, R50–R53, R61–R62, R67–R77 and R80–R85. R63–R66 are retired. The [Nacha rule change](https://www.nacha.org/rules/new-return-reason-code-sanctions-compliance-obligations) schedules R90 for March 17, 2028 and retains R16 for OFAC-directed returns.
 
+From 0.75.0, `detectAndInspect` recognizes a decoded return that has a non-null `traceNumber` and a `returnCode` of `R` and two digits, as in the [Addenda99 JSON](https://github.com/moov-io/ach/blob/b35eac073a8e16283bb4448372108d895215b8be/addenda99.go#L44-L65) of moov-io/ach. Inspection reads only `returnCode`. A bare `returnCode` still needs explicit inspection.
+
 Under the [Nacha reinitiation rules](https://www.nacha.org/system/files/2023-03/ACH-Operations-Bulletin-%231-2014%20Questionable%20ACH%20Debit%20Origination_0.pdf#page=6), eligible R01 and R09 debits allow at most two reinitiations within 180 days of original settlement. R08 requires separate authorization after the return and the same settlement-based deadline. Entry type, timing, authorization and prior attempts determine eligibility.
 
 [R10 and R11](https://www.nacha.org/rules/differentiating-unauthorized-return-reasons) both start with a dispute. For R11, an eligible correction under the original authorization must be sent within 60 days of return settlement.
@@ -115,6 +117,10 @@ Starting in 0.74.0, `inspect` reads `error.advice_code` from a `card_error` with
 | `do_not_try_again` | `stop` for this transaction. Read `stops` even if the primary code is unknown. |
 | `confirm_card_data` | `reverify_card` with the customer. |
 | `try_again_later` | `check_status_first`. Check the payment and other restrictions before asking the customer to try again. |
+
+From 0.75.0, a failed Charge supplies the same fields. `failure_code` is read as `error.code`. When `outcome.type` is `issuer_declined` and `payment_method_details` has a `card`, `outcome.reason` is read as `error.decline_code`, and `outcome.advice_code` as `error.advice_code` when `failure_code` is `card_declined`, null or absent. [Stripe](https://docs.stripe.com/declines/card) says the outcome `reason` uses decline codes to explain an issuer decline, and lists the three advice values above for the outcome `advice_code`. An invalid Charge, a card-present payment and a local payment method are read only from `failure_code`. A Charge blocked by Radar or Adaptive Acceptance (`outcome.type` is `blocked`) is also read only from `failure_code`, so its `outcome.advice_code` is not read and no stop comes from it. Radar reasons such as `highest_risk_level` are not decline codes, and the [local payment method table](https://docs.stripe.com/declines/codes#lpm-decline-codes) lists different Charge reasons for some decline codes.
+
+`detectAndInspect` recognizes a Charge with `object: "charge"`, `status: "failed"`, a non-null `outcome.type` and a non-empty `payment_method_details` object, and a v1 `charge.failed` event with `object: "event"` that carries such a Charge in `data.object`. The Charge also needs a non-null `failure_code`, or a non-null `outcome.reason` that is read as above.
 
 The raw `network_advice_code` and `network_decline_code` fields use different values and remain outside this mapping.
 
@@ -286,7 +292,7 @@ For a client or entity [risk decision](https://www.checkout.com/docs/developer-r
 
 `dwolla / ach-transfers` covers four transfer `status` values and 25 `code` values on the linked failure resource. The [transfer lifecycle](https://developers.dwolla.com/docs/transfer-lifecycle#transfer-statuses) allows a return after `processed`, including when wallet funds were available.
 
-Follow the [failure link](https://developers.dwolla.com/docs/transfer-failures#list-of-possible-return-codes-descriptions-and-actions) for the actual return code. Check related events for changes to the customer or funding source. For a code outside Dwolla’s transfer-failure table, the [Python example](javascript.md#ach-returns-in-python) keeps the Dwolla result and looks up an independently confirmed ACH return under Nacha.
+Follow the [failure link](https://developers.dwolla.com/docs/transfer-failures#list-of-possible-return-codes-descriptions-and-actions) for the actual return code. From 0.75.0, `detectAndInspect` recognizes the [failure resource](https://github.com/Dwolla/dwolla-openapi/blob/607e27de881aacf06c3e3a7dd267952cc10504da/specs/resources/transfers/retrieveTransferFailureReason.yml#L56-L79) when its `_links.self.href` is `https://api.dwolla.com/transfers/{id}/failure` or `https://api-sandbox.dwolla.com/transfers/{id}/failure`, its `code` is `R` and two digits and its `description` is not null. Without that link, call `inspect` with `operation: "failure"`. Check related events for changes to the customer or funding source. For a code outside Dwolla’s transfer-failure table, the [Python example](javascript.md#ach-returns-in-python) keeps the Dwolla result and looks up an independently confirmed ACH return under Nacha.
 
 ### ACH failure event topics
 

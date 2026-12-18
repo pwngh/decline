@@ -50,12 +50,127 @@ function detectionMatches(mixed $input, array $conditions, array $binding = []):
             return false;
         }
         $value = detectionValue($input, (string) $path) ;
-        if ($expected === true ? $value === ResponseSlot::Missing || $value === null : $value !== $expected)
+        if (is_array($expected))
+        {
+            // A pattern must match the whole string, anchored like the catalog's code patterns.
+            if (!is_string($value) || preg_match("\x1f\\A(?:{$expected['pattern']})\\z\x1f", $value) !== 1)
+            {
+                return false ;
+            }
+        }
+        elseif ($expected === true ? $value === ResponseSlot::Missing || $value === null : $value !== $expected)
         {
             return false ;
         }
     }
     return true ;
+}
+
+// true requires a present, non-null value. A list allows its values, and null in it also allows absence.
+function resourceFieldApplies(mixed $resource, array $conditions): bool
+{
+    foreach ($conditions as $path => $allowed)
+    {
+        $value = detectionValue($resource, (string) $path) ;
+        if ($allowed === true
+            ? $value === ResponseSlot::Missing || $value === null
+            : !in_array($value === ResponseSlot::Missing ? null : $value, $allowed, true))
+        {
+            return false ;
+        }
+    }
+    return true ;
+}
+
+// Each whenObjects path must hold a non-empty object. Associative PHP decoding cannot tell {} from [].
+function resourceMatches(mixed $value, array $rule): bool
+{
+    if (!detectionMatches($value, $rule['when']))
+    {
+        return false ;
+    }
+    foreach ($rule['whenObjects'] ?? [] as $path)
+    {
+        $object = detectionValue($value, $path) ;
+        if (!isRecord($object) || recordProperties($object) === [])
+        {
+            return false ;
+        }
+    }
+    return true ;
+}
+
+function resourceTarget(mixed $body, array $rule): mixed
+{
+    if (resourceMatches($body, $rule))
+    {
+        return $body ;
+    }
+    $event = $rule['event'] ?? null ;
+    if ($event !== null && detectionMatches($body, $event['when']))
+    {
+        $resource = detectionValue($body, $event['path']) ;
+        if (resourceMatches($resource, $rule))
+        {
+            return $resource ;
+        }
+    }
+    return null ;
+}
+
+// Copy only the declared fields, under the catalog field names they carry.
+function projectResource(mixed $resource, array $rule): \stdClass
+{
+    $error = new \stdClass() ;
+    foreach ($rule['fields'] as $field => $path)
+    {
+        if (!resourceFieldApplies($resource, $rule['fieldsWhen'][$field] ?? []))
+        {
+            continue ;
+        }
+        $value = detectionValue($resource, $path) ;
+        if ($value !== ResponseSlot::Missing)
+        {
+            $error->{substr($field, strlen('error.'))} = $value ;
+        }
+    }
+    return (object) ['error' => $error] ;
+}
+
+// Returns null for another shape, false for a resource mixed with another error source, or the projection.
+function resourceError(array $binding, mixed $input): \stdClass|false|null
+{
+    $rule = $binding['inspectResource'] ?? null ;
+    if ($rule === null)
+    {
+        return null ;
+    }
+    $body = decodeBody($input, $binding['format'] ?? 'json') ;
+    $resource = isRecord($body) ? resourceTarget($body, $rule) : null ;
+    if ($resource === null)
+    {
+        return null ;
+    }
+    if (competingErrorSource($body, $binding['inspectErrorSources'] ?? []))
+    {
+        return false ;
+    }
+    return projectResource($resource, $rule) ;
+}
+
+// Empty or diagnostic-only errors cannot distinguish operations. Unknown and invalid values can.
+function usablePrimary(array $binding, mixed $body): bool
+{
+    foreach ($binding['primary'] as $field)
+    {
+        $value = detectionValue($body, $field) ;
+        if ($value !== ResponseSlot::Missing
+            && ($value !== null || !in_array($field, $binding['nullable'] ?? [], true)))
+        {
+            return true ;
+        }
+    }
+    return false ;
 }
 
 function detectsOperation(mixed $input, array $binding): bool
@@ -66,6 +181,11 @@ function detectsOperation(mixed $input, array $binding): bool
         {
             return true ;
         }
+    }
+    $resource = isset($binding['inspectResource']) ? resourceTarget($input, $binding['inspectResource']) : null ;
+    if ($resource !== null && usablePrimary($binding, projectResource($resource, $binding['inspectResource'])))
+    {
+        return true ;
     }
     $wrappers = $binding['inspectWrappers'] ?? (isset($binding['wrapper']) ? [$binding['wrapper'] => true] : []) ;
     foreach ($wrappers as $name => $rule)
@@ -89,16 +209,9 @@ function detectsOperation(mixed $input, array $binding): bool
         {
             continue ;
         }
-        // Empty or diagnostic-only errors cannot distinguish operations. Unknown and invalid values can.
-        $body = isset($binding['inspectErrorSources']) ? ['error' => $error] : $error ;
-        foreach ($binding['primary'] as $field)
+        if (usablePrimary($binding, isset($binding['inspectErrorSources']) ? ['error' => $error] : $error))
         {
-            $value = detectionValue($body, $field) ;
-            if ($value !== ResponseSlot::Missing
-                && ($value !== null || !in_array($field, $binding['nullable'] ?? [], true)))
-            {
-                return true ;
-            }
+            return true ;
         }
     }
     return false ;
@@ -239,6 +352,17 @@ function inspectResponse(mixed $input, ?\stdClass $catalog = null, ?array $bindi
     $name = $operations[$method] ;
     $binding = $bindings[$name] ;
     $nativeArrays = is_array($input['response']) ;
+    $resource = resourceError($binding, $response) ;
+    if ($resource === false)
+    {
+        return $invalid ;
+    }
+    if ($resource !== null)
+    {
+        // The resource's own field conditions replace the API error conditions.
+        unset($binding['extraWhen'], $binding['inspectErrorSources']) ;
+        $response = $resource ;
+    }
     $body = inspectionBody($name, $binding, $response) ;
     if (!isRecord($body))
     {
@@ -440,6 +564,37 @@ function inspectionEventBody(mixed $body, array $binding): mixed
     return $matched ? $data : null ;
 }
 
+// Another source's marker or tag means the body mixes two error sources.
+function otherErrorSource(mixed $body, array $sources, mixed $kind): bool
+{
+    foreach ($sources as $name => $other)
+    {
+        if ($name === $kind)
+        {
+            continue ;
+        }
+        if (inspectionProperty($body, $other['marker']) !== ResponseSlot::Missing)
+        {
+            return true ;
+        }
+        foreach (($other['when'] ?? []) as $path => $value)
+        {
+            if (inspectionProperty($body, $path) === $value)
+            {
+                return true ;
+            }
+        }
+    }
+    return false ;
+}
+
+// The top level of a body read as a resource must not also carry an API error or another error source.
+function competingErrorSource(mixed $body, array $sources): bool
+{
+    return property($body, 'error') !== ResponseSlot::Missing
+        || otherErrorSource($body, $sources, property($body, 'object')) ;
+}
+
 function projectedError(mixed $body, array $sources): mixed
 {
     $kind = property($body, 'object') ;
@@ -453,24 +608,9 @@ function projectedError(mixed $body, array $sources): mixed
     {
         return $body ;
     }
-
-    foreach ($sources as $name => $other)
+    if (otherErrorSource($body, $sources, $kind))
     {
-        if ($name === $kind)
-        {
-            continue ;
-        }
-        if (inspectionProperty($body, $other['marker']) !== ResponseSlot::Missing)
-        {
-            return null ;
-        }
-        foreach (($other['when'] ?? []) as $path => $value)
-        {
-            if (inspectionProperty($body, $path) === $value)
-            {
-                return null ;
-            }
-        }
+        return null ;
     }
     if ($source === null)
     {
