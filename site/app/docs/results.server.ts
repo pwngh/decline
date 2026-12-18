@@ -2,14 +2,12 @@
 import { decide, decline, inspect, lookup } from "@pwngh/decline";
 import { lookupStripeFailure } from "../../../docs/examples/stripe-webhook.mjs";
 import fixtures from "../../../data/merchant-test-vectors.json";
-import type { CodeBlock } from "../components/code.tsx";
-import { highlight } from "../highlight.server.ts";
+import type { JsonBlock } from "../components/json-view.tsx";
+import { jsonBlock } from "../returns/returns.server.ts";
 
-function result(values: Record<string, unknown>): CodeBlock[] {
-  return Object.entries(values).map(([label, value]) => ({
-    label,
-    html: highlight(JSON.stringify(value, null, 2), "json"),
-  }));
+/** Each value as the library printed it, with long repeats folded under their first line. */
+function result(values: Record<string, unknown>): JsonBlock[] {
+  return Object.entries(values).map(([label, value]) => jsonBlock(label, value));
 }
 
 const HOLD = {

@@ -3,6 +3,7 @@ import operations from "../../../clients/operations.json";
 import { Code } from "../components/code.tsx";
 import { Inline } from "../components/inline.tsx";
 import { PageHeader } from "../components/page-header.tsx";
+import { Examples } from "../components/returns.tsx";
 import { Preview } from "../components/preview.tsx";
 import { Table } from "../components/table.tsx";
 import {
@@ -15,6 +16,7 @@ import {
 } from "../content/meanings.ts";
 import { CALLS, ERRORS, FIELDS, ISSUES } from "../content/reference.ts";
 import { highlight } from "../highlight.server.ts";
+import { CALL_SETUP, RETURNS } from "../returns/returns.server.ts";
 import { pageMeta } from "../site.ts";
 import type { Route } from "./+types/reference";
 
@@ -79,6 +81,8 @@ export function loader() {
       ],
     })),
     fields: FIELDS,
+    returns: RETURNS,
+    setup: CALL_SETUP,
     providers: new Set(rows.map(([, { processor }]) => processor)).size,
     operations: rows.map(operationRow),
     reasons: enumValues("reason", REASONS),
@@ -176,7 +180,7 @@ const OPERATION_COLUMNS = [
 ];
 
 export default function Reference({ loaderData }: Route.ComponentProps) {
-  const { calls, providers, operations, fields, reasons, enums, errors, issues } = loaderData;
+  const { calls, providers, operations, fields, returns, setup, reasons, enums, errors, issues } = loaderData;
   return (
     <div className="reference-page" onKeyDown={stepThroughValues}>
       <PageHeader section="Getting Started" title="API Reference" />
@@ -254,6 +258,11 @@ export default function Reference({ loaderData }: Route.ComponentProps) {
                 <code>cavv</code>, <code>attempt</code> and <code>recurring</code> return{" "}
                 <code>invalid_input</code>. Response decisions take context from the response.
               </p>
+            )}
+            {name === "decide" && (
+              <div className="returns">
+                <Examples returns={returns.decide} setup={setup} />
+              </div>
             )}
           </div>
         ))}

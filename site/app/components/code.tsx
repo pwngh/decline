@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useCopy } from "./copy.tsx";
+import { JsonView, numbered, type JsonBlock } from "./json-view.tsx";
 
 export interface CodeBlock {
   label: string;
@@ -7,11 +8,12 @@ export interface CodeBlock {
   html: string;
 }
 
-export function Code({ label, html }: CodeBlock) {
+/** A code sample with its Copy button. With `lines`, each line carries its number. */
+export function Code({ label, html, lines = false }: CodeBlock & { lines?: boolean }) {
   const code = useRef<HTMLElement>(null);
   const [copy, copyStatus] = useCopy();
   return (
-    <div className="code-block">
+    <div className={lines ? "code-block numbered" : "code-block"}>
       <div className="code-head">
         <span>{label}</span>
         <button
@@ -24,7 +26,7 @@ export function Code({ label, html }: CodeBlock) {
         </button>
       </div>
       <pre>
-        <code ref={code} dangerouslySetInnerHTML={{ __html: html }} />
+        <code ref={code} dangerouslySetInnerHTML={{ __html: lines ? numbered(html.split("\n")) : html }} />
       </pre>
       {copyStatus}
     </div>
@@ -32,13 +34,13 @@ export function Code({ label, html }: CodeBlock) {
 }
 
 /** What the library returned for an example's sample data. */
-export function Result({ blocks }: { blocks: CodeBlock[] }) {
+export function Result({ blocks }: { blocks: JsonBlock[] }) {
   return (
     <details className="result">
       <summary>Example result</summary>
       <p>Sample data, run through the JavaScript client when this page was built.</p>
       {blocks.map((block) => (
-        <Code key={block.label} {...block} />
+        <JsonView key={block.label} block={block} />
       ))}
     </details>
   );

@@ -558,7 +558,7 @@ a[target="_blank"]:active { color: #0c3c34; }
 .code-block pre a::after { display: inline-block; margin-inline-start: .2em; vertical-align: -.06em; }
 .start-first { color: var(--muted); font-size: .875rem; }
 .result { margin: -.35rem 0 1.25rem; }
-.result summary {
+.result > summary {
   width: fit-content;
   padding: .3rem 0;
   color: var(--accent);
@@ -566,9 +566,99 @@ a[target="_blank"]:active { color: #0c3c34; }
   font-weight: 600;
   cursor: pointer;
 }
-.result summary:hover { text-decoration: underline; }
-.result p { margin: .2rem 0 .6rem; color: var(--muted); font-size: .85rem; }
-.result pre { max-height: 26rem; overflow: auto; overscroll-behavior: contain; }
+.result > summary:hover { text-decoration: underline; }
+.result > p { margin: .2rem 0 .6rem; color: var(--muted); font-size: .85rem; }
+
+/* A result opens settled at its answer. Long and repeated values fold under their first line, and no box
+   clips them: the whole result scrolls with the page. */
+.json-body { padding: .8rem 0; }
+.code-block .json-body pre { padding-block: 0; }
+.json-fold > summary {
+  display: block;
+  padding: 0 .85rem 0 calc(.85rem + 4ch);
+  font: .84rem/1.6 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  list-style: none;
+  cursor: pointer;
+}
+.json-fold > summary::-webkit-details-marker { display: none; }
+.json-fold > summary > code { font-size: inherit; }
+.json-fold > summary:hover > code { text-decoration: underline dotted var(--muted); }
+.fold-note {
+  display: inline-block;
+  margin-inline-start: .6rem;
+  padding: 0 .45rem;
+  border: 1px solid #a8bfbb;
+  border-radius: 1rem;
+  background: white;
+  color: var(--accent);
+  font: 600 .72rem/1.55 system-ui, sans-serif;
+  white-space: nowrap;
+}
+.fold-note::before { content: "\25B8\a0" / ""; display: inline-block; }
+.json-fold[open] > summary .fold-note::before { transform: rotate(90deg); }
+.fold-note code { font-size: .95em; }
+
+/* Line numbers come from counters, so copies and screen readers get the code alone. A closed fold adds the
+   numbers of the lines it hides, so each line keeps the number it has in a copy. */
+:is(.json-body, .numbered) { counter-reset: line; }
+.code-block.numbered pre, .code-block .json-body pre { padding-inline-start: calc(.85rem + 4ch); }
+.l::before {
+  display: inline-block;
+  width: 3ch;
+  margin-inline: -4ch 1ch;
+  color: var(--muted);
+  text-align: end;
+  counter-increment: line;
+  content: counter(line) / "";
+}
+.fold-skip > .skip-1 { counter-increment: line 1; }
+.fold-skip > .skip-2 { counter-increment: line 2; }
+.fold-skip > .skip-4 { counter-increment: line 4; }
+.fold-skip > .skip-8 { counter-increment: line 8; }
+.fold-skip > .skip-16 { counter-increment: line 16; }
+.fold-skip > .skip-32 { counter-increment: line 32; }
+.fold-skip > .skip-64 { counter-increment: line 64; }
+.fold-skip > .skip-128 { counter-increment: line 128; }
+.fold-skip > .skip-256 { counter-increment: line 256; }
+.fold-skip > .skip-512 { counter-increment: line 512; }
+.json-fold[open] .fold-skip { display: none; }
+
+/* A function's examples: each case shows its call in the chosen language, then what that language prints. */
+.example-tabs { margin-top: 1rem; }
+.example > p { margin: .6rem 0; color: var(--muted); font-size: .85rem; }
+.example .language-tabs { margin-top: .2rem; }
+.example-result > .code-block { margin-top: .25rem; }
+.example:has(> .language-tabs > input[value="JavaScript"]:checked) > .example-result:not([data-for~="JavaScript"]),
+.example:has(> .language-tabs > input[value="Python"]:checked) > .example-result:not([data-for~="Python"]),
+.example:has(> .language-tabs > input[value="PHP"]:checked) > .example-result:not([data-for~="PHP"]),
+.example:has(> .language-tabs > input[value="CLI"]:checked) > .example-result:not([data-for~="CLI"]),
+.example:has(> .language-tabs > input[value="MCP"]:checked) > .example-result:not([data-for~="MCP"]),
+.example:has(> .language-tabs > input[value="HTTP"]:checked) > .example-result:not([data-for~="HTTP"]) {
+  display: none;
+}
+/* Over HTTP, the first status is the example's own, whose body is the shared result. */
+.example:has(> .language-tabs > input[value="HTTP"]:checked + label + .radio-panel .status-tabs > input:not(:first-of-type):checked) > .example-result {
+  display: none;
+}
+.route { margin: .75rem 0 -.25rem; font-size: .9rem; }
+.method {
+  display: inline-block;
+  padding: 0 .35rem;
+  border: 1px solid currentColor;
+  border-radius: .25rem;
+  color: var(--accent);
+  font: 650 .7rem/1.5 var(--mono);
+  letter-spacing: .04em;
+}
+.call-note { margin: -.4rem 0 .6rem; color: var(--muted); font-size: .85rem; }
+.status-tabs > label { gap: .4rem; grid-auto-flow: column; font-family: var(--mono); font-size: .8rem; }
+.status-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--red); }
+.status-dot.ok { background: var(--accent); }
+@media (forced-colors: active) {
+  .status-dot { border: 1px solid CanvasText; }
+}
 
 /* A name that opens its preview */
 .explained {
@@ -674,15 +764,15 @@ a[target="_blank"]:active { color: #0c3c34; }
 .reference-links { padding-block: .45rem .85rem; border-bottom: 1px solid var(--rule); }
 .reference-links ul { max-width: none; }
 .reference-links a { font-weight: 600; }
-.reference-page details {
+.reference-page details:not(.json-fold) {
   margin-block: 1rem 1.75rem;
   border: 1px solid var(--rule);
   border-radius: .4rem;
   background: white;
 }
-.reference-page summary { padding: .72rem .9rem; font-size: .94rem; font-weight: 700; cursor: pointer; }
-.reference-page summary:hover { background: var(--wash); }
-.reference-page summary span {
+.reference-page details:not(.json-fold) > summary { padding: .72rem .9rem; font-size: .94rem; font-weight: 700; cursor: pointer; }
+.reference-page details:not(.json-fold) > summary:hover { background: var(--wash); }
+.reference-page details:not(.json-fold) > summary span {
   margin-inline-start: .45rem;
   color: var(--muted);
   font-size: .83rem;
@@ -818,6 +908,7 @@ a[target="_blank"]:active { color: #0c3c34; }
   .code-head { min-height: 2.9rem; }
   .copy { min-height: 2.125rem; }
   .code-block pre { padding: .85rem .7rem; font-size: .8rem; }
+  .json-fold > summary { padding-inline-end: .7rem; font-size: .8rem; }
   .sidebar nav a:focus-visible { outline-offset: -3px; }
   main { padding-top: 1.75rem; }
   h1 { letter-spacing: -.04em; }
@@ -833,7 +924,8 @@ a[target="_blank"]:active { color: #0c3c34; }
 }
 @media print {
   :root { color: black; }
-  :is(.sources, .result, .provider-routing)::details-content { content-visibility: visible; }
+  :is(.sources, .result, .provider-routing, .json-fold)::details-content { content-visibility: visible; }
+  .fold-skip { display: none; }
   .layout { display: block; }
   .sidebar, .skip-link, #filter, .row-copy, .row-report, .copy, .step-help { display: none !important; }
   .explained { color: inherit; text-decoration: none; }
