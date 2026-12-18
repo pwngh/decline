@@ -1,0 +1,88 @@
+// What the inspector shows. The homepage's examples are made when the site is built. Pasted input is
+// read in the browser by routes/inspect.ts. Both produce these shapes, so one view renders either.
+import type { BaseAction, CardStatus, Decision, Reason, ResponseDecision } from "@pwngh/decline";
+
+/** The arguments decide() received, without the response body. */
+export interface DecideCall {
+  processor: string;
+  operation?: string;
+  api?: string;
+  field?: string;
+  code?: string;
+}
+
+export interface DecisionView {
+  kind: "decision";
+  call: DecideCall;
+  /** decide() output, exactly as the library returned it. */
+  result: ResponseDecision | Decision;
+  provider: { name: string; slug: string };
+  /** How the operation was found: chosen, detected by its keys or the only one whose fields match. */
+  found: "chosen" | "detected" | "fields" | "code";
+}
+
+/** One catalog row a code or a field and value could be. */
+export interface Match {
+  /** The row's id on its provider page, as in rowId(). */
+  id: string;
+  processor: string;
+  provider: string;
+  slug: string;
+  api: string;
+  field: string;
+  code: string;
+  reason: Reason;
+  action: BaseAction;
+  card: CardStatus;
+}
+
+export interface MatchesView {
+  kind: "matches";
+  /** True when the input was a bare code rather than a field and value. */
+  bare: boolean;
+  /** True for the rows an old `#inspect=` link names. */
+  shared?: boolean;
+  /**
+   * For a response the library did not recognize, how many of its values have rows. Above one, the
+   * rows are fields the response carries together, not candidates for one value.
+   */
+  values?: number;
+  matches: Match[];
+}
+
+/** The response fits more than one operation. */
+export interface ChoiceView {
+  kind: "choose";
+  operations: { value: string; label: string }[];
+}
+
+export interface MessageView {
+  kind: "message";
+  text: string;
+  /** Text to offer to code search, when the input was a word or phrase. */
+  search?: string;
+  /** The catalog did not load, so the same input can be tried again. */
+  retry?: boolean;
+}
+
+export type InspectorView = DecisionView | MatchesView | ChoiceView | MessageView;
+
+/** An example response the homepage can show without loading the catalog. */
+export interface Example {
+  id: string;
+  label: string;
+  /** The response, as the box shows it. */
+  text: string;
+  /** The operation menu's value, `processor operation`. */
+  operation: string;
+  view: DecisionView;
+}
+
+/** Code for the Code tab, highlighted when the site is built, with placeholders for the call. */
+export interface CallTemplates {
+  response: Record<Language, string>;
+  field: Record<Language, string>;
+}
+
+export type Language = "JavaScript" | "Python" | "PHP";
+export const LANGUAGES: Language[] = ["JavaScript", "Python", "PHP"];

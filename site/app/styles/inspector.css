@@ -1,0 +1,263 @@
+/* The paste box and the receipt it prints. The homepage adds the torn edge and the barcode. */
+.inspector { min-width: 0; }
+.inspector button { font: inherit; cursor: pointer; }
+.inspector-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
+  padding: 1rem 1.25rem;
+  border-radius: .65rem;
+  background: #192928;
+  color: white;
+}
+.inspector-head, .inspector-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem .75rem;
+}
+.inspector-head label { font-weight: 620; }
+.inspector-head select, .inspector textarea {
+  min-width: 0;
+  border: 1px solid #6b837c;
+  border-radius: .3rem;
+  background: #11201f;
+  color: white;
+  font-size: 1rem;
+}
+.inspector-head select { max-width: 100%; min-height: 2.75rem; padding: 0 .6rem; }
+.inspector textarea {
+  display: block;
+  width: 100%;
+  min-height: 9.5rem;
+  padding: .65rem;
+  color: #c3f5d4;
+  font-family: var(--mono);
+  line-height: 1.5;
+  resize: vertical;
+}
+.inspector textarea::placeholder { color: #a9bbb3; }
+.inspector-foot { font-size: .875rem; }
+.privacy { display: inline-flex; align-items: center; gap: .4rem; color: #c5d4cc; font-size: .8125rem; }
+.inspector-clear {
+  margin-left: auto;
+  min-height: 2.75rem;
+  padding: 0 .4rem;
+  border: 0;
+  background: none;
+  color: white;
+}
+.inspector-go {
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: .45rem;
+  background: #c5f2d3;
+  color: #162b23;
+  font-weight: 600;
+}
+.inspector-clear:hover, .inspector-go:hover { text-decoration: underline; text-underline-offset: .2em; }
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 1.75rem;
+  margin: .55rem 0 1rem;
+}
+.examples span {
+  color: var(--muted);
+  font: 600 .75rem/1.4 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.examples button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 550;
+}
+.examples button[aria-pressed="true"] { border-color: var(--red); color: var(--ink); font-weight: 670; }
+.examples button:hover { color: var(--red); }
+.inspector > .no-script { margin: .55rem 0 1rem; color: var(--muted); font-size: .875rem; text-align: center; }
+
+.inspector-status { margin: 0 0 .75rem; color: #852317; font-size: .9375rem; }
+.inspector-status:empty { margin: 0; }
+.inspector-output[aria-busy="true"] .receipt { opacity: .55; transition: opacity .2s .15s; }
+.inspector-search, .operations button, .matches button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: left;
+}
+.inspector-search { min-height: 2.75rem; padding: 0; }
+.operations, .matches ul { margin: 0 0 1rem; padding: 0; list-style: none; }
+.operations li + li, .matches li + li { border-top: 1px solid var(--rule); }
+.operations button { width: 100%; min-height: 2.75rem; padding: .5rem .75rem; }
+.matches > p { margin: 0 0 .6rem; }
+.matches ul { border: 1px solid var(--rule); border-radius: .4rem; background: white; }
+.matches button {
+  display: grid;
+  /* A provider's name keeps its width, and the reason beside it wraps between words instead. */
+  grid-template-columns: minmax(min-content, 1fr) auto;
+  gap: .1rem 1rem;
+  width: 100%;
+  padding: .7rem .85rem;
+  color: var(--ink);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.matches button strong { overflow-wrap: normal; }
+.matches button span { color: var(--accent); font-weight: 600; text-align: right; }
+.matches button code { grid-column: 1 / -1; color: var(--muted); font-size: .8125rem; }
+.matches button b { grid-column: 1 / -1; color: var(--red); font-size: .8125rem; }
+.matches button[aria-pressed="true"] { background: var(--wash); box-shadow: inset 4px 0 var(--accent); }
+.operations button:hover, .matches button:hover { background: var(--wash); }
+
+/* One receipt, with one conspicuous band for each stop. */
+.receipt {
+  position: relative;
+  padding: 1.45rem 2rem .9rem;
+  border-radius: .35rem;
+  background: white;
+  box-shadow: 0 1px 2px #1a2a2212, 0 7px 14px #312e1d10;
+  overflow-wrap: anywhere;
+}
+.ticket {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: .75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px dashed #c4c8bf;
+  color: var(--muted);
+  font: 600 .75rem/1.4 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.ticket strong { flex-shrink: 0; color: var(--ink); font-size: .875rem; }
+.ticket a { color: inherit; text-decoration: none; }
+.ticket a:hover { text-decoration: underline; }
+.ticket span { min-width: 0; padding-left: .75rem; border-left: 1px solid #ccd1c9; overflow-wrap: anywhere; }
+.matched { margin: 0 0 .25rem; color: var(--muted); font: .8125rem/1.5 var(--mono); }
+.receipt-tabs, .receipt-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+.receipt-tabs button, .receipt-languages button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 600;
+}
+.receipt-tabs [aria-selected="true"], .receipt-languages [aria-pressed="true"] { border-color: var(--red); color: var(--ink); }
+.receipt-tabs button:hover, .receipt-languages button:hover { color: var(--red); }
+.receipt-panel { padding-top: 1.1rem; }
+.receipt-languages { border: 0; }
+.outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem .5rem;
+}
+.receipt .outcome :is(h2, h3) {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 670;
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+.outcome code { font-size: 1.2rem; font-weight: 650; }
+.outcome code.short { font-size: 2.1rem; line-height: 1; letter-spacing: -.05em; }
+.receipt p { max-width: none; }
+.receipt .explanation { margin: .55rem 0 0; color: #3d5049; }
+.next, .alert {
+  margin-top: 1.05rem;
+  padding: .85rem 1.05rem;
+  border-left: 4px solid var(--accent);
+  border-radius: 3px;
+  background: #edf5f0;
+  color: #154c43;
+}
+.receipt .next p, .receipt .alert p { margin: .2rem 0 0; }
+.next strong {
+  font: 600 .75rem/1.4 var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.alert { border-color: var(--red); background: #fff0e9; color: #841f11; }
+.alert b { font: 700 .9375rem/1.4 var(--mono); }
+.alert ~ .next { padding: 0; border: 0; background: transparent; color: var(--ink); }
+.signal { margin-top: .9rem; font-size: .9375rem; }
+.receipt .signal p { margin: .2rem 0 0; color: var(--muted); }
+.receipt .notice { margin: .75rem 0 0; color: #852317; }
+.receipt .caution { margin: .75rem 0 0; color: var(--muted); font-size: .8125rem; }
+.receipt-cited { margin-top: .9rem; border-top: 1px dashed #c4c8bf; }
+.receipt-cited summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--accent);
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.receipt-cited summary::-webkit-details-marker { display: none; }
+.receipt-cited summary::after { content: "\a0+" / ""; }
+.receipt-cited[open] summary::after { content: "\a0\2212" / ""; }
+.receipt-cited > div { padding: .6rem 0; }
+.receipt-cited > div + div { border-top: 1px solid var(--rule); }
+.receipt-cited > div > code { font-size: .8125rem; }
+.receipt-sources { margin: .4rem 0 0; padding: 0; list-style: none; font-size: .875rem; }
+.receipt-sources li + li { margin-top: .5rem; }
+.receipt-sources time { color: var(--muted); font-size: .75rem; }
+.receipt-warning { margin: .5rem 0 0; color: var(--muted); font-size: .875rem; }
+.receipt .code-block { margin: .5rem 0 0; }
+
+@media (forced-colors: active) {
+  /* Forced colors draw every border, so the unselected ones take the page's color and the selected one stands out. */
+  .examples button, .receipt-tabs button, .receipt-languages button { border-bottom-color: Canvas; }
+  .examples button[aria-pressed="true"], .receipt-tabs [aria-selected="true"], .receipt-languages [aria-pressed="true"] {
+    border-bottom-color: Highlight;
+  }
+  .matches button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .inspector-clear, .inspector-go { border: 1px solid ButtonText; }
+}
+
+@media (max-width: 47rem) {
+  .inspector-form { padding: .75rem; }
+  .inspector-foot, .privacy { font-size: .75rem; }
+  .inspector-go { padding: 0 .65rem; }
+  .examples { justify-content: space-between; gap: 0 .5rem; margin: .25rem .1rem .5rem; }
+  .examples span { display: none; }
+  .examples button { font-size: .8125rem; }
+  .receipt { padding: 1.2rem 1.25rem .75rem; font-size: .9375rem; }
+  .ticket { gap: .5rem; margin-bottom: .6rem; padding-bottom: .8rem; font-size: .6875rem; }
+  .ticket strong { font-size: .8125rem; }
+  .ticket span { padding-left: .5rem; }
+  .outcome code.short { font-size: 1.5rem; }
+  .outcome code { font-size: .9375rem; }
+  .next, .alert { margin-top: .85rem; padding: .7rem .8rem; }
+  .alert b, .receipt .alert p { font-size: .875rem; }
+  .signal { font-size: .875rem; }
+  .receipt-tabs, .receipt-languages { gap: 0 1rem; }
+}
+@media (max-width: 24rem) {
+  .receipt { padding-inline: .95rem; }
+  .receipt .outcome :is(h2, h3) { font-size: 1.55rem; }
+  .examples button { font-size: .75rem; }
+}

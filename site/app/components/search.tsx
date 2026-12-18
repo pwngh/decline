@@ -108,15 +108,22 @@ export function SearchButton() {
     function onHide() {
       if (isOpen.current) flushSync(() => close(false));
     }
+    // An `#inspect=` link from the old site names catalog rows, never a response.
+    function onHash() {
+      if (location.hash.startsWith("#inspect=")) open({ shared: location.hash });
+    }
     document.addEventListener("keydown", onKey);
     document.addEventListener("decline:search", onRequest);
     addEventListener("pagehide", onHide);
+    addEventListener("hashchange", onHash);
     const query = new URLSearchParams(location.search).get("q");
     if (query) open({ query: query.slice(0, 256) });
+    else onHash();
     return () => {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("decline:search", onRequest);
       removeEventListener("pagehide", onHide);
+      removeEventListener("hashchange", onHash);
     };
   }, [open, close]);
 

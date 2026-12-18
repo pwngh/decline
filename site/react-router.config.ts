@@ -6,6 +6,7 @@ export default {
   basename: "/decline/",
   ssr: false,
   prerender: [
+    "/",
     "/docs/",
     "/reference/",
     "/compare/",

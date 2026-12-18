@@ -3,8 +3,16 @@ import type { LookupInput, LookupResult } from "@pwngh/decline";
 import { lookupIn } from "../../../clients/javascript/lookup.mjs";
 import { to } from "../site.ts";
 
+export interface Catalog {
+  dataVersion: string;
+  processors: { processor: string; api: string; fields: Record<string, number> }[];
+  entriesByScope: Record<string, unknown>;
+  sources: unknown[];
+}
+
 export interface BrowserCatalog {
   dataVersion: string;
+  catalog: Catalog;
   /** The library's own lookup, run in this tab. */
   lookup: (input: LookupInput) => LookupResult;
 }
@@ -18,13 +26,20 @@ export function loadCatalog() {
       if (!response.ok) throw new Error(`catalog.json: ${response.status}`);
       return response.json();
     })
-    .then((catalog: { dataVersion?: unknown; entriesByScope?: unknown; sources?: unknown }) => {
-      if (typeof catalog?.dataVersion !== "string" || !catalog.entriesByScope || !Array.isArray(catalog.sources)) {
+    .then((catalog: Partial<Catalog>) => {
+      if (
+        typeof catalog?.dataVersion !== "string" ||
+        !catalog.entriesByScope ||
+        !Array.isArray(catalog.sources) ||
+        !Array.isArray(catalog.processors)
+      ) {
         throw new Error("catalog.json is not a catalog.");
       }
+      const loaded = catalog as Catalog;
       return {
-        dataVersion: catalog.dataVersion,
-        lookup: (input: LookupInput) => lookupIn(catalog, input) as LookupResult,
+        dataVersion: loaded.dataVersion,
+        catalog: loaded,
+        lookup: (input: LookupInput) => lookupIn(loaded, input) as LookupResult,
       };
     })
     .catch((error: unknown) => {

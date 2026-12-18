@@ -20,6 +20,10 @@ export interface SearchRequest {
   query: string;
   /** Row ids already chosen for a comparison. */
   picks: string[];
+  /** A response to read in the inspector instead of searching. */
+  inspect?: string;
+  /** An old `#inspect=` link, which names catalog rows. */
+  shared?: string;
 }
 
 export interface SearchDialogProps {
@@ -33,6 +37,29 @@ const EXAMPLE = "processor:stripe cardStatus:retire";
 
 function rowUrl(record: SearchRecord) {
   return new URL(`${to(record.path)}#${record.anchor}`, location.href);
+}
+
+type InspectorComponent = (typeof import("./inspector.tsx"))["Inspector"];
+
+let inspectorModule: Promise<InspectorComponent> | undefined;
+let loadedInspector: InspectorComponent | undefined;
+
+/** The inspector's code and styles, loaded the first time the dialog reads a response. */
+function loadInspector() {
+  if (!inspectorModule) {
+    const loading = import("./inspector.tsx").then((module) => (loadedInspector = module.Inspector));
+    // A failed load is forgotten so the next try asks again.
+    loading.catch(() => {
+      if (inspectorModule === loading) inspectorModule = undefined;
+    });
+    inspectorModule = loading;
+  }
+  return inspectorModule;
+}
+
+/** Pasted text that is a response rather than a search: JSON, XML, a form body or several lines. */
+function isResponse(text: string) {
+  return text.length > 128 || /[\n{}<]|&\w+=|^\s*"[\w.]+"\s*:/u.test(text);
 }
 
 /** Documentation whose title or terms hold every word of the query. */
@@ -59,17 +86,43 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
   const [picks, setPicks] = useState<SearchRecord[]>([]);
   const [filters, setFilters] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; manual?: string }>({ text: "" });
+  // The inspector's starting text while the dialog reads a response instead of searching.
+  const [pasted, setPasted] = useState(request.shared === undefined ? request.inspect : "");
+  // An old `#inspect=` link is read by the first inspector only, not again after Back to search.
+  const [shared, setShared] = useState(request.shared);
+  const inspecting = pasted !== undefined;
+  const [Inspector, setInspector] = useState(() => loadedInspector);
+  const [inspectorFailed, setInspectorFailed] = useState(false);
+  const [inspectorAttempt, setInspectorAttempt] = useState(0);
+  const back = useRef<HTMLButtonElement>(null);
   const reveal = useRef(false);
   const copies = useRef(0);
 
   useLayoutEffect(() => {
     const node = dialog.current!;
     node.showModal();
-    input.current!.focus();
     return () => {
       if (node.open) node.close();
     };
   }, []);
+
+  useLayoutEffect(() => {
+    // While the inspector's code loads, focus waits on Back to search, since the search box is gone.
+    (inspecting ? (dialog.current!.querySelector("textarea") ?? back.current) : input.current)?.focus();
+  }, [inspecting, Inspector]);
+
+  useEffect(() => {
+    if (!inspecting || Inspector) return;
+    let live = true;
+    setInspectorFailed(false);
+    loadInspector().then(
+      (component) => live && setInspector(() => component),
+      () => live && setInspectorFailed(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [inspecting, Inspector, inspectorAttempt]);
 
   useEffect(() => {
     let live = true;
@@ -202,12 +255,18 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
     input.current!.focus();
   }
 
+  function backToSearch(nextQuery?: string) {
+    setPasted(undefined);
+    setShared(undefined);
+    if (nextQuery !== undefined) changeQuery(nextQuery.slice(0, 256));
+  }
+
   function onDialogKey(event: KeyboardEvent<HTMLDialogElement>) {
     if (event.nativeEvent.isComposing) return;
     if (event.key === "Escape") {
       event.preventDefault();
       close();
-    } else if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+    } else if (!inspecting && (event.metaKey || event.ctrlKey) && event.key === "Enter") {
       event.preventDefault();
       copySummary();
     }
@@ -245,12 +304,53 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
         if (!event.currentTarget.open) onClose(false);
       }}
     >
+      {inspecting ? (
+        <div className="search-layout search-inspect">
+          <div className="search-heading">
+            <h2 id="search-title">Inspect a response</h2>
+            <div className="search-tools">
+              <button type="button" ref={back} onClick={() => backToSearch()}>
+                Back to search
+              </button>
+              <button type="button" className="search-close" aria-label="Close search" onClick={close}>
+                ×
+              </button>
+            </div>
+          </div>
+          {Inspector ? (
+            <Inspector examples={[]} initialText={pasted} shared={shared} onSearch={backToSearch} />
+          ) : (
+            <div className="search-meta">
+              <span className="search-count" role="status">
+                {inspectorFailed ? "The inspector could not be loaded." : "Loading the inspector…"}
+              </span>
+              {inspectorFailed && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // The button goes away while the inspector loads, so focus moves first.
+                    back.current!.focus();
+                    setInspectorAttempt(inspectorAttempt + 1);
+                  }}
+                >
+                  Try again
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="search-layout">
         <div className="search-heading">
           <h2 id="search-title">Search codes</h2>
-          <button type="button" className="search-close" aria-label="Close search" onClick={close}>
-            ×
-          </button>
+          <div className="search-tools">
+            <button type="button" onClick={() => setPasted("")}>
+              Paste response
+            </button>
+            <button type="button" className="search-close" aria-label="Close search" onClick={close}>
+              ×
+            </button>
+          </div>
         </div>
         <div className="search-input">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
@@ -274,6 +374,12 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
             value={query}
             onChange={(event) => changeQuery(event.target.value)}
             onKeyDown={onInputKey}
+            onPaste={(event) => {
+              const text = event.clipboardData.getData("text");
+              if (!isResponse(text)) return;
+              event.preventDefault();
+              setPasted(text);
+            }}
           />
           <button
             type="button"
@@ -442,6 +548,7 @@ export default function SearchDialog({ request, onClose }: SearchDialogProps) {
           </span>
         </div>
       </div>
+      )}
     </dialog>,
     document.body,
   );
