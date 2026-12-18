@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import sys
 from threading import Thread
+import time
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -325,10 +326,15 @@ def check_offline_retries_on_reconnect(browser, site):
     page.goto(site)
     started(page)
     status = page.locator(".inspector-status")
-    # Focus loads the reading code. The catalog fails, as it does offline.
+    # Focus loads the reading code. The catalog fails, as it does offline. The connection drops only once the page has
+    # asked for nothing for 300 ms. In WebKit, when it dropped while the /inspect route's code was still loading, no
+    # read worked after reconnecting, Try again included, until the page reloaded.
+    asked = [time.monotonic()]
+    page.on("request", lambda request: asked.append(time.monotonic()))
     box(page).focus()
     for _ in range(250):
-        if page.evaluate("performance.getEntriesByType('resource').some((entry) => /assets\\/run-/.test(entry.name))"):
+        if time.monotonic() - asked[-1] > 0.3 and page.evaluate(
+                "performance.getEntriesByType('resource').some((entry) => /assets\\/run-/.test(entry.name))"):
             break
         page.wait_for_timeout(20)
     context.set_offline(True)
@@ -338,7 +344,10 @@ def check_offline_retries_on_reconnect(browser, site):
     expect(page.get_by_role("button", name="Try again")).to_be_visible()
     page.unroute("**/catalog.json")
     context.set_offline(False)
-    expect(page.locator(".receipt .outcome :is(h2, h3)")).to_have_text("Lost or stolen")
+    try:
+        expect(page.locator(".receipt .outcome :is(h2, h3)")).to_have_text("Lost or stolen")
+    except AssertionError as error:
+        raise AssertionError(f"Not read once back online. The status says {status.text_content()!r}") from error
     expect(box(page)).to_have_value(json.dumps(STOLEN))
     assert not problems, problems
     context.close()
