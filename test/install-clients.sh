@@ -70,6 +70,18 @@ JS
 echo '{"transactionResponse":{"responseCode":"4"}}' | ./node_modules/.bin/decline inspect --processor authorize.net --operation transaction > cli-inspect.json
 echo '{"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode","code":"4"}' | ./node_modules/.bin/decline lookup > cli-lookup.json
 
+# The README's offline install from a checkout copies the package, then answers like the tarball.
+mkdir npm-checkout-consumer
+(
+    cd npm-checkout-consumer
+    echo '{"private": true}' > package.json
+    npm install --offline --install-links "$root"
+    test ! -L node_modules/@pwngh/decline
+    cmp node_modules/@pwngh/decline/data/catalog.json "$root/data/catalog.json"
+    echo '{"processor":"authorize.net","api":"json","field":"transactionResponse.responseCode","code":"4"}' |
+        ./node_modules/.bin/decline lookup | cmp - ../cli-lookup.json
+)
+
 python3 -m venv venv
 sdist=$(PYTHONPATH="$root/scripts" venv/bin/python -B -c 'from build_python import build_sdist; print(build_sdist("."))')
 venv/bin/python -m pip wheel --wheel-dir . "./$sdist"

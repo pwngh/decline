@@ -1,0 +1,88 @@
+/*
+ * The box's line numbers, which load with inspect/marks.tsx. A mirror copies the text in the box's font and
+ * width, so its lines wrap where the box's do. Its text is hidden, which also keeps it out of the page's text
+ * and its find: only the numbers show. The bottom padding is a block of its own, which every engine counts
+ * in the height the mirror is compared with.
+ */
+.editor-mirror, .editor-gutter { position: absolute; pointer-events: none; }
+.editor-mirror {
+  inset: 0;
+  overflow: hidden;
+  padding: .65rem .65rem 0 calc(var(--numbers) + .65rem);
+  border: 1px solid transparent;
+  visibility: hidden;
+  color: transparent;
+  font: 400 1rem/1.5 var(--mono);
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: start;
+  text-indent: 0;
+  text-transform: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.editor-mirror::after { content: ""; display: block; height: .65rem; }
+.editor-gutter {
+  inset: 1px auto 1px 1px;
+  width: var(--numbers);
+  border-right: 1px solid #6b837c;
+  border-radius: .25rem 0 0 .25rem;
+  background: #192928;
+}
+.editor-line { position: relative; }
+.editor-num {
+  position: absolute;
+  right: calc(100% + .65rem);
+  width: var(--numbers);
+  padding-right: .6rem;
+  visibility: visible;
+  color: #a9bbb3;
+  font-size: .75rem;
+  line-height: 2;
+  text-align: right;
+}
+.editor-mirror.is-off .editor-num { visibility: hidden; }
+/* A line under each value a receipt read, two for a stop's. The value's own text stays hidden. */
+.editor-mark { visibility: visible; border-bottom: 2px solid #c5f2d3; }
+.editor-mark > span { visibility: hidden; }
+.editor-mark.is-stop { border-bottom: 3px double #c5f2d3; }
+.editor-mark.is-active { outline: 1px solid #fff; }
+.editor-mirror.is-off .editor-mark { visibility: hidden; }
+/* A marked value's line, while a pointer is on its field or its Why panel is open: a bar at the numbers' edge. */
+.editor-line.is-active .editor-num { color: #fff; }
+.editor-line.is-active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: calc(100% + .65rem);
+  bottom: 0;
+  width: 3px;
+  visibility: visible;
+  background: #c5f2d3;
+}
+.editor-mirror.is-off .editor-line::before { visibility: hidden; }
+/* An arrow on the box's edge points to a marked value scrolled out of view. A finger has no pointer to follow. */
+.editor-arrow {
+  position: absolute;
+  left: 1px;
+  display: none;
+  justify-content: center;
+  width: calc(var(--numbers) - 1px);
+  padding: .2rem 0;
+  background: #192928;
+  color: #c5f2d3;
+  pointer-events: none;
+}
+.editor-arrow.is-up { top: 1px; border-radius: .25rem 0 0; }
+.editor-arrow.is-down { bottom: 1px; border-radius: 0 0 0 .25rem; }
+@media (hover: hover) and (pointer: fine) {
+  .editor-arrow { display: flex; }
+}
+
+@media (forced-colors: active) {
+  .editor-num { color: GrayText; }
+  .editor-mark { border-bottom-color: Highlight; }
+  .editor-mark.is-active { background: Mark; color: MarkText; }
+  .editor-line.is-active::before { forced-color-adjust: none; background: Highlight; }
+  .editor-arrow { color: Highlight; }
+}

@@ -1,0 +1,189 @@
+/* The comparison page. */
+.compare-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: 1.25rem 0 .5rem;
+}
+.compare-button {
+  min-height: 2.5rem;
+  padding: .5rem .85rem;
+  border: 1px solid var(--ink);
+  border-radius: .45rem;
+  background: var(--ink);
+  color: white;
+  font: 600 .875rem/1.35 system-ui, sans-serif;
+  cursor: pointer;
+}
+.compare-button:hover { background: var(--accent); border-color: var(--accent); }
+.compare-button.secondary { background: white; color: var(--accent); border-color: var(--rule); }
+.compare-button.secondary:hover { background: var(--wash); }
+.compare-status { color: var(--muted); }
+.compare-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.compare-overview.count-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.compare-overview article {
+  display: flex;
+  flex-direction: column;
+  padding: 1.15rem;
+  border-radius: .4rem;
+  background: #f9f8f3;
+  overflow-wrap: anywhere;
+}
+main .compare-overview h3 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .35rem;
+  margin: 0;
+  font-size: .94rem;
+  letter-spacing: normal;
+}
+.compare-overview h3 a { max-width: 100%; font-size: 1rem; }
+.compare-overview article > code {
+  margin-top: .3rem;
+  background: none;
+  padding: 0;
+  color: var(--muted);
+  font: .78rem/1.5 var(--mono);
+}
+.compare-overview strong {
+  display: block;
+  margin: .85rem 0 .35rem;
+  padding-top: .75rem;
+  border-top: 1px dashed #c4c8bf;
+  font-size: 1.4rem;
+  font-weight: 660;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+.compare-overview article > div { flex: 1; color: var(--muted); font-size: .92rem; }
+main p.compare-step {
+  max-width: none;
+  margin: .9rem 0 0;
+  padding: .7rem .8rem;
+  border-left: 3px solid var(--accent);
+  border-radius: .2rem;
+  background: #e8f2eb;
+  color: #154c43;
+  font-size: .9rem;
+  font-weight: 560;
+}
+main .compare-overview > .compare-step { grid-column: 1 / -1; margin-top: 0; }
+.compare-step b {
+  display: block;
+  margin-bottom: .2rem;
+  font: 650 .75rem/1.5 var(--mono);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+main p.compare-warning { border-color: var(--red); background: #ffede6; color: #841f11; }
+.compare-scroll {
+  /* Clipped, not scrolled, so the column headings can stay in view. The table always fits. */
+  overflow-x: clip;
+  border: 1px solid var(--rule);
+  border-radius: .5rem;
+}
+.compare-scroll table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+.compare-scroll :is(th, td) {
+  padding: .75rem .8rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  font-size: .88rem;
+}
+.compare-scroll tbody tr:last-child > * { border-bottom: 0; }
+.compare-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--wash); }
+/* A link or button reached by keyboard comes into view below the column headings. */
+.compare-scroll tbody :is(a, button) { scroll-margin-top: 4.5rem; }
+.compare-scroll tr > th:first-child {
+  width: 7rem;
+  /* Room for the edge that marks a row, so every name starts at the same place. */
+  border-inline-start: 3px solid transparent;
+  color: var(--muted);
+  font-size: .83rem;
+}
+/* A row where the codes disagree on what to do, tinted as a linked row is on a provider page. */
+.compare-scroll tr.differs > :is(th, td) { background: #edf6ef; }
+.compare-scroll tr.differs > th { border-inline-start-color: var(--accent); }
+.compare-differs {
+  display: inline-block;
+  padding: 0 .3rem;
+  border: 1px solid currentColor;
+  border-radius: .3rem;
+  color: var(--accent);
+  font-size: .68rem;
+  font-weight: 650;
+  letter-spacing: .04em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+.compare-scroll thead a { display: block; width: fit-content; max-width: 100%; }
+.compare-scroll code { font: .8rem/1.5 var(--mono); }
+.compare-scroll td.warning code { color: var(--red); font-weight: 650; }
+.compare-reason {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: .8rem/1.5 var(--mono);
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.compare-sources { margin: 0; padding: 0; list-style: none; }
+.compare-sources li + li { margin-top: .65rem; }
+.compare-sources blockquote { margin: 0 0 .15rem; }
+.compare-sources time { color: var(--muted); font-size: .8rem; }
+
+@media screen {
+  @container article (max-width: 46rem) {
+    .compare-overview, .compare-overview.count-2 { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+    .compare-overview article { padding: .9rem; }
+    .compare-overview strong { margin-top: .65rem; padding-top: .65rem; font-size: 1.2rem; }
+    .compare-overview article > div, main p.compare-step { font-size: .875rem; }
+    .compare-scroll table, .compare-scroll :is(thead, tbody, tr, td, th) { display: block; }
+    .compare-scroll thead th { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+    .compare-scroll thead th:first-child {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .compare-scroll tbody tr > th:first-child { width: 100%; background: var(--paper); }
+    .compare-scroll tbody tr.differs > th:first-child { background: #edf6ef; }
+    .compare-scroll :is(th, td) { padding: .6rem .75rem; }
+    .compare-scroll:not(.count-2) td::before {
+      content: attr(data-record) / "";
+      display: block;
+      margin-bottom: .25rem;
+      font-weight: 650;
+    }
+    .compare-scroll.count-2 tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* The hidden Code heading stays out of the grid, so each code's heading stands over its column. */
+    .compare-scroll.count-2 thead th:not(:first-child) { display: block; position: static; }
+    .compare-scroll.count-2 thead { position: sticky; top: 0; z-index: 1; }
+    .compare-scroll.count-2 tbody :is(a, button) { scroll-margin-top: 7.5rem; }
+    .compare-scroll:not(.count-2) tbody :is(a, button) { scroll-margin-top: 1rem; }
+    .compare-scroll tbody th { grid-column: 1 / -1; }
+    .compare-scroll td + td { border-inline-start: 1px dashed var(--rule); }
+  }
+}
+
+@media (forced-colors: active) {
+  .compare-scroll tr > th:first-child { border-inline-start-color: Canvas; }
+  .compare-scroll tr.differs > th { border-inline-start-color: Highlight; }
+}

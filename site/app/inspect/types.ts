@@ -1,0 +1,256 @@
+// What the inspector shows. The homepage's examples are made when the site is built. Pasted input is
+// read in the browser by routes/inspect.ts. Both produce these shapes, so one view renders either.
+import type { BaseAction, CardStatus, Decision, Reason, ResponseDecision } from "@pwngh/decline";
+
+/** The arguments decide() received, without the response body. */
+export interface DecideCall {
+  processor: string;
+  operation?: string;
+  api?: string;
+  field?: string;
+  code?: string;
+}
+
+export interface DecisionView {
+  kind: "decision";
+  call: DecideCall;
+  /** decide() output, exactly as the library returned it. */
+  result: ResponseDecision | Decision;
+  provider: { name: string; slug: string };
+  /**
+   * How the operation was found: chosen, detected by its keys or the only one whose fields match. An
+   * example shown as built says so instead.
+   */
+  found: "example" | "chosen" | "detected" | "fields" | "code" | "load" | "link";
+  /**
+   * A catalog row loaded from search or Side by side, or a receipt's link: the text the box takes, the
+   * operation that reads it, and how the receipt and the status name the row or the link.
+   */
+  loaded?: { text: string; operation: string; scope: string; status: string };
+  /** The Side by side pair on the homepage whose codes mean what this decision says, by its place there. */
+  pair?: number;
+  /** What reading the text took beyond plain JSON, such as a trailing comma or closed brackets. */
+  repairs?: Repair[];
+  /** Where each value the decision read sits in the text, for a response read as JSON. */
+  sources?: SignalSource[];
+  /** The text the view was read from, to tell when the box no longer holds it. */
+  stamp?: TextStamp;
+  /** The smallest response that decides exactly as the receipt does, for the Code tab to write into its call. */
+  reproduction?: Reproduction;
+  /** What Copy link writes: field names and catalog codes only. A decision with no catalog code has none. */
+  share?: ShareSpec;
+  /** What Copy note writes, in parts. An example's is made when Copy note is pressed, so the page does not carry it. */
+  note?: NoteParts;
+  /** The tab a shared link opens on. */
+  tab?: Tab;
+  /** Says a shared link was made with another catalog than this page's. */
+  madeWith?: string;
+}
+
+export type Tab = "Summary" | "JSON" | "Code";
+
+/** Copies text, or writes it some other way, and says what was copied. */
+export type Copy = (text: string, done: string, write?: () => Promise<void>) => void;
+
+/**
+ * What a receipt's link holds: the provider, then the operation whose fields decide alone as the receipt
+ * does, or else the API whose catalog rows they are, each field with its catalog code (8.1 of the spec).
+ */
+export interface ShareSpec {
+  mode: "response" | "rows";
+  processor: string;
+  operation?: string;
+  api?: string;
+  items: { field: string; code: string; index?: number }[];
+  /** The fields read that the link leaves out: values without a catalog code, and any past 32. */
+  omitted: number;
+  /** The catalog version that decided the view. */
+  version: string;
+}
+
+/**
+ * What Copy note writes, in parts: the headline, the primary code and where it was read, a line for each band,
+ * the next step, the fields read and the catalog's version. Catalog text, the site's own wording, field names
+ * and catalog codes only, never a value that is not a catalog code.
+ */
+export interface NoteParts {
+  headline: string;
+  code?: string;
+  /** `Provider / operation`, or `Provider · api / field` for one field. */
+  scope: string;
+  bands: string[];
+  next?: string;
+  /** At most six fields read, each with its catalog code and reason, or named alone without one. */
+  read: string[];
+  /** The fields read past the six. */
+  more: number;
+  version: string;
+}
+
+export interface Reproduction {
+  /** Only field names, codes the catalog maps or that pass the strict rule, blanks and operation literals. */
+  response: Record<string, unknown>;
+  /** It needed a literal from operations.json besides the signals' own values. */
+  literals: boolean;
+}
+
+/** Where the value of one of a decision's signals sits in the text it was read from. */
+export interface SignalSource {
+  /** The signal's place in the decision's report. */
+  signal: number;
+  /** The path into the text, with any key outside the vocabulary as `*`. Copy path copies it. */
+  path: string;
+  /** The same path from the object the response was read from, as chips and Why panels show it. */
+  local: string;
+  key: Span;
+  /** The value, without the quotes around a string. */
+  value: Span;
+}
+
+/** The length and FNV-1a hash of a text. */
+export interface TextStamp {
+  length: number;
+  hash: number;
+}
+
+/** What a value read is to its decision: the primary, a band's, another code, a value not in the catalog, or no code. */
+export type MarkKind = "primary" | "stop" | "other" | "unknown" | "invalid";
+
+/** A place in the box's text, with the 1-based line and column of its start. */
+export interface Span {
+  start: number;
+  end: number;
+  line: number;
+  column: number;
+}
+
+export type RepairKind =
+  | "bom"
+  | "comment"
+  | "trailing-comma"
+  | "single-quote"
+  | "python-literal"
+  | "unquoted-key"
+  | "http-headers"
+  | "curl"
+  | "log-prefix"
+  | "quoted-code"
+  | "closed-brackets";
+
+/** One kind of repair, how often it was needed and on which lines. */
+export interface Repair {
+  kind: RepairKind;
+  count: number;
+  lines: number[];
+}
+
+/** Where JSON stops being readable, named by line, column and kinds of token, never by its text. */
+export interface ParseError {
+  line: number;
+  column: number;
+  offset: number;
+  /** Such as "a comma or a closing brace". */
+  expected: string;
+  found: "a letter" | "a digit" | "a string" | "a symbol" | "the end of the text";
+  /** Brackets still open at the end of the text. */
+  open: number;
+  /** Closing them, without a member cut off part way, leaves at least one member to read. */
+  closable: boolean;
+}
+
+/** One catalog row a code or a field and value could be. */
+export interface Match {
+  /** The row's id on its provider page, as in rowId(). */
+  id: string;
+  processor: string;
+  provider: string;
+  slug: string;
+  api: string;
+  field: string;
+  code: string;
+  reason: Reason;
+  action: BaseAction;
+  card: CardStatus;
+}
+
+export interface MatchesView {
+  kind: "matches";
+  /** True when the input was a bare code rather than a field and value. */
+  bare: boolean;
+  /** True for the rows an old `#inspect=` link names. */
+  shared?: boolean;
+  /**
+   * For a response the library did not recognize, how many of its values have rows. Above one, the
+   * rows are fields the response carries together, not candidates for one value.
+   */
+  values?: number;
+  matches: Match[];
+}
+
+/** Text that opens like JSON and cannot be read as it stands. */
+export interface InvalidView {
+  kind: "invalid";
+  error: ParseError;
+  repairs: Repair[];
+}
+
+/** The response fits more than one operation. */
+export interface ChoiceView {
+  kind: "choose";
+  operations: { value: string; label: string }[];
+}
+
+export interface MessageView {
+  kind: "message";
+  text: string;
+  /** Why there is no result, one reason for each text. */
+  reason: MessageReason;
+  /** Text to offer to code search, when the input was a word or phrase. */
+  search?: string;
+  /** The catalog did not load, so the same input can be tried again. */
+  retry?: boolean;
+}
+
+export type MessageReason =
+  | "empty"
+  | "too-long"
+  | "catalog"
+  | "offline"
+  | "refused"
+  | "misfit"
+  | "no-match"
+  | "no-fields"
+  | "bare-code"
+  | "choose-operation"
+  | "unknown-operation"
+  | "unknown-row"
+  | "old-link"
+  | "invalid-link"
+  | "newer-link"
+  | "stops-early"
+  | "invalid-json";
+
+export type InspectorView = DecisionView | MatchesView | ChoiceView | MessageView | InvalidView;
+
+/** A view read in the browser, with the number of the submission it answers, so a late one can be dropped. */
+export type Answer = InspectorView & { ticket: number };
+
+/** An example response the homepage can show without loading the catalog. */
+export interface Example {
+  id: string;
+  label: string;
+  /** The response, as the box shows it. */
+  text: string;
+  /** The operation menu's value, `processor operation`. */
+  operation: string;
+  view: DecisionView;
+}
+
+/** Code for the Code tab, highlighted when the site is built, with placeholders for the call. */
+export interface CallTemplates {
+  response: Record<Language, string>;
+  field: Record<Language, string>;
+}
+
+export type Language = "JavaScript" | "Python" | "PHP";
+export const LANGUAGES: Language[] = ["JavaScript", "Python", "PHP"];

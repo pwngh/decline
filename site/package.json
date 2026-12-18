@@ -1,0 +1,32 @@
+{
+  "name": "decline-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "dev": "react-router dev",
+    "build": "react-router build",
+    "typecheck": "react-router typegen && tsc",
+    "test": "node --test test/*.test.ts && python3 -B test/pages.py",
+    "test:unit": "node --test app/inspect/*.test.ts app/search/*.test.ts",
+    "test:browser": "python3 -B test/browser.py && python3 -B test/search.py && python3 -B test/compare.py && python3 -B test/home.py && python3 -B test/edges.py && python3 -B test/states.py && python3 -B test/editor.py && python3 -B test/receipt.py && python3 -B test/sharing.py && python3 -B test/palette.py && python3 -B test/bridge.py && python3 -B test/inspector.py && python3 -B test/reading.py && python3 -B test/links.py && python3 -B test/privacy.py && python3 -B test/routes.py && python3 -B test/parity.py && python3 -B test/language.py && python3 -B test/snippets.py"
+  },
+  "dependencies": {
+    "@pwngh/decline": "file:..",
+    "@react-router/node": "8.5.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.5"
+  },
+  "devDependencies": {
+    "@react-router/dev": "8.5.5",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "shiki": "4.6.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.4"
+  }
+}

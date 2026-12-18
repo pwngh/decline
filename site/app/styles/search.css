@@ -1,0 +1,303 @@
+/* Code search. The dialog and these rules load the first time someone opens search. */
+.search-dialog {
+  --edge: clamp(.75rem, 2.5vw, 1.5rem);
+  --top: clamp(.75rem, 6dvh, 4rem);
+  width: min(45rem, calc(100% - 1.5rem));
+  max-width: none;
+  max-height: calc(100dvh - 1.5rem);
+  margin-block: var(--top) auto;
+  padding: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  background: white;
+  border: 0;
+  border-radius: .8rem;
+  box-shadow: 0 1rem 4rem #152e2940;
+  line-height: 1.45;
+}
+.search-dialog::backdrop { background: #1023218c; }
+.search-dialog p, .search-dialog ul { margin: 0; }
+.search-dialog button:not(:where(.inspector button)) {
+  min-height: 40px;
+  padding: .45rem .8rem;
+  border: 1px solid var(--rule);
+  border-radius: .45rem;
+  background: white;
+  color: var(--accent);
+  font: 600 .875rem/1.35 system-ui, sans-serif;
+  cursor: pointer;
+}
+.search-dialog button:where(:enabled:hover):not(:where(.inspector button)) { background: var(--wash); }
+.search-dialog button:disabled { opacity: .55; cursor: default; }
+.search-tools { display: flex; align-items: center; gap: .45rem; }
+.search-inspect .inspector { margin-top: .75rem; }
+.search-inspect .inspector-form { border-radius: .55rem; }
+.search-inspect .receipt { box-shadow: none; border: 1px solid var(--rule); }
+.search-inspect .inspector-status:not(:empty) { margin-top: .75rem; }
+.search-inspect .matches { margin-top: .75rem; }
+.search-inspect .matches ul, .search-inspect .operations { margin-bottom: .75rem; }
+.search-layout {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--top) * 2);
+  padding: .9rem var(--edge);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.search-heading, .search-actions, .search-meta, .search-samples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+}
+.search-heading, .search-meta { justify-content: space-between; }
+.search-heading h2 { margin: 0; font-size: 1.4rem; line-height: 1.2; letter-spacing: -.04em; }
+/* The heading counts only its longest word when the row breaks, so it wraps before the buttons beside it do. */
+.search-heading h2 { flex: 1 1 0; }
+.search-dialog .search-close, .search-meta button {
+  border: 0;
+  background: transparent;
+}
+.search-dialog .search-close {
+  width: 40px;
+  padding: .4rem;
+  color: var(--ink);
+  font: 400 1.6rem/1 system-ui, sans-serif;
+}
+.search-input {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  margin-top: .7rem;
+  padding: .18rem .22rem .18rem .85rem;
+  border: 1px solid #a4aba2;
+  border-radius: .6rem;
+  color: var(--muted);
+}
+.search-input:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.search-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 2.5;
+  outline: none;
+}
+.search-dialog .search-filters { border: 0; background: var(--wash); }
+.search-dialog .search-filters[aria-expanded="true"] { background: var(--accent); color: white; }
+#search-help, .search-meta, .search-note { color: var(--muted); font-size: .83rem; }
+#search-help { margin-top: .8rem; }
+#search-help code, .search-dialog .search-guides code { font-size: .9em; }
+.search-dialog .search-example {
+  max-width: 100%;
+  font: 550 .84rem/1.4 var(--mono);
+  text-align: left;
+}
+#search-help .search-example { margin-top: .5rem; }
+.search-samples .search-example { min-width: 40px; text-align: center; }
+.search-meta { min-height: 2.85rem; }
+/* Suggestions are buttons beside the results, not options in their list. */
+.search-suggestions { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .55rem; }
+.search-dialog .search-suggestions button {
+  min-height: 32px;
+  padding: .3rem .65rem;
+  border-color: transparent;
+  background: var(--wash);
+  color: var(--ink);
+  font-size: .8rem;
+  text-align: left;
+}
+.search-meta button { padding: .4rem; font-size: inherit; }
+.search-count { font-weight: 580; }
+.search-note { padding-top: .6rem; }
+.compare-picks + .search-note { padding-top: .25rem; }
+.compare-picks + .search-note .search-tip,
+.search-feedback:not(:empty) + .search-tip { display: none; }
+.search-note .search-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 .6rem;
+  margin-top: .2rem;
+}
+.search-dialog .search-keys button {
+  min-height: 24px;
+  padding: 0 .3rem;
+  border: 0;
+  background: transparent;
+  font-size: inherit;
+}
+.search-feedback textarea {
+  display: block;
+  width: 100%;
+  margin-top: .35rem;
+  padding: .55rem .7rem;
+  color: var(--ink);
+  background: white;
+  font: .875rem/1.4 var(--mono);
+}
+.search-dialog .search-warning {
+  margin-bottom: .55rem;
+  padding: .5rem .8rem;
+  border-left: 3px solid #ac7528;
+  border-radius: .2rem;
+  color: #624211;
+  background: #fff5df;
+  font-size: .85rem;
+}
+.search-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.search-scroll:has([role=option]) { min-height: 8rem; }
+.search-scroll > button { margin: .5rem .2rem; }
+.search-dialog .search-guides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem 1rem;
+  padding: .5rem 0 1rem;
+  list-style: none;
+  font-size: .875rem;
+}
+#code-results { padding: 0; list-style: none; }
+#code-results [role=option] {
+  padding: .85rem .9rem;
+  border-inline-start: 3px solid transparent;
+  cursor: pointer;
+}
+#code-results [role=option] + [role=option] { border-top: 1px dashed var(--rule); }
+#code-results [role=option]:hover { background: #faf9f4; }
+#code-results [aria-selected=true], #code-results [aria-selected=true]:hover {
+  border-inline-start-color: var(--accent);
+  border-radius: .25rem;
+  background: var(--wash);
+}
+.search-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem .8rem;
+  color: var(--accent);
+  font: 650 .77rem/1.4 var(--mono);
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+.search-scope code { background: transparent; padding: 0; }
+.search-scope .search-field {
+  color: var(--muted);
+  font: 400 .78rem/1.4 var(--mono);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.search-scope .search-code {
+  max-width: 100%;
+  margin-left: auto;
+  color: var(--ink);
+  font: 650 1rem/1.35 var(--mono);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.search-action {
+  display: block;
+  margin-top: .38rem;
+  font-size: 1.1rem;
+  font-weight: 660;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+.search-step {
+  display: inline-block;
+  max-width: 100%;
+  margin-left: .25rem;
+  color: var(--accent);
+  font-size: .9rem;
+  font-weight: 550;
+  letter-spacing: -.01em;
+}
+.search-risk .search-step { color: var(--red); font-weight: 700; }
+.search-meaning { display: none; }
+[aria-selected=true] .search-meaning {
+  display: block;
+  margin-top: .45rem;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.search-actions { padding-top: .65rem; border-top: 1px solid var(--rule); }
+/* Copy summary counts only its longest word when the row breaks, so the buttons keep one row and its label wraps first.
+   Its label breaks only between words: under the dialog's overflow-wrap it would count one letter and narrow to a
+   column. */
+.search-actions .search-summary { flex: 1 1 0; max-width: max-content; overflow-wrap: break-word; }
+.search-dialog :is(.search-open, .search-compare):enabled {
+  border-color: transparent;
+  background: var(--ink);
+  color: white;
+}
+.search-dialog :is(.search-open, .search-compare):enabled:hover { background: var(--accent); }
+.search-dialog .search-add { margin-left: auto; }
+.compare-picks, .compare-picks [role=group] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  min-width: 0;
+}
+.compare-picks { margin-top: .55rem; }
+.compare-picks [role=group] { flex: 1; }
+.compare-picks button { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.search-dialog .compare-chip {
+  min-height: 34px;
+  padding: .35rem .65rem;
+  background: var(--wash);
+  color: var(--ink);
+  font-size: .8rem;
+  text-align: left;
+}
+
+@media (max-width: 33rem) {
+  .search-dialog { --top: .75rem; }
+  .search-heading h2 { font-size: 1.25rem; }
+  .search-input { gap: .4rem; padding-left: .6rem; }
+  .search-layout { padding-block: .65rem; }
+  .search-dialog button:not(.search-close) { padding-inline: .5rem; font-size: .8rem; }
+  #code-results [role=option] { padding: .85rem .7rem; }
+  .search-actions { justify-content: space-between; }
+  .search-dialog .search-add { margin-left: 0; }
+  .compare-picks [role=group] { max-height: 5rem; overflow-y: auto; }
+  .compare-picks button { outline-offset: -3px; }
+  .search-scope .search-field { order: 1; flex-basis: 100%; }
+}
+@media (max-width: 23rem) {
+  .search-heading h2 { font-size: 1.1rem; }
+  .search-dialog button:not(.search-close) { padding-inline: .35rem; font-size: .75rem; }
+  .search-layout .search-actions { gap: .2rem; }
+  .search-scope .search-field { font-size: .72rem; }
+  .search-dialog .search-close { width: 30px; }
+}
+@media (max-height: 38rem) {
+  .search-dialog { --top: .75rem; }
+  .search-meta { min-height: 2rem; }
+  .search-input { margin-top: .25rem; }
+  .search-layout { padding-block: .5rem; }
+  .search-actions ~ .search-note :is(.search-tip, .search-keys) { display: none; }
+  .search-note { padding-top: 0; }
+  .search-layout .search-actions { padding-top: .35rem; }
+  .compare-picks [role=group] { max-height: 4.75rem; overflow-y: auto; }
+  /* Compare sits beside the first picked code, so it stays in view under two rows of actions. */
+  .compare-picks { align-items: flex-start; }
+}
+
+@media (forced-colors: active) {
+  .search-dialog { border: 1px solid CanvasText; }
+  #code-results [role=option] { border-inline-start-color: Canvas; }
+  #code-results [aria-selected=true], #code-results [aria-selected=true]:hover {
+    border-inline-start-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

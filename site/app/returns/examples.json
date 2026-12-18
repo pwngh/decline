@@ -1,0 +1,582 @@
+{
+  "returns": {
+    "lookup": [
+      {
+        "id": "lookup/matched",
+        "tab": "Matched",
+        "about": "Authorize.net response code `4`.",
+        "call": "lookup",
+        "input": {
+          "processor": "authorize.net",
+          "api": "json",
+          "field": "transactionResponse.responseCode",
+          "code": "4"
+        },
+        "answer": [
+          "reason",
+          "baseAction"
+        ]
+      },
+      {
+        "id": "lookup/code-range",
+        "tab": "Code range",
+        "about": "Braintree processor response `2555`, inside a catalog range.",
+        "call": "lookup",
+        "input": {
+          "processor": "braintree",
+          "api": "node",
+          "field": "processorResponseCode",
+          "code": "2555"
+        },
+        "answer": [
+          "codeRange"
+        ]
+      },
+      {
+        "id": "lookup/sandbox-tested",
+        "tab": "Sandbox-tested",
+        "about": "Authorize.net message code `E00003`, checked in the sandbox.",
+        "call": "lookup",
+        "input": {
+          "processor": "authorize.net",
+          "api": "json",
+          "field": "messages.message[].code",
+          "code": "E00003"
+        },
+        "answer": [
+          "tested"
+        ]
+      },
+      {
+        "id": "lookup/unmapped",
+        "tab": "Unmapped",
+        "about": "Response code `\"04\"`, which the catalog doesn’t list.",
+        "call": "lookup",
+        "input": {
+          "processor": "authorize.net",
+          "api": "json",
+          "field": "transactionResponse.responseCode",
+          "code": "04"
+        },
+        "answer": [
+          "reason",
+          "code"
+        ]
+      },
+      {
+        "id": "lookup/invalid-input",
+        "tab": "Invalid input",
+        "about": "The number `4` instead of the string `\"4\"`.",
+        "call": "lookup",
+        "input": {
+          "processor": "authorize.net",
+          "api": "json",
+          "field": "transactionResponse.responseCode",
+          "code": 4
+        },
+        "answer": [
+          "error"
+        ]
+      }
+    ],
+    "inspect": [
+      {
+        "id": "inspect/matched",
+        "tab": "Matched",
+        "about": "An Authorize.net getTransactionDetails error with message code `E00007`.",
+        "call": "inspect",
+        "input": {
+          "processor": "authorize.net",
+          "operation": "getTransactionDetails",
+          "response": {
+            "messages": {
+              "resultCode": "Error",
+              "message": {
+                "code": "E00007"
+              }
+            }
+          }
+        },
+        "answer": [
+          "primary.baseAction",
+          "signals.1.result.tested"
+        ]
+      },
+      {
+        "id": "inspect/unmapped-signal",
+        "tab": "Unmapped signal",
+        "about": "Square errors with a known code and one the catalog doesn’t list.",
+        "call": "inspect",
+        "input": {
+          "processor": "square",
+          "response": {
+            "errors": [
+              {
+                "code": "CARD_EXPIRED"
+              },
+              {
+                "code": "UNMAPPED_TEST_CODE"
+              }
+            ]
+          }
+        },
+        "answer": [
+          "signals.1.index",
+          "signals.1.result"
+        ]
+      },
+      {
+        "id": "inspect/operation-required",
+        "tab": "Operation required",
+        "about": "An Authorize.net response sent without its operation.",
+        "call": "inspect",
+        "input": {
+          "processor": "authorize.net",
+          "response": {
+            "transactionResponse": {
+              "responseCode": "4"
+            }
+          }
+        },
+        "answer": [
+          "error"
+        ]
+      }
+    ],
+    "inspectBatch": [
+      {
+        "id": "inspectBatch/batch",
+        "tab": "Batch",
+        "about": "A held Authorize.net transaction and a `null` item.",
+        "call": "inspectBatch",
+        "input": [
+          {
+            "processor": "authorize.net",
+            "operation": "transaction",
+            "response": {
+              "transactionResponse": {
+                "responseCode": "4"
+              }
+            }
+          },
+          null
+        ],
+        "fold": [
+          "0.primary",
+          "0.signals"
+        ],
+        "answer": [
+          "1"
+        ]
+      }
+    ],
+    "detectAndInspect": [
+      {
+        "id": "detectAndInspect/detected",
+        "tab": "Detected",
+        "about": "An Authorize.net transaction response.",
+        "call": "detectAndInspect",
+        "input": {
+          "transactionResponse": {
+            "responseCode": "4"
+          }
+        },
+        "fold": [
+          "primary",
+          "signals"
+        ],
+        "answer": [
+          "detectedOperation"
+        ]
+      },
+      {
+        "id": "detectAndInspect/ambiguous",
+        "tab": "Ambiguous",
+        "about": "A response that matches both Authorize.net and Stripe.",
+        "call": "detectAndInspect",
+        "input": {
+          "transactionResponse": {
+            "responseCode": "4"
+          },
+          "error": {
+            "decline_code": "insufficient_funds"
+          }
+        },
+        "answer": [
+          "candidates"
+        ]
+      },
+      {
+        "id": "detectAndInspect/unrecognized",
+        "tab": "Unrecognized",
+        "about": "A response that matches no operation.",
+        "call": "detectAndInspect",
+        "input": {
+          "status": "declined"
+        },
+        "answer": [
+          "error"
+        ]
+      }
+    ],
+    "decide": [
+      {
+        "id": "decide/resolved-with-stop",
+        "tab": "Resolved with stop",
+        "about": "A Braintree response with processor response `2001` and merchant advice `21`.",
+        "call": "decide",
+        "input": {
+          "processor": "braintree",
+          "response": {
+            "processorResponseCode": "2001",
+            "merchantAdviceCode": "21"
+          }
+        },
+        "fold": [
+          "report"
+        ],
+        "answer": [
+          "primaryDecision.action",
+          "stops"
+        ]
+      },
+      {
+        "id": "decide/unresolved-with-stop",
+        "tab": "Unresolved with stop",
+        "about": "The same response with processor response `9999`, which the catalog doesn’t list.",
+        "call": "decide",
+        "input": {
+          "processor": "braintree",
+          "response": {
+            "processorResponseCode": "9999",
+            "merchantAdviceCode": "21"
+          }
+        },
+        "fold": [
+          "report"
+        ],
+        "answer": [
+          "primaryDecision",
+          "stops"
+        ]
+      },
+      {
+        "id": "decide/error",
+        "tab": "Error",
+        "about": "An Authorize.net response sent without its operation.",
+        "call": "decide",
+        "input": {
+          "processor": "authorize.net",
+          "response": {
+            "transactionResponse": {
+              "responseCode": "4",
+              "avsResultCode": "N"
+            }
+          }
+        },
+        "answer": [
+          "error",
+          "operations"
+        ]
+      },
+      {
+        "id": "decide/single-field-matched",
+        "tab": "Single field matched",
+        "about": "One Authorize.net field: response code `4`, without AVS.",
+        "call": "decide",
+        "input": {
+          "processor": "authorize.net",
+          "api": "json",
+          "field": "transactionResponse.responseCode",
+          "code": "4"
+        },
+        "answer": [
+          "action",
+          "wouldChangeWith"
+        ]
+      },
+      {
+        "id": "decide/single-field-unmapped",
+        "tab": "Single field unmapped",
+        "about": "The same field with `\"04\"`. Codes are exact strings, so it isn’t `\"4\"`.",
+        "call": "decide",
+        "input": {
+          "processor": "authorize.net",
+          "api": "json",
+          "field": "transactionResponse.responseCode",
+          "code": "04"
+        },
+        "answer": [
+          "reason"
+        ]
+      }
+    ],
+    "processors": [
+      {
+        "id": "processors/nacha",
+        "tab": "Nacha",
+        "about": "Nacha’s profile, one of the {{count}} that `processors()` returns.",
+        "call": "processors",
+        "select": {
+          "processor": "nacha"
+        },
+        "answer": [
+          "fields",
+          "codePatterns"
+        ]
+      }
+    ]
+  },
+  "shapes": [
+    {
+      "id": "invalid-input",
+      "call": "lookup",
+      "input": {
+        "processor": "authorize.net",
+        "api": "json",
+        "field": "transactionResponse.responseCode",
+        "code": 4
+      }
+    },
+    {
+      "id": "signal-invalid",
+      "call": "inspect",
+      "input": {
+        "processor": "authorize.net",
+        "operation": "transaction",
+        "response": {
+          "transactionResponse": {
+            "responseCode": 4
+          }
+        }
+      },
+      "select": "signals.0.result"
+    },
+    {
+      "id": "batch-item-invalid",
+      "call": "inspectBatch",
+      "input": [
+        {
+          "processor": "authorize.net",
+          "operation": "transaction",
+          "response": {
+            "transactionResponse": {
+              "responseCode": "4"
+            }
+          }
+        },
+        null
+      ],
+      "select": "1"
+    },
+    {
+      "id": "batch-too-large",
+      "call": "inspectBatch",
+      "input": [
+        {
+          "processor": "authorize.net",
+          "operation": "transaction",
+          "response": {
+            "transactionResponse": {
+              "responseCode": "4"
+            }
+          }
+        }
+      ],
+      "repeat": 1001
+    },
+    {
+      "id": "lookup-unknown",
+      "call": "lookup",
+      "input": {
+        "processor": "authorize.net",
+        "api": "json",
+        "field": "transactionResponse.responseCode",
+        "code": "04"
+      }
+    },
+    {
+      "id": "signal-unknown",
+      "call": "inspect",
+      "input": {
+        "processor": "square",
+        "response": {
+          "errors": [
+            {
+              "code": "CARD_EXPIRED"
+            },
+            {
+              "code": "UNMAPPED_TEST_CODE"
+            }
+          ]
+        }
+      },
+      "select": "signals.1.result"
+    },
+    {
+      "id": "decide-unknown",
+      "call": "decide",
+      "input": {
+        "processor": "authorize.net",
+        "api": "json",
+        "field": "transactionResponse.responseCode",
+        "code": "04"
+      }
+    },
+    {
+      "id": "http-decide-unknown",
+      "call": "decide",
+      "input": {
+        "processor": "nacha",
+        "code": "R99"
+      },
+      "transport": true
+    },
+    {
+      "id": "http-lookup-unknown",
+      "call": "lookup",
+      "input": {
+        "processor": "authorize.net",
+        "api": "json",
+        "field": "transactionResponse.responseCode",
+        "code": "04"
+      },
+      "transport": true
+    },
+    {
+      "id": "operation-required",
+      "call": "inspect",
+      "input": {
+        "processor": "authorize.net",
+        "response": {
+          "transactionResponse": {
+            "responseCode": "4"
+          }
+        }
+      }
+    },
+    {
+      "id": "multiple-matches",
+      "call": "decline.square.error",
+      "input": {
+        "errors": [
+          {
+            "code": "CARD_EXPIRED"
+          },
+          {
+            "code": "CVV_FAILURE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "multiple-matches-indices",
+      "call": "decline.square.error",
+      "input": {
+        "errors": [
+          {
+            "code": "CARD_EXPIRED"
+          },
+          {
+            "category": "PAYMENT_METHOD_ERROR"
+          },
+          {
+            "code": "CVV_FAILURE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ambiguous-operation",
+      "call": "detectAndInspect",
+      "input": {
+        "transactionResponse": {
+          "responseCode": "4"
+        },
+        "error": {
+          "decline_code": "insufficient_funds"
+        }
+      }
+    },
+    {
+      "id": "unrecognized-operation",
+      "call": "detectAndInspect",
+      "input": {
+        "status": "declined"
+      }
+    },
+    {
+      "id": "catalog-integrity-failed",
+      "call": "lookup",
+      "input": {
+        "processor": "authorize.net",
+        "api": "json",
+        "field": "transactionResponse.responseCode",
+        "code": "4"
+      },
+      "options": {
+        "expectedCatalogSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "id": "decision-unavailable",
+      "schema": "contracts/decision.schema.json#/$defs/DecisionUnavailable"
+    },
+    {
+      "id": "issue-invalid-parameters",
+      "call": "decide",
+      "input": {
+        "processor": "authorize.net",
+        "api": "json",
+        "field": "transactionResponse.responseCode",
+        "code": "4",
+        "cvv": "M"
+      }
+    },
+    {
+      "id": "issue-field-required",
+      "call": "decide",
+      "input": {
+        "processor": "authorize.net",
+        "code": "4"
+      }
+    },
+    {
+      "id": "issue-api-required",
+      "call": "decide",
+      "input": {
+        "processor": "authorize.net",
+        "field": "messages.resultCode",
+        "code": "Ok"
+      }
+    },
+    {
+      "id": "issue-invalid-lookup",
+      "call": "decide",
+      "input": {
+        "processor": "nacha",
+        "code": "R1"
+      }
+    },
+    {
+      "id": "issue-unsupported-context",
+      "call": "decide",
+      "input": {
+        "processor": "nacha",
+        "code": "R24",
+        "avs": "A"
+      }
+    },
+    {
+      "id": "issue-invalid-avs",
+      "call": "decide",
+      "input": {
+        "processor": "authorize.net",
+        "api": "json",
+        "field": "transactionResponse.responseCode",
+        "code": "4",
+        "avs": "Q"
+      }
+    }
+  ]
+}
