@@ -49,7 +49,10 @@ function readRowId(id: string) {
  * catalog loads only for a link that names two or three distinct, well-formed rows.
  */
 export async function clientLoader({ request }: Route.ClientLoaderArgs): Promise<Comparison> {
-  const ids = new URL(request.url).searchParams.getAll("compare");
+  const query = new URL(request.url).searchParams;
+  const ids = query.getAll("compare");
+  // entry.client.tsx reads codes named a, b and c as compare, unless the link names codes both ways.
+  if (["a", "b", "c"].some((name) => query.has(name))) return { state: "invalid", ids };
   if (!ids.length) return { state: "empty", ids };
   if (![2, 3].includes(ids.length) || new Set(ids).size !== ids.length) return { state: "invalid", ids };
   if (!ids.every((id) => ROW_ID.test(id))) return { state: "missing", ids };

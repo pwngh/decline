@@ -577,7 +577,7 @@ def check_invalid_links(browser, site):
     """A link that cannot name two or three rows says so, and offers search with the rows it does name. The title stays
     the page's own, so nothing from the link reaches the tab or its history."""
     a, b, c, d = (row_id(*key) for key in (*THREE, HELD[0]))
-    # The fourth value says whether the catalog has to load to tell.
+    # The fourth value says whether the catalog has to load to tell. A fifth names a code as a, b or c.
     cases = (
         ([a], INVALID, [a], False),
         ([a, b, c, d], INVALID, [a, b, c], False),
@@ -596,14 +596,16 @@ def check_invalid_links(browser, site):
         ([a, "code:acme-pay:v1:status:declined"], MISSING, [a], True),
         ([a, "code:stripe:v1:error.decline_code:~FF"], MISSING, [a], True),
         ([a, f"code:stripe:v1:error.decline_code:{MARKER}"], MISSING, [a], True),
+        # A link that names codes both ways is read neither way.
+        ([a, b], INVALID, [a, b], False, ("a", c)),
     )
     page = browser.new_page(viewport={"width": 320, "height": 700})
     problems = watch(page, site)
     catalog = catalog_requests(page, site)
     shown = titles(page)
-    for ids, message, picks, loads in cases:
+    for ids, message, picks, loads, *named in cases:
         catalog.clear()
-        page.goto(site + "compare/?" + urlencode([("compare", i) for i in ids]))
+        page.goto(site + "compare/?" + urlencode([("compare", i) for i in ids] + named))
         started(page)
         main = page.locator("main")
         expect(main.get_by_role("status")).to_have_text(message)
