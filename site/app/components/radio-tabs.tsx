@@ -28,11 +28,14 @@ export function RadioTabs({ name, label, tabs, checked, onChoose, matched, class
     <div ref={ref} className={className ? `radio-tabs ${className}` : "radio-tabs"} role="group" aria-label={label}>
       {tabs.map(({ title, label: shown, panel }, i) => (
         <Fragment key={title}>
+          {/* Firefox otherwise checks the radio checked last when the page reloads, which language tabs would take
+              for a pick made before the scripts arrived. */}
           <input
             type="radio"
             id={`${name}-${i}`}
             name={name}
             value={title}
+            autoComplete="off"
             aria-controls={`${name}-panel-${i}`}
             aria-describedby={i === matched ? `${name}-matched` : undefined}
             {...(checked === undefined
