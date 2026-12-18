@@ -13,7 +13,7 @@ from playwright.sync_api import expect, sync_playwright
 
 # A runner such as runpy leaves the script's own folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from browser import BASE, CLIPBOARD, launch, Pages, problem, started  # noqa: E402
+from browser import BASE, CLIPBOARD, launch, Pages, problem, read_clipboard, started  # noqa: E402
 from leaks import leaks, RESPONSES, unfold  # noqa: E402
 from receipt import real_paste  # noqa: E402
 
@@ -69,7 +69,7 @@ def check_shown(page, region, what):
         for button in region.get_by_role("button", name=re.compile("^Copy")).all():
             if button.is_visible():
                 button.click()
-                copied = page.evaluate("navigator.clipboard.readText()")
+                copied = read_clipboard(page)
                 assert copied and not leaks(copied), (what, copied[:200])
     for status in page.get_by_role("status").all():
         assert not leaks(status.inner_text()), (what, status.inner_text())

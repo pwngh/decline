@@ -8,7 +8,7 @@ import re
 import sys
 from threading import Thread
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error, expect, sync_playwright
 
 BUILD = Path(__file__).resolve().parents[1] / "build/client"
 BASE = "/decline/"
@@ -85,6 +85,19 @@ def started(page):
             return
         page.wait_for_timeout(20)
     raise AssertionError(f"React did not start on {page.url}")
+
+
+def read_clipboard(page):
+    """The clipboard's text. Firefox can refuse a read made just after a click, while the page may still be writing the
+    clipboard, so a refused read is tried again for up to two seconds."""
+    for _ in range(10):
+        try:
+            return page.evaluate("navigator.clipboard.readText()")
+        except Error as error:
+            if "Clipboard read operation is not allowed" not in error.message:
+                raise
+            page.wait_for_timeout(200)
+    return page.evaluate("navigator.clipboard.readText()")
 
 
 def check_every_page(browser, site):

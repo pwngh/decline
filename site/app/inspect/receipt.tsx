@@ -66,6 +66,7 @@ function Summary({ view, trace }: { view: DecisionView; trace: Trace }) {
       {invalid > 0 && (
         <p className="notice">{`${plural(invalid, "field has a value", "fields have values")} the library does not accept.`}</p>
       )}
+      {panels && <panels.NotInCatalog view={view} />}
       {step && (
         // Below a stop band the next step is plain text, not a second box.
         <div className={mapped.some(({ entry }) => warns(entry)) ? "next after-stop" : "next"}>

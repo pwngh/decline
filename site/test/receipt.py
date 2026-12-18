@@ -1,5 +1,7 @@
 """Where a receipt's decision came from: the chips naming each field read, the Why panels under each band and the
-next step, and the box marking each value, both ways. In a browser against the built site."""
+next step, and the box marking each value, both ways. Then values the catalog does not have: the codes nearest them,
+the code a typed one may have meant, and the catalog fields left unread, named without their values. In a browser
+against the built site."""
 
 from http.server import ThreadingHTTPServer
 import json
@@ -11,7 +13,8 @@ from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
 sys.path[:0] = [str(Path(__file__).resolve().parent)]
-from browser import BASE, CLIPBOARD, launch, Pages, problem, started, TAB, XML_ERRORS  # noqa: E402
+from browser import BASE, CLIPBOARD, launch, Pages, problem, read_clipboard, started, TAB, XML_ERRORS  # noqa: E402
+from leaks import CARD, NAME, TOKEN, unfold  # noqa: E402
 
 BRAINTREE = {"status": "processor_declined", "processorResponseCode": "2001", "merchantAdviceCode": "21"}
 # The value is no catalog code, and could be a private token. The receipt names its field, never the value.
@@ -282,7 +285,9 @@ def check_copy_icon_on_hover(browser, site):
 def check_arrow_to_a_value_out_of_view(browser, site):
     """A mouse on a chip whose value is scrolled out of the box puts an arrow on the box's edge, toward the value. The
     arrow is drawn for the eye only."""
-    page, problems = homepage(browser, site)
+    # Tall enough that the chip shows without scrolling the page. With the page scrolled, WebKit on Linux scrolls it
+    # back to the box's caret when the box scrolls, and the mouse is no longer on the chip.
+    page, problems = homepage(browser, site, height=1300)
     real_paste(page, LONG)
     settled(page)
     expect(marks(page)).to_have_count(2)
@@ -605,7 +610,7 @@ def check_display_paths_hide_unknown_keys(browser, site):
                 name = button.get_attribute("aria-label") or button.inner_text()
                 button.click()
                 copied.add(name)
-                hidden(name, page.evaluate("navigator.clipboard.readText()"))
+                hidden(name, read_clipboard(page))
     assert {"Copy path", "Copy decide() result", "Copy JavaScript"} <= copied, copied
     hidden("status", status(page).inner_text())
     hidden("title", page.title())
@@ -636,11 +641,188 @@ def check_display_paths_hide_unknown_keys(browser, site):
     context.close()
 
 
+# Values where codes belong that the catalog does not have for their fields: a code no field has, a misspelt one, and
+# one beside catalog fields no signal reads, which hold a value and a name.
+UNKNOWN = {"processorResponseCode": "3001"}
+TYPO = {"error": {"type": "card_error", "code": "card_declined", "decline_code": "insuficient_funds"}}
+NOT_READ = {"status": "processor_declined", "processorResponseCode": "3001",
+            "history": [{"processorResponseCode": "2046", "merchantAdviceCode": "", "cardholderName": NAME}]}
+# Responses that carry a token, a name and a card number where codes belong, with the field the library reads as
+# unknown, if any. The library refuses the card number as invalid, so that field is not in the block.
+ECHOES = (({"error": {"code": TOKEN, "decline_code": "lost_card"}}, "error.code"),
+          ({"response_code": "20051", "status": NAME}, "status"),
+          ({"processorResponseCode": CARD, "merchantAdviceCode": "21"}, None))
+
+
+def not_in_catalog(scope):
+    return scope.locator(".receipt .not-in-catalog")
+
+
+def check_unknown_code_nearest(browser, site):
+    """A code the catalog does not have for its field is named by the field and its line, never shown, with the
+    nearest catalog codes, what each means and a link to its row."""
+    page, problems = homepage(browser, site)
+    paste(page, json.dumps(UNKNOWN, indent=2))
+    expect(page.locator(".receipt .notice")).to_have_text(["1 field has no catalog entry for the value sent."])
+    block = not_in_catalog(page)
+    expect(block.locator("p")).to_have_text(["Not in the catalog", "processorResponseCode · line 2",
+                                             "This value is not in the catalog for Braintree node / processorResponseCode.",
+                                             "Nearest catalog codes:"])
+    nearest = block.locator("li")
+    expect(nearest).to_have_count(3)
+    expect(nearest.first).to_have_text("3000 Processing error → Check status first Braintree row ↗")
+    row = nearest.first.get_by_role("link", name="Braintree row", exact=True)
+    expect(row).to_have_attribute("href", re.compile(r"/providers/braintree/#code:braintree:node:processorResponseCode:3000$"))
+    assert "3001" not in page.locator(".inspector-output").inner_text()
+    row.click()
+    expect(page.locator('[id="code:braintree:node:processorResponseCode:3000"]')).to_be_attached()
+    assert not problems, problems
+    page.close()
+
+
+def check_typo_nearest(browser, site):
+    """A misspelt code's nearest catalog code is the one it misspells."""
+    page, problems = homepage(browser, site)
+    paste(page, json.dumps(TYPO, indent=2))
+    block = not_in_catalog(page)
+    expect(block).to_contain_text("This value is not in the catalog for Stripe v1 / error.decline_code.")
+    expect(block.locator("li code").first).to_have_text("insufficient_funds")
+    assert "insuficient" not in page.locator(".inspector-output").inner_text()
+    assert not problems, problems
+    page.close()
+
+
+def check_unknown_code_offline(browser, site):
+    """Offline after the first reading, a code the catalog does not have is still read and named by its field and line,
+    and a code typed one edit from a catalog code still offers a search. Only the nearest codes and the offer to try
+    one, whose code is not loaded yet, are left out."""
+    page, problems = homepage(browser, site)
+    paste(page, json.dumps({"processorResponseCode": "2001"}, indent=2))
+    expect(page.locator(".receipt")).to_be_visible()
+    assert not problems, problems
+    page.context.set_offline(True)
+    paste(page, json.dumps(UNKNOWN, indent=2))
+    expect(page.locator(".receipt .notice")).to_have_text(["1 field has no catalog entry for the value sent."])
+    expect(not_in_catalog(page).locator("p")).to_have_text(["Not in the catalog", "processorResponseCode · line 2",
+                                                            "This value is not in the catalog for Braintree node / processorResponseCode."])
+    expect(not_in_catalog(page).locator("li")).to_have_count(0)
+    paste(page, "20O1")
+    expect(page.get_by_role("button", name="Search codes and meanings for “20O1”")).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile("^Try "))).to_have_count(0)
+    page.context.set_offline(False)
+    # The browser reports each load of that code that failed, and nothing else.
+    assert all(text.startswith("Failed to load resource:") for text in problems), problems
+    page.close()
+
+
+def check_did_you_mean(browser, site):
+    """A typed code one edit from a catalog code offers that code, with how many fields have it. The offer writes it
+    into the box as the box's own edit, which reads it, with focus in the box, and ⌘/Ctrl+Z brings back what was
+    typed."""
+    page, problems = homepage(browser, site)
+    # A paste is no edit the box can undo, so ⌘/Ctrl+Z undoes only the offer's.
+    real_paste(page, "20O1")
+    settled(page)
+    expect(page.locator(".inspector-status")).to_have_text("No field has this exact code. Search codes and meanings instead.")
+    offer = page.get_by_role("button", name="Try 2001 · 3 fields")
+    offer.click()
+    expect(box(page)).to_have_value("2001")
+    expect(box(page)).to_be_focused()
+    expect(page.locator(".matches li")).to_have_count(3)
+    box(page).press("ControlOrMeta+z")
+    expect(box(page)).to_have_value("20O1")
+    expect(offer).to_be_visible()
+    # A word no code is one edit from gets no offer.
+    paste(page, "qqqqq")
+    expect(page.locator(".inspector-status")).to_have_text("No field has this exact code. Search codes and meanings instead.")
+    expect(page.get_by_role("button", name=re.compile("^Try "))).to_have_count(0)
+    assert not problems, problems
+    page.close()
+
+
+def check_unknown_values_never_echo(browser, site):
+    """A token, a name and a card number where codes belong are named by their fields and never shown: not in the
+    receipt's Summary, its chips, the status, the note or the link."""
+    context = browser.new_context(viewport={"width": 1440, "height": 900}, **CLIPBOARD)
+    page = context.new_page()
+    problems = watch(page, site)
+    page.goto(site)
+    started(page)
+    receipt = page.locator(".receipt")
+    for response, field in ECHOES:
+        paste(page, json.dumps(response, indent=2))
+        if field:
+            expect(not_in_catalog(page).locator("p").nth(1)).to_have_text(re.compile(rf"^{re.escape(field)} · line \d+$"))
+        unfold(receipt)
+        shown = [receipt.inner_text(), receipt.locator(".receipt-fields").text_content(), page.locator(".inspector-status").text_content()]
+        for button, done in (("Copy note", "Note copied."), ("Copy link", "Link copied.")):
+            receipt.get_by_role("button", name=button).click()
+            expect(page.locator(".inspector-output > .copy-notice")).to_contain_text(done)
+            shown.append(page.evaluate("navigator.clipboard.readText()"))
+            expect(page.locator(".inspector-output > .copy-notice")).to_have_text("", timeout=5000)
+        for text in shown:
+            assert not [secret for secret in (TOKEN, NAME, CARD) if secret in text], (response, text)
+    assert not problems, problems
+    context.close()
+
+
+def check_unknown_values_in_events_never_show(browser, site):
+    """The same responses as a list and as lines of NDJSON: each event that holds such a value names its field and its
+    line in the whole text, and never the value: not in the events, the status, the receipt, the note or the link."""
+    context = browser.new_context(viewport={"width": 1440, "height": 900}, **CLIPBOARD)
+    page = context.new_page()
+    problems = watch(page, site)
+    page.goto(site)
+    started(page)
+    receipt = page.locator(".receipt")
+    events = page.get_by_role("radiogroup", name="Events")
+    responses = [response for response, _ in ECHOES]
+    for text in (json.dumps(responses, indent=2), "\n".join(json.dumps(response) for response in responses) + "\n"):
+        paste(page, text)
+        expect(events.get_by_role("radio")).to_have_count(len(ECHOES))
+        for i, (response, field) in enumerate(ECHOES):
+            events.get_by_role("radio").nth(i).click()
+            expect(page.locator(".inspector-status")).to_contain_text(f"Event {i + 1} of {len(ECHOES)}")
+            if field:
+                value = response
+                for key in field.split("."):
+                    value = value[key]
+                line = next(n for n, row in enumerate(text.split("\n"), 1) if json.dumps(value) in row)
+                expect(not_in_catalog(page).locator("p").nth(1)).to_have_text(f"{field} · line {line}")
+            unfold(receipt)
+            shown = [events.inner_text(), receipt.inner_text(), receipt.locator(".receipt-fields").text_content(),
+                     page.locator(".inspector-status").text_content()]
+            for button, done in (("Copy note", "Note copied."), ("Copy link", "Link copied.")):
+                receipt.get_by_role("button", name=button).click()
+                expect(page.locator(".inspector-output > .copy-notice")).to_contain_text(done)
+                shown.append(page.evaluate("navigator.clipboard.readText()"))
+                expect(page.locator(".inspector-output > .copy-notice")).to_have_text("", timeout=5000)
+            for shows in shown:
+                assert not [secret for secret in (TOKEN, NAME, CARD) if secret in shows], (i, shows)
+    assert not problems, problems
+    context.close()
+
+
+def check_unmapped_keys_are_catalog_names(browser, site):
+    """Beside a value the catalog does not have, the catalog fields that hold a value no signal was read from are named
+    by their keys and lines, which are catalog names: never their values, an empty one or another key."""
+    page, problems = homepage(browser, site)
+    paste(page, json.dumps(NOT_READ, indent=2))
+    block = not_in_catalog(page)
+    expect(block.locator("p").last).to_have_text("Not read: processorResponseCode · line 6")
+    text = block.inner_text()
+    assert not [word for word in ("2046", "merchantAdviceCode", "cardholderName", "Quillfeather", "history") if word in text], text
+    assert not problems, problems
+    page.close()
+
+
 CHECKS = (check_band_why, check_chip_goes_to_source, check_hover_highlights_both_ways, check_box_scrolls_to_the_first_match,
           check_edited_since_this_read, check_marks_are_solid, check_copy_icon_on_hover, check_arrow_to_a_value_out_of_view,
           check_open_why_marks_its_line, check_tap_keeps_the_keyboard_closed, check_edit_at_line,
           check_webhook_reads_nested_transaction, check_two_nested_hits_become_events, check_batch_switcher, check_ndjson,
-          check_display_paths_hide_unknown_keys)
+          check_display_paths_hide_unknown_keys, check_unknown_code_nearest, check_typo_nearest,
+          check_unknown_code_offline, check_did_you_mean, check_unknown_values_never_echo,
+          check_unknown_values_in_events_never_show, check_unmapped_keys_are_catalog_names)
 
 
 def main():
