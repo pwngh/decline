@@ -62,9 +62,48 @@ function decision(engine: Engine, call: DecideCall, response: unknown, found: De
   return { kind: "decision", call, result, provider: providerFor(call.processor), found };
 }
 
-/** Parses JSON, or `"key": value` lines without their braces. Anything else is not JSON. */
+/** The brackets left open at the end of `text`, whether it stops inside a string, and its last `,`, `{` or `[` outside one. */
+function scan(text: string) {
+  const open: string[] = [];
+  let quoted = false;
+  let last = -1;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quoted) {
+      if (char === "\\") i++;
+      else if (char === '"') quoted = false;
+    } else if (char === '"') {
+      quoted = true;
+    } else if (char === "{" || char === "[") {
+      open.push(char === "{" ? "}" : "]");
+      last = i;
+    } else if (char === "}" || char === "]") {
+      open.pop();
+    } else if (char === ",") {
+      last = i;
+    }
+  }
+  return { closers: open.reverse().join(""), quoted, last };
+}
+
+/**
+ * A cut-off object or array with its brackets closed: as it stands when it stops after a whole string
+ * or bracket, then without the member it stops in. A number or word at the end may be cut short.
+ */
+function closed(text: string) {
+  if (!/^[[{]/u.test(text)) return [];
+  const { closers, quoted, last } = scan(text);
+  if (!closers) return [];
+  const head = text.slice(0, text[last] === "," ? last : last + 1);
+  return [...(!quoted && /["\]}]$/u.test(text) ? [text + closers] : []), head + scan(head).closers];
+}
+
+/**
+ * Parses JSON, or `"key": value` lines without their braces. Lines copied from a pretty-printed
+ * response end in a comma, and a long response is often cut off. Anything else is not JSON.
+ */
 function parseJson(text: string): unknown {
-  for (const candidate of [text, `{${text}}`]) {
+  for (const candidate of [text, `{${text.replace(/,$/u, "")}}`, ...closed(text)]) {
     try {
       return JSON.parse(candidate);
     } catch {
@@ -290,13 +329,14 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
     return fromMatches(engine, fieldMatches(engine, json), false) ?? { kind: "message", text: NO_MATCH };
   }
 
-  // A code on its own: one word, as a gateway sends it.
-  if (/^\S{1,128}$/u.test(trimmed) && !/[<=&]/u.test(trimmed)) {
+  // A code on its own: one word, as a gateway sends it. A code in JSON quotes is the code inside them.
+  const code = typeof json === "string" ? json : trimmed;
+  if (/^\S{1,128}$/u.test(code) && !/[<=&]/u.test(code)) {
     return (
-      fromMatches(engine, codeMatches(engine, trimmed), true) ?? {
+      fromMatches(engine, codeMatches(engine, code), true) ?? {
         kind: "message",
         text: "No field has this exact code. Search codes and meanings instead.",
-        search: trimmed,
+        search: code,
       }
     );
   }
