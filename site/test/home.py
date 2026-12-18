@@ -82,9 +82,10 @@ def check_code_tab_runs(browser, site):
     page.goto(site)
     started(page)
     form = "response=3&responsetext=Stop+Recurring&response_code=262"
-    for text, body in ((json.dumps(STRIPE), STRIPE), (form, form), ("21", None)):
+    # STRIPE's fields are all catalog codes, so its snippet holds them and reads no body. A form is never written out.
+    for text, body, pick in ((json.dumps(STRIPE), None, False), (form, form, False), ("21", None, True)):
         paste(page, text)
-        if body is None:
+        if pick:
             page.locator(".matches li").filter(has_text="Braintree").filter(
                 has_text="merchantAdviceCode").get_by_role("button").click()
         shown = receipt_json(page)

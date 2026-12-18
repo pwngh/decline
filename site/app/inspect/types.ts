@@ -21,10 +21,10 @@ export interface DecisionView {
    * How the operation was found: chosen, detected by its keys or the only one whose fields match. An
    * example shown as built says so instead.
    */
-  found: "example" | "chosen" | "detected" | "fields" | "code" | "load";
+  found: "example" | "chosen" | "detected" | "fields" | "code" | "load" | "link";
   /**
-   * A catalog row loaded from search or Side by side: the text the box takes, the operation that reads it,
-   * and how the receipt and the status name the row.
+   * A catalog row loaded from search or Side by side, or a receipt's link: the text the box takes, the
+   * operation that reads it, and how the receipt and the status name the row or the link.
    */
   loaded?: { text: string; operation: string; scope: string; status: string };
   /** The Side by side pair on the homepage whose codes mean what this decision says, by its place there. */
@@ -35,6 +35,39 @@ export interface DecisionView {
   sources?: SignalSource[];
   /** The text the view was read from, to tell when the box no longer holds it. */
   stamp?: TextStamp;
+  /** The smallest response that decides exactly as the receipt does, for the Code tab to write into its call. */
+  reproduction?: Reproduction;
+  /** What Copy link writes: field names and catalog codes only. A decision with no catalog code has none. */
+  share?: ShareSpec;
+  /** The tab a shared link opens on. */
+  tab?: Tab;
+  /** Says a shared link was made with another catalog than this page's. */
+  madeWith?: string;
+}
+
+export type Tab = "Summary" | "JSON" | "Code";
+
+/**
+ * What a receipt's link holds: the provider, then the operation whose fields decide alone as the receipt
+ * does, or else the API whose catalog rows they are, each field with its catalog code (8.1 of the spec).
+ */
+export interface ShareSpec {
+  mode: "response" | "rows";
+  processor: string;
+  operation?: string;
+  api?: string;
+  items: { field: string; code: string; index?: number }[];
+  /** The fields read that the link leaves out: values without a catalog code, and any past 32. */
+  omitted: number;
+  /** The catalog version that decided the view. */
+  version: string;
+}
+
+export interface Reproduction {
+  /** Only field names, codes the catalog maps or that pass the strict rule, blanks and operation literals. */
+  response: Record<string, unknown>;
+  /** It needed a literal from operations.json besides the signals' own values. */
+  literals: boolean;
 }
 
 /** Where the value of one of a decision's signals sits in the text it was read from. */
@@ -168,6 +201,8 @@ export type MessageReason =
   | "unknown-operation"
   | "unknown-row"
   | "old-link"
+  | "invalid-link"
+  | "newer-link"
   | "stops-early"
   | "invalid-json";
 

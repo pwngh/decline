@@ -1,12 +1,11 @@
 import type { Matched, Source } from "@pwngh/decline";
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Code } from "../components/code.tsx";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { ExternalLink } from "../components/external-link.tsx";
 import { addedIn, label } from "../content/catalog.ts";
 import { ACTIONS } from "../content/meanings.ts";
 import { chooseLanguage, useLanguage } from "../language.ts";
 import { to } from "../site.ts";
-import { callCode, highlightCode } from "./code.ts";
+import { formatLink, linkNotice } from "./link.ts";
 import {
   bandsOf,
   blocks,
@@ -23,7 +22,7 @@ import {
 } from "./outcome.ts";
 import { chipsOf, Provenance, type Trace } from "./provenance.tsx";
 import { Stamp, Why } from "./stamp.tsx";
-import { LANGUAGES, type DecisionView, type Language } from "./types.ts";
+import { LANGUAGES, type DecisionView, type Tab } from "./types.ts";
 
 function Sources({ sources }: { sources: Source[] }) {
   return (
@@ -75,7 +74,7 @@ function Summary({ view, trace }: { view: DecisionView; trace: Trace }) {
       {step && (
         // Below a stop band the next step is plain text, not a second box.
         <div className={mapped.some(({ entry }) => warns(entry)) ? "next after-stop" : "next"}>
-          <details className="next-why">
+          <details className="next-why" onToggle={trace.onWhy}>
             <summary data-signal={main?.signal}>
               <strong>Next step</strong>
             </summary>
@@ -138,34 +137,36 @@ function cited(mapped: (Line & { entry: Matched })[], primary: Matched | undefin
   return groups;
 }
 
-function Json({ view }: { view: DecisionView }) {
-  const json = JSON.stringify(view.result, null, 2);
-  return <Code label="decide() result" html={highlightCode(json, "JSON")} />;
-}
+type Panels = typeof import("./panels.tsx");
 
-function CallCode({ view, language, onLanguage }: { view: DecisionView; language: Language; onLanguage: (next: Language) => void }) {
-  const response = "report" in view.result;
-  return (
-    <>
-      <div className="receipt-languages" role="group" aria-label="Language">
-        {LANGUAGES.map((name) => (
-          <button key={name} type="button" aria-pressed={name === language} onClick={() => onLanguage(name)}>
-            {name}
-          </button>
-        ))}
-      </div>
-      <Code label={language} html={highlightCode(callCode(language, view.call, response), language)} />
-      <p className="receipt-warning">
-        {response
-          ? "Read stops as well as primaryDecision. A stop applies even when the primary outcome is unresolved, and an empty list never authorizes a retry."
-          : "One field can miss a stop that another field of the same response carries. When you have the whole response, pass it as response instead."}
-      </p>
-    </>
+let panels: Panels | undefined;
+let loading: Promise<unknown> | undefined;
+const listeners = new Set<() => void>();
+
+/** Loads the JSON and Code tabs' contents once, with the reading code or when one of them opens. A failed load is forgotten. */
+export function loadPanels() {
+  loading ??= import("./panels.tsx").then(
+    (module) => {
+      panels = module;
+      for (const listener of listeners) listener();
+    },
+    (error: unknown) => {
+      loading = undefined;
+      throw error;
+    },
   );
+  return loading;
 }
 
-const TABS = ["Summary", "JSON", "Code"] as const;
-type Tab = (typeof TABS)[number];
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+// The Install section's languages. The Code tab follows its JavaScript, Python and PHP.
+const INSTALL = [...LANGUAGES, "CLI", "MCP"] as const;
+
+const TABS: Tab[] = ["Summary", "JSON", "Code"];
 
 export interface ReceiptProps {
   view: DecisionView;
@@ -174,17 +175,26 @@ export interface ReceiptProps {
   /** The outcome heading's level, which follows the headings around the inspector. */
   level?: 2 | 3;
   trace: Trace;
+  /** Copies text and says what was copied. */
+  onCopy: (text: string, done: string) => void;
 }
 
-export function Receipt({ view, scope, decorated = false, level = 3, trace }: ReceiptProps) {
+export function Receipt({ view, scope, decorated = false, level = 3, trace, onCopy }: ReceiptProps) {
   const id = useId();
   const { lines, primary } = linesOf(view);
   // A short code shows large beside the heading, unless it is one item of several.
   const main = primary && lines.find(({ entry }) => entry && entry.field === primary.field && entry.code === primary.code);
-  const [tab, setTab] = useState<Tab>("Summary");
-  // The Code tab follows the language chosen anywhere on the site.
+  const [tab, setTab] = useState(view.tab ?? "Summary");
+  // The Code tab follows the language chosen anywhere on the site, and keeps it while Install shows CLI or MCP.
   const language = useLanguage(LANGUAGES);
+  const install = useLanguage(INSTALL);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  // A Why panel can go without a toggle, with its tab or its result, so the open ones are reported after each render.
+  useLayoutEffect(trace.onWhy);
+  const Panels = useSyncExternalStore(subscribe, () => panels, () => undefined);
+  useEffect(() => {
+    if (tab !== "Summary") void loadPanels().catch(() => {});
+  }, [tab]);
 
   function onKey(event: KeyboardEvent) {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
@@ -214,40 +224,52 @@ export function Receipt({ view, scope, decorated = false, level = 3, trace }: Re
         trace={trace}
       />
       <p className="matched">{matchedLine(view)}</p>
-      {repairNotes(view.repairs).map((note) => (
-        <p key={note} className="receipt-note">
-          {note}
-        </p>
-      ))}
+      {[...repairNotes(view.repairs), view.madeWith].map(
+        (note) =>
+          note && (
+            <p key={note} className="receipt-note">
+              {note}
+            </p>
+          ),
+      )}
       {view.sources && <Provenance chips={chipsOf(view)} trace={trace} />}
-      <div className="receipt-tabs script-only" role="tablist" aria-label="Result" onKeyDown={onKey}>
-        {TABS.map((name, i) => (
+      <div className="receipt-bar">
+        <div className="receipt-tabs script-only" role="tablist" aria-label="Result" onKeyDown={onKey}>
+          {TABS.map((name, i) => (
+            <button
+              key={name}
+              ref={(node) => {
+                tabs.current[i] = node;
+              }}
+              type="button"
+              role="tab"
+              id={`${id}-${name}`}
+              aria-controls={`${id}-panel`}
+              aria-selected={tab === name}
+              tabIndex={tab === name ? 0 : -1}
+              onClick={() => setTab(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="receipt-actions script-only">
+          {/* The link is written only now, from the codes the read kept, never from the box. */}
           <button
-            key={name}
-            ref={(node) => {
-              tabs.current[i] = node;
-            }}
             type="button"
-            role="tab"
-            id={`${id}-${name}`}
-            aria-controls={`${id}-panel`}
-            aria-selected={tab === name}
-            tabIndex={tab === name ? 0 : -1}
-            onClick={() => setTab(name)}
+            disabled={!view.share}
+            title={view.share ? undefined : "Nothing in this receipt has a catalog code to link to."}
+            onClick={() => onCopy(formatLink(view.share!, { tab, base: to("") }, location.origin), linkNotice(view.share!))}
           >
-            {name}
+            Copy link
           </button>
-        ))}
+        </div>
       </div>
       <div className="receipt-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
         {tab === "Summary" && <Summary view={view} trace={trace} />}
-        {tab === "JSON" && <Json view={view} />}
-        {tab === "Code" && (
-          <CallCode
-            view={view}
-            language={language}
-            onLanguage={chooseLanguage}
-          />
+        {Panels && tab === "JSON" && <Panels.Json view={view} />}
+        {Panels && tab === "Code" && (
+          <Panels.CallCode view={view} language={language} waiting={install === "CLI" || install === "MCP"} onLanguage={chooseLanguage} />
         )}
       </div>
     </section>

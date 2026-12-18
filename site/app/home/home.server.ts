@@ -29,6 +29,9 @@ function example(id: string, label: string, processor: string, operation: string
   ) {
     throw new Error(`The ${processor} example no longer has a decision for every field.`);
   }
+  // The Code tab writes each example in as its smallest reproduction, except a wire format's, which is never written out.
+  const wire = Object.entries(bindings).some(([name, found]) => found.processor === processor && name.endsWith(`.${operation}`) && "format" in found);
+  if (!wire && !view.reproduction) throw new Error(`The ${processor} example no longer reproduces in the Code tab.`);
   return { id, label, text, operation: `${processor} ${operation}`, view };
 }
 

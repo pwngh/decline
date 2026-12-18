@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { flushSync } from "react-dom";
+import { to } from "../site.ts";
 import type { SearchDialogProps, SearchRequest } from "./search-dialog.tsx";
 
 /**
@@ -139,9 +140,11 @@ export function SearchButton() {
     function onHide() {
       if (isOpen.current) flushSync(() => close(false));
     }
-    // An `#inspect=` link from the old site names catalog rows, never a response.
+    // An `#inspect=` link from the old site names catalog rows, never a response. A receipt's link opens the
+    // inspector here, except on the homepage, whose own inspector reads it.
     function onHash() {
       if (location.hash.startsWith("#inspect=")) open({ shared: location.hash });
+      else if (location.hash.startsWith("#receipt=") && location.pathname !== to("")) open({ link: location.hash.slice(1) });
     }
     document.addEventListener("keydown", onKey);
     document.addEventListener("decline:search", onRequest);

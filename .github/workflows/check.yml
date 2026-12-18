@@ -148,7 +148,7 @@ jobs:
       - run: python -B test/docs-browser.py
   site:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: site
@@ -172,7 +172,7 @@ jobs:
       - run: npm run test:browser
   site-engines:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:

@@ -29,8 +29,9 @@ VERSION_NOTE = "This advice requires decline 0.74.0 or later. Check the installe
 WEBHOOK = (Path(__file__).resolve().parent / "fixtures/braintree-webhook.json").read_text(encoding="utf-8")
 # Firefox has no mobile mode. The phone checks there keep the phone's size.
 PHONE = {"is_mobile": True, "has_touch": True} if ENGINE != "firefox" else {}
-# Files the homepage needs only to read a response, which wait for idle time, focus or a paste.
-HEAVY = re.compile(r"/(catalog\.json|assets/(engine|run|marks|tree)-[\w-]{8}\.js)$")
+# Files the homepage needs only to read a response, which wait for idle time, focus or a paste. The receipt's JSON and
+# Code tabs come with them.
+HEAVY = re.compile(r"/(catalog\.json|assets/(engine|run|marks|tree|panels)-[\w-]{8}\.js)$")
 
 
 def watch(page, site, *expected):

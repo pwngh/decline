@@ -33,6 +33,7 @@ export async function clientAction({ request }: Route.ClientActionArgs): Promise
       load: field("load"),
       shared: field("shared"),
       close: field("close") === "1",
+      link: field("link"),
     });
     return { ...view, ticket };
   } catch {
