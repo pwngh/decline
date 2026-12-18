@@ -306,7 +306,7 @@ def check_focus_clearance(page):
     links = region.get_by_role("link").all()
     for item in [*links, *reversed(links[:-1])]:
         item.focus()
-        assert item.evaluate("""link => {
+        miss = item.evaluate("""link => {
             const scroll = link.closest(".compare-scroll");
             const box = scroll.getBoundingClientRect();
             const range = document.createRange();
@@ -315,9 +315,15 @@ def check_focus_clearance(page):
             const left = box.left + scroll.clientLeft;
             const line = range.getClientRects()[0];
             const top = document.elementFromPoint((line.left + line.right) / 2, (line.top + line.bottom) / 2);
-            return text.left >= left - 1 && text.right <= left + scroll.clientWidth + 1 && text.left >= 0
-                && text.right <= innerWidth && text.top >= 0 && text.bottom <= innerHeight && link.contains(top);
-        }"""), item.inner_text()
+            if (text.left >= left - 1 && text.right <= left + scroll.clientWidth + 1 && text.left >= 0
+                && text.right <= innerWidth && text.top >= 0 && text.bottom <= innerHeight && link.contains(top)) {
+                return null;
+            }
+            return {text: [text.left, text.top, text.right, text.bottom].map(Math.round),
+                    box: [left, scroll.clientWidth].map(Math.round), window: [innerWidth, innerHeight],
+                    scrolled: Math.round(scrollY), covered: top && top.cloneNode(false).outerHTML};
+        }""")
+        assert miss is None, (item.inner_text(), miss)
 
 
 def search_dialog(page):
@@ -337,7 +343,8 @@ def check_choose_and_compare(browser, site):
         page.locator(".search-trigger").click()
         dialog = search_dialog(page)
         query = dialog.get_by_role("combobox")
-        query.fill(MARKER)
+        expect(query).to_be_focused()
+        query.press_sequentially(MARKER)
         expect(dialog.get_by_text("No matching codes.", exact=True)).to_be_visible()
         add = dialog.get_by_role("button", name="Compare", exact=True)
         for i, (processor, _, field, code) in enumerate(THREE):

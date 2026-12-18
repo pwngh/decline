@@ -583,7 +583,8 @@ def check_open_row(browser, site):
         page_filter.fill("2001")
         expect(advice).to_be_hidden()
         page.locator(".search-trigger").click()
-        query.fill("processor:braintree field:merchantAdviceCode 21")
+        expect(query).to_be_focused()
+        query.press_sequentially("processor:braintree field:merchantAdviceCode 21")
         expect(codes).to_have_text(["21"])
         open_row()
         expect(dialog).to_have_count(0)
@@ -608,7 +609,8 @@ def check_copy_summary(browser, site):
     dialog = page.get_by_role("dialog", name="Search codes")
     query = dialog.get_by_role("combobox")
     feedback = dialog.locator(".search-feedback")
-    query.fill("lost_card")
+    expect(query).to_be_focused()
+    query.press_sequentially("lost_card")
     copy = dialog.get_by_role("button", name="Copy summary")
     expect(copy).to_have_attribute("aria-keyshortcuts", "Control+Enter Meta+Enter")
     for keys, key in (("Control+Enter", ("stripe", "v1", "error.decline_code", "lost_card")),
@@ -931,7 +933,8 @@ def check_privacy(browser, site):
     search_privately()
     dialog.get_by_role("button", name="Close search").click()
     button.click()
-    query.fill(f"processor:stripe {MARKER}")
+    expect(query).to_be_focused()
+    query.press_sequentially(f"processor:stripe {MARKER}")
     query.fill("processor:stripe lost_card")
     query.press("Enter")
     expect(page).to_have_url(re.compile(re.escape(site + "providers/stripe/#")))
@@ -940,7 +943,8 @@ def check_privacy(browser, site):
     search_privately()
     page.keyboard.press("Escape")
     button.click()
-    query.fill(MARKER)
+    expect(query).to_be_focused()
+    query.press_sequentially(MARKER)
     page.wait_for_timeout(500)
 
     sent = [request.url + (request.post_data or "") for request in requests]
@@ -1010,6 +1014,10 @@ def check_menu(browser, site):
     expect(page.get_by_role("dialog")).to_have_count(0)
     expect(nav, "Closing search should leave the menu open, as it found it").to_be_visible()
     page.keyboard.press(TAB)
+    if ENGINE == "firefox":
+        # Firefox stops on a box that scrolls, here the open menu, before the links in it.
+        expect(nav).to_be_focused()
+        page.keyboard.press(TAB)
     expect(nav.get_by_role("link").first).to_be_focused()
     page.keyboard.press("Escape")
     expect(nav).to_be_hidden()
@@ -1022,25 +1030,21 @@ def check_styles_load_again(browser, site):
     """A stylesheet that failed to load once loads on the next try, without a reload."""
     page = browser.new_page()
     problems = watch(page, site, "net::ERR_FAILED")
-    failed = []
 
-    def fail_once(route):
-        if failed:
-            route.continue_()
-        else:
-            failed.append(route.request.url)
-            route.abort()
-
-    page.route("**/assets/search-dialog-*.css", fail_once)
+    # The stylesheet fails until search says so. Firefox can try once on hover and again on the click.
+    styles = "**/assets/search-dialog-*.css"
+    page.route(styles, lambda route: route.abort())
     visit(page, site + "docs/")
     button = page.get_by_role("button", name="Search codes", exact=True)
     button.click()
     expect(page.get_by_text("Search could not load. Try again, or reload the page.", exact=True)).to_be_visible()
     expect(page.get_by_role("dialog")).to_have_count(0)
-    button.click()
+    page.unroute(styles)
+    with page.expect_response(styles) as response:
+        button.click()
+    assert response.value.ok, response.value.status
     expect(page.get_by_role("dialog", name="Search codes")).to_be_visible()
-    assert len(failed) == 1, failed
-    # The vite:preloadError event reports the first failure as an uncaught error.
+    # The vite:preloadError event reports each failure as an uncaught error.
     assert [problem for problem in problems if "preload CSS" not in problem] == [], problems
     page.close()
 
@@ -1053,7 +1057,8 @@ def check_selection_in_view(browser, site):
     page.keyboard.press("/")
     dialog = page.get_by_role("dialog", name="Search codes")
     query = dialog.get_by_role("combobox")
-    query.fill("processor:stripe")
+    expect(query).to_be_focused()
+    query.press_sequentially("processor:stripe")
     options = dialog.locator("[role=option]")
     expect(options.first).to_have_attribute("aria-selected", "true")
     scroller = dialog.locator(".search-scroll")
@@ -1075,7 +1080,9 @@ def check_forced_colors(browser, site):
     page.keyboard.press("/")
     dialog = page.get_by_role("dialog", name="Search codes")
     expect(dialog).to_have_css("border-top-style", "solid")
-    dialog.get_by_role("combobox").fill("lost_card")
+    query = dialog.get_by_role("combobox")
+    expect(query).to_be_focused()
+    query.press_sequentially("lost_card")
     expect(dialog.locator('[role=option][aria-selected="true"]')).to_have_css("outline-style", "solid")
     expect(dialog.locator('[role=option][aria-selected="false"]').first).to_have_css("outline-style", "none")
     assert not problems, problems
