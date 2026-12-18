@@ -12,7 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 
 # A runner such as runpy leaves the script's own folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from browser import BASE, Pages, started  # noqa: E402
+from browser import BASE, CLIPBOARD, launch, Pages, started  # noqa: E402
 
 # Made-up personal details. Every id carries "zq7v", so one marker finds them all. None of the card digits
 # is also a code the catalog lists, so finding them in a result can only mean they leaked.
@@ -133,7 +133,7 @@ def check_shown(page, region, what):
 
 def check_homepage_inspector(browser, site):
     """Each response pasted on the homepage is read in the tab and shown without its personal details."""
-    context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+    context = browser.new_context(**CLIPBOARD)
     page = context.new_page()
     seen = watch(page, site)
     page.goto(site)
@@ -154,7 +154,7 @@ def check_homepage_inspector(browser, site):
 
 def check_search_inspector(browser, site):
     """A response pasted into search is read in the tab, and going back to search leaves nothing of it."""
-    context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+    context = browser.new_context(**CLIPBOARD)
     page = context.new_page()
     seen = watch(page, site)
     page.goto(site + "docs/")
@@ -190,7 +190,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
-            browser = driver.chromium.launch()
+            browser = launch(driver)
             for check in (check_homepage_inspector, check_search_inspector):
                 check(browser, site)
                 print(check.__name__.replace("_", " "), "passed")

@@ -1,4 +1,4 @@
-"""Use code search on the built site in Chromium. The published search, docs/search.js, sets what it must do."""
+"""Use code search on the built site in a browser. The published search, docs/search.js, sets what it must do."""
 
 from http.server import ThreadingHTTPServer
 import json
@@ -13,11 +13,10 @@ from playwright.sync_api import expect, sync_playwright
 
 # Run directly or through a launcher script, this file imports the helpers beside it and the library's Python client.
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "clients/python")]
-from browser import BASE, BUILD, Pages, started  # noqa: E402
+from browser import BASE, BUILD, CLIPBOARD, ENGINE, launch, Pages, started, TAB  # noqa: E402
 import decline  # noqa: E402  The library's own answer for each code.
 
 INDEX = json.loads((BUILD / "search-index.json").read_text(encoding="utf-8"))
-CLIPBOARD = {"permissions": ["clipboard-read", "clipboard-write"]}
 MARKER = "PRIVATE_SEARCH_TEXT_381"
 # Codes from three providers, as the published comparison test picked them.
 PICKS = (
@@ -139,7 +138,8 @@ def summary(site, processor, api, field, code):
 def ready(page):
     """Wait until React runs the page and its effects have added the search shortcuts."""
     started(page)
-    page.evaluate("new Promise(resolve => requestIdleCallback(() => resolve()))")
+    # The button shows once its effects have run, the shortcuts' among them.
+    expect(page.locator(".search-trigger[data-ready]").first).to_be_attached()
 
 
 def visit(page, url):
@@ -551,7 +551,9 @@ def check_open_row(browser, site):
 
     visit(page, site + "docs/")
     page.keyboard.press("/")
-    query.fill("processor:stripe lost_card")
+    expect(query).to_be_focused()
+    # Key by key, as a person types: in WebKit, a fill this soon after the dialog opens can be lost.
+    query.press_sequentially("processor:stripe lost_card")
     expect(codes.first).to_have_text("lost_card")
     query.press("Enter")
     expect(page).to_have_url(f"{site}providers/stripe/#{row_id('stripe', 'v1', 'error.decline_code', 'lost_card')}")
@@ -563,7 +565,8 @@ def check_open_row(browser, site):
     ready(page)
     page.keyboard.press("/")
     row = published("R01")[0][1]
-    query.fill("R01")
+    expect(query).to_be_focused()
+    query.press_sequentially("R01")
     query.press("ArrowDown")
     dialog.get_by_role("button", name="Open row").click()
     expect(page).to_have_url(f"{site}{row['path']}#{row_id(row['processor'], row['api'], row['field'], row['code'])}")
@@ -697,7 +700,8 @@ def check_comparison_picks(browser, site):
                           ["webhook-authcapture-created 1 ×", "webhook-fraud-approved 1 ×"])):
         visit(page, site + "docs/")
         page.keyboard.press("/")
-        query.fill(text)
+        expect(query).to_be_focused()
+        query.press_sequentially(text)
         add.click()
         query.press("ArrowDown")
         add.click()
@@ -828,16 +832,17 @@ def check_closing(browser, site):
     page.keyboard.press("Control+K")
     expect_empty()
 
-    # Leave with search open and come back.
-    fill()
-    page.evaluate("window.keptInCache = true")
-    visit(page, site + "reference/")
-    page.go_back(wait_until="commit")
-    expect(page).to_have_url(site + "docs/")
-    assert page.evaluate("window.keptInCache === true"), "The page did not come back from the back-forward cache"
-    expect(page.locator("dialog")).to_have_count(0)
-    page.keyboard.press("/")
-    expect_empty()
+    # Leave with search open and come back. Under Playwright, only Chromium keeps the page in the back-forward cache.
+    if ENGINE == "chromium":
+        fill()
+        page.evaluate("window.keptInCache = true")
+        visit(page, site + "reference/")
+        page.go_back(wait_until="commit")
+        expect(page).to_have_url(site + "docs/")
+        assert page.evaluate("window.keptInCache === true"), "The page did not come back from the back-forward cache"
+        expect(page.locator("dialog")).to_have_count(0)
+        page.keyboard.press("/")
+        expect_empty()
     assert [request.url for request in index] == [site + "search-index.json"], [request.url for request in index]
     assert not problems, problems
     page.close()
@@ -1004,7 +1009,7 @@ def check_menu(browser, site):
     page.keyboard.press("Escape")
     expect(page.get_by_role("dialog")).to_have_count(0)
     expect(nav, "Closing search should leave the menu open, as it found it").to_be_visible()
-    page.keyboard.press("Tab")
+    page.keyboard.press(TAB)
     expect(nav.get_by_role("link").first).to_be_focused()
     page.keyboard.press("Escape")
     expect(nav).to_be_hidden()
@@ -1093,7 +1098,8 @@ def main():
         with sync_playwright() as driver:
             # Playwright turns off the back-forward cache. Browsers keep it on, and search must start closed after it.
             # Chromium's headless shell restores no page from that cache, so this runs the full browser.
-            browser = driver.chromium.launch(channel="chromium", ignore_default_args=["--disable-back-forward-cache"])
+            full = {"channel": "chromium", "ignore_default_args": ["--disable-back-forward-cache"]}
+            browser = launch(driver, **(full if ENGINE == "chromium" else {}))
             for check in CHECKS:
                 name = check.__name__.replace("_", " ")
                 try:

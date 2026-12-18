@@ -1,4 +1,4 @@
-"""The old site's addresses in Chromium: each leads to its page, with the query and fragment it had."""
+"""The old site's addresses in a browser: each leads to its page, with the query and fragment it had."""
 
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -11,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 
 # A runner such as runpy leaves the script's own folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from browser import BASE, Pages, started  # noqa: E402
+from browser import BASE, launch, Pages, started  # noqa: E402
 
 BRAINTREE_ROW = "code:braintree:node:merchantAdviceCode:21"
 # A pair the old homepage compared: held for review at Authorize.net and PayPal.
@@ -159,7 +159,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
-            browser = driver.chromium.launch()
+            browser = launch(driver)
             for check in (check_old_pages, check_old_homepage_address, check_comparison_links,
                           check_without_scripts, check_missing_page):
                 check(browser, site)

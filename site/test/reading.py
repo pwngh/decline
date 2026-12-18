@@ -11,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(ROOT / "clients/python")]
-from browser import BASE, BUILD, Pages, started  # noqa: E402
+from browser import BASE, BUILD, launch, Pages, started  # noqa: E402
 import decline  # noqa: E402
 
 NO_MATCH = "No catalog match. Choose the provider and operation, or check the response."
@@ -234,7 +234,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
-            browser = driver.chromium.launch()
+            browser = launch(driver)
             for check in (check_wire_text_with_whitespace, check_decoded_object_with_chosen_operation,
                           check_refused_response, check_unrecognized_responses, check_partial_json,
                           check_fields_of_one_snippet, check_quoted_code, check_menu_order_in_every_locale,

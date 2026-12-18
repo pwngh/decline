@@ -1,15 +1,29 @@
-"""Serve the built site as GitHub Pages does and use it in Chromium."""
+"""Serve the built site as GitHub Pages does and use it in a browser."""
 
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import re
+import sys
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
 
 BUILD = Path(__file__).resolve().parents[1] / "build/client"
 BASE = "/decline/"
+# The engine the browser checks run in: chromium, the default, firefox or webkit.
+ENGINE = os.environ.get("BROWSER", "chromium")
+# What a page needs to read the clipboard. Firefox needs nothing, and WebKit lets a page write to it after a click.
+CLIPBOARD = {"permissions": {"chromium": ["clipboard-read", "clipboard-write"], "firefox": [], "webkit": ["clipboard-read"]}[ENGINE]}
+# Safari on macOS moves focus to links with Option+Tab, and Tab alone skips them.
+TAB = "Alt+Tab" if ENGINE == "webkit" and sys.platform == "darwin" else "Tab"
+# WebKit applies the page's policy to the error document of an XML parse that fails, and reports its styles. The
+# library tries XML while it detects a response, so text that is not XML brings this message in WebKit only.
+XML_ERROR_STYLES = (
+    ("Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither",)
+    if ENGINE == "webkit" else ()
+)
 
 
 class Pages(SimpleHTTPRequestHandler):
@@ -33,6 +47,11 @@ class Pages(SimpleHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
+
+
+def launch(driver, **options):
+    """Start the engine that BROWSER names."""
+    return getattr(driver, ENGINE).launch(**options)
 
 
 def started(page):
@@ -174,7 +193,7 @@ def check_stacked_rows(browser, site):
 
 
 def check_copied_link(browser, site):
-    context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+    context = browser.new_context(**CLIPBOARD)
     page = context.new_page()
     page.goto(site + "categories/insufficient-funds/")
     row = page.locator("tr[id]").first
@@ -198,7 +217,7 @@ def check_copied_link(browser, site):
 
 def check_code_samples(browser, site):
     """Copy takes the whole sample, including names that open a preview, and a result is valid JSON."""
-    context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+    context = browser.new_context(**CLIPBOARD)
     page = context.new_page()
     page.goto(site + "docs/")
     sample = page.locator(".code-block").filter(has=page.get_by_text("Python", exact=True)).first
@@ -225,7 +244,8 @@ def check_previews(browser, site):
         page.goto(site + "docs/")
         preview = page.locator(".preview:popover-open")
         for name in (page.locator("pre .explained").first, page.locator("pre .explained").last):
-            name.click()
+            # From the keyboard, as Safari does not focus a button that is clicked.
+            name.press("Enter")
             expect(preview).to_have_attribute("id", name.get_attribute("popovertarget"))
             expect(preview).to_be_in_viewport(ratio=1)
             page.keyboard.press("Escape")
@@ -295,7 +315,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
-            browser = driver.chromium.launch()
+            browser = launch(driver)
             for check in (check_every_page, check_filter, check_early_typing, check_row_links, check_stacked_rows,
                           check_copied_link, check_code_samples, check_previews, check_menu,
                           check_current_page_in_sidebar):

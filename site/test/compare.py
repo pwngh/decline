@@ -1,4 +1,4 @@
-"""The comparison page in Chromium, checked against the library's Python client.
+"""The comparison page in a browser, checked against the library's Python client.
 
 Ported from test/docs-compare-browser.py, which tested the comparison view inside the old search dialog.
 """
@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 
 # A runner such as runpy leaves the script's own folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from browser import BASE, BUILD, Pages, started  # noqa: E402
+from browser import BASE, BUILD, CLIPBOARD, launch, Pages, started  # noqa: E402
 
 SITE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SITE.parent / "clients/python"))
@@ -327,8 +327,7 @@ def search_dialog(page):
 def check_choose_and_compare(browser, site):
     """Codes picked in search open the comparison page. Its link reopens it, and Change codes edits the picks."""
     for width in (390, 1280):
-        context = browser.new_context(viewport={"width": width, "height": 820},
-                                      permissions=["clipboard-read", "clipboard-write"])
+        context = browser.new_context(viewport={"width": width, "height": 820}, **CLIPBOARD)
         requests = []
         context.on("request", lambda request: requests.append(request.url + (request.post_data or "")))
         page = context.new_page()
@@ -518,7 +517,7 @@ def check_code_links(browser, site):
 
 def check_copy_fallback(browser, site):
     """When the browser refuses the clipboard, the link is offered for a manual copy."""
-    context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+    context = browser.new_context(**CLIPBOARD)
     page = context.new_page()
     problems = watch(page, site)
     page.goto(link(site, SAME_CODE))
@@ -820,7 +819,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
-            browser = driver.chromium.launch()
+            browser = launch(driver)
             # Every check runs, so one failure does not hide the others.
             for check in CHECKS:
                 name = check.__name__.replace("_", " ")

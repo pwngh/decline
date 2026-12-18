@@ -1,4 +1,4 @@
-"""Use the homepage and its response inspector in Chromium, against the built site."""
+"""Use the homepage and its response inspector in a browser, against the built site."""
 
 from http.server import ThreadingHTTPServer
 import json
@@ -15,7 +15,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(ROOT / "clients/python")]
-from browser import BASE, Pages, started  # noqa: E402
+from browser import BASE, launch, Pages, started  # noqa: E402
 import decline  # noqa: E402
 
 STRIPE = {"error": {"type": "card_error", "code": "card_declined", "decline_code": "insufficient_funds"}}
@@ -277,7 +277,9 @@ def check_search_loads_the_inspector_when_needed(browser, site):
     shortcuts(page)
     page.keyboard.press("/")
     dialog = page.get_by_role("dialog")
-    dialog.get_by_role("combobox", name="Code or meaning").fill("insufficient")
+    expect(dialog.get_by_role("combobox", name="Code or meaning")).to_be_focused()
+    # Key by key, as a person types: in WebKit, a fill this soon after the dialog opens can be lost.
+    dialog.get_by_role("combobox", name="Code or meaning").press_sequentially("insufficient")
     expect(dialog.locator("[role=option]").first).to_be_visible()
     assert not [url for url in requests if "/assets/inspector-" in url or url.endswith("catalog.json")], requests
 
@@ -335,7 +337,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
-            browser = driver.chromium.launch()
+            browser = launch(driver)
             for check in (check_without_scripts, check_examples_match_the_library, check_pasted_responses,
                           check_code_tab_runs, check_tabs_and_retry, check_pasted_details_stay_in_the_tab,
                           check_search_reads_a_pasted_response, check_search_loads_the_inspector_when_needed,
