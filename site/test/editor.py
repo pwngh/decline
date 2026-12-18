@@ -526,7 +526,7 @@ def check_drop_file(browser, site):
     expect(page.get_by_role("button", name="Braintree", exact=True)).to_have_attribute("aria-pressed", "false")
     assert not name_shown(page, "acct-7731"), name_shown(page, "acct-7731")
 
-    # The webhook from a file reads as the webhook pasted, here a list of the fields it has codes for.
+    # The webhook from a file reads as the webhook pasted, here the transaction its subject holds.
     paste(page, WEBHOOK)
     said, listed = status(page).text_content(), page.locator(".inspector-output").inner_text()
     page.get_by_role("button", name="Clear").click()
