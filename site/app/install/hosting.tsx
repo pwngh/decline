@@ -1,12 +1,12 @@
 import { Code } from "../components/code.tsx";
-import type { DocsProps } from "./props.ts";
+import type { InstallProps } from "./props.ts";
 
 /** Running the API in Docker and keeping old catalog versions available. */
-export function Hosting({ code }: DocsProps) {
+export function Hosting({ code }: InstallProps) {
   return (
     <>
       <section id="container">
-        <h2>Run the API in Docker</h2>
+        <h3>Run the API in Docker</h3>
         <p>From the repository root, build the image and publish port 3000 on loopback.</p>
         <Code {...code.docker} />
         <p>
@@ -15,7 +15,7 @@ export function Hosting({ code }: DocsProps) {
         </p>
       </section>
       <section id="http-pins">
-        <h2>Keep a versioned API URL working</h2>
+        <h3>Keep a versioned API URL working</h3>
         <p>
           On a self-hosted Docker deployment, <code>/v1/</code> uses the live image.{" "}
           <code>{"/v1@{dataVersion}/"}</code> serves the routes, status codes and response bodies from the
@@ -27,10 +27,15 @@ export function Hosting({ code }: DocsProps) {
         <p>
           To upgrade, rebuild the image and regenerate the Compose file with the new image ID. Run{" "}
           <code>add</code> for each new version you want to retain. The first registration owns that version
-          even if a later build contains identical catalog data. Compose runs one service and creates one
-          network per distinct retained or live image. Back up the pin directory and retained images with{" "}
-          <code>docker image save</code> and restore images with <code>docker image load</code>. An
-          unregistered version returns <code>404</code>. An unavailable registered service returns a gateway
+          even if a later build contains identical catalog data.
+        </p>
+        <p>
+          Compose runs one service and creates one network per distinct retained or live image. Back up the
+          pin directory and retained images with <code>docker image save</code> and restore images with{" "}
+          <code>docker image load</code>.
+        </p>
+        <p>
+          An unregistered version returns <code>404</code>. An unavailable registered service returns a gateway
           error.
         </p>
       </section>

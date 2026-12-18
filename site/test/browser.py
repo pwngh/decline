@@ -156,6 +156,23 @@ def check_row_links(browser, site):
         page.close()
 
 
+def check_stacked_rows(browser, site):
+    """On a phone and in a window beside the menu, a stacked row's only detail cell is as wide as its name."""
+    for width in (390, 1024):
+        page = browser.new_page(viewport={"width": width, "height": 844})
+        for path in ("install/", "reference/"):
+            page.goto(site + path)
+            started(page)
+            page.evaluate("document.querySelectorAll('details').forEach(details => details.open = true)")
+            rows = page.locator(".table-scroll tbody tr")
+            expect(rows.first).to_have_css("display", "grid")
+            narrow = rows.evaluate_all("""rows => rows.filter(row => row.querySelectorAll("td").length === 1)
+                .filter(row => row.querySelector("td").offsetWidth < row.querySelector("th").offsetWidth)
+                .map(row => row.querySelector("th").textContent)""")
+            assert not narrow, (path, width, len(narrow), narrow[:3])
+        page.close()
+
+
 def check_copied_link(browser, site):
     context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
     page = context.new_page()
@@ -279,8 +296,9 @@ def main():
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
             browser = driver.chromium.launch()
-            for check in (check_every_page, check_filter, check_early_typing, check_row_links, check_copied_link,
-                          check_code_samples, check_previews, check_menu, check_current_page_in_sidebar):
+            for check in (check_every_page, check_filter, check_early_typing, check_row_links, check_stacked_rows,
+                          check_copied_link, check_code_samples, check_previews, check_menu,
+                          check_current_page_in_sidebar):
                 check(browser, site)
                 print(check.__name__.replace("_", " "), "passed")
             browser.close()

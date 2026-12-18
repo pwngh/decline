@@ -1,12 +1,12 @@
 // Everything the homepage shows is made from the library when the site is built.
 import { decide, lookup, type Matched } from "@pwngh/decline";
-import readme from "../../../README.md?raw";
 import { allRows, dataVersion } from "../catalog.server.ts";
 import type { CodeBlock } from "../components/code.tsx";
 import { PROVIDER_GROUPS, PROVIDERS, rowId } from "../content/catalog.ts";
 import { highlight } from "../highlight.server.ts";
 import { providerFor } from "../inspect/run.ts";
 import type { DecideCall, DecisionView, Example } from "../inspect/types.ts";
+import { installCommand, mcpLaunch } from "../markdown.server.ts";
 
 function view(call: DecideCall, response: object): DecisionView {
   const result = decide({ ...call, response } as Parameters<typeof decide>[0]);
@@ -79,22 +79,6 @@ export const PAIRS = [
     sides: [side("nacha", "ach", "returnCode", "R10"), side("dwolla", "ach-transfers", "code", "R10")],
   },
 ];
-
-/** A code block under one heading of the README. */
-function readmeCode(heading: string, index = 0) {
-  const part = readme.split(/^#{2,3} /m).find((text) => text.startsWith(`${heading}\n`));
-  const blocks = [...(part ?? "").matchAll(/^```\w*\n(.*?)\n```$/gms)];
-  if (!blocks[index]) throw new Error(`The README's "${heading}" section has no code block ${index + 1}.`);
-  return blocks[index][1]!;
-}
-
-/** The README's install command for one client. */
-function installCommand(client: string) {
-  const row = readme.split("\n").find((line) => line.startsWith(`| ${client} |`));
-  const command = row && /`([^`]+)`/.exec(row)?.[1];
-  if (!command) throw new Error(`The README has no install command for ${client}.`);
-  return command;
-}
 
 const HOLD = { processor: "authorize.net", operation: "transaction", response: { transactionResponse: { responseCode: "4" } } } as const;
 const held = decide(HOLD);
@@ -194,7 +178,7 @@ JSON`,
   },
   {
     name: "MCP",
-    install: { label: "Shell", html: highlight(readmeCode("MCP"), "shellscript") },
+    install: { label: "Shell", html: highlight(mcpLaunch(), "shellscript") },
     example: {
       label: "decide tool arguments",
       html: highlight(JSON.stringify(HOLD, null, 2), "json"),

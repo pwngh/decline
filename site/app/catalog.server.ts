@@ -145,6 +145,11 @@ export function searchIndex(): SearchIndex {
         "reference/#outputs",
         "response fields catalog entry reason baseAction action cardStatus errorKind audience processorDeclineType networkDeclineCategory",
       ],
+      [
+        "Install",
+        "install/",
+        "npm pip composer offline air-gapped command line cli npx mcp codex claude cursor docker compose curl http api server checkout verify release",
+      ],
     ],
   };
 }

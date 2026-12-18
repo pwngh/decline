@@ -28,6 +28,17 @@ export function GitHubLink() {
 
 /** The sections the sidebar lists while one of these pages is open. */
 const ON_PAGE: Record<string, Record<string, Record<string, string>>> = {
+  "install/": {
+    "Install and run": {
+      Packages: "packages",
+      "Offline installs": "offline",
+      "Command line": "cli",
+      MCP: "mcp",
+      "HTTP API": "local-api",
+      Docker: "container",
+      "Versioned URLs": "http-pins",
+    },
+  },
   "docs/": {
     "SDK recipes": {
       "Node SDK inputs": "sdk-replies",
@@ -137,7 +148,8 @@ export function Sidebar() {
         }}
       >
         <NavSection title="Getting Started">
-          <SidebarLink path="">Overview &amp; Installation</SidebarLink>
+          <SidebarLink path="">Overview</SidebarLink>
+          <SidebarLink path="install/">Install</SidebarLink>
           <SidebarLink path="docs/">API &amp; Client Usage</SidebarLink>
           <SidebarLink path="reference/">API Reference</SidebarLink>
           {page !== "reference/" && (

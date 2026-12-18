@@ -1,5 +1,6 @@
 import { Code, Result } from "../components/code.tsx";
 import { Inline } from "../components/inline.tsx";
+import { to } from "../site.ts";
 import type { DocsProps } from "./props.ts";
 
 /** Goes before every sample that calls the local server. */
@@ -26,8 +27,11 @@ export function LocalApi({ code, results, statusCodes }: DocsProps) {
           Run <code>npm start</code> instead.
         </p>
         <Code {...code.startServer} />
+        <p>
+          To run it in Docker or keep a versioned API URL, see <a href={to("install/#container")}>Install</a>.
+        </p>
       </section>
-      <section>
+      <section id="rest-request">
         <h2>REST request</h2>
         <Code {...code.restRequest} />
         <p>

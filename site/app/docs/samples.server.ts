@@ -4,9 +4,9 @@ import registration from "../../../skills/decline/references/registration.md?raw
 import routePayment from "../../../docs/examples/route-payment.mjs?raw";
 import stripeWebhook from "../../../docs/examples/stripe-webhook.mjs?raw";
 import readme from "../../../README.md?raw";
-import { dataVersion } from "../catalog.server.ts";
 import type { CodeBlock } from "../components/code.tsx";
 import { highlight } from "../highlight.server.ts";
+import { codeIn, section } from "../markdown.server.ts";
 import type { PREVIEWS } from "./previews.server.ts";
 import { hold } from "./results.server.ts";
 
@@ -20,20 +20,6 @@ function sample(
   explained: Record<string, keyof typeof PREVIEWS> = {},
 ): CodeBlock {
   return { label, html: highlight(code, language, explained) };
-}
-
-/** The text under one heading of a Markdown file. */
-function section(markdown: string, heading: string) {
-  const found = markdown.split(/^#{2,3} /m).find((part) => part.startsWith(`${heading}\n`));
-  if (!found) throw new Error(`There is no "${heading}" section to read a sample from.`);
-  return found.slice(heading.length).trim();
-}
-
-/** A code block under one heading of a Markdown file. */
-function codeIn(markdown: string, heading: string, index = 0) {
-  const blocks = [...section(markdown, heading).matchAll(/^```\w*\n(.*?)\n```$/gms)];
-  if (!blocks[index]) throw new Error(`The "${heading}" section has no code block ${index + 1}.`);
-  return blocks[index][1]!;
 }
 
 /** The README's own account of the status codes a lookup returns. */
@@ -235,21 +221,6 @@ curl --json @- http://127.0.0.1:3000/v1/inspect/detect <<'JSON'
   "status": "declined"
 }
 JSON`),
-  docker: sample("Shell", "shellscript", `docker build -t decline-api .
-docker run --rm -p 127.0.0.1:3000:3000 decline-api`),
-  pins: sample("Shell", "shellscript", `pin_dir="$HOME/.local/share/decline-http"
-mkdir -p "$pin_dir"
-docker build -t decline-api .
-image_id=$(docker image inspect --format '{{.Id}}' decline-api)
-python3 scripts/http_pins.py add "$pin_dir/pins" "$image_id"
-python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/compose.new" &&
-  mv "$pin_dir/compose.new" "$pin_dir/compose.json" &&
-  docker compose -p decline-http -f "$pin_dir/compose.json" up -d --remove-orphans`),
-  pinnedLookup: sample(
-    "Pinned lookup",
-    "shellscript",
-    `curl http://127.0.0.1:3000/v1@${dataVersion}/authorize.net/json/transactionResponse.responseCode/4`,
-  ),
   holdJs: sample("JavaScript", "javascript", codeIn(readme, "JavaScript"), { payment: "hold-payment" }),
   holdPython: sample("Python", "python", codeIn(readme, "Python"), { payment: "hold-payment" }),
   holdPhp: sample("PHP", "php", codeIn(readme, "PHP"), { $payment: "hold-payment" }),

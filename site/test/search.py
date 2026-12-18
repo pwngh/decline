@@ -733,9 +733,12 @@ def check_guides(browser, site):
     guides = dialog.get_by_role("list", name="Matching documentation").get_by_role("link")
     for text, titles in (("sdk", ["API Reference", "Public Calls & Parameters"]), ("SD", []),
                          ("processor:stripe sdk", []), ("inspect_many", ["Public Calls & Parameters"]),
+                         ("docker", ["Install"]), ("air-gapped", ["Install"]), ("api", ["API Reference", "Install"]),
                          ("CardStatus", ["Output Fields, Enums & Error Shapes"])):
         query.fill(text)
         expect(guides).to_have_text(titles)
+        if titles == ["Install"]:
+            expect(guides).to_have_attribute("href", BASE + "install/")
     expect(guides).to_have_attribute("href", BASE + "reference/#outputs")
     guides.click()
     expect(page).to_have_url(site + "reference/#outputs")
