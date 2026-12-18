@@ -1,4 +1,4 @@
-"""Use code search on the built site in Chromium. The published search, docs/search.js, sets what it must do."""
+"""Use code search on the built site in a browser. The published search, docs/search.js, sets what it must do."""
 
 from http.server import ThreadingHTTPServer
 import json
@@ -13,11 +13,10 @@ from playwright.sync_api import expect, sync_playwright
 
 # Run directly or through a launcher script, this file imports the helpers beside it and the library's Python client.
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "clients/python")]
-from browser import BASE, BUILD, Pages, started  # noqa: E402
+from browser import BASE, BUILD, CLIPBOARD, ENGINE, launch, Pages, problem, started, TAB  # noqa: E402
 import decline  # noqa: E402  The library's own answer for each code.
 
 INDEX = json.loads((BUILD / "search-index.json").read_text(encoding="utf-8"))
-CLIPBOARD = {"permissions": ["clipboard-read", "clipboard-write"]}
 MARKER = "PRIVATE_SEARCH_TEXT_381"
 # Codes from three providers, as the published comparison test picked them.
 PICKS = (
@@ -139,7 +138,8 @@ def summary(site, processor, api, field, code):
 def ready(page):
     """Wait until React runs the page and its effects have added the search shortcuts."""
     started(page)
-    page.evaluate("new Promise(resolve => requestIdleCallback(() => resolve()))")
+    # The button shows once its effects have run, the shortcuts' among them.
+    expect(page.locator(".search-trigger[data-ready]").first).to_be_attached()
 
 
 def visit(page, url):
@@ -147,10 +147,17 @@ def visit(page, url):
     ready(page)
 
 
+def loaded(page):
+    """Wait until open search has its codes. In WebKit, a fill that lands as they arrive can be lost."""
+    count = page.locator(".search-dialog .search-count")
+    expect(count).to_be_attached()
+    expect(count).not_to_have_text("Loading codes…")
+
+
 def watch(page, site, *expected):
     """Collect console errors and warnings, page errors and requests to other servers, except expected messages."""
     problems = []
-    page.on("console", lambda message: problems.append(message.text) if message.type in ("error", "warning")
+    page.on("console", lambda message: problems.append(message.text) if problem(message)
             and not any(text in message.text for text in expected) else None)
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.on("request", lambda request: None if request.url.startswith((site, "data:"))
@@ -301,6 +308,7 @@ def check_ranking(browser, site):
     share = dialog.get_by_role("button", name="Copy search link")
     warnings = {published(text)[1] for text in QUERIES}
     assert warnings == {"", "Meaning depends on the processor, API and field.", "Same reason, different next steps."}
+    loaded(page)
     for text in QUERIES:
         found, warning, shared = published(text)
         query.fill(text)
@@ -336,6 +344,7 @@ def check_shared_links(browser, site):
     warning = page.locator(".search-warning")
     share = page.get_by_role("button", name="Copy search link")
 
+    loaded(page)
     query.fill("processor:paypal field:RESULT -2")
     expect(page.get_by_text("No matching codes.", exact=True)).to_be_visible()
     expect(share).to_be_disabled()
@@ -358,6 +367,7 @@ def check_shared_links(browser, site):
         # The link opens the homepage, which a later change adds. Every page opens search from the same query.
         visit(page, f"{site}docs/?{link.query}")
         expect(query).to_have_value(canonical)
+        loaded(page)
 
     query.fill("processor:adyen field:resultCode AUTHORISED")
     expect(codes.first).to_have_text("Authorised")
@@ -484,6 +494,7 @@ def check_more_results(browser, site):
     text = "baseAction:reverify_card"
     found = published(text)[0]
     assert 60 < len(found) < 90, len(found)
+    loaded(page)
 
     def expect_selected(position):
         expect(query).to_have_attribute("aria-activedescendant", f"search-result-{position}")
@@ -551,7 +562,9 @@ def check_open_row(browser, site):
 
     visit(page, site + "docs/")
     page.keyboard.press("/")
-    query.fill("processor:stripe lost_card")
+    expect(query).to_be_focused()
+    # Key by key, as a person types: in WebKit, a fill this soon after the dialog opens can be lost.
+    query.press_sequentially("processor:stripe lost_card")
     expect(codes.first).to_have_text("lost_card")
     query.press("Enter")
     expect(page).to_have_url(f"{site}providers/stripe/#{row_id('stripe', 'v1', 'error.decline_code', 'lost_card')}")
@@ -563,7 +576,8 @@ def check_open_row(browser, site):
     ready(page)
     page.keyboard.press("/")
     row = published("R01")[0][1]
-    query.fill("R01")
+    expect(query).to_be_focused()
+    query.press_sequentially("R01")
     query.press("ArrowDown")
     dialog.get_by_role("button", name="Open row").click()
     expect(page).to_have_url(f"{site}{row['path']}#{row_id(row['processor'], row['api'], row['field'], row['code'])}")
@@ -580,7 +594,8 @@ def check_open_row(browser, site):
         page_filter.fill("2001")
         expect(advice).to_be_hidden()
         page.locator(".search-trigger").click()
-        query.fill("processor:braintree field:merchantAdviceCode 21")
+        expect(query).to_be_focused()
+        query.press_sequentially("processor:braintree field:merchantAdviceCode 21")
         expect(codes).to_have_text(["21"])
         open_row()
         expect(dialog).to_have_count(0)
@@ -605,7 +620,8 @@ def check_copy_summary(browser, site):
     dialog = page.get_by_role("dialog", name="Search codes")
     query = dialog.get_by_role("combobox")
     feedback = dialog.locator(".search-feedback")
-    query.fill("lost_card")
+    expect(query).to_be_focused()
+    query.press_sequentially("lost_card")
     copy = dialog.get_by_role("button", name="Copy summary")
     expect(copy).to_have_attribute("aria-keyshortcuts", "Control+Enter Meta+Enter")
     for keys, key in (("Control+Enter", ("stripe", "v1", "error.decline_code", "lost_card")),
@@ -655,6 +671,7 @@ def check_comparison_picks(browser, site):
     chips = dialog.locator(".compare-chip")
     feedback = dialog.locator(".search-feedback")
 
+    loaded(page)
     query.fill(MARKER)
     expect(dialog.get_by_text("No matching codes.", exact=True)).to_be_visible()
     expect(add).to_have_count(0)
@@ -697,7 +714,8 @@ def check_comparison_picks(browser, site):
                           ["webhook-authcapture-created 1 ×", "webhook-fraud-approved 1 ×"])):
         visit(page, site + "docs/")
         page.keyboard.press("/")
-        query.fill(text)
+        expect(query).to_be_focused()
+        query.press_sequentially(text)
         add.click()
         query.press("ArrowDown")
         add.click()
@@ -731,6 +749,7 @@ def check_guides(browser, site):
     dialog = page.get_by_role("dialog", name="Search codes")
     query = dialog.get_by_role("combobox")
     guides = dialog.get_by_role("list", name="Matching documentation").get_by_role("link")
+    loaded(page)
     for text, titles in (("sdk", ["API Reference", "Public Calls & Parameters"]), ("SD", []),
                          ("processor:stripe sdk", []), ("inspect_many", ["Public Calls & Parameters"]),
                          ("docker", ["Install"]), ("air-gapped", ["Install"]), ("api", ["API Reference", "Install"]),
@@ -828,16 +847,17 @@ def check_closing(browser, site):
     page.keyboard.press("Control+K")
     expect_empty()
 
-    # Leave with search open and come back.
-    fill()
-    page.evaluate("window.keptInCache = true")
-    visit(page, site + "reference/")
-    page.go_back(wait_until="commit")
-    expect(page).to_have_url(site + "docs/")
-    assert page.evaluate("window.keptInCache === true"), "The page did not come back from the back-forward cache"
-    expect(page.locator("dialog")).to_have_count(0)
-    page.keyboard.press("/")
-    expect_empty()
+    # Leave with search open and come back. Under Playwright, only Chromium keeps the page in the back-forward cache.
+    if ENGINE == "chromium":
+        fill()
+        page.evaluate("window.keptInCache = true")
+        visit(page, site + "reference/")
+        page.go_back(wait_until="commit")
+        expect(page).to_have_url(site + "docs/")
+        assert page.evaluate("window.keptInCache === true"), "The page did not come back from the back-forward cache"
+        expect(page.locator("dialog")).to_have_count(0)
+        page.keyboard.press("/")
+        expect_empty()
     assert [request.url for request in index] == [site + "search-index.json"], [request.url for request in index]
     assert not problems, problems
     page.close()
@@ -926,7 +946,8 @@ def check_privacy(browser, site):
     search_privately()
     dialog.get_by_role("button", name="Close search").click()
     button.click()
-    query.fill(f"processor:stripe {MARKER}")
+    expect(query).to_be_focused()
+    query.press_sequentially(f"processor:stripe {MARKER}")
     query.fill("processor:stripe lost_card")
     query.press("Enter")
     expect(page).to_have_url(re.compile(re.escape(site + "providers/stripe/#")))
@@ -935,7 +956,8 @@ def check_privacy(browser, site):
     search_privately()
     page.keyboard.press("Escape")
     button.click()
-    query.fill(MARKER)
+    expect(query).to_be_focused()
+    query.press_sequentially(MARKER)
     page.wait_for_timeout(500)
 
     sent = [request.url + (request.post_data or "") for request in requests]
@@ -1004,7 +1026,11 @@ def check_menu(browser, site):
     page.keyboard.press("Escape")
     expect(page.get_by_role("dialog")).to_have_count(0)
     expect(nav, "Closing search should leave the menu open, as it found it").to_be_visible()
-    page.keyboard.press("Tab")
+    page.keyboard.press(TAB)
+    if ENGINE == "firefox":
+        # Firefox stops on a box that scrolls, here the open menu, before the links in it.
+        expect(nav).to_be_focused()
+        page.keyboard.press(TAB)
     expect(nav.get_by_role("link").first).to_be_focused()
     page.keyboard.press("Escape")
     expect(nav).to_be_hidden()
@@ -1017,25 +1043,21 @@ def check_styles_load_again(browser, site):
     """A stylesheet that failed to load once loads on the next try, without a reload."""
     page = browser.new_page()
     problems = watch(page, site, "net::ERR_FAILED")
-    failed = []
 
-    def fail_once(route):
-        if failed:
-            route.continue_()
-        else:
-            failed.append(route.request.url)
-            route.abort()
-
-    page.route("**/assets/search-dialog-*.css", fail_once)
+    # The stylesheet fails until search says so. Firefox can try once on hover and again on the click.
+    styles = "**/assets/search-dialog-*.css"
+    page.route(styles, lambda route: route.abort())
     visit(page, site + "docs/")
     button = page.get_by_role("button", name="Search codes", exact=True)
     button.click()
     expect(page.get_by_text("Search could not load. Try again, or reload the page.", exact=True)).to_be_visible()
     expect(page.get_by_role("dialog")).to_have_count(0)
-    button.click()
+    page.unroute(styles)
+    with page.expect_response(styles) as response:
+        button.click()
+    assert response.value.ok, response.value.status
     expect(page.get_by_role("dialog", name="Search codes")).to_be_visible()
-    assert len(failed) == 1, failed
-    # The vite:preloadError event reports the first failure as an uncaught error.
+    # The vite:preloadError event reports each failure as an uncaught error.
     assert [problem for problem in problems if "preload CSS" not in problem] == [], problems
     page.close()
 
@@ -1048,7 +1070,8 @@ def check_selection_in_view(browser, site):
     page.keyboard.press("/")
     dialog = page.get_by_role("dialog", name="Search codes")
     query = dialog.get_by_role("combobox")
-    query.fill("processor:stripe")
+    expect(query).to_be_focused()
+    query.press_sequentially("processor:stripe")
     options = dialog.locator("[role=option]")
     expect(options.first).to_have_attribute("aria-selected", "true")
     scroller = dialog.locator(".search-scroll")
@@ -1070,7 +1093,9 @@ def check_forced_colors(browser, site):
     page.keyboard.press("/")
     dialog = page.get_by_role("dialog", name="Search codes")
     expect(dialog).to_have_css("border-top-style", "solid")
-    dialog.get_by_role("combobox").fill("lost_card")
+    query = dialog.get_by_role("combobox")
+    expect(query).to_be_focused()
+    query.press_sequentially("lost_card")
     expect(dialog.locator('[role=option][aria-selected="true"]')).to_have_css("outline-style", "solid")
     expect(dialog.locator('[role=option][aria-selected="false"]').first).to_have_css("outline-style", "none")
     assert not problems, problems
@@ -1093,7 +1118,8 @@ def main():
         with sync_playwright() as driver:
             # Playwright turns off the back-forward cache. Browsers keep it on, and search must start closed after it.
             # Chromium's headless shell restores no page from that cache, so this runs the full browser.
-            browser = driver.chromium.launch(channel="chromium", ignore_default_args=["--disable-back-forward-cache"])
+            full = {"channel": "chromium", "ignore_default_args": ["--disable-back-forward-cache"]}
+            browser = launch(driver, **(full if ENGINE == "chromium" else {}))
             for check in CHECKS:
                 name = check.__name__.replace("_", " ")
                 try:

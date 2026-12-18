@@ -1,4 +1,4 @@
-"""The comparison page in Chromium, checked against the library's Python client.
+"""The comparison page in a browser, checked against the library's Python client.
 
 Ported from test/docs-compare-browser.py, which tested the comparison view inside the old search dialog.
 """
@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 
 # A runner such as runpy leaves the script's own folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from browser import BASE, BUILD, Pages, started  # noqa: E402
+from browser import BASE, BUILD, CLIPBOARD, launch, Pages, problem, started, TAB  # noqa: E402
 
 SITE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SITE.parent / "clients/python"))
@@ -171,7 +171,7 @@ def watch(page, site, expected_errors=()):
     problems = []
 
     def console(message):
-        if message.type in ("error", "warning") and not any(text in message.text for text in expected_errors):
+        if problem(message) and not any(text in message.text for text in expected_errors):
             problems.append(message.text)
 
     page.on("console", console)
@@ -301,12 +301,19 @@ def check_comparison(page, keys):
 
 
 def check_focus_clearance(page):
-    """A focused link in the table is inside the table's box and the window, and nothing covers it."""
+    """Each link and button in the table, reached by keyboard on the way down and back up, is inside the table's box
+    and the window, and nothing covers it."""
     region = page.get_by_role("region", name="Compared codes")
-    links = region.get_by_role("link").all()
-    for item in [*links, *reversed(links[:-1])]:
-        item.focus()
-        assert item.evaluate("""link => {
+    stops = region.locator("a:visible, button:visible")
+    count = stops.count()
+    region.focus()
+    for step, index in enumerate([*range(count), *range(count - 2, -1, -1)]):
+        page.keyboard.press(TAB if step < count else "Shift+" + TAB)
+        item = stops.nth(index)
+        expect(item).to_be_focused()
+        # The page finishes bringing a focused link into view before its next frame.
+        miss = page.evaluate("""() => new Promise(requestAnimationFrame).then(() => {
+            const link = document.activeElement;
             const scroll = link.closest(".compare-scroll");
             const box = scroll.getBoundingClientRect();
             const range = document.createRange();
@@ -315,9 +322,15 @@ def check_focus_clearance(page):
             const left = box.left + scroll.clientLeft;
             const line = range.getClientRects()[0];
             const top = document.elementFromPoint((line.left + line.right) / 2, (line.top + line.bottom) / 2);
-            return text.left >= left - 1 && text.right <= left + scroll.clientWidth + 1 && text.left >= 0
-                && text.right <= innerWidth && text.top >= 0 && text.bottom <= innerHeight && link.contains(top);
-        }"""), item.inner_text()
+            if (text.left >= left - 1 && text.right <= left + scroll.clientWidth + 1 && text.left >= 0
+                && text.right <= innerWidth && text.top >= -1 && text.bottom <= innerHeight + 1 && link.contains(top)) {
+                return null;
+            }
+            return {text: [text.left, text.top, text.right, text.bottom].map(Math.round),
+                    box: [left, scroll.clientWidth].map(Math.round), window: [innerWidth, innerHeight],
+                    scrolled: Math.round(scrollY), covered: top && top.cloneNode(false).outerHTML};
+        })""")
+        assert miss is None, (item.inner_text(), miss)
 
 
 def search_dialog(page):
@@ -327,8 +340,7 @@ def search_dialog(page):
 def check_choose_and_compare(browser, site):
     """Codes picked in search open the comparison page. Its link reopens it, and Change codes edits the picks."""
     for width in (390, 1280):
-        context = browser.new_context(viewport={"width": width, "height": 820},
-                                      permissions=["clipboard-read", "clipboard-write"])
+        context = browser.new_context(viewport={"width": width, "height": 820}, **CLIPBOARD)
         requests = []
         context.on("request", lambda request: requests.append(request.url + (request.post_data or "")))
         page = context.new_page()
@@ -338,7 +350,8 @@ def check_choose_and_compare(browser, site):
         page.locator(".search-trigger").click()
         dialog = search_dialog(page)
         query = dialog.get_by_role("combobox")
-        query.fill(MARKER)
+        expect(query).to_be_focused()
+        query.press_sequentially(MARKER)
         expect(dialog.get_by_text("No matching codes.", exact=True)).to_be_visible()
         add = dialog.get_by_role("button", name="Compare", exact=True)
         for i, (processor, _, field, code) in enumerate(THREE):
@@ -518,7 +531,7 @@ def check_code_links(browser, site):
 
 def check_copy_fallback(browser, site):
     """When the browser refuses the clipboard, the link is offered for a manual copy."""
-    context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+    context = browser.new_context(**CLIPBOARD)
     page = context.new_page()
     problems = watch(page, site)
     page.goto(link(site, SAME_CODE))
@@ -820,7 +833,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
-            browser = driver.chromium.launch()
+            browser = launch(driver)
             # Every check runs, so one failure does not hide the others.
             for check in CHECKS:
                 name = check.__name__.replace("_", " ")

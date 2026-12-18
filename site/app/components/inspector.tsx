@@ -95,7 +95,7 @@ export interface InspectorProps {
   /** The level of the receipt's outcome heading, which follows the headings around the inspector. */
   level?: 2 | 3;
   /** Offers code search for a word that matched no code. */
-  onSearch?: (query: string) => void;
+  onSearch?: (query: string, from: HTMLElement) => void;
 }
 
 /**
@@ -348,7 +348,7 @@ export function Inspector({ examples, initialText, shared, decorated = false, le
           {status}
         </p>
         {view?.kind === "message" && view.search && onSearch && (
-          <button type="button" className="inspector-search" onClick={() => onSearch(view.search!)}>
+          <button type="button" className="inspector-search" onClick={(event) => onSearch(view.search!, event.currentTarget)}>
             {`Search codes and meanings for “${view.search}”`}
           </button>
         )}

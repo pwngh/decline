@@ -1,15 +1,47 @@
-"""Serve the built site as GitHub Pages does and use it in Chromium."""
+"""Serve the built site as GitHub Pages does and use it in a browser."""
 
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import re
+import sys
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
 
 BUILD = Path(__file__).resolve().parents[1] / "build/client"
 BASE = "/decline/"
+# The engine the browser checks run in: chromium, the default, firefox or webkit.
+ENGINE = os.environ.get("BROWSER", "chromium")
+# What a page needs to read the clipboard. Firefox needs nothing, and WebKit lets a page write to it after a click.
+CLIPBOARD = {"permissions": {"chromium": ["clipboard-read", "clipboard-write"], "firefox": [], "webkit": ["clipboard-read"]}[ENGINE]}
+# Safari on macOS moves focus to links with Option+Tab, and Tab alone skips them.
+TAB = "Alt+Tab" if ENGINE == "webkit" and sys.platform == "darwin" else "Tab"
+# The library tries XML while it detects a response, so text that is not XML fails an XML parse. Firefox reports that
+# parse error, and WebKit applies the page's policy to the parse's error document and reports its styles.
+XML_ERRORS = {
+    "firefox": ("XML Parsing Error:",),
+    "webkit": ("Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither",),
+}.get(ENGINE, ())
+# Warnings the checks ignore, as they come from the engine rather than from the site. Firefox can warn that it reordered
+# a page's microtasks, naming the page but no script line, and warns when leaving a page stops a module that was still
+# loading. A module that fails to load for good fails the same checks in Chromium. WebKit warns when a preloaded script
+# runs more than a few seconds after the page has loaded, as it can while a slow runner hydrates a large page.
+ENGINE_WARNINGS = {
+    "firefox": ("The execution of microtasks on this page was reordered to avoid unsafe execution.",
+                "Loading failed for the module with source"),
+    "webkit": ("was preloaded using link preload but not used within a few seconds from the window's load event",),
+}.get(ENGINE, ())
+# How each engine reports a request cut short by leaving the page.
+ABORTED = {"chromium": "net::ERR_ABORTED", "firefox": "NS_BINDING_ABORTED", "webkit": "Load request cancelled"}[ENGINE]
+# On a CI runner, the largest provider page (2.4 MB of HTML) can take longer than Playwright's 5 seconds to hydrate,
+# in WebKit above all, so assertions wait up to 20 seconds.
+expect.set_options(timeout=20_000)
+# Under npm, the output pipe can be non-blocking, and a long failure message would then end a run with
+# BlockingIOError.
+for stream in (sys.stdout, sys.stderr):
+    os.set_blocking(stream.fileno(), True)
 
 
 class Pages(SimpleHTTPRequestHandler):
@@ -35,6 +67,16 @@ class Pages(SimpleHTTPRequestHandler):
         pass
 
 
+def launch(driver, **options):
+    """Start the engine that BROWSER names."""
+    return getattr(driver, ENGINE).launch(**options)
+
+
+def problem(message):
+    """Whether a console message is an error or a warning, other than one the engine adds on its own."""
+    return message.type in ("error", "warning") and not any(text in message.text for text in ENGINE_WARNINGS)
+
+
 def started(page):
     """Wait until React has taken over the page. The page's policy rules out wait_for_function."""
     for _ in range(500):
@@ -48,7 +90,7 @@ def check_every_page(browser, site):
     """Each page starts without an error, a blocked resource or a request to another server, and fits a phone."""
     page = browser.new_page(viewport={"width": 320, "height": 844})
     problems = []
-    page.on("console", lambda message: problems.append(message.text) if message.type in ("error", "warning") else None)
+    page.on("console", lambda message: problems.append(message.text) if problem(message) else None)
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.on("request", lambda request: None if request.url.startswith((site, "data:")) else problems.append(request.url))
     for file in sorted(BUILD.rglob("index.html")):
@@ -174,7 +216,7 @@ def check_stacked_rows(browser, site):
 
 
 def check_copied_link(browser, site):
-    context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+    context = browser.new_context(**CLIPBOARD)
     page = context.new_page()
     page.goto(site + "categories/insufficient-funds/")
     row = page.locator("tr[id]").first
@@ -198,7 +240,7 @@ def check_copied_link(browser, site):
 
 def check_code_samples(browser, site):
     """Copy takes the whole sample, including names that open a preview, and a result is valid JSON."""
-    context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+    context = browser.new_context(**CLIPBOARD)
     page = context.new_page()
     page.goto(site + "docs/")
     sample = page.locator(".code-block").filter(has=page.get_by_text("Python", exact=True)).first
@@ -225,7 +267,8 @@ def check_previews(browser, site):
         page.goto(site + "docs/")
         preview = page.locator(".preview:popover-open")
         for name in (page.locator("pre .explained").first, page.locator("pre .explained").last):
-            name.click()
+            # From the keyboard, as Safari does not focus a button that is clicked.
+            name.press("Enter")
             expect(preview).to_have_attribute("id", name.get_attribute("popovertarget"))
             expect(preview).to_be_in_viewport(ratio=1)
             page.keyboard.press("Escape")
@@ -295,7 +338,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
-            browser = driver.chromium.launch()
+            browser = launch(driver)
             for check in (check_every_page, check_filter, check_early_typing, check_row_links, check_stacked_rows,
                           check_copied_link, check_code_samples, check_previews, check_menu,
                           check_current_page_in_sidebar):

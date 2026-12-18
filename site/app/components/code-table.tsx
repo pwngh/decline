@@ -82,7 +82,7 @@ const CodeRow = memo(function CodeRow({ provider, api, field, row, version, hidd
               onClick={(event) => {
                 if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
-                openSearch({ query: `processor:${provider.id} ${code}` });
+                openSearch({ query: `processor:${provider.id} ${code}` }, event.currentTarget);
               }}
             >
               Compare next steps by field

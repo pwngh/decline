@@ -1,4 +1,4 @@
-"""Read responses, parts of responses and codes in the homepage inspector, in Chromium, against the built site.
+"""Read responses, parts of responses and codes in the homepage inspector, in a browser, against the built site.
 
 The published homepage's own checks, test/docs-paste-browser.py and test/docs-debugger-browser.py, set what it must do.
 test/home.py already covers the Code tab snippets, the examples' JSON, arrow keys on the result tabs, a failed catalog
@@ -18,14 +18,13 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 # Run directly or through a launcher script, this file imports the helpers beside it and the library's Python client.
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(ROOT / "clients/python")]
-from browser import BASE, BUILD, Pages, started  # noqa: E402
+from browser import BASE, BUILD, CLIPBOARD, launch, Pages, problem, started, XML_ERRORS  # noqa: E402
 import decline  # noqa: E402  The library's own decision for each response.
 
 CATALOG = json.loads((BUILD / "catalog.json").read_text(encoding="utf-8"))
 # Each processor's name as the pages show it.
 NAMES = {scope.split("|")[0]: name for scope, (name, _) in
          json.loads((BUILD / "search-index.json").read_text(encoding="utf-8"))["scopes"].items()}
-CLIPBOARD = {"permissions": ["clipboard-read", "clipboard-write"]}
 # Stands for anything private in a pasted response: a name, an email address, an id. It must stay in the box.
 MARKER = "PRIVATE_PASTE_TEST_123456"
 MISFIT = "This response does not fit the chosen operation. Check the operation and the response."
@@ -129,8 +128,8 @@ FORMATS = (
 def watch(page, site, *expected):
     """Collect console errors and warnings, page errors and requests to other servers, except expected messages."""
     problems = []
-    page.on("console", lambda message: problems.append(message.text) if message.type in ("error", "warning")
-            and not any(text in message.text for text in expected) else None)
+    page.on("console", lambda message: problems.append(message.text) if problem(message)
+            and not any(text in message.text for text in (*expected, *XML_ERRORS)) else None)
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.on("request", lambda request: None if request.url.startswith((site, "data:"))
             else problems.append(request.url))
@@ -945,7 +944,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
-            browser = driver.chromium.launch()
+            browser = launch(driver)
             for check in CHECKS:
                 name = check.__name__.replace("_", " ")
                 try:

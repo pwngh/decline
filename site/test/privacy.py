@@ -12,7 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 
 # A runner such as runpy leaves the script's own folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from browser import BASE, Pages, started  # noqa: E402
+from browser import BASE, CLIPBOARD, launch, Pages, problem, started  # noqa: E402
 
 # Made-up personal details. Every id carries "zq7v", so one marker finds them all. None of the card digits
 # is also a code the catalog lists, so finding them in a result can only mean they leaked.
@@ -97,8 +97,7 @@ def watch(page, site):
     page.on("request", lambda request: seen["requests"].append(request))
     page.on("websocket", lambda socket: seen["problems"].append("websocket " + socket.url))
     page.on("popup", lambda popup: seen["problems"].append("popup " + popup.url))
-    page.on("console", lambda message: seen["problems"].append(message.text)
-            if message.type in ("error", "warning") else None)
+    page.on("console", lambda message: seen["problems"].append(message.text) if problem(message) else None)
     page.on("pageerror", lambda error: seen["problems"].append(str(error)))
     return seen
 
@@ -133,7 +132,7 @@ def check_shown(page, region, what):
 
 def check_homepage_inspector(browser, site):
     """Each response pasted on the homepage is read in the tab and shown without its personal details."""
-    context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+    context = browser.new_context(**CLIPBOARD)
     page = context.new_page()
     seen = watch(page, site)
     page.goto(site)
@@ -154,21 +153,36 @@ def check_homepage_inspector(browser, site):
 
 def check_search_inspector(browser, site):
     """A response pasted into search is read in the tab, and going back to search leaves nothing of it."""
-    context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+    context = browser.new_context(**CLIPBOARD)
     page = context.new_page()
     seen = watch(page, site)
     page.goto(site + "docs/")
     started(page)
+    # React can start on the page before search listens for its shortcut.
+    expect(page.locator(".search-trigger[data-ready]").first).to_be_attached()
     history = page.evaluate("history.length")
     dialog = page.get_by_role("dialog")
     search = page.get_by_role("combobox", name="Code or meaning")
     for what in ("Braintree sale result", "Stripe error body", "Checkout.com decline"):
         page.keyboard.press("/")
-        search.focus()
+        # Search gives its box focus as it opens. If it does not open, say what the page showed instead.
+        try:
+            expect(search).to_be_focused()
+        except AssertionError as error:
+            shown = page.evaluate("""() => {
+                const focused = document.activeElement;
+                return {
+                    focused: focused && `${focused.tagName} ${focused.className} ${focused.getAttribute('aria-label') || ''}`,
+                    statuses: [...document.querySelectorAll('[role=status]')].map(status => status.textContent).filter(Boolean),
+                    dialogs: document.querySelectorAll('.search-dialog').length,
+                };
+            }""")
+            raise AssertionError(f"/ did not open search for the {what}: {shown} {seen['problems']}") from error
         page.evaluate("""text => {
             const data = new DataTransfer();
             data.setData('text/plain', text);
-            document.activeElement.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+            // Firefox fills the event's clipboard from dataType and data, the other engines from clipboardData.
+            document.activeElement.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, dataType: 'text/plain', data: text, bubbles: true, cancelable: true}));
         }""", json.dumps(RESPONSES[what], indent=2))
         expect(dialog.get_by_role("heading", name="Inspect a response")).to_be_visible()
         output = dialog.locator(".inspector-output")
@@ -178,6 +192,8 @@ def check_search_inspector(browser, site):
         expect(search).to_have_value("")
         page.keyboard.press("Escape")
         expect(dialog).to_be_hidden()
+        # Search takes its next shortcut once the closed dialog has left the page.
+        expect(page.locator(".search-dialog")).to_have_count(0)
         assert page.url == site + "docs/", page.url
         assert page.evaluate("history.length") == history
     check_sent_and_stored(page, site, seen)
@@ -190,7 +206,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         with sync_playwright() as driver:
-            browser = driver.chromium.launch()
+            browser = launch(driver)
             for check in (check_homepage_inspector, check_search_inspector):
                 check(browser, site)
                 print(check.__name__.replace("_", " "), "passed")

@@ -1,4 +1,4 @@
-"""Inspector cases the homepage review found, in Chromium against the built site."""
+"""Inspector cases the homepage review found, in a browser against the built site."""
 
 from http.server import ThreadingHTTPServer
 import json
@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from playwright.sync_api import expect, sync_playwright
 
 sys.path[:0] = [str(Path(__file__).resolve().parent)]
-from browser import BASE, Pages, started  # noqa: E402
+from browser import BASE, CLIPBOARD, launch, Pages, started  # noqa: E402
 
 STRIPE = json.dumps({"error": {"type": "card_error", "code": "card_declined", "decline_code": "insufficient_funds"}})
 BOX = "Response, field or code"
@@ -87,7 +87,7 @@ def check_examples_drop_pending_reads(browser, site):
 
 def check_copy_notice_in_view(browser, site):
     """The receipt's copy notice shows in the window, not at the bottom of the receipt."""
-    context = browser.new_context(viewport={"width": 1280, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
+    context = browser.new_context(viewport={"width": 1280, "height": 900}, **CLIPBOARD)
     page = context.new_page()
     page.goto(site)
     started(page)
@@ -137,7 +137,7 @@ def main():
         site = f"http://127.0.0.1:{server.server_port}{BASE}"
         failed = []
         with sync_playwright() as driver:
-            browser = driver.chromium.launch()
+            browser = launch(driver)
             for check in (check_offline_after_warm_up, check_early_input, check_examples_drop_pending_reads,
                           check_copy_notice_in_view, check_long_scope_fits, check_old_homepage_addresses):
                 try:
