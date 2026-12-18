@@ -25,8 +25,8 @@ export async function clientAction({ request }: Route.ClientActionArgs): Promise
   };
   const ticket = Number(field("ticket"));
   try {
-    const [{ inspectText }, engine] = await Promise.all([import("../inspect/run.ts"), loadEngine()]);
-    const view = inspectText(engine, {
+    const [{ inspectText, nearby }, engine] = await Promise.all([import("../inspect/run.ts"), loadEngine()]);
+    const read = inspectText(engine, {
       text: field("text"),
       operation: field("operation"),
       pick: field("pick"),
@@ -36,7 +36,7 @@ export async function clientAction({ request }: Route.ClientActionArgs): Promise
       close: field("close") === "1",
       link: field("link"),
     });
-    return { ...view, ticket };
+    return { ...(await nearby(engine, read)), ticket };
   } catch {
     return { ...unloaded(), ticket };
   }

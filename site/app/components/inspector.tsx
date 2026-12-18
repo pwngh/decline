@@ -704,6 +704,7 @@ export function Inspector({
         {view?.kind === "invalid" && (
           <ReadNotice view={view} onClose={() => dispatch({ type: "close" })} onGoToLine={goToLine} />
         )}
+        {view?.kind === "message" && tools && <tools.Try view={view} box={box} dispatch={dispatch} />}
         {view?.kind === "message" && view.search && onSearch && (
           <button type="button" className="inspector-search" onClick={(event) => onSearch(view.search!, event.currentTarget)}>
             {`Search codes and meanings for “${view.search}”`}

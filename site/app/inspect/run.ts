@@ -15,7 +15,8 @@ import { put, reproduce } from "./reproduce.ts";
 import type { Kept } from "./scrub.ts";
 import { readLink, shareSpec } from "./share.ts";
 import { strictCode } from "./strict.ts";
-import type { BatchView, DecideCall, DecisionView, EventView, InspectorView, Match, MatchesView, Part, Settle } from "./types.ts";
+import type { BatchView, DecideCall, DecisionView, EventView, InspectorView, Match, MatchesView, Part, Settle, UnknownSignal } from "./types.ts";
+import { unmapped } from "./unmapped.ts";
 
 // The homepage's examples name their providers this way when the site is built. The receipt's Copy note loads
 // with this code, which makes every other note.
@@ -416,7 +417,7 @@ function linked(engine: Engine, fragment: string): InspectorView {
 }
 
 /** The catalog's pattern for a field's codes, when it has one. */
-const patternOf = (engine: Engine, processor: string, api: string, field: string) =>
+export const patternOf = (engine: Engine, processor: string, api: string, field: string) =>
   engine.catalog.processors?.find((row) => row.processor === processor && row.api === api)?.codePatterns?.[field];
 
 /** What the box holds, read. Every decision carries what its link and its note would hold, each event's too. */
@@ -431,21 +432,35 @@ export function inspectText(engine: Engine, request: Request): InspectorView {
 
 /**
  * A decision with what Copy link and Copy note write: its link, as rows when its read gave none, and its note. And
- * the signals whose value the library echoed and the strict rule refuses, which Copy decide() result masks under
- * Scrub PII.
+ * each signal whose value the catalog does not have, for nearby() to give the codes nearest it: those the strict rule
+ * refuses get none, and Copy decide() result masks them under Scrub PII.
  */
 function copied(engine: Engine, view: DecisionView): DecisionView {
   const out = view.share ? view : withShare(view, shareSpec(engine, view, true));
-  const { result } = out;
-  const echoes =
-    "report" in result
-      ? result.report.signals.flatMap(({ field, result: found }, i) =>
-          "reason" in found && found.reason === "unknown" && !strictCode(found.code, patternOf(engine, result.report.processor, result.report.api, field))
-            ? [i]
-            : [],
-        )
-      : [];
-  return { ...out, note: noteParts(out, engine.catalog.dataVersion), ...(echoes.length && { echoes }) };
+  const echoes: number[] = [];
+  const unknown: UnknownSignal[] = [];
+  if ("report" in out.result) {
+    const { processor, api, signals } = out.result.report;
+    signals.forEach(({ field, result: found }, signal) => {
+      if (!("reason" in found) || found.reason !== "unknown") return;
+      const scope = `${processor}|${api}|${field}`;
+      const pattern = patternOf(engine, processor, api, field);
+      if (!strictCode(found.code, pattern)) echoes.push(signal);
+      const line = out.sources?.find((source) => source.signal === signal)?.value.line;
+      unknown.push({ signal, field, scope, ...(line && { line }), nearest: [] });
+    });
+  }
+  return { ...out, note: noteParts(out, engine.catalog.dataVersion), ...(echoes.length && { echoes }), ...(unknown.length && { unknown }) };
+}
+
+/**
+ * A read with the catalog codes nearest each value the catalog does not have, and for a code typed on its own the
+ * code one edit away. Their code loads only when a read needs it, as few do.
+ */
+export async function nearby(engine: Engine, view: InspectorView): Promise<InspectorView> {
+  const views = view.kind === "batch" ? view.events.map((event) => event.view) : [view];
+  if (!views.some((one) => (one.kind === "decision" ? one.unknown : one.kind === "message" && one.reason === "bare-code"))) return view;
+  return (await import("./nearest.ts")).near(engine, view);
 }
 
 /**
@@ -646,6 +661,11 @@ function traced(engine: Engine, view: DecisionView, reading: Read, text: string,
     if (sources.length) out.sources = sources;
     const reproduction = reproduce(engine, view, reading, sources);
     if (reproduction) out.reproduction = reproduction;
+    // Beside a value the catalog does not have, the catalog fields left unread.
+    if (signals.some(({ result: found }) => "reason" in found && found.reason === "unknown")) {
+      const keys = unmapped(engine, call.processor, leavesOf(reading), sources.map(({ value }) => value));
+      if (keys.length) out.unmapped = keys;
+    }
     // A link never holds an operation's literals, so a response that needs one to decide links to its rows.
     return withShare(out, shareSpec(engine, out, reproduction?.literals));
   }

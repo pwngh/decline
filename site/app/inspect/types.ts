@@ -55,6 +55,10 @@ export interface DecisionView {
    * Copy decide() result writes `"•••"` in their place.
    */
   echoes?: number[];
+  /** The signals whose value the catalog does not have for their field, with the codes nearest it. */
+  unknown?: UnknownSignal[];
+  /** Beside those, catalog fields that hold a value no signal was read from. */
+  unmapped?: UnmappedKey[];
   /** The tab a shared link opens on. */
   tab?: Tab;
   /** Says a shared link was made with another catalog than this page's. */
@@ -167,6 +171,35 @@ export interface Settle {
   cover(): { read: Read; leaves: Leaf[]; kept: Kept[]; operation?: string };
 }
 
+/** A catalog code near a value the catalog does not have, with its reason, next step and row. */
+export interface Sibling {
+  code: string;
+  reason: string;
+  action: string;
+  rowId: string;
+  /** How it is near: spelt within an edit or two, or the nearest code, or range end, below or above. */
+  why: "spelling" | "numeric" | "range";
+  /** Edits for spelling, how far apart as numbers otherwise. */
+  distance: number;
+}
+
+/** A signal whose value the catalog does not have: its field, its scope, its line and the codes near it. Never the value. */
+export interface UnknownSignal {
+  signal: number;
+  field: string;
+  /** `processor|api|field`. */
+  scope: string;
+  line?: number;
+  nearest: Sibling[];
+}
+
+/** A key, the last part of one of the provider's catalog fields, whose value no signal was read from. Never the value. */
+export interface UnmappedKey {
+  key: string;
+  line: number;
+  readBy: { provider: string; api: string; field: string }[];
+}
+
 /** The length and FNV-1a hash of a text. */
 export interface TextStamp {
   length: number;
@@ -271,6 +304,8 @@ export interface MessageView {
   reason: MessageReason;
   /** Text to offer to code search, when the input was a word or phrase. */
   search?: string;
+  /** The catalog code one edit away from a typed code, and how many fields have it. */
+  near?: { code: string; fields: number };
   /** The catalog did not load, so the same input can be tried again. */
   retry?: boolean;
   parts?: Part[];

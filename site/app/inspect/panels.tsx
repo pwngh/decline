@@ -2,10 +2,52 @@
 // with the reading code, so a read's tabs show at once, or when one of these tabs opens first.
 import type { ResponseDecision } from "@pwngh/decline";
 import { Code } from "../components/code.tsx";
-import { addedIn } from "../content/catalog.ts";
+import { addedIn, label } from "../content/catalog.ts";
+import { to } from "../site.ts";
 import { callCode, highlightCode, literal } from "./code.ts";
 import { linesOf, versionNote } from "./outcome.ts";
 import { LANGUAGES, type DecisionView, type Language } from "./types.ts";
+
+/**
+ * For each value the catalog does not have, its field and line, never the value, with the nearest catalog codes, what
+ * each means and its row. Then the catalog fields that hold a value no signal was read from, by key and line.
+ */
+export function NotInCatalog({ view }: { view: DecisionView }) {
+  if (!view.unknown) return null;
+  const { name, slug } = view.provider;
+  return (
+    <div className="not-in-catalog">
+      <p>
+        <strong>Not in the catalog</strong>
+      </p>
+      {view.unknown.map(({ signal, field, scope, line, nearest }) => (
+        <div key={signal} data-signal={signal}>
+          <p>{`${field}${line ? ` · line ${line}` : ""}`}</p>
+          <p>{`This value is not in the catalog for ${name} ${scope.split("|")[1]} / ${field}.`}</p>
+          {nearest.length > 0 && (
+            <>
+              <p>Nearest catalog codes:</p>
+              <ul>
+                {nearest.map(({ code, reason, action, rowId }) => (
+                  <li key={code}>
+                    <code>{code}</code> {`${label(reason)} → ${label(action)}`}{" "}
+                    {slug && (
+                      <a href={`${to(`providers/${slug}/`)}#${rowId}`}>
+                        {`${name} row`}
+                        <span aria-hidden="true"> ↗</span>
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      ))}
+      {view.unmapped && <p>{`Not read: ${view.unmapped.map(({ key, line }) => `${key} · line ${line}`).join(", ")}`}</p>}
+    </div>
+  );
+}
 
 /**
  * The library's output, as it returned it. With Scrub PII on, its copy writes `"•••"` for each value the library

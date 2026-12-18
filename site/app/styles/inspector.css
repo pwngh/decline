@@ -390,8 +390,11 @@
 .receipt .signal p { margin: .2rem 0 0; color: var(--muted); }
 .receipt .signal-version { font-size: .8125rem; }
 .receipt .next .signal-version { color: var(--muted); }
-/* Red is kept for stops. */
+/* Red is kept for stops, and a value the catalog does not have is no stop. */
 .receipt .notice { margin: .75rem 0 0; color: var(--muted); }
+.inspector-search { display: block; }
+.not-in-catalog { margin-top: .75rem; padding: .7rem .8rem; border: 1px solid #c9c2b4; border-radius: .4rem; font-size: .9375rem; }
+.receipt .not-in-catalog :is(p, ul) { margin: .2rem 0 0; padding: 0; list-style: none; }
 .receipt .caution { margin: .75rem 0 0; color: var(--muted); font-size: .8125rem; }
 .receipt-cited { margin-top: .9rem; border-top: 1px dashed #c4c8bf; }
 .receipt-cited summary {

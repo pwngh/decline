@@ -11,7 +11,9 @@
 // its scrolling, and a press on a line puts the caret at the start of that line in the box.
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { Traced } from "./editor.tsx";
-import type { OutlineLine, Settle, Span } from "./types.ts";
+import type { Event as InspectorEvent } from "./machine.ts";
+import { plural } from "./outcome.ts";
+import type { MessageView, OutlineLine, Settle, Span } from "./types.ts";
 import { outline } from "./outline.ts";
 import { scrub as masksOf } from "./scrub.ts";
 import "../styles/marks.css";
@@ -409,6 +411,27 @@ export function ScrubSwitch({ look: [look, onLook] }: { look: Looks }) {
         Scrub PII
       </button>
     </>
+  );
+}
+
+/**
+ * Puts the catalog code one edit away from a code typed on its own in the box, as an edit of the box's own, which
+ * ⌘/Ctrl+Z undoes, read as typing is. Focus stays in the box.
+ */
+export function Try({ view: { near }, box, dispatch }: { view: MessageView; box: RefObject<HTMLTextAreaElement | null>; dispatch(event: InspectorEvent): void }) {
+  return (
+    near && <button
+      type="button"
+      className="inspector-search"
+      onClick={() => {
+        const node = box.current!;
+        node.focus();
+        node.select();
+        if (!document.execCommand("insertText", false, near.code)) dispatch({ type: "input", text: near.code, cause: "type" });
+      }}
+    >
+      {`Try ${near.code} · ${plural(near.fields, "field", "fields")}`}
+    </button>
   );
 }
 
