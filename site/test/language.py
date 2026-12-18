@@ -182,6 +182,48 @@ def check_reference_follows_the_choice(browser, site):
     context.close()
 
 
+def check_install_follows_the_choice(browser, site):
+    """The install page's packages follow the one choice: a pick there switches the docs page's sets, and a choice
+    made elsewhere opens the page on it. Without scripts the set switches on its own, and nothing is kept."""
+    context = browser.new_context(java_script_enabled=False)
+    page = context.new_page()
+    page.goto(site + "install/")
+    packages = page.locator("#packages .language-tabs")
+    expect(packages.locator("> input:checked + label")).to_have_text("JavaScript")
+    packages.locator("label", has_text="PHP").click()
+    expect(packages.locator(".radio-panel:visible")).to_contain_text("composer require pwngh/decline")
+    state = context.storage_state()
+    assert state["cookies"] == [] and all(not origin["localStorage"] for origin in state["origins"]), state
+    context.close()
+
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto(site + "install/")
+    started(page)
+    packages = page.locator("#packages .language-tabs")
+    expect(packages.locator("> input:checked + label")).to_have_text("JavaScript")
+    expect(packages.locator(".radio-panel:visible")).to_contain_text("npm install @pwngh/decline")
+    assert page.evaluate(KEPT) == EMPTY
+    packages.locator("label", has_text="Python").click()
+    expect(packages.locator(".radio-panel:visible")).to_contain_text("python -m pip install decline")
+    assert page.evaluate(KEPT) == kept("Python")
+    page.goto(site + "docs/")
+    started(page)
+    expect(page.locator(".language-tabs:has(> input[name$='-language']) > input:checked + label")).to_have_text(
+        ["Python"] * len(DOCS_SETS))
+    context.close()
+
+    context = browser.new_context()
+    context.add_init_script("localStorage.setItem('decline:language', 'PHP')")
+    page = context.new_page()
+    page.goto(site + "install/")
+    started(page)
+    packages = page.locator("#packages .language-tabs")
+    expect(packages.locator("> input:checked + label")).to_have_text("PHP")
+    expect(packages.locator(".radio-panel:visible")).to_contain_text("composer require pwngh/decline")
+    context.close()
+
+
 DOCS_SETS = ["response-decision", "offline-decide", "hold", "inspect-batch", "inspect-detect", "stripe-exceptions"]
 
 
@@ -246,6 +288,7 @@ def main():
             browser = launch(driver)
             for check in (check_nothing_kept_until_a_pick, check_receipt_and_tabs_share_the_choice,
                           check_reference_follows_the_choice, check_docs_follow_the_choice,
+                          check_install_follows_the_choice,
                           check_other_tabs_follow, check_pick_before_scripts_load):
                 try:
                     check(browser, site)

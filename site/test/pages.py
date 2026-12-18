@@ -49,6 +49,12 @@ REWRITTEN = {"local-api": {
 }}
 # Code labels a moved section's commands now carry, like every other shell block.
 RELABELED = {"Terminal 1 · Start the API": "Shell"}
+# Prose a moved section changes on its new page, as (old, new, count). The lead-in to the pins commands became one
+# line under each command.
+MOVED_CHANGED_TEXT = {"http-pins": [
+    ("From a source checkout with Python 3.9+ and Docker Compose v2 or later, run:",
+     "Registers the image for its catalog version and starts the pinned gateway, from a source checkout with Python "
+     "3.9+ and Docker Compose v2 or later. Looks up status 4 through the registered version’s URL.", 1)]}
 # The site's address as text, in a file of any kind.
 ADDRESS = re.compile(r"https://pwngh\.github\.io/decline/[^\s)\]\"'<>`\\]*")
 # Wording that differs from the published pages on purpose.
@@ -172,7 +178,8 @@ CHANGED_EVERYWHERE = {"docs/": [
      '["transaction", "getTransactionDetails", "acceptJs"]} for Authorize.net.', 3),
 ]}
 # Code a part changes on purpose: samples inserted at a position with their label, and samples rewritten in place.
-# test_language_samples_run in snippets.py runs each of them. A part with code changes compares its previews as a set.
+# check_docs_programs_print_what_the_library_returns in snippets.py runs each of them. A part with code changes
+# compares its previews as a set.
 CODE_CHANGES = {"docs/": {
     "Get the primary decision from a response": {"inserted": {1: "Python", 2: "PHP"}},
     "Detect the operation and inspect": {"rewritten": [0, 1, 2]},
@@ -845,7 +852,16 @@ class BuiltPages(unittest.TestCase):
                     self.assertEqual(after.ids, before.ids)
                     self.assertEqual(after.code, before.code)
                     self.assertEqual(after.explained, before.explained)
-                    self.assertEqual(after.text("main"), before.text("main"))
+                    # Its prose, apart from the changes named for it, and the label of each command.
+                    parts = [Parts(f"<main>{html}</main>", address).parts for html, address in (
+                        (cut_out[anchor], old.address), (arrived[anchor], BASE + target))]
+                    prose = [" ".join(part["prose"] for part in each if part["prose"]) for each in parts]
+                    for old_text, new_text, count in MOVED_CHANGED_TEXT.get(anchor, []):
+                        self.assertEqual(prose[0].count(old_text), count, old_text)
+                        prose[0] = prose[0].replace(old_text, new_text)
+                    self.assertEqual(prose[1], prose[0])
+                    labels = [[label for part in each for label in part["labels"]] for each in parts]
+                    self.assertEqual(labels[1], labels[0])
                     self.assertEqual([unquote_plus(link) for link in after.links["main"]],
                                      [moved(link, after.address) for link in before.links["main"]])
 
@@ -1146,13 +1162,15 @@ class BuiltPages(unittest.TestCase):
                                *({"curl"} if tab == "HTTP" else ())}
                     self.assertTrue(code in allowed or (tab == "MCP" and code.endswith(" tool arguments")),
                                     (path, name, tab, code))
+            # Each set is a choice of language, so no page shows its samples side by side.
+            self.assertEqual(parsed.example_grids, 0, path)
+            if path == "install/index.html":
+                self.assertEqual([name for name in names if name.endswith("-language")], ["packages-language"])
             if path == "docs/index.html":
-                self.assertEqual(parsed.example_grids, 0)
                 self.assertEqual([name for name in names if name.endswith("-language")],
                                  [f"{name}-language" for name in ("response-decision", "offline-decide", "hold",
                                   "inspect-batch", "inspect-detect", "stripe-exceptions")])
             if path == "reference/index.html":
-                self.assertEqual(parsed.example_grids, 0)
                 self.assertEqual([name for name in names if name.endswith("-signatures")],
                                  [f"{anchor}-signatures" for anchor in ("lookup", "inspect", "inspect-batch",
                                   "detect-and-inspect", "decide", "customer-text", "processors",
