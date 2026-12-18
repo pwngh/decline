@@ -12,7 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 
 # A runner such as runpy leaves the script's own folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from browser import BASE, CLIPBOARD, launch, Pages, started  # noqa: E402
+from browser import BASE, CLIPBOARD, launch, Pages, problem, started  # noqa: E402
 
 # Made-up personal details. Every id carries "zq7v", so one marker finds them all. None of the card digits
 # is also a code the catalog lists, so finding them in a result can only mean they leaked.
@@ -97,8 +97,7 @@ def watch(page, site):
     page.on("request", lambda request: seen["requests"].append(request))
     page.on("websocket", lambda socket: seen["problems"].append("websocket " + socket.url))
     page.on("popup", lambda popup: seen["problems"].append("popup " + popup.url))
-    page.on("console", lambda message: seen["problems"].append(message.text)
-            if message.type in ("error", "warning") else None)
+    page.on("console", lambda message: seen["problems"].append(message.text) if problem(message) else None)
     page.on("pageerror", lambda error: seen["problems"].append(str(error)))
     return seen
 

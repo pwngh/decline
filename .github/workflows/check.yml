@@ -195,4 +195,10 @@ jobs:
       - run: npm run build
       - run: python -m pip install playwright==1.66.0
       - run: python -m playwright install --with-deps "$BROWSER"
-      - run: npm run test:browser
+      # Every file runs, even after one fails, so one run lists the failures in each engine.
+      - run: |
+          status=0
+          for file in $(npm pkg get 'scripts.test:browser' | grep -o 'test/[a-z]*\.py'); do
+            python3 -B "$file" || status=1
+          done
+          exit "$status"

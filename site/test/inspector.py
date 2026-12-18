@@ -18,7 +18,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 # Run directly or through a launcher script, this file imports the helpers beside it and the library's Python client.
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(ROOT / "clients/python")]
-from browser import BASE, BUILD, CLIPBOARD, launch, Pages, started, XML_ERROR_STYLES  # noqa: E402
+from browser import BASE, BUILD, CLIPBOARD, launch, Pages, problem, started, XML_ERROR_STYLES  # noqa: E402
 import decline  # noqa: E402  The library's own decision for each response.
 
 CATALOG = json.loads((BUILD / "catalog.json").read_text(encoding="utf-8"))
@@ -128,7 +128,7 @@ FORMATS = (
 def watch(page, site, *expected):
     """Collect console errors and warnings, page errors and requests to other servers, except expected messages."""
     problems = []
-    page.on("console", lambda message: problems.append(message.text) if message.type in ("error", "warning")
+    page.on("console", lambda message: problems.append(message.text) if problem(message)
             and not any(text in message.text for text in (*expected, *XML_ERROR_STYLES)) else None)
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.on("request", lambda request: None if request.url.startswith((site, "data:"))

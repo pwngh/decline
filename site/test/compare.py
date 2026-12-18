@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 
 # A runner such as runpy leaves the script's own folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from browser import BASE, BUILD, CLIPBOARD, launch, Pages, started  # noqa: E402
+from browser import BASE, BUILD, CLIPBOARD, launch, Pages, problem, started  # noqa: E402
 
 SITE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SITE.parent / "clients/python"))
@@ -171,7 +171,7 @@ def watch(page, site, expected_errors=()):
     problems = []
 
     def console(message):
-        if message.type in ("error", "warning") and not any(text in message.text for text in expected_errors):
+        if problem(message) and not any(text in message.text for text in expected_errors):
             problems.append(message.text)
 
     page.on("console", console)

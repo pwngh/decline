@@ -13,7 +13,7 @@ from playwright.sync_api import expect, sync_playwright
 
 # Run directly or through a launcher script, this file imports the helpers beside it and the library's Python client.
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2] / "clients/python")]
-from browser import BASE, BUILD, CLIPBOARD, ENGINE, launch, Pages, started, TAB  # noqa: E402
+from browser import BASE, BUILD, CLIPBOARD, ENGINE, launch, Pages, problem, started, TAB  # noqa: E402
 import decline  # noqa: E402  The library's own answer for each code.
 
 INDEX = json.loads((BUILD / "search-index.json").read_text(encoding="utf-8"))
@@ -150,7 +150,7 @@ def visit(page, url):
 def watch(page, site, *expected):
     """Collect console errors and warnings, page errors and requests to other servers, except expected messages."""
     problems = []
-    page.on("console", lambda message: problems.append(message.text) if message.type in ("error", "warning")
+    page.on("console", lambda message: problems.append(message.text) if problem(message)
             and not any(text in message.text for text in expected) else None)
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.on("request", lambda request: None if request.url.startswith((site, "data:"))

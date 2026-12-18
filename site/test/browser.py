@@ -24,6 +24,19 @@ XML_ERROR_STYLES = (
     ("Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' appears in neither",)
     if ENGINE == "webkit" else ()
 )
+# Firefox can warn that it reordered a page's microtasks, naming the page but no script line. The checks ignore that
+# warning, which comes from the engine rather than from the site.
+ENGINE_WARNINGS = (
+    ("The execution of microtasks on this page was reordered to avoid unsafe execution.",)
+    if ENGINE == "firefox" else ()
+)
+# On a CI runner, the largest provider page (2.4 MB of HTML) can take longer than Playwright's 5 seconds to hydrate,
+# in WebKit above all, so assertions wait up to 20 seconds.
+expect.set_options(timeout=20_000)
+# Under npm, the output pipe can be non-blocking, and a long failure message would then end a run with
+# BlockingIOError.
+for stream in (sys.stdout, sys.stderr):
+    os.set_blocking(stream.fileno(), True)
 
 
 class Pages(SimpleHTTPRequestHandler):
@@ -54,6 +67,11 @@ def launch(driver, **options):
     return getattr(driver, ENGINE).launch(**options)
 
 
+def problem(message):
+    """Whether a console message is an error or a warning, other than one the engine adds on its own."""
+    return message.type in ("error", "warning") and not any(text in message.text for text in ENGINE_WARNINGS)
+
+
 def started(page):
     """Wait until React has taken over the page. The page's policy rules out wait_for_function."""
     for _ in range(500):
@@ -67,7 +85,7 @@ def check_every_page(browser, site):
     """Each page starts without an error, a blocked resource or a request to another server, and fits a phone."""
     page = browser.new_page(viewport={"width": 320, "height": 844})
     problems = []
-    page.on("console", lambda message: problems.append(message.text) if message.type in ("error", "warning") else None)
+    page.on("console", lambda message: problems.append(message.text) if problem(message) else None)
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.on("request", lambda request: None if request.url.startswith((site, "data:")) else problems.append(request.url))
     for file in sorted(BUILD.rglob("index.html")):
