@@ -1,6 +1,6 @@
 import { cp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { MOVED } from "./app/pages.ts";
+import { MOVED, MOVED_ANCHORS } from "./app/pages.ts";
 import { POLICY, SITE_URL } from "./app/site.ts";
 
 const DOCS = join(import.meta.dirname, "../docs");
@@ -20,9 +20,14 @@ const CARD = join(import.meta.dirname, "social-card/social-card.png");
 
 const BASE = "/decline/";
 
-/** A page at an old address that sends visitors on to the new one. The script is a file, so the policy stays strict. */
-function forwarding(page: string) {
+/**
+ * A page at an old address that sends visitors on to the new one. The script is a file, so the policy stays strict.
+ * `anchors` lists the sections that moved to another page, which their fragments lead to instead.
+ */
+function forwarding(page: string, anchors: Record<string, string> = {}) {
   const href = BASE + page;
+  const moved = Object.fromEntries(Object.entries(anchors).map(([anchor, to]) => [anchor, BASE + to]));
+  const attribute = JSON.stringify(moved).replaceAll("&", "&amp;").replaceAll('"', "&quot;");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +39,7 @@ function forwarding(page: string) {
 <title>Moved · Decline</title>
 <link rel="canonical" href="${SITE_URL}${page}">
 <noscript><meta http-equiv="refresh" content="0; url=${href}"></noscript>
-<script src="${BASE}forward.js" data-to="${href}"></script>
+<script src="${BASE}forward.js" data-to="${href}" data-anchors="${attribute}"></script>
 </head>
 <body>
 <p>This page is now at <a href="${href}">${SITE_URL}${page}</a>.</p>
@@ -62,7 +67,7 @@ export async function finish(buildDirectory: string) {
   for (const name of FILES) await cp(join(DOCS, name), join(out, name), { recursive: true });
   await cp(CARD, join(out, "social-card.png"));
 
-  for (const [old, page] of Object.entries(MOVED)) await writeFile(join(out, old), forwarding(page));
+  for (const [old, page] of Object.entries(MOVED)) await writeFile(join(out, old), forwarding(page, MOVED_ANCHORS[old]));
 
   // GitHub Pages serves 404.html at every missing address, so the page goes without its scripts.
   const missing = join(out, "404");

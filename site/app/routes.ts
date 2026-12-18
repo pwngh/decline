@@ -8,6 +8,7 @@ export default [
   route("sitemap.xml", "routes/sitemap.ts"),
   route("llms.txt", "routes/llms.ts"),
   layout("routes/layout.tsx", [
+    route("install/", "routes/install.tsx"),
     route("docs/", "routes/docs.tsx"),
     route("reference/", "routes/reference.tsx"),
     route("providers/:slug/", "routes/provider.tsx"),

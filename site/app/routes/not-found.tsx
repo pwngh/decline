@@ -16,7 +16,10 @@ export default function NotFound() {
       <p className="lead">Nothing is published at this address. The menu lists every provider and category.</p>
       <ul>
         <li>
-          <a href={to("")}>Overview &amp; Installation</a>
+          <a href={to("")}>Overview</a>
+        </li>
+        <li>
+          <a href={to("install/")}>Install</a>
         </li>
         <li>
           <a href={to("docs/")}>API &amp; Client Usage</a>

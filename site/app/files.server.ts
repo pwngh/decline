@@ -1,8 +1,8 @@
 // The plain files beside the pages, written when the site is built: the sitemap and the index for language
 // models. llms.txt keeps the old site's text, with links to the pages' new addresses.
 import examples from "../../examples/providers.json";
-import readme from "../../README.md?raw";
 import { dataVersion } from "./catalog.server.ts";
+import { mcpLaunch } from "./markdown.server.ts";
 import { PAGES } from "./pages.ts";
 import { SITE_URL } from "./site.ts";
 
@@ -19,14 +19,6 @@ export function sitemap() {
     "</urlset>",
     "",
   ].join("\n");
-}
-
-/** The command the README gives for starting the MCP server. */
-function mcpLaunch() {
-  const part = readme.split(/^#{2,3} /m).find((text) => text.startsWith("MCP\n"));
-  const blocks = [...(part ?? "").matchAll(/^```\w*\n(.*?)\n```$/gms)];
-  if (blocks.length !== 1) throw new Error("The README's MCP section should hold exactly one code block.");
-  return blocks[0]![1]!;
 }
 
 export function llms() {
@@ -49,6 +41,7 @@ Check the installed catalog before diagnosing advice. From \`0.74.0\`, include S
 ## Guides
 
 - [Install and run](${raw}README.md): Offline clients and the self-hosted HTTP API.
+- [Install](${SITE_URL}install/): Package managers, offline installs, the command line, MCP and the self-hosted HTTP API.
 - [Decline agent skill](${raw}skills/decline/SKILL.md): Look up a code or inspect a response.
 - [Local MCP setup](${SITE_URL}docs/#mcp): Connect Codex, Claude Code, Cursor or Claude Desktop.
 - [Node SDK recipes](${SITE_URL}docs/#sdk-replies): Stripe, Braintree, Adyen, Square, PayPal and Authorize.net.

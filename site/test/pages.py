@@ -29,7 +29,11 @@ POLICY = {
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 INLINE = {"a", "abbr", "code", "em", "kbd", "span", "strong", "wbr"}
 # Pages that later changes add. A link to one of these is right but has no target yet.
-PLANNED = {"install/"}
+PLANNED = set()
+# Pages the new site adds to the published ones.
+ADDED_PAGES = ["install/"]
+# Sections that left a published page for another page. The old address sends each one's fragment there.
+MOVED_SECTIONS = {"usage.html": {"container": "install/", "http-pins": "install/"}}
 # The site's address as text, in a file of any kind.
 ADDRESS = re.compile(r"https://pwngh\.github\.io/decline/[^\s)\]\"'<>`\\]*")
 # Wording that differs from the published pages on purpose.
@@ -38,9 +42,19 @@ REWORDED = {
     "The published 0.73.0 pin does not include decide or the 0.74.0 advice fields.":
         "Servers before 0.74.0 have no decide tool and cannot read the 0.74.0 advice fields.",
     "for the separate merchant advice 03 says": "for the separate merchant advice. Advice 03 says",
+    # The menu's links sit side by side in the HTML, so their text runs together.
+    "Overview & Installation": "OverviewInstall",
 }
-# Sentences the new pages add. The old homepage showed this one with results from these fields.
-ADDED = ["This advice requires decline 0.74.0 or later. Check the installed dataVersion."]
+# Sentences the new pages add. The old homepage showed the first with results from these fields. The second
+# leads from the docs page to the sections that moved.
+ADDED = ["This advice requires decline 0.74.0 or later. Check the installed dataVersion.",
+         "To run it in Docker or keep a versioned API URL, see Install."]
+# Links the new pages add: the menu's Install link on every page, and the second sentence's link on the docs page.
+MENU_LINKS = [BASE + "install/"]
+ADDED_LINKS = {"docs/": [BASE + "install/#container"]}
+# Lines llms.txt adds to the published one.
+ADDED_LINES = ["- [Install](https://pwngh.github.io/decline/install/): Package managers, offline installs, the "
+               "command line, MCP and the self-hosted HTTP API."]
 
 
 class Page(HTMLParser):
@@ -56,8 +70,9 @@ class Page(HTMLParser):
         self.explained, self.code = [], []
         self.preload_priorities = set()
         self.headings = []
-        # Where a page at an old address sends visitors, with scripts and without.
+        # Where a page at an old address sends visitors, with scripts and without, and where moved sections went.
         self.forward = self.refresh = None
+        self.anchors = {}
         self._text = {"nav": [], "main": [], None: []}
         self._open = []
         self.feed(html)
@@ -101,6 +116,8 @@ class Page(HTMLParser):
             self.inline_scripts.append("")
         if tag == "script" and "data-to" in attrs:
             self.forward = urljoin(self.address, attrs["data-to"])
+            self.anchors = {anchor: urljoin(self.address, page)
+                            for anchor, page in json.loads(attrs.get("data-anchors", "{}")).items()}
         if tag == "meta" and attrs.get("http-equiv") == "refresh":
             self.refresh = attrs["content"]
         if tag in ("script", "link", "style") and not self.policies:
@@ -135,6 +152,26 @@ class Page(HTMLParser):
             self.inline_scripts[-1] += data
 
 
+def cut(html, ids):
+    """A page without the sections that have these ids, and the sections cut out, by id."""
+    sections = {}
+
+    def take(match):
+        sections[match[1]] = match[0]
+        return ""
+
+    if not ids:
+        return html, sections
+    pattern = r'<section id="(%s)">.*?</section>' % "|".join(map(re.escape, ids))
+    return re.sub(pattern, take, html, flags=re.S), sections
+
+
+def code_blocks(markdown, heading):
+    """The code blocks under one heading of a Markdown file, up to the next heading of level 2 or 3."""
+    part = next(part for part in re.split(r"^#{2,3} ", markdown, flags=re.M) if part.startswith(heading + "\n"))
+    return re.findall(r"^```\w*\n(.*?)\n```$", part, re.M | re.S)
+
+
 def moved(address, here=None):
     """The new address for an old one, including an old address quoted inside another link.
 
@@ -161,9 +198,11 @@ class BuiltPages(unittest.TestCase):
 
     def reach(self, address):
         """The file an address of the site serves, after any page at an old address sends the visitor on."""
-        path = urlsplit(address).path.removeprefix("/decline/")
+        url = urlsplit(address)
+        path = url.path.removeprefix("/decline/")
         if path in self.forwarding:
-            path = self.pages[path].forward.removeprefix(BASE)
+            page = self.pages[path]
+            path = page.anchors.get(url.fragment, page.forward).removeprefix(BASE)
         return path + "index.html" if path == "" or path.endswith("/") else path
 
     def test_every_page_carries_the_security_policy(self):
@@ -212,16 +251,20 @@ class BuiltPages(unittest.TestCase):
                      *DOCS.glob("providers/*.html"), *DOCS.glob("categories/*.html")]
         for file in sorted(published):
             path = file.relative_to(DOCS).as_posix()
-            old = Page(file.read_text(encoding="utf-8"), BASE + path)
+            sections = MOVED_SECTIONS.get(path, {})
+            html, cut_out = cut(file.read_text(encoding="utf-8"), sections)
+            old = Page(html, BASE + path)
             with self.subTest(path=path):
-                new = self.pages[moved(old.address).removeprefix(BASE) + "index.html"]
+                self.assertEqual(set(cut_out), set(sections))
+                page = moved(old.address).removeprefix(BASE)
+                new = self.pages[page + "index.html"]
                 self.assertEqual(new.address, moved(old.address))
                 self.assertEqual(new.head, {name: moved(value) for name, value in old.head.items()})
                 # One empty panel used to show every preview. Nothing links to it.
                 self.assertEqual(set(old.ids) - set(new.ids) - {"result-fields"}, set())
                 self.assertEqual(new.explained, old.explained)
                 self.assertEqual(new.code, old.code)
-                for region in ("nav", "main"):
+                for region, links in (("nav", MENU_LINKS), ("main", ADDED_LINKS.get(page, []))):
                     text = old.text(region)
                     for before, after in REWORDED.items():
                         text = text.replace(before, after)
@@ -229,8 +272,23 @@ class BuiltPages(unittest.TestCase):
                     for sentence in ADDED:
                         added = added.replace(sentence + " ", "")
                     self.assertEqual(added, text)
-                    self.assertEqual([unquote_plus(link) for link in new.links[region]],
-                                     [moved(link, new.address) for link in old.links[region]])
+                    found = [unquote_plus(link) for link in new.links[region]]
+                    for link in links:
+                        self.assertEqual(found.count(link), 1, f"{page} should add one link to {link}")
+                        found.remove(link)
+                    self.assertEqual(found, [moved(link, new.address) for link in old.links[region]])
+            # A moved section keeps its id, its code and every sentence on its new page.
+            for anchor, target in sections.items():
+                with self.subTest(path=path, section=anchor):
+                    _, arrived = cut((BUILD / target / "index.html").read_text(encoding="utf-8"), [anchor])
+                    before = Page(f"<main>{cut_out[anchor]}</main>", old.address)
+                    after = Page(f"<main>{arrived[anchor]}</main>", BASE + target)
+                    self.assertEqual(after.ids, before.ids)
+                    self.assertEqual(after.code, before.code)
+                    self.assertEqual(after.explained, before.explained)
+                    self.assertEqual(after.text("main"), before.text("main"))
+                    self.assertEqual([unquote_plus(link) for link in after.links["main"]],
+                                     [moved(link, after.address) for link in before.links["main"]])
 
     def test_old_addresses_lead_to_their_pages(self):
         published = [DOCS / "usage.html", DOCS / "reference.html",
@@ -246,6 +304,11 @@ class BuiltPages(unittest.TestCase):
                 self.assertEqual(page.refresh, "0; url=" + new.removeprefix(ORIGIN))
                 self.assertEqual(page.links[None], [new])
                 self.assertIn(self.reach(new), self.pages)
+                # A section that moved to another page is followed there by its fragment.
+                self.assertEqual(page.anchors, {anchor: BASE + target
+                                                for anchor, target in MOVED_SECTIONS.get(path, {}).items()})
+                for anchor in page.anchors:
+                    self.assertIn(anchor, self.pages[self.reach(f"{BASE}{path}#{anchor}")].ids)
         # The old homepage address still serves the homepage. The page settles the address when it starts.
         self.assertEqual(self.reach(BASE + "index.html"), "index.html")
 
@@ -279,13 +342,54 @@ class BuiltPages(unittest.TestCase):
         new = [loc.text for loc in ElementTree.parse(BUILD / "sitemap.xml").findall("{*}url/{*}loc")]
         old = [loc.text for loc in ElementTree.parse(DOCS / "sitemap.xml").findall("{*}url/{*}loc")]
         self.assertEqual(new, sorted(new))
-        self.assertEqual(sorted(new), sorted(moved(address) for address in old))
+        self.assertEqual(sorted(new), sorted([*(moved(address) for address in old),
+                                              *(BASE + page for page in ADDED_PAGES)]))
         for address in new:
             self.assertIn(self.reach(address), self.pages, address)
 
     def test_llms_txt_keeps_the_published_text(self):
         old = (DOCS / "llms.txt").read_text(encoding="utf-8")
-        self.assertEqual((BUILD / "llms.txt").read_text(encoding="utf-8"), ADDRESS.sub(lambda match: moved(match[0]), old))
+        lines = (BUILD / "llms.txt").read_text(encoding="utf-8").split("\n")
+        for line in ADDED_LINES:
+            self.assertEqual(lines.count(line), 1, line)
+            lines.remove(line)
+        self.assertEqual("\n".join(lines), ADDRESS.sub(lambda match: moved(match[0]), old))
+
+    def test_install_page_reads_its_sources(self):
+        """The install page shows each command as its guide publishes it, at the version the README pins."""
+        page = self.pages["install/index.html"]
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        registration = (ROOT / "skills/decline/references/registration.md").read_text(encoding="utf-8")
+        attestation = (ROOT / "docs/release-attestation.md").read_text(encoding="utf-8")
+        commands = [*re.findall(r"^\| (?:JavaScript|Python|PHP) \| `([^`]+)`", readme, re.M),
+                    *re.findall(r"`(npm install decline@npm:[^`]+)`", readme),
+                    *code_blocks(readme, "Install from a local checkout"), *code_blocks(readme, "Command line"),
+                    *code_blocks(readme, "MCP"), code_blocks(readme, "Local HTTP API")[1],
+                    *re.findall(r"^```\w*\n(.*?)\n```$", registration + attestation, re.M | re.S)]
+        self.assertEqual(len(commands), 17)
+        for command in commands:
+            self.assertIn(command, page.code)
+        pin, = re.findall(r"@pwngh/decline@(\S+)", "".join(code_blocks(readme, "MCP")))
+        code = "\n".join(page.code)
+        self.assertEqual(set(re.findall(r"@pwngh/decline@([\w.-]+)", code)), {pin})
+        self.assertEqual(set(re.findall(r"decline-([\w.-]+)-verification\.zip", code)), {pin})
+        # Every version on the page is read from a source: the pin, the catalog, or the guide's first decide release.
+        data_version = json.loads((BUILD / "catalog.json").read_text(encoding="utf-8"))["dataVersion"]
+        since, = re.findall(r"`decide` needs (\S+) or later", (DOCS / "javascript.md").read_text(encoding="utf-8"))
+        text = page.text("main")
+        self.assertLessEqual(set(re.findall(r"(?<![\d.])\d+\.\d+\.\d+(?![\d.])", text)), {pin, data_version, since})
+        self.assertEqual(f"The published packages bundle catalog {pin}." in text, pin != data_version)
+
+    def test_search_guides_reach_their_pages(self):
+        """Each guide that search lists leads to a built page and anchor."""
+        guides = json.loads((BUILD / "search-index.json").read_text(encoding="utf-8"))["guides"]
+        self.assertIn("Install", [title for title, _, _ in guides])
+        for title, path, _ in guides:
+            with self.subTest(guide=title):
+                target = self.reach(BASE + path)
+                self.assertIn(target, self.pages)
+                if fragment := urlsplit(path).fragment:
+                    self.assertIn(fragment, self.pages[target].ids)
 
     def test_missing_addresses_get_a_page_without_scripts(self):
         html = (BUILD / "404.html").read_text(encoding="utf-8")

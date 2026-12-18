@@ -134,6 +134,11 @@ export function searchIndex(): SearchIndex {
     scopes,
     entriesByScope,
     guides: [
+      [
+        "Install",
+        "install/",
+        "npm pip composer offline air-gapped command line cli npx mcp codex claude cursor docker compose curl http api server checkout verify release",
+      ],
       ["API Reference", "reference/", "SDK contract"],
       [
         "Public Calls & Parameters",

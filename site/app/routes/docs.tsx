@@ -3,7 +3,6 @@ import { Clients } from "../docs/clients.tsx";
 import { Contract } from "../docs/contract.tsx";
 import { COVERAGE } from "../docs/coverage.server.ts";
 import { Decisions } from "../docs/decisions.tsx";
-import { Hosting } from "../docs/hosting.tsx";
 import { Inspection } from "../docs/inspection.tsx";
 import { LocalApi } from "../docs/local-api.tsx";
 import { PREVIEWS } from "../docs/previews.server.ts";
@@ -36,7 +35,6 @@ export default function Docs({ loaderData }: Route.ComponentProps) {
       <LocalApi {...loaderData} />
       <Decisions {...loaderData} />
       <Inspection {...loaderData} />
-      <Hosting {...loaderData} />
       <Clients {...loaderData} />
       <ProviderSdks {...loaderData} />
       <Contract {...loaderData} />
