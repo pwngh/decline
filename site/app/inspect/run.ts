@@ -17,7 +17,8 @@ interface Binding {
 }
 
 interface Signal {
-  result: { sources?: unknown };
+  field: string;
+  result: { sources?: unknown; code?: string };
 }
 
 interface StoredRow {
@@ -134,11 +135,14 @@ function isWire(binding: Binding) {
   return binding.format !== undefined;
 }
 
+// A true or false flag is in many providers' responses, so it does not tell which one sent it.
+const FLAGS = new Set(["true", "false"]);
+
 function matched(engine: Engine, name: string, response: unknown) {
   const binding = engine.bindings[name]!;
   try {
     const report = engine.inspect({ processor: binding.processor, operation: name.split(".")[1], response });
-    return report.signals?.filter(({ result }) => result.sources).length ?? 0;
+    return report.signals?.filter(({ result }) => result.sources && !FLAGS.has(result.code ?? "")).length ?? 0;
   } catch {
     return 0;
   }
@@ -195,28 +199,73 @@ function lastName(path: string) {
   return path.replaceAll("[]", "").split(".").pop()!;
 }
 
-/** Every `[path, value]` with a string or number value, up to a limit. */
-function leaves(value: unknown, path = "", out: [string, string][] = [], depth = 0): [string, string][] {
+interface Leaf {
+  path: string;
+  value: string | number;
+  /** The object the value sits in. */
+  holder: object;
+}
+
+/** Every string or number with its path and the object it sits in, up to a limit. */
+function leaves(value: unknown, path = "", holder: object = {}, out: Leaf[] = [], depth = 0): Leaf[] {
   if (out.length > 256 || depth > 32) return out;
   if (typeof value === "string" || typeof value === "number") {
-    if (path) out.push([path, String(value)]);
+    if (path) out.push({ path, value, holder });
   } else if (Array.isArray(value)) {
-    for (const item of value) leaves(item, `${path}[]`, out, depth + 1);
+    for (const item of value) leaves(item, `${path}[]`, holder, out, depth + 1);
   } else if (value && typeof value === "object") {
-    for (const [key, child] of Object.entries(value)) leaves(child, path ? `${path}.${key}` : key, out, depth + 1);
+    for (const [key, child] of Object.entries(value)) leaves(child, path ? `${path}.${key}` : key, value, out, depth + 1);
   }
   return out;
 }
 
-/** Catalog rows whose field has the same name as a key in the snippet and whose code is its value. */
-function fieldMatches(engine: Engine, json: unknown) {
+/** An object placed where a catalog field keeps its last key: `{ errors: [value] }` for `errors[].code`. */
+function placed(field: string, value: object) {
+  return field
+    .split(".")
+    .slice(0, -1)
+    .reduceRight<object>((inner, key) => (key.endsWith("[]") ? { [key.slice(0, -2)]: [inner] } : { [key]: inner }), value);
+}
+
+/**
+ * Whether the library refuses a response for this field: an operation of the field's API rejects it
+ * whole or reads the field without a catalog code, and none reads the code. That leaves out another
+ * family's webhook, a flag sent as text and a number where codes are text.
+ */
+function refused(engine: Engine, processor: string, api: string, field: string, response: object) {
+  let refusal = false;
+  for (const [name, binding] of Object.entries(engine.bindings)) {
+    if (binding.processor !== processor || binding.api !== api || name === "authorizeNet.status") continue;
+    let report: ReturnType<Engine["inspect"]>;
+    try {
+      report = engine.inspect({ processor, operation: name.split(".")[1], response });
+    } catch {
+      continue;
+    }
+    const signal = report.signals?.find((item) => item.field === field);
+    if (signal?.result.sources) return false;
+    if (report.error || signal) refusal = true;
+  }
+  return refusal;
+}
+
+/**
+ * Catalog rows whose field has the same name as a key in the snippet and whose code is its value,
+ * unless the library refuses that reading.
+ */
+function fieldMatches(engine: Engine, json: object) {
   const found: Match[] = [];
-  for (const [path, value] of leaves(json)) {
+  for (const { path, value, holder } of leaves(json)) {
     const name = lastName(path);
     for (const scope of engine.scopes) {
       const [processor = "", api = "", field = ""] = scope.split("|");
       if (lastName(field) !== name) continue;
-      for (const match of asMatch(processor, api, field, engine.lookup({ processor, api, field, code: value }))) {
+      const result = engine.lookup({ processor, api, field, code: String(value) });
+      // A key where the field sits is read with the whole response, so the rules on other keys apply.
+      // Elsewhere, as in `"error.decline_code": "lost_card"`, it goes under its last name beside its keys.
+      const response = path === field ? json : placed(field, { ...holder, [name]: value });
+      if (!("sources" in result) || refused(engine, processor, api, field, response)) continue;
+      for (const match of asMatch(processor, api, field, result)) {
         if (!found.some(({ id }) => id === match.id)) found.push(match);
       }
     }
@@ -321,7 +370,13 @@ export function inspectText(engine: Engine, { text, operation, pick, shared }: R
 
   if (structured) {
     const detected = engine.detect(json);
-    if (detected.detectedOperation && !detected.error) return viaOperation(engine, detected.detectedOperation, json, "detected");
+    const name = detected.detectedOperation;
+    if (name && !detected.error) return viaOperation(engine, name, json, "detected");
+    // The library knows the operation and refuses the response. Its fields are not read some other way.
+    if (name) {
+      const label = operationLabel(name, engine.bindings[name]!);
+      return { kind: "message", text: `This response has the keys of ${label} but does not fit that operation. Check the response.` };
+    }
     if (detected.error === "ambiguous_operation" && detected.candidates?.length) return choose(engine, detected.candidates);
     const best = bestOperations(engine, json, false);
     if (best.length === 1) return viaOperation(engine, best[0]!, json, "fields");
