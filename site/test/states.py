@@ -1,5 +1,5 @@
-"""How the inspector reads, announces and shows a result: its status, scrolling, focus and loading, in a browser
-against the built site."""
+"""How the inspector reads, announces and shows a result: its status, scrolling, focus, loading and the layout that
+keeps the outcome and its stops in view, in a browser against the built site."""
 
 from http.server import ThreadingHTTPServer
 import json
@@ -17,6 +17,14 @@ BRAINTREE = {"status": "processor_declined", "processorResponseCode": "2001", "m
 STOLEN = {"error": {"type": "card_error", "code": "card_declined", "decline_code": "stolen_card",
                     "advice_code": "confirm_card_data"}}
 STRIPE = {"error": {"type": "card_error", "code": "card_declined", "decline_code": "insufficient_funds"}}
+# Advice fields added in 0.74.0: a Stripe advice code that stops, Checkout.com codes that stop, and Stripe advice that
+# does not. Stripe reads advice_code only for a card error whose code is card_declined.
+ADVICE = {"object": "payment_intent", "last_payment_error": {
+    "type": "card_error", "code": "card_declined", "decline_code": "insufficient_funds", "advice_code": "do_not_try_again"}}
+CHECKOUT = {"response_code": "20051", "approved": False, "status": "Declined",
+            "processing": {"recommendation_code": "03", "partner_merchant_advice_code": "21"}}
+TRY_LATER = {"error": {**STRIPE["error"], "advice_code": "try_again_later"}}
+VERSION_NOTE = "This advice requires decline 0.74.0 or later. Check the installed dataVersion."
 # A whole Braintree webhook, 251 lines, with made-up personal details.
 WEBHOOK = (Path(__file__).resolve().parent / "fixtures/braintree-webhook.json").read_text(encoding="utf-8")
 # Firefox has no mobile mode. The phone checks there keep the phone's size.
@@ -46,6 +54,29 @@ def menu(scope):
 
 def settled(scope):
     expect(scope.locator(".inspector-output")).to_have_attribute("aria-busy", "false")
+
+
+def paste(scope, text, operation=None):
+    """Replace the box's text and wait for the reading. An operation is chosen first, if given."""
+    if operation is not None:
+        menu(scope).select_option(operation)
+    box(scope).fill(text)
+    settled(scope)
+
+
+def show(scope, tab):
+    button = scope.get_by_role("tab", name=tab)
+    button.click()
+    expect(button).to_have_attribute("aria-selected", "true")
+
+
+def phone(width):
+    """A phone's settings for a narrow window."""
+    return PHONE if width < 500 else {}
+
+
+# A band paragraph's height in lines.
+LINES = "node => Math.round(node.clientHeight / parseFloat(getComputedStyle(node).lineHeight))"
 
 
 def real_paste(page, text):
@@ -370,6 +401,215 @@ def check_try_again_resends_what_failed(browser, site):
     page.close()
 
 
+def check_first_stop_in_view(browser, site):
+    """The first example's stop shows without scrolling, as on the published homepage at these sizes."""
+    hidden = []
+    for width, height in ((1440, 900), (390, 844)):
+        page = browser.new_page(viewport={"width": width, "height": height}, **phone(width))
+        problems = watch(page, site)
+        page.goto(site)
+        started(page)
+        stop = page.locator(".receipt .alert")
+        expect(stop).to_contain_text("STOP_RECURRING · 21")
+        hidden += [f"{width}x{height}: {place}" for place in outside(page, "stop", stop)]
+        assert not problems, problems
+        page.close()
+    assert not hidden, hidden
+
+
+def check_verdict_and_stop_in_view(browser, site):
+    """The outcome, then its first stop under it, both show without scrolling on a laptop and on a phone."""
+    hidden = []
+    for width, height in ((1440, 900), (390, 844)):
+        page = browser.new_page(viewport={"width": width, "height": height}, **phone(width))
+        problems = watch(page, site)
+        page.goto(site)
+        started(page)
+        heading, stop = page.locator(".receipt .outcome :is(h2, h3)"), page.locator(".receipt .alert").first
+        expect(heading).to_have_text("Insufficient funds")
+        expect(stop).to_contain_text("STOP_RECURRING · 21")
+        places = outside(page, "outcome", heading) + outside(page, "stop", stop)
+        hidden += [f"{width}x{height}: {place}" for place in places]
+        top, bottom = heading.bounding_box(), stop.bounding_box()
+        if top["y"] + top["height"] > bottom["y"]:
+            hidden.append(f"{width}x{height}: the outcome ends at {top['y'] + top['height']:.0f}px, under the stop at "
+                          f"{bottom['y']:.0f}px")
+        assert not problems, problems
+        page.close()
+    assert not hidden, hidden
+
+
+def check_advice_names_its_version(browser, site):
+    """Advice fields added in 0.74.0 say so in the result, as their provider pages do and the published debugger did."""
+    page = browser.new_page()
+    problems = watch(page, site)
+    page.goto(site)
+    started(page)
+    receipt = page.locator(".receipt")
+    paste(page, json.dumps(BRAINTREE))
+    expect(receipt.locator(".alert b")).to_have_text(["STOP_RECURRING · 21"])
+    expect(receipt).not_to_contain_text("0.74.0")
+    unnoted = []
+    for response, stops in ((ADVICE, ["STOP · do_not_try_again"]), (CHECKOUT, ["STOP · 03", "STOP · 21"])):
+        paste(page, json.dumps(response))
+        expect(receipt.locator(".alert b")).to_have_text(stops)
+        if "This advice requires decline 0.74.0 or later" not in receipt.inner_text():
+            unnoted.append(page.locator(".matched").inner_text())
+    assert not unnoted, f"No 0.74.0 note for: {unnoted}"
+    # Advice that is no stop says so under its own signal, once.
+    paste(page, json.dumps(TRY_LATER))
+    expect(receipt.locator(".alert")).to_have_count(0)
+    signal = receipt.locator(".signal").filter(has_text="try_again_later")
+    expect(signal.locator("p.signal-version")).to_have_text(VERSION_NOTE)
+    assert receipt.inner_text().count("0.74.0") == 1, receipt.inner_text()
+    assert not problems, problems
+    page.close()
+
+
+def check_box_fits_short_pastes(browser, site):
+    """The box grows with a short paste, so all of it shows, and stops growing at ten lines, then scrolls."""
+    def lines(count):
+        return "{\n" + ",\n".join(f'  "field{i}": "{i}"' for i in range(count - 2)) + "\n}"
+
+    sizes = {}
+    for width, height in ((1440, 900), (390, 844)):
+        page = browser.new_page(viewport={"width": width, "height": height}, **phone(width))
+        problems = watch(page, site)
+        page.goto(site)
+        started(page)
+        for name, text in (("10 lines", lines(10)), ("11 lines", lines(11)), ("the webhook", WEBHOOK)):
+            real_paste(page, text)
+            expect(box(page)).to_have_value(text)
+            settled(page)
+            sizes[width, name] = box(page).evaluate(
+                "node => ({scroll: node.scrollHeight, client: node.clientHeight, "
+                "height: node.getBoundingClientRect().height})")
+        assert not problems, problems
+        page.close()
+    assert sizes[1440, "10 lines"]["scroll"] <= sizes[1440, "10 lines"]["client"] + 1, sizes
+    assert sizes[1440, "11 lines"]["scroll"] > sizes[1440, "11 lines"]["client"] + 1, sizes
+    assert not [key for key, size in sizes.items() if size["height"] > 263], sizes
+
+
+def check_stop_band_on_every_tab(browser, site):
+    """The outcome and each stop's label show on every tab of the receipt. The stop's advice shows on Summary."""
+    page = browser.new_page()
+    problems = watch(page, site)
+    page.goto(site)
+    started(page)
+    receipt = page.locator(".receipt")
+    for tab in ("Summary", "JSON", "Code"):
+        show(page, tab)
+        expect(receipt.locator(".outcome :is(h2, h3)")).to_be_visible()
+        expect(receipt.locator(".alert b")).to_be_visible()
+    for tab in ("Summary", "JSON", "Code"):
+        show(page, tab)
+        advice = receipt.locator(".alert .band-text")
+        if tab == "Summary":
+            expect(advice).to_be_visible()
+        else:
+            expect(advice).to_be_hidden()
+    assert not problems, problems
+    page.close()
+
+
+def check_band_more(browser, site):
+    """On a phone a band shows three lines of its advice, and "more" shows the rest. The page holds all of it."""
+    page = browser.new_page(viewport={"width": 390, "height": 844}, **PHONE)
+    problems = watch(page, site)
+    page.goto(site)
+    started(page)
+    show(page, "JSON")
+    result = json.loads(page.locator(".receipt-panel pre code").inner_text())
+    show(page, "Summary")
+    advice = next(signal["result"]["processorText"] for signal in result["report"]["signals"]
+                  if signal["field"] == "merchantAdviceCode")
+    text = page.locator(".receipt .alert .band-text")
+    expect(text).to_have_text(advice)
+    more = page.locator(".receipt .alert .band-more")
+    expect(more).to_have_text("more")
+    expect(more).to_have_attribute("aria-expanded", "false")
+    assert text.evaluate(LINES) == 3, text.evaluate(LINES)
+    more.click()
+    expect(more).to_have_attribute("aria-expanded", "true")
+    assert text.evaluate("node => node.scrollHeight <= node.clientHeight + 1"), text.evaluate(LINES)
+    assert text.evaluate(LINES) > 3, text.evaluate(LINES)
+    expect(text).to_have_text(advice)
+    assert not problems, problems
+    page.close()
+
+
+def check_band_unclamped_without_scripts(browser, site):
+    """Without scripts nothing could show the rest of a band's advice, so all of it shows."""
+    context = browser.new_context(java_script_enabled=False, viewport={"width": 390, "height": 844}, **PHONE)
+    page = context.new_page()
+    page.goto(site)
+    text = page.locator(".receipt .alert .band-text")
+    expect(text).to_be_visible()
+    assert text.evaluate("node => node.clientHeight === node.scrollHeight"), text.evaluate(LINES)
+    expect(page.locator(".band-more")).to_have_count(0)
+    context.close()
+
+
+def check_selected_example_contrast(browser, site):
+    """The chosen example is underlined in mint, and red marks no control: not an example, tab or label."""
+    page = browser.new_page()
+    problems = watch(page, site)
+    page.goto(site)
+    started(page)
+    examples = page.get_by_role("group", name="Examples").get_by_role("button")
+    pressed = page.get_by_role("group", name="Examples").locator("[aria-pressed='true']")
+    expect(pressed).to_have_text("Braintree")
+    expect(pressed).to_have_css("text-decoration-color", "rgb(197, 242, 211)")
+    styles = "node => ['color', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color']" \
+        ".map((name) => getComputedStyle(node).getPropertyValue(name))"
+    colors = {}
+
+    def look(name, control):
+        page.mouse.move(0, 0)
+        colors[name] = control.evaluate(styles)
+        control.hover()
+        colors[f"{name}, hovered"] = control.evaluate(styles)
+
+    for i in range(examples.count()):
+        look(f"example {examples.nth(i).inner_text()}", examples.nth(i))
+    look("selected tab", page.locator(".receipt-tabs [aria-selected='true']"))
+    show(page, "Code")
+    look("pressed language", page.locator(".receipt-languages [aria-pressed='true']"))
+    show(page, "Summary")
+    look("checked Side by side label", page.locator("#compare .radio-tabs > input:checked + label"))
+    look("checked Install label", page.locator("#install .radio-tabs > input:checked + label"))
+    reds = {name: values for name, values in colors.items() if any(red(value) for value in values)}
+    assert not reds, reds
+    assert not problems, problems
+    page.close()
+
+
+def check_band_wording_by_kind(browser, site):
+    """A band says what it does. Only a stop that is not the primary outcome names the code it adds a stop to."""
+    page = browser.new_page()
+    problems = watch(page, site)
+    page.goto(site)
+    started(page)
+    bands = page.locator(".receipt .alert")
+    expect(bands.locator("b")).to_have_text(["STOP_RECURRING · 21"])
+    expect(bands.locator(".band-adds")).to_have_text(["adds to 2001"])
+    lost = {**BRAINTREE, "processorResponseCode": "2012", "processorResponseType": "hard_declined"}
+    paste(page, json.dumps(lost), "braintree transaction")
+    expect(bands.locator("b")).to_have_text(["STOP · 2012", "STOP · hard_declined", "STOP_RECURRING · 21"])
+    expect(bands.nth(0).locator(".band-adds")).to_have_count(0)
+    expect(bands.locator(".band-adds")).to_have_text(["adds to 2012", "adds to 2012"])
+    for operation, response, label in (
+            ("dwolla event", {"topic": "customer_suspended"}, "PAUSE_CUSTOMER_TRANSFERS · customer_suspended"),
+            ("square error", {"errors": [{"code": "CARD_DECLINED"}, {"code": "CARD_EXPIRED"}]},
+             "RETIRE CARD · CARD_EXPIRED · Item 2")):
+        paste(page, json.dumps(response), operation)
+        expect(bands.locator("b")).to_have_text([label])
+        expect(bands.locator(".band-adds")).to_have_count(0)
+    assert not problems, problems
+    page.close()
+
+
 def main():
     ThreadingHTTPServer.request_queue_size = 128
     with ThreadingHTTPServer(("127.0.0.1", 0), Pages) as server:
@@ -382,7 +622,10 @@ def main():
                           check_reveal_only_when_out_of_view, check_paste_reveals_on_phones, check_typing_never_scrolls,
                           check_operation_change_while_reading, check_offline_retries_on_reconnect,
                           check_first_load_stays_light, check_empty_inspect_says_what_to_do,
-                          check_try_again_resends_what_failed):
+                          check_try_again_resends_what_failed, check_first_stop_in_view, check_verdict_and_stop_in_view,
+                          check_advice_names_its_version, check_box_fits_short_pastes, check_stop_band_on_every_tab,
+                          check_band_more, check_band_unclamped_without_scripts, check_selected_example_contrast,
+                          check_band_wording_by_kind):
                 try:
                     check(browser, site)
                     print(check.__name__.replace("_", " "), "passed")

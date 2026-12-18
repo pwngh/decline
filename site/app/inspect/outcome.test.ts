@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { createEngine } from "./engine.ts";
-import { headline, matchedLine, outcomeLine, statusFor, unloaded } from "./outcome.ts";
+import { bandsOf, headline, matchedLine, outcomeLine, staffTextOf, statusFor, unloaded, versionNote } from "./outcome.ts";
 import { inspectText } from "./run.ts";
 import type { DecisionView } from "./types.ts";
 
@@ -40,6 +40,49 @@ test("a field decision has one line", () => {
   const view = inspectText(engine, { text: "", operation: "", pick: "code:braintree:node:processorResponseCode:2001" });
   assert.equal(view.kind, "decision");
   assert.equal(outcomeLine(view as DecisionView), "Insufficient funds");
+});
+
+test("each band says what it does, and a stop beside the primary outcome names the code it adds a stop to", () => {
+  const lost = decision(
+    { status: "processor_declined", processorResponseCode: "2012", processorResponseType: "hard_declined", merchantAdviceCode: "21" },
+    "braintree transaction",
+  );
+  const bands = bandsOf(lost);
+  assert.deepEqual(
+    bands.map(({ kind, label, adds }) => ({ kind, label, adds })),
+    [
+      { kind: "stop", label: "STOP · 2012", adds: undefined },
+      { kind: "stop", label: "STOP · hard_declined", adds: "2012" },
+      { kind: "stop_recurring", label: "STOP_RECURRING · 21", adds: "2012" },
+    ],
+  );
+  // The primary's own band gives the decision's advice for staff, the others their own entry's text.
+  assert.equal(bands[0]!.text, staffTextOf(lost));
+  assert.notEqual(bands[1]!.text, staffTextOf(lost));
+  const paused = bandsOf(decision({ topic: "customer_suspended" }, "dwolla event"));
+  assert.deepEqual(
+    paused.map(({ kind, label, adds }) => ({ kind, label, adds })),
+    [{ kind: "pause", label: "PAUSE_CUSTOMER_TRANSFERS · customer_suspended", adds: undefined }],
+  );
+  const retired = bandsOf(decision({ errors: [{ code: "CARD_DECLINED" }, { code: "CARD_EXPIRED" }] }, "square error"));
+  assert.deepEqual(
+    retired.map(({ kind, label, adds }) => ({ kind, label, adds })),
+    [{ kind: "retire", label: "RETIRE CARD · CARD_EXPIRED · Item 2", adds: undefined }],
+  );
+});
+
+test("a band whose field arrived in a release names it", () => {
+  const advice = decision(
+    { error: { type: "card_error", code: "card_declined", decline_code: "insufficient_funds", advice_code: "do_not_try_again" } },
+    "stripe error",
+  );
+  assert.deepEqual(
+    bandsOf(advice).map(({ label, adds, addedIn }) => ({ label, adds, addedIn })),
+    [{ label: "STOP · do_not_try_again", adds: "insufficient_funds", addedIn: "0.74.0" }],
+  );
+  assert.equal(versionNote("0.74.0"), "This advice requires decline 0.74.0 or later. Check the installed dataVersion.");
+  const example = decision({ processorResponseCode: "2001", merchantAdviceCode: "21" }, "braintree transaction");
+  assert.equal(bandsOf(example)[0]!.addedIn, undefined);
 });
 
 test("the status is quiet where a receipt or list states the outcome, and shows otherwise", () => {
