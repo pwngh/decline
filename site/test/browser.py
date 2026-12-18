@@ -346,6 +346,42 @@ def check_json_opens_at_the_answer(browser, site):
         context.close()
 
 
+def check_calls_beside_their_text(browser, site):
+    """On wide screens each call's example sits beside its text and stays in view while the text scrolls. It scrolls
+    on its own when it is taller than the window. Phones stack the example under the returned fields."""
+    for scripts in (True, False):
+        context = browser.new_context(viewport={"width": 1280, "height": 900}, java_script_enabled=scripts)
+        page = context.new_page()
+        page.goto(site + "reference/#decide")
+        if scripts:
+            started(page)
+        call = page.locator(".call").filter(has=page.locator("#decide"))
+        text, example = call.locator("> .call-text"), call.locator("> .call-example")
+        assert call.evaluate("call => getComputedStyle(call).display") == "grid"
+        assert example.bounding_box()["x"] > text.bounding_box()["x"] + text.bounding_box()["width"]
+        assert page.locator(".call").filter(has=page.locator("#customer-text")).evaluate(
+            "call => getComputedStyle(call).display") == "block"
+        page.mouse.move(300, 450)
+        page.mouse.wheel(0, 1500)
+        expect(page.locator("#decide")).not_to_be_in_viewport()
+        top = example.bounding_box()["y"]
+        assert -1 <= top <= 1, top
+        assert example.evaluate("box => box.scrollHeight > box.clientHeight && box.scrollWidth <= box.clientWidth")
+        stop = example.locator(".example-result:visible").get_by_text('"action": "stop_recurring"')
+        stop.scroll_into_view_if_needed()
+        expect(stop).to_be_in_viewport()
+        expect(page.locator("#decide")).not_to_be_in_viewport()
+        context.close()
+
+    page = browser.new_page(viewport={"width": 390, "height": 800})
+    page.goto(site + "reference/#decide")
+    call = page.locator(".call").filter(has=page.locator("#decide"))
+    assert call.evaluate("call => getComputedStyle(call).display") == "block"
+    fields = call.get_by_role("region", name="decide() returned fields").bounding_box()
+    assert call.locator("> .call-example").bounding_box()["y"] >= fields["y"] + fields["height"]
+    page.close()
+
+
 def check_menu(browser, site):
     for width, scripts in ((320, False), (320, True), (390, True)):
         page = browser.new_page(viewport={"width": width, "height": 844}, java_script_enabled=scripts)
@@ -400,7 +436,7 @@ def main():
             browser = launch(driver)
             for check in (check_every_page, check_filter, check_early_typing, check_row_links, check_stacked_rows,
                           check_copied_link, check_code_samples, check_previews, check_json_opens_at_the_answer,
-                          check_menu, check_current_page_in_sidebar):
+                          check_calls_beside_their_text, check_menu, check_current_page_in_sidebar):
                 check(browser, site)
                 print(check.__name__.replace("_", " "), "passed")
             browser.close()

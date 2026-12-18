@@ -138,6 +138,50 @@ def check_pick_before_scripts_load(browser, site):
     context.close()
 
 
+def shown(page, kind):
+    """The language each set of a kind shows on the API Reference: its signatures, or its example calls."""
+    return page.locator(f".language-tabs:has(> input[name$='-{kind}']) > input:checked + label")
+
+
+def check_reference_follows_the_choice(browser, site):
+    """On the API Reference, one pick switches every signature and every example call that offers the language. A
+    set without it stays on its first language, and the menu of example cases is no pick."""
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    page = context.new_page()
+    page.goto(site + "reference/")
+    started(page)
+    signatures, calls = shown(page, "signatures"), shown(page, "call")
+    expect(signatures).to_have_count(8)
+    expect(signatures).to_have_text(["JavaScript"] * 8)
+    expect(calls).to_have_count(18)
+    expect(calls).to_have_text(["JavaScript"] * 18)
+    cases = page.get_by_role("group", name="decide() examples")
+    cases.locator("label", has_text="Unresolved with stop").click()
+    assert page.evaluate(KEPT) == EMPTY
+
+    page.get_by_role("group", name="Language").filter(has=page.locator("input[name=decide-signatures]")).locator(
+        "label", has_text="Python").click()
+    expect(signatures).to_have_text(["Python"] * 8)
+    expect(calls).to_have_text(["Python"] * 18)
+    assert page.evaluate(KEPT) == kept("Python")
+    expect(page.locator("#decide-signatures-panel-1")).to_be_visible()
+    expect(page.locator("#decide-signatures-panel-1")).to_contain_text("expected_catalog_sha256=")
+
+    # HTTP is a language of the example calls only: the signatures keep their first, and the choice stays HTTP.
+    cases.locator(".radio-panel:visible .language-tabs label", has_text="HTTP").click()
+    expect(signatures).to_have_text(["JavaScript"] * 8)
+    offered = page.locator(".language-tabs:has(> input[name$='-call'][value=HTTP])")
+    expect(offered.locator("> input:checked + label")).to_have_text(["HTTP"] * offered.count())
+    assert page.evaluate(KEPT) == kept("HTTP")
+    processors = page.locator(".language-tabs:has(> input[name=processors-example-call]) > input:checked + label")
+    expect(processors).to_have_text("JavaScript")
+    page.reload()
+    started(page)
+    expect(offered.locator("> input:checked + label")).to_have_text(["HTTP"] * offered.count())
+    expect(cases.locator(".radio-panel:visible .route")).to_have_text("POST /v1/decide")
+    context.close()
+
+
 def main():
     ThreadingHTTPServer.request_queue_size = 128
     with ThreadingHTTPServer(("127.0.0.1", 0), Pages) as server:
@@ -147,6 +191,7 @@ def main():
         with sync_playwright() as driver:
             browser = launch(driver)
             for check in (check_nothing_kept_until_a_pick, check_receipt_and_tabs_share_the_choice,
+                          check_reference_follows_the_choice,
                           check_other_tabs_follow, check_pick_before_scripts_load):
                 try:
                     check(browser, site)
