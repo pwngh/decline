@@ -54,7 +54,7 @@ export default function Install({ loaderData }: Route.ComponentProps) {
           [
             "Call it over HTTP from any language",
             <a href="#local-api">Run the self-hosted HTTP API</a>,
-            "Node.js 22.12 or later and Git, or Docker.",
+            "Node.js 22.12 or later and Git, or Git and Docker.",
           ],
         ]}
       />

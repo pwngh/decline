@@ -1,6 +1,7 @@
 import { Code } from "../components/code.tsx";
 import { ExternalLink } from "../components/external-link.tsx";
 import { RichTable } from "../components/table.tsx";
+import { to } from "../site.ts";
 import type { InstallProps } from "./props.ts";
 
 const GUIDES = "https://github.com/pwngh/decline/blob/main/docs/";
@@ -46,6 +47,9 @@ export function Packages({ code }: InstallProps) {
           ],
         ]}
       />
+      <p>
+        <a href={to("docs/#offline-decide")}>Get a cited next step</a> in JavaScript, Python or PHP.
+      </p>
     </section>
   );
 }
@@ -133,7 +137,7 @@ export function Offline({ code }: InstallProps) {
             [
               "A local build",
               <>
-                Pass <code>OUTPUT</code> in place of <code>download</code>.
+                Pass your build’s output directory in place of <code>download</code>.
               </>,
             ],
             [
