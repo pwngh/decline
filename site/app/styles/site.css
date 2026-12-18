@@ -501,11 +501,6 @@ a[target="_blank"]:active { color: #0c3c34; }
 .radio-tabs > input:not(:checked) + label + .radio-panel { display: none; }
 .radio-panel { order: 1; flex-basis: 100%; min-width: 0; }
 
-.example-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  gap: .8rem;
-}
 .code-block {
   min-width: 0;
   margin: .75rem 0 1rem;
@@ -513,7 +508,6 @@ a[target="_blank"]:active { color: #0c3c34; }
   border-radius: .35rem;
   background: #fbfcfb;
 }
-.example-grid > .code-block { margin: 0; }
 .code-head {
   display: flex;
   align-items: center;

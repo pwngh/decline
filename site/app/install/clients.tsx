@@ -82,8 +82,7 @@ export function Mcp({ code, decideSince }: InstallProps) {
             [
               "Cursor and Claude Desktop",
               <>
-                Keep other servers in place. Restart the client if needed. If the app cannot find <code>npx</code>,
-                set <code>command</code> to its absolute path.
+                If the app cannot find <code>npx</code>, set <code>command</code> to its absolute path.
               </>,
             ],
             [
@@ -94,7 +93,6 @@ export function Mcp({ code, decideSince }: InstallProps) {
               </>,
             ],
             ["Input", "Send only the response fields needed for diagnosis."],
-            ["Tools missing", "Reopen the client after registering."],
             [
               "Check the connection",
               <>

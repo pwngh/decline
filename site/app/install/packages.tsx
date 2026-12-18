@@ -1,5 +1,6 @@
 import { Code } from "../components/code.tsx";
 import { ExternalLink } from "../components/external-link.tsx";
+import { LanguageTabs } from "../components/language-tabs.tsx";
 import { RichTable } from "../components/table.tsx";
 import { to } from "../site.ts";
 import type { InstallProps } from "./props.ts";
@@ -15,11 +16,14 @@ export function Packages({ code }: InstallProps) {
         Add Decline to a JavaScript, Python or PHP app with its package manager. Each package includes the
         catalog, so lookups run locally.
       </p>
-      <div className="example-grid">
-        <Code {...code.javascript} />
-        <Code {...code.python} />
-        <Code {...code.php} />
-      </div>
+      <LanguageTabs
+        name="packages-language"
+        samples={[
+          { choice: "JavaScript", panel: <Code {...code.javascript} /> },
+          { choice: "Python", panel: <Code {...code.python} /> },
+          { choice: "PHP", panel: <Code {...code.php} /> },
+        ]}
+      />
       <p>Each command installs the published package from npm, PyPI or Packagist.</p>
       <Code {...code.alias} />
       <p>
@@ -40,8 +44,7 @@ export function Packages({ code }: InstallProps) {
           [
             "PHP",
             <>
-              PHP 8.1 or later and an app with a <code>composer.json</code>. In a new Composer project, run{" "}
-              <code>composer init</code> first.
+              PHP 8.1 or later and an app with a <code>composer.json</code>.
             </>,
             <code>require_once __DIR__ . '/vendor/autoload.php';</code>,
           ],
@@ -73,7 +76,6 @@ export function Offline({ code }: InstallProps) {
           columns={["Case", "What to do"]}
           rows={[
             ["Every language", "Run the commands for your language in your app directory."],
-            ["PHP", <>Start in a project with a <code>composer.json</code>.</>],
             [
               "JavaScript tarball",
               <>
