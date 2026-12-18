@@ -379,7 +379,7 @@ def check_choose_and_compare(browser, site):
         shared = page.evaluate("navigator.clipboard.readText()")
         parts = urlsplit(shared)
         assert parse_qsl(parts.query) == [("compare", row_id(*key)) for key in THREE], shared
-        assert (parts.scheme, parts.netloc, parts.path, parts.fragment) == ("http", urlsplit(site).netloc, BASE + "compare/", "")
+        assert (parts.scheme, parts.netloc, parts.path, parts.fragment) == (*urlsplit(site)[:2], BASE + "compare/", "")
 
         # The copied link opens the same comparison in a new tab, with one catalog request and no referrer.
         other = context.new_page()
