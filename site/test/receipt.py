@@ -11,12 +11,16 @@ from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
 sys.path[:0] = [str(Path(__file__).resolve().parent)]
-from browser import BASE, launch, Pages, problem, started, XML_ERRORS  # noqa: E402
+from browser import BASE, CLIPBOARD, launch, Pages, problem, started, XML_ERRORS  # noqa: E402
 
 BRAINTREE = {"status": "processor_declined", "processorResponseCode": "2001", "merchantAdviceCode": "21"}
 # The value is no catalog code, and could be a private token. The receipt names its field, never the value.
 PRIVATE = {"error": {"code": "tok_private_test", "decline_code": "lost_card"}}
 MINT = "rgb(197, 242, 211)"
+# A response of 123 lines whose decision comes from lines 60 and 61, below what the box shows at first.
+LONG = json.dumps({"transaction": {**{f"note{i:03}": f"line {i}" for i in range(1, 58)}, "status": "processor_declined",
+                                   "processorResponseCode": "2001", **{f"note{i:03}": f"line {i}" for i in range(58, 118)}}},
+                  indent=2)
 
 
 def watch(page, site):
@@ -62,12 +66,22 @@ def real_paste(page, text):
     }""", text)
 
 
-def homepage(browser, site, width=1440, height=900):
-    page = browser.new_page(viewport={"width": width, "height": height})
+def homepage(browser, site, width=1440, height=900, **options):
+    page = browser.new_page(viewport={"width": width, "height": height}, **options)
     problems = watch(page, site)
     page.goto(site)
     started(page)
     return page, problems
+
+
+def line_shown(page, line):
+    """How far a line of the box is from the top of what the box shows, and the most that still shows it."""
+    return box(page).evaluate("""(node, index) => {
+        const style = getComputedStyle(node), height = parseFloat(style.lineHeight);
+        const mirror = node.parentElement.querySelector(".editor-mirror");
+        const top = mirror ? mirror.children[index].offsetTop : index * height + parseFloat(style.paddingTop);
+        return [top - node.scrollTop, node.clientHeight - height];
+    }""", line - 1)
 
 
 def selected(page):
@@ -179,23 +193,14 @@ def check_hover_highlights_both_ways(browser, site):
 
 def check_box_scrolls_to_the_first_match(browser, site):
     """After a paste is read, the box shows the first line a decision came from, wherever the caret is."""
-    before = {f"note{i:03}": f"line {i}" for i in range(1, 58)}
-    after = {f"note{i:03}": f"line {i}" for i in range(58, 118)}
-    text = json.dumps({"transaction": {**before, "status": "processor_declined", "processorResponseCode": "2001", **after}},
-                      indent=2)
-    lines = text.split("\n")
+    lines = LONG.split("\n")
     assert lines[59].strip().startswith('"status"') and len(lines) == 123, (lines[59], len(lines))
     page, problems = homepage(browser, site)
-    real_paste(page, text)
+    real_paste(page, LONG)
     settled(page)
     expect(page.locator(".receipt .ticket span")).to_have_text("Detected · transaction")
     page.wait_for_timeout(300)
-    shown = box(page).evaluate("""node => {
-        const style = getComputedStyle(node), height = parseFloat(style.lineHeight);
-        const mirror = node.parentElement.querySelector(".editor-mirror");
-        const top = mirror ? mirror.children[59].offsetTop : 59 * height + parseFloat(style.paddingTop);
-        return [top - node.scrollTop, node.clientHeight - height];
-    }""")
+    shown = line_shown(page, 60)
     assert 0 <= shown[0] <= shown[1], shown
     # The caret stays where the paste left it.
     assert box(page).evaluate("node => node.selectionStart === node.value.length")
@@ -234,8 +239,133 @@ def check_marks_are_solid(browser, site):
     page.close()
 
 
+def check_copy_icon_on_hover(browser, site):
+    """A mouse over a chip shows an icon at its end that copies the field's path. Keys copy with Shift+Enter, so the
+    icon is no Tab stop."""
+    page, problems = homepage(browser, site, **CLIPBOARD)
+    toolbar = page.get_by_role("toolbar", name="Fields read")
+    chip = toolbar.get_by_role("button", name=re.compile(r"^merchantAdviceCode 21"))
+    icon = toolbar.get_by_role("button", name="Copy path")
+    expect(chip).to_be_visible()
+    expect(icon).to_have_count(0)
+    chip.hover()
+    expect(icon).to_have_count(1)
+    expect(icon).to_be_visible()
+    assert icon.get_attribute("tabindex") == "-1", icon.get_attribute("tabindex")
+    icon.click()
+    expect(page.locator(".inspector-output > .copy-notice")).to_have_text("Path copied.")
+    assert page.evaluate("navigator.clipboard.readText()") == "$.merchantAdviceCode"
+    page.mouse.move(5, 5)
+    expect(icon).to_have_count(0)
+    assert not problems, problems
+    page.close()
+
+
+def check_arrow_to_a_value_out_of_view(browser, site):
+    """A mouse on a chip whose value is scrolled out of the box puts an arrow on the box's edge, toward the value. The
+    arrow is drawn for the eye only."""
+    page, problems = homepage(browser, site)
+    real_paste(page, LONG)
+    settled(page)
+    expect(marks(page)).to_have_count(2)
+    arrow = page.locator(".editor-arrow")
+    box(page).evaluate("node => { node.scrollTop = 0; }")
+    chips(page).filter(has_text="processorResponseCode").hover()
+    expect(arrow).to_be_visible()
+    expect(arrow).to_have_attribute("aria-hidden", "true")
+    frame, at = box(page).bounding_box(), arrow.bounding_box()
+    assert at["y"] > frame["y"] + frame["height"] / 2, (frame, at)
+    box(page).evaluate("node => { node.scrollTop = node.scrollHeight; }")
+    expect(arrow).to_have_class(re.compile(r"\bis-up\b"))
+    frame, at = box(page).bounding_box(), arrow.bounding_box()
+    assert at["y"] + at["height"] < frame["y"] + frame["height"] / 2, (frame, at)
+    box(page).evaluate("node => { node.scrollTop = node.parentElement.querySelector('.editor-mirror').children[60].offsetTop - 50; }")
+    expect(arrow).to_have_count(0)
+    page.mouse.move(5, 5)
+    expect(arrow).to_have_count(0)
+    assert not problems, problems
+    page.close()
+
+
+def check_open_why_marks_its_line(browser, site):
+    """While a band's or the next step's Why panel is open, the box marks the line its code came from, with no pointer
+    on either. Without a finger, a Why panel offers no Edit at line."""
+    page, problems = homepage(browser, site)
+    expect(marks(page)).to_have_count(2)
+    receipt = page.locator(".receipt")
+    lines = page.locator(".editor-line")
+    lit = page.locator(".editor-line.is-active")
+    band = receipt.locator("details.band-why > summary")
+    band.focus()
+    page.keyboard.press("Enter")
+    expect(lit).to_have_count(1)
+    expect(lines.nth(2)).to_have_class(re.compile(r"\bis-active\b"))
+    expect(lines.nth(2).locator(".editor-mark")).to_have_class(re.compile(r"\bis-active\b"))
+    step = receipt.locator("details.next-why > summary")
+    step.focus()
+    page.keyboard.press("Enter")
+    expect(lit).to_have_count(2)
+    expect(lines.nth(1).locator(".editor-mark")).to_have_class(re.compile(r"\bis-active\b"))
+    expect(receipt.get_by_role("button", name=re.compile(r"^Edit at line"))).to_have_count(0)
+    band.focus()
+    page.keyboard.press("Enter")
+    expect(lit).to_have_count(1)
+    expect(lines.nth(2).locator(".editor-mark")).not_to_have_class(re.compile(r"\bis-active\b"))
+    # The next step's panel goes with the Summary tab, and its line with it.
+    page.get_by_role("tab", name="JSON").click()
+    expect(page.locator(".editor-mark.is-active")).to_have_count(0)
+    expect(lit).to_have_count(0)
+    assert not problems, problems
+    page.close()
+
+
+def touch_page(browser, site):
+    """A tablet-sized page, wide enough for the box's marks, used with a finger, with LONG read."""
+    page = browser.new_page(viewport={"width": 1024, "height": 768}, has_touch=True)
+    problems = watch(page, site)
+    page.goto(site)
+    started(page)
+    real_paste(page, LONG)
+    settled(page)
+    expect(marks(page)).to_have_count(2)
+    box(page).evaluate("node => { node.blur(); node.scrollTop = 0; }")
+    return page, problems
+
+
+def check_tap_keeps_the_keyboard_closed(browser, site):
+    """A finger on a chip marks its value and scrolls the box to it without focusing the box, so a phone keeps its
+    keyboard closed."""
+    page, problems = touch_page(browser, site)
+    chips(page).filter(has_text="processorResponseCode").tap()
+    expect(page.locator(".editor-line").nth(60).locator(".editor-mark")).to_have_class(re.compile(r"\bis-active\b"))
+    expect(box(page)).not_to_be_focused()
+    shown = line_shown(page, 61)
+    assert 0 <= shown[0] <= shown[1], shown
+    assert not problems, problems
+    page.close()
+
+
+def check_edit_at_line(browser, site):
+    """After a finger, a Why panel offers Edit at line N, which focuses the box with the caret after the value."""
+    page, problems = touch_page(browser, site)
+    chips(page).filter(has_text="processorResponseCode").tap()
+    step = page.locator(".receipt details.next-why")
+    step.locator("summary").tap()
+    edit = step.get_by_role("button", name="Edit at line 61")
+    expect(edit).to_be_visible()
+    edit.tap()
+    expect(box(page)).to_be_focused()
+    end = LONG.index('"2001"') + 5
+    assert box(page).evaluate("node => [node.selectionStart, node.selectionEnd]") == [end, end]
+    shown = line_shown(page, 61)
+    assert 0 <= shown[0] <= shown[1], shown
+    assert not problems, problems
+    page.close()
+
+
 CHECKS = (check_band_why, check_chip_goes_to_source, check_hover_highlights_both_ways, check_box_scrolls_to_the_first_match,
-          check_edited_since_this_read, check_marks_are_solid)
+          check_edited_since_this_read, check_marks_are_solid, check_copy_icon_on_hover, check_arrow_to_a_value_out_of_view,
+          check_open_why_marks_its_line, check_tap_keeps_the_keyboard_closed, check_edit_at_line)
 
 
 def main():
