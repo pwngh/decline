@@ -7,6 +7,7 @@ import readme from "../../../README.md?raw";
 import type { CodeBlock } from "../components/code.tsx";
 import { highlight } from "../highlight.server.ts";
 import { codeIn, section } from "../markdown.server.ts";
+import { exampleValue } from "../returns/returns.server.ts";
 import type { PREVIEWS } from "./previews.server.ts";
 import { hold } from "./results.server.ts";
 
@@ -18,27 +19,46 @@ function sample(
   code: string,
   /** Variables to explain, by the preview that does. */
   explained: Record<string, keyof typeof PREVIEWS> = {},
+  /** What the command does, in one line under it. `Backticks` mark code. */
+  line?: string,
 ): CodeBlock {
-  return { label, html: highlight(code, language, explained) };
+  return { label, html: highlight(code, language, explained), ...(line ? { line } : {}) };
 }
 
 /** The README's own account of the status codes a lookup returns. */
 export const STATUS_CODES = section(readme, "Local HTTP API").split("\n").at(-1)!;
 
+/** What the detect samples print: for each response `detectCurl` sends, its error or detected operation. */
+const printed = (["detected", "ambiguous", "unrecognized"] as const).map((id) => {
+  const value = exampleValue(`detectAndInspect/${id}`) as { error?: string; detectedOperation?: string };
+  return `\`${value.error ?? value.detectedOperation}\``;
+});
+export const DETECT_PRINTS = `Prints ${printed.slice(0, -1).join(", ")} and ${printed.at(-1)}.`;
+
 export const CODE = {
   startServer: sample(
-    "Terminal 1 · Start the API",
+    "Shell",
     "shellscript",
     `git clone --depth 1 https://github.com/pwngh/decline.git && npm --prefix decline start`,
+    {},
+    "Clones the repository and starts the API at `http://127.0.0.1:3000`.",
   ),
   restRequest: sample("HTTP", "http", `GET /v1/{processor}/{api}/{field}/{code}`),
-  holdLookup: sample("curl", "shellscript", codeIn(readme, "Local HTTP API", 1)),
+  holdLookup: sample(
+    "curl",
+    "shellscript",
+    codeIn(readme, "Local HTTP API", 1),
+    {},
+    "Looks up Authorize.net response code `4` by its exact field.",
+  ),
   discovery: sample("curl", "shellscript", `curl http://127.0.0.1:3000/v1/braintree/codes
-curl http://127.0.0.1:3000/v1/vocabulary`),
+curl http://127.0.0.1:3000/v1/vocabulary`, {}, "Lists Braintree’s codes by field, then the vocabulary."),
   nachaDecision: sample(
     "Nacha return",
     "shellscript",
     `curl 'http://127.0.0.1:3000/v1/decide?processor=nacha&code=R24'`,
+    {},
+    "Gets the next step for Nacha return `R24`.",
   ),
   decideJs: sample("JavaScript", "javascript", `import { decide } from "@pwngh/decline";
 
@@ -69,7 +89,7 @@ if (isset($result['action'])) {
   --data-urlencode 'api=json' \
   --data-urlencode 'field=transactionResponse.responseCode' \
   --data-urlencode 'code=4' \
-  --data-urlencode 'avs=A'`),
+  --data-urlencode 'avs=A'`, {}, "Decides Authorize.net response code `4` with AVS result `A`."),
   responseJs: sample("JavaScript", "javascript", `import { decide } from "@pwngh/decline";
 
 const result = decide({
@@ -95,6 +115,61 @@ if ("error" in result) {
 
   console.log(report.signals.length);
 }`, { primaryDecision: "primary-decision", report: "decision-report" }),
+  responsePython: sample("Python", "python", `import sys
+
+from decline import decide
+
+result = decide({
+    "processor": "authorize.net",
+    "operation": "transaction",
+    "response": {
+        "transactionResponse": {"responseCode": "4", "avsResultCode": "N"},
+    },
+})
+
+if "error" in result:
+    print("Decision failed", result["error"], file=sys.stderr)
+else:
+    primary_decision = result["primaryDecision"]
+    report = result["report"]
+
+    if primary_decision and "action" in primary_decision:
+        print(primary_decision["action"], primary_decision["usedContext"])
+
+    for stop in result["stops"]:
+        print(stop["action"])
+
+    print(len(report["signals"]))`, { primary_decision: "primary-decision", report: "decision-report" }),
+  responsePhp: sample("PHP", "php", String.raw`<?php
+
+use function Decline\decide;
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+$result = decide([
+    'processor' => 'authorize.net',
+    'operation' => 'transaction',
+    'response' => [
+        'transactionResponse' => ['responseCode' => '4', 'avsResultCode' => 'N'],
+    ],
+]);
+
+if (isset($result['error'])) {
+    fwrite(STDERR, "Decision failed {$result['error']}\n");
+} else {
+    $primaryDecision = $result['primaryDecision'];
+    $report = $result['report'];
+
+    if (isset($primaryDecision['action'])) {
+        echo $primaryDecision['action'], ' ', implode(' ', $primaryDecision['usedContext']), "\n";
+    }
+
+    foreach ($result['stops'] as $stop) {
+        echo "{$stop['action']}\n";
+    }
+
+    echo count($report['signals']), "\n";
+}`, { $primaryDecision: "primary-decision", $report: "decision-report" }),
   responseCurl: sample("curl", "shellscript", `curl --json @- http://127.0.0.1:3000/v1/decide <<'JSON'
 {
   "processor": "authorize.net",
@@ -106,7 +181,7 @@ if ("error" in result) {
     }
   }
 }
-JSON`),
+JSON`, {}, "Sends the same response to `POST /v1/decide`."),
   reportingError: sample("curl", "shellscript", `curl --json @- http://127.0.0.1:3000/v1/inspect <<'JSON'
 {
   "processor": "authorize.net",
@@ -165,37 +240,54 @@ $results = inspectBatch([$request, null]);`, { $results: "batch" }),
   },
   null
 ]
-JSON`),
+JSON`, {}, "Inspects a held transaction and a `null` item in one request."),
   detectJs: sample("JavaScript", "javascript", `import { detectAndInspect } from "@pwngh/decline";
 
-const detected = detectAndInspect({
-  transactionResponse: { responseCode: "4" },
-});
+const responses = [
+  { transactionResponse: { responseCode: "4" } },
+  {
+    transactionResponse: { responseCode: "4" },
+    error: { decline_code: "insufficient_funds" },
+  },
+  { status: "declined" },
+];
 
-if ("detectedOperation" in detected) {
-  console.log(detected.detectedOperation);
+for (const response of responses) {
+  const detected = detectAndInspect(response);
+  console.log("error" in detected ? detected.error : detected.detectedOperation);
 }`, { detected: "detection" }),
   detectPython: sample("Python", "python", `from decline import detect_and_inspect
 
-response = {
-    "transactionResponse": {"responseCode": "4"},
-    "error": {"decline_code": "insufficient_funds"},
-}
-detected = detect_and_inspect(response)
+responses = [
+    {"transactionResponse": {"responseCode": "4"}},
+    {
+        "transactionResponse": {"responseCode": "4"},
+        "error": {"decline_code": "insufficient_funds"},
+    },
+    {"status": "declined"},
+]
 
-error = detected.get("error")
-if error:
-    print(error)`, { detected: "detection" }),
+for response in responses:
+    detected = detect_and_inspect(response)
+    print(detected.get("error") or detected["detectedOperation"])`, { detected: "detection" }),
   detectPhp: sample("PHP", "php", String.raw`<?php
 
 use function Decline\detectAndInspect;
 
 require_once __DIR__ . '/vendor/autoload.php';
 
-$detected = detectAndInspect(['status' => 'declined']);
+$responses = [
+    ['transactionResponse' => ['responseCode' => '4']],
+    [
+        'transactionResponse' => ['responseCode' => '4'],
+        'error' => ['decline_code' => 'insufficient_funds'],
+    ],
+    ['status' => 'declined'],
+];
 
-if (isset($detected['error'])) {
-    echo "{$detected['error']}\n";
+foreach ($responses as $response) {
+    $detected = detectAndInspect($response);
+    echo $detected['error'] ?? $detected['detectedOperation'], "\n";
 }`, { $detected: "detection" }),
   detectCurl: sample("curl", "shellscript", `curl --json @- http://127.0.0.1:3000/v1/inspect/detect <<'JSON'
 {
@@ -220,16 +312,24 @@ curl --json @- http://127.0.0.1:3000/v1/inspect/detect <<'JSON'
 {
   "status": "declined"
 }
-JSON`),
+JSON`, {}, "Sends a response with one matching operation, one with two, and one with none."),
   holdJs: sample("JavaScript", "javascript", codeIn(readme, "JavaScript"), { payment: "hold-payment" }),
   holdPython: sample("Python", "python", codeIn(readme, "Python"), { payment: "hold-payment" }),
   holdPhp: sample("PHP", "php", codeIn(readme, "PHP"), { $payment: "hold-payment" }),
-  codex: sample("Codex", "shellscript", codeIn(registration, "Codex")),
-  claudeCode: sample("Claude Code", "shellscript", codeIn(registration, "Claude Code")),
+  codex: sample("Codex", "shellscript", codeIn(registration, "Codex"), {}, "Adds the server to Codex, then shows its entry."),
+  claudeCode: sample(
+    "Claude Code",
+    "shellscript",
+    codeIn(registration, "Claude Code"),
+    {},
+    "Adds the server to Claude Code at user scope, then shows its entry.",
+  ),
   mcpConfig: sample(
     "Cursor and Claude Desktop",
     "json",
     codeIn(registration, "Cursor and Claude Desktop"),
+    {},
+    "Merge this entry into `mcpServers` in Cursor’s MCP settings or Claude Desktop’s advanced configuration.",
   ),
   stripeWebhook: sample("Stripe · JavaScript", "javascript", stripeWebhook.trimEnd()),
   stripeErrorJs: sample("JavaScript", "javascript", `// Inside catch (err)

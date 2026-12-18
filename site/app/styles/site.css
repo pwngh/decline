@@ -555,7 +555,8 @@ a[target="_blank"]:active { color: #0c3c34; }
 .tok-constant { color: #8d411d; }
 .code-block pre a { display: inline; color: #1a0dab; }
 .code-block pre a::after { display: inline-block; margin-inline-start: .2em; vertical-align: -.06em; }
-.start-first { color: var(--muted); font-size: .875rem; }
+/* What the command above does, in one line. */
+.code-line { margin-top: -.5rem; }
 .result { margin: -.35rem 0 1.25rem; }
 .result > summary {
   width: fit-content;
@@ -624,6 +625,29 @@ a[target="_blank"]:active { color: #0c3c34; }
 .fold-skip > .skip-512 { counter-increment: line 512; }
 .json-fold[open] .fold-skip { display: none; }
 
+/* The field and code that decided a line, after the line. The note is generated content, so copies leave it out.
+   On a narrow screen it wraps inside its own box. */
+.l[data-note]::after {
+  content: attr(data-note);
+  display: inline-block;
+  margin-inline-start: .6rem;
+  padding: 0 .45rem;
+  border: 1px solid #a8bfbb;
+  border-radius: .6rem;
+  background: white;
+  color: var(--accent);
+  font: 600 .72rem/1.55 system-ui, sans-serif;
+  white-space: normal;
+}
+/* A field's row and its lines in the result, while the row has focus or the pointer. A marked line leads back. */
+tr[data-row] { cursor: default; }
+tr[data-row]:focus-visible { outline-offset: -3px; }
+tbody > tr.marked { background: #edf6ef; box-shadow: inset 3px 0 0 var(--accent); }
+.l.marked { border-radius: .2rem; background: #e4efe9; cursor: pointer; }
+@media (forced-colors: active) {
+  .l.marked { outline: 1px solid Highlight; }
+}
+
 /* A function's examples: each case shows its call in the chosen language, then what that language prints. */
 .example-tabs { margin-top: 1rem; }
 .example > p { margin: .6rem 0; color: var(--muted); font-size: .85rem; }
@@ -643,6 +667,7 @@ a[target="_blank"]:active { color: #0c3c34; }
 }
 .returns > h4 { margin: 1.5rem 0 .4rem; }
 .returns-note { margin: .6rem 0; color: var(--muted); font-size: .85rem; }
+.try-it { margin: .6rem 0; font-size: .9rem; font-weight: 600; }
 .route { margin: .75rem 0 -.25rem; font-size: .9rem; }
 .method {
   display: inline-block;
@@ -653,7 +678,7 @@ a[target="_blank"]:active { color: #0c3c34; }
   font: 650 .7rem/1.5 var(--mono);
   letter-spacing: .04em;
 }
-.call-note { margin: -.4rem 0 .6rem; color: var(--muted); font-size: .85rem; }
+.call-note, .call-example .code-line { margin: -.4rem 0 .6rem; color: var(--muted); font-size: .85rem; }
 .status-tabs > label { gap: .4rem; grid-auto-flow: column; font-family: var(--mono); font-size: .8rem; }
 .status-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--red); }
 .status-dot.ok { background: var(--accent); }

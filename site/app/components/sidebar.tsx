@@ -51,7 +51,7 @@ const ON_PAGE: Record<string, Record<string, Record<string, string>>> = {
       Adyen: "adyen-checkout",
     },
     "Usage reference": {
-      "Decide a next step": "http-decide",
+      "Decide a next step": "decide",
       "Inspect a response": "http-inspect",
       "MCP setup": "mcp",
       "Integration patterns": "response-contract",

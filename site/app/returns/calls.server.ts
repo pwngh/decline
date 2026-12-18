@@ -44,7 +44,7 @@ function npx() {
 }
 
 /** The local API's address in the README's lookup example. */
-function origin() {
+export function origin() {
   const found = /(http:\/\/127\.0\.0\.1:\d+)/.exec(codeIn(readme, "Local HTTP API", 1))?.[1];
   if (!found) throw new Error("The README's local API example no longer names its address.");
   return found;

@@ -31,6 +31,8 @@ export interface CallSetup {
   install: Partial<Record<Choice, CodeBlock>>;
   /** How each MCP client adds the server. */
   clients: { client: string; block: CodeBlock }[];
+  /** The self-hosted API's address in the curl calls. */
+  api: string;
 }
 
 export interface ReturnExample {

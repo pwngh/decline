@@ -14,13 +14,7 @@ export function HttpApi({ code, results, statusCodes, decideSince }: InstallProp
         The API runs locally on the catalog in the checkout.
       </p>
       <Code {...code.startServer} />
-      <p>
-        Clones the repository and starts the API at <code>http://127.0.0.1:3000</code>. Leave it running.
-      </p>
       <Code {...code.holdLookup} />
-      <p>
-        Looks up Authorize.net response code <code>4</code> by its exact field.
-      </p>
       <Result blocks={results.holdLookup} />
       <p>
         <Inline text={statusCodes} />
@@ -45,7 +39,7 @@ export function HttpApi({ code, results, statusCodes, decideSince }: InstallProp
           [
             <code>GET /v1/decide</code>,
             "The next step for one code.",
-            <a href={to("docs/#http-decide")}>Get the next step for a code</a>,
+            <a href={to("docs/#http-decide")}>Get the next step for a code over HTTP</a>,
           ],
           [
             <code>POST /v1/decide</code>,

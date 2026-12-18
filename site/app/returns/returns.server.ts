@@ -8,7 +8,7 @@ import { DETECT_INTRO, LOOKUP_NOTE, NEVER_SHOWN, ROWS, type ReturnRow } from "..
 import { highlight } from "../highlight.server.ts";
 import { installCommand } from "../markdown.server.ts";
 import type { Choice } from "../language.ts";
-import { calls, MCP_CLIENTS, type CallCode } from "./calls.server.ts";
+import { calls, MCP_CLIENTS, origin, type CallCode } from "./calls.server.ts";
 import examples from "./examples.json";
 import { folds } from "./fold.ts";
 import { cli, http, mcp, type Answer, type Exchange } from "./programs.server.ts";
@@ -29,12 +29,29 @@ interface BlockOptions {
   answer?: readonly string[];
   /** The examples.json id, for a function's example. */
   example?: string;
+  /** A note for the line of each path, such as the field that decided it. */
+  notes?: Record<string, string>;
+  /** For each row of the function's fields table, the paths its field can have. The first one in the result counts. */
+  rows?: Record<string, readonly string[]>;
 }
 
 /** A result for `JsonView`: the library's JSON, highlighted once and cut into lines and folds. */
-export function jsonBlock(label: string, value: unknown, { fold = [], answer = [], example }: BlockOptions = {}): JsonBlock {
+export function jsonBlock(
+  label: string,
+  value: unknown,
+  { fold = [], answer = [], example, notes = {}, rows = {} }: BlockOptions = {},
+): JsonBlock {
   const { layout, segments } = folds(value, fold, answer);
   if (layout.lines.length > 999) throw new Error(`${label} has ${layout.lines.length} lines; line numbers fit 999`);
+  const noted = Object.entries(notes).map(([path, note]): [number, string] => {
+    const place = layout.paths.get(path);
+    if (!place || place.first !== place.last) throw new Error(`${label}: a note names ${path}, which is not one line`);
+    return [place.first, note];
+  });
+  const spans = Object.entries(rows).flatMap(([row, paths]): [string, [number, number]][] => {
+    const place = paths.map((path) => layout.paths.get(path)).find((found) => found !== undefined);
+    return place ? [[row, [place.first, place.last]]] : [];
+  });
   const html = highlight(layout.text, "json").split("\n");
   if (html.length !== layout.lines.length) throw new Error(`${label}: the highlighter changed the line count`);
   const plain: string[] = [];
@@ -49,7 +66,13 @@ export function jsonBlock(label: string, value: unknown, { fold = [], answer = [
     return { fold: { path, summary: html[line - 1]!, hidden: html.slice(from - 1, to), ...(same ? { same } : {}) } };
   });
   if (plain.join("\n") !== layout.text) throw new Error(`${label}: the folds lost lines`);
-  return { label, ...(example ? { example } : {}), segments: cut };
+  return {
+    label,
+    ...(example ? { example } : {}),
+    segments: cut,
+    ...(noted.length ? { notes: noted } : {}),
+    ...(spans.length ? { rows: Object.fromEntries(spans) } : {}),
+  };
 }
 
 // The checks read plain JSON.
@@ -119,19 +142,26 @@ function title(status: number, body: Value) {
   return `${status} ${name}`;
 }
 
-/** The statuses a route answers besides the example's own, each from a request that gets it. */
+/**
+ * The statuses a route answers besides the example's own, each from a request that gets it: a query the route
+ * does not take, then a path no route serves or a method the route does not take.
+ */
 function others(exchange: Exchange): { exchange: Exchange; note?: string }[] {
-  const wrong = { ...exchange, path: exchange.path.replace("/v1/", "/v2/") };
+  const path = exchange.path.split("?")[0]!;
   const found: { exchange: Exchange; note?: string }[] = [];
-  if (!(exchange.method === "GET" && exchange.path.startsWith("/v1/decide"))) {
+  // GET /v1/decide reads its query, so it has no query to refuse.
+  if (!(exchange.method === "GET" && path === "/v1/decide")) {
     found.push({ exchange: { ...exchange, path: `${exchange.path}?debug=1` } });
   }
-  found.push({ exchange: wrong });
-  if (exchange.method === "POST" && exchange.path === "/v1/decide") {
+  if (exchange.method === "GET") {
+    found.push({ exchange: { method: "GET", path: path.replace("/v1/", "/v2/") } });
+  } else if (path === "/v1/decide") {
     found.push({
-      exchange: { method: "PUT", path: "/v1/decide" },
+      exchange: { method: "PUT", path },
       note: "Servers before 0.74.0 have no POST /v1/decide and answer this.",
     });
+  } else {
+    found.push({ exchange: { method: "GET", path } });
   }
   return found;
 }
@@ -144,6 +174,12 @@ for (const [, list] of entries) {
     values.set(entry.id, checked(entry, run(entry)));
     codes.set(entry.id, calls({ call: entry.call!, input: entry.input, select: entry.select }));
   }
+}
+
+/** What the JavaScript client returns for an examples.json call, by its id. */
+export function exampleValue(id: string) {
+  if (!values.has(id)) throw new Error(`examples.json has no ${id}`);
+  return values.get(id);
 }
 
 // One MCP server and one HTTP server answer every example's call.
@@ -160,6 +196,7 @@ const answerOf = new Map<string, Answer>(requests.map(({ exchange }, i) => [key(
 export const CALL_SETUP: CallSetup = {
   install: Object.fromEntries((["JavaScript", "Python", "PHP"] as const).map((choice) => [choice, shell("Shell", installCommand(choice))])),
   clients: MCP_CLIENTS.map(({ client, code, lang }) => ({ client, block: { label: client, html: highlight(code, lang) } })),
+  api: origin(),
 };
 
 function sample(code: CallCode): Sample {
@@ -177,8 +214,34 @@ function sample(code: CallCode): Sample {
         ...(i ? { block: jsonBlock(`${name} response`, body) } : {}),
       };
     });
+    const titles = found.statuses.map(({ title: name }) => name);
+    if (new Set(titles).size !== titles.length) throw new Error(`${method} ${path} lists a status twice: ${titles.join(", ")}`);
   }
   return found;
+}
+
+/** Where each row of decide()'s table is in a result: at its top, or in the primary decision. */
+const DECIDE_ROWS = Object.fromEntries(
+  ROWS.decide.map(({ name }) => {
+    const key = name.replace(/\[\]$/, "");
+    return [name, [key, `primaryDecision.${key}`]];
+  }),
+);
+
+/** The field and code that decided each action in a decision: its own, or for a stop, its signal's. */
+function decidedBy(value: Value): Record<string, string> {
+  const by = (field: string, code: string) => `decided by ${field} ${code}`;
+  if (Array.isArray(value.stops) && value.report) {
+    const notes: Record<string, string> = {};
+    const primary = value.primaryDecision;
+    if (typeof primary?.action === "string") notes["primaryDecision.action"] = by(primary.field, primary.code);
+    value.stops.forEach((stop: Value, i: number) => {
+      const signal = value.report.signals[stop.signalIndex];
+      notes[`stops.${i}.action`] = by(signal.field, signal.result.code);
+    });
+    return notes;
+  }
+  return typeof value.action === "string" ? { action: by(value.field, value.code) } : {};
 }
 
 function example(fn: FunctionName, entry: Example): ReturnExample {
@@ -216,6 +279,7 @@ function example(fn: FunctionName, entry: Example): ReturnExample {
         fold: moved(entry.fold, group.value),
         answer: moved(entry.answer, group.value),
         ...(group.for.includes("JavaScript") ? { example: entry.id } : {}),
+        ...(fn === "decide" ? { notes: decidedBy(group.value as Value), rows: DECIDE_ROWS } : {}),
       }),
     })),
   };

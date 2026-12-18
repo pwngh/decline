@@ -66,14 +66,8 @@ export function Mcp({ code, decideSince }: InstallProps) {
         <Code {...code.mcpServer} />
         <p>Starts the server over stdio. Each registration below launches this command.</p>
         <Code {...code.codex} />
-        <p>Adds the server to Codex, then shows its entry.</p>
         <Code {...code.claudeCode} />
-        <p>Adds the server to Claude Code at user scope, then shows its entry.</p>
         <Code {...code.mcpConfig} />
-        <p>
-          Merge this entry into <code>mcpServers</code> in Cursor’s MCP settings or Claude Desktop’s advanced
-          configuration.
-        </p>
         <RichTable
           label="MCP conditions"
           columns={["Condition", "Detail"]}

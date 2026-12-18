@@ -1,11 +1,16 @@
-import type { CallSetup, FunctionReturns, Prose, ReturnExample, Sample } from "../returns/types.ts";
+import { useContext } from "react";
+import type { CallSetup, FunctionName, FunctionReturns, Prose, ReturnExample, Sample } from "../returns/types.ts";
 import { to } from "../site.ts";
 import { Code } from "./code.tsx";
 import { Inline } from "./inline.tsx";
 import { JsonView } from "./json-view.tsx";
 import { LanguageTabs } from "./language-tabs.tsx";
+import { ProvenanceContext } from "./provenance.tsx";
 import { RadioTabs } from "./radio-tabs.tsx";
 import { Table } from "./table.tsx";
+
+/** The functions that read a gateway response, which the homepage inspector reads too. */
+const TRY: FunctionName[] = ["decide", "inspect"];
 
 /** Prose whose links lead to parts of the API Reference: on that page by fragment, elsewhere by address. */
 function Text({ prose, reference }: { prose: Prose; reference: boolean }) {
@@ -20,18 +25,38 @@ function Text({ prose, reference }: { prose: Prose; reference: boolean }) {
   );
 }
 
-/** What a function returns: the heading, the fields its table lists, and what they share with another function's. */
+/**
+ * What a function returns: the heading, the fields its table lists, and what they share with another function's.
+ * Off the API Reference it has no heading of its own. Inside a `Provenance`, each row marks its field's lines in
+ * the result shown once the page's scripts run.
+ */
 export function ReturnedFields({ returns, reference = true }: { returns: FunctionReturns; reference?: boolean }) {
   const { name, anchor, rows, intro } = returns;
+  const { linked, live, marked } = useContext(ProvenanceContext);
   return (
     <div className="returns">
-      <h4 id={reference ? `${anchor}-returns` : undefined}>Returns</h4>
+      {reference && <h4 id={`${anchor}-returns`}>Returns</h4>}
       {intro && (
         <p className="returns-intro">
           <Text prose={intro} reference={reference} />
         </p>
       )}
-      <Table label={`${name}() returned fields`} columns={["Field", "Type", "Meaning"]} rows={rows} />
+      <Table
+        label={`${name}() returned fields`}
+        columns={["Field", "Type", "Meaning"]}
+        rows={rows}
+        rowProps={
+          live
+            ? (row) => ({ tabIndex: 0, "data-row": row, ...(row === marked ? { className: "marked" } : {}) })
+            : undefined
+        }
+      />
+      {linked && live && (
+        <p className="step-help">
+          Point at or focus a row to mark its field in the result. <kbd>Enter</kbd> moves between the row and
+          its lines.
+        </p>
+      )}
     </div>
   );
 }
@@ -54,6 +79,11 @@ export function ReturnedExamples({
           <Text prose={note} reference={reference} />
         </p>
       ))}
+      {TRY.includes(returns.name) && (
+        <p className="try-it">
+          <a href={to("")}>Try it with your own response</a>
+        </p>
+      )}
     </div>
   );
 }
@@ -78,8 +108,9 @@ function CallPanel({ sample, name, setup }: { sample: Sample; name: string; setu
       )}
       <Code {...sample.code} lines />
       {sample.route && (
-        <p className="call-note">
-          Start the local API first, as <a href={to("install/#local-api")}>Install</a> shows.
+        <p className="code-line">
+          Calls the self-hosted API at <code>{setup.api}</code>. To start it, see{" "}
+          <a href={to("install/#local-api")}>Install</a>.
         </p>
       )}
       {sample.statuses && (

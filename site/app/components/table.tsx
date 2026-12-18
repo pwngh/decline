@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { Inline } from "./inline.tsx";
+
+type RowProps = HTMLAttributes<HTMLTableRowElement> & Record<`data-${string}`, string>;
 
 interface TableProps {
   label: string;
@@ -8,9 +10,11 @@ interface TableProps {
   rows: string[][];
   /** Turns each name into a button that opens the preview `<preview>-<name>`. */
   preview?: string;
+  /** Attributes for the row of each name, such as a tab stop. */
+  rowProps?: (name: string) => RowProps;
 }
 
-export function Table({ label, columns, rows, preview }: TableProps) {
+export function Table({ label, columns, rows, preview, rowProps }: TableProps) {
   return (
     <div className="table-scroll" role="region" aria-label={label}>
       <table role="table">
@@ -25,7 +29,7 @@ export function Table({ label, columns, rows, preview }: TableProps) {
         </thead>
         <tbody>
           {rows.map(([name, ...cells]) => (
-            <tr key={name}>
+            <tr key={name} {...rowProps?.(name!)}>
               <th scope="row">
                 <code>
                   {preview ? (

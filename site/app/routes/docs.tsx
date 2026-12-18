@@ -1,19 +1,29 @@
 import { PageHeader } from "../components/page-header.tsx";
-import { Clients } from "../docs/clients.tsx";
+import { ClientLookup, Mcp } from "../docs/clients.tsx";
 import { Contract } from "../docs/contract.tsx";
 import { COVERAGE } from "../docs/coverage.server.ts";
 import { Decisions } from "../docs/decisions.tsx";
 import { Inspection } from "../docs/inspection.tsx";
-import { LocalApi } from "../docs/local-api.tsx";
+import { Discovery, RestRequest } from "../docs/local-api.tsx";
 import { PREVIEWS } from "../docs/previews.server.ts";
 import { ProviderSdks } from "../docs/provider-sdks.tsx";
 import { RESULTS } from "../docs/results.server.ts";
-import { CODE, STATUS_CODES } from "../docs/samples.server.ts";
-import { pageMeta } from "../site.ts";
+import { CODE, DETECT_PRINTS, STATUS_CODES } from "../docs/samples.server.ts";
+import { CALL_SETUP, RETURNS } from "../returns/returns.server.ts";
+import { pageMeta, to } from "../site.ts";
 import type { Route } from "./+types/docs";
 
 export function loader() {
-  return { code: CODE, results: RESULTS, previews: PREVIEWS, coverage: COVERAGE, statusCodes: STATUS_CODES };
+  return {
+    code: CODE,
+    results: RESULTS,
+    previews: PREVIEWS,
+    coverage: COVERAGE,
+    statusCodes: STATUS_CODES,
+    returns: { decide: RETURNS.decide },
+    setup: CALL_SETUP,
+    detectPrints: DETECT_PRINTS,
+  };
 }
 
 export function meta() {
@@ -29,13 +39,20 @@ export default function Docs({ loaderData }: Route.ComponentProps) {
     <>
       <PageHeader section="Getting Started" title="API &amp; Client Usage" />
       <p className="lead">
-        Look up the code in the field that produced it. The local HTTP API and offline clients return the
-        same match.
+        Get the next step for a gateway response, or for one code in the field that produced it, with its
+        sources. The JavaScript, Python and PHP clients run locally and return the same match as the
+        self-hosted HTTP API.
       </p>
-      <LocalApi {...loaderData} />
+      <p>
+        The curl examples call the self-hosted API at <code>{loaderData.setup.api}</code>. To start it, see{" "}
+        <a href={to("install/#local-api")}>Install</a>.
+      </p>
       <Decisions {...loaderData} />
+      <RestRequest {...loaderData} />
+      <ClientLookup {...loaderData} />
+      <Discovery {...loaderData} />
       <Inspection {...loaderData} />
-      <Clients {...loaderData} />
+      <Mcp {...loaderData} />
       <ProviderSdks {...loaderData} />
       <Contract {...loaderData} />
     </>

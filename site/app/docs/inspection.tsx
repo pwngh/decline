@@ -1,9 +1,10 @@
 import { Code, Result } from "../components/code.tsx";
-import { StartServerFirst } from "./local-api.tsx";
+import { Inline } from "../components/inline.tsx";
+import { LanguageTabs } from "../components/language-tabs.tsx";
 import type { DocsProps } from "./props.ts";
 
 /** Inspecting one response, a batch, or a response of unknown origin. */
-export function Inspection({ code, results }: DocsProps) {
+export function Inspection({ code, results, detectPrints }: DocsProps) {
   return (
     <>
       <section>
@@ -13,7 +14,6 @@ export function Inspection({ code, results }: DocsProps) {
           <code>inspect</code>. Send at most 64 KiB of UTF-8 JSON. This example inspects a reporting error
           returned by Authorize.net.
         </p>
-        <StartServerFirst />
         <Code {...code.reportingError} />
         <Result blocks={results.reportingError} />
         <p>
@@ -31,12 +31,14 @@ export function Inspection({ code, results }: DocsProps) {
           larger batch returns <code>{"{error: \"invalid_input\"}"}</code> for the whole batch and HTTP
           returns status 413. Send the array directly as the JSON body.
         </p>
-        <div className="example-grid">
-          <Code {...code.batchJs} />
-          <Code {...code.batchPython} />
-          <Code {...code.batchPhp} />
-        </div>
-        <StartServerFirst />
+        <LanguageTabs
+          name="inspect-batch-language"
+          samples={[
+            { choice: "JavaScript", panel: <Code {...code.batchJs} /> },
+            { choice: "Python", panel: <Code {...code.batchPython} /> },
+            { choice: "PHP", panel: <Code {...code.batchPhp} /> },
+          ]}
+        />
         <Code {...code.batchCurl} />
       </section>
       <section id="inspect-detect">
@@ -48,12 +50,17 @@ export function Inspection({ code, results }: DocsProps) {
           <code>inspect</code> with it explicitly. The HTTP endpoint accepts the response object as its JSON
           body and returns 400 for either detection error.
         </p>
-        <div className="example-grid">
-          <Code {...code.detectJs} />
-          <Code {...code.detectPython} />
-          <Code {...code.detectPhp} />
-        </div>
-        <StartServerFirst />
+        <LanguageTabs
+          name="inspect-detect-language"
+          samples={[
+            { choice: "JavaScript", panel: <Code {...code.detectJs} /> },
+            { choice: "Python", panel: <Code {...code.detectPython} /> },
+            { choice: "PHP", panel: <Code {...code.detectPhp} /> },
+          ]}
+        />
+        <p className="code-line">
+          <Inline text={detectPrints} />
+        </p>
         <Code {...code.detectCurl} />
       </section>
     </>

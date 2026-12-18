@@ -1,5 +1,6 @@
 import { Code, Result } from "../components/code.tsx";
 import { ExternalLink } from "../components/external-link.tsx";
+import { LanguageTabs } from "../components/language-tabs.tsx";
 import { to } from "../site.ts";
 import type { DocsProps } from "./props.ts";
 
@@ -117,11 +118,14 @@ export function ProviderSdks({ code, results }: DocsProps) {
         Python’s <code>err.json_body</code> already includes the outer <code>error</code> key. Pass that
         dictionary as one argument.
       </p>
-      <div className="example-grid">
-        <Code {...code.stripeErrorJs} />
-        <Code {...code.stripeErrorPython} />
-        <Code {...code.stripeErrorPhp} />
-      </div>
+      <LanguageTabs
+        name="stripe-exceptions-language"
+        samples={[
+          { choice: "JavaScript", panel: <Code {...code.stripeErrorJs} /> },
+          { choice: "Python", panel: <Code {...code.stripeErrorPython} /> },
+          { choice: "PHP", panel: <Code {...code.stripeErrorPhp} /> },
+        ]}
+      />
       <Result blocks={results.stripeError} />
       <p>
         The webhook and exception examples each return one lookup. Before a retry, get a{" "}
