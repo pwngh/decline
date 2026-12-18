@@ -524,6 +524,7 @@ def check_band_more(browser, site):
     page.goto(site)
     started(page)
     show(page, "JSON")
+    page.get_by_role("radio", name="Raw").check()
     result = json.loads(page.locator(".receipt-panel pre code").inner_text())
     show(page, "Summary")
     advice = next(signal["result"]["processorText"] for signal in result["report"]["signals"]
