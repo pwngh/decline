@@ -229,8 +229,10 @@
   font-size: .9rem;
 }
 .search-actions { padding-top: .65rem; border-top: 1px solid var(--rule); }
-/* Copy summary counts only its longest word when the row breaks, so the buttons keep one row and its label wraps first. */
-.search-actions .search-summary { flex: 1 1 0; max-width: max-content; }
+/* Copy summary counts only its longest word when the row breaks, so the buttons keep one row and its label wraps first.
+   Its label breaks only between words: under the dialog's overflow-wrap it would count one letter and narrow to a
+   column. */
+.search-actions .search-summary { flex: 1 1 0; max-width: max-content; overflow-wrap: break-word; }
 .search-dialog :is(.search-open, .search-compare):enabled {
   border-color: transparent;
   background: var(--ink);
@@ -286,6 +288,8 @@
   .search-note { padding-top: 0; }
   .search-layout .search-actions { padding-top: .35rem; }
   .compare-picks [role=group] { max-height: 4.75rem; overflow-y: auto; }
+  /* Compare sits beside the first picked code, so it stays in view under two rows of actions. */
+  .compare-picks { align-items: flex-start; }
 }
 
 @media (forced-colors: active) {
