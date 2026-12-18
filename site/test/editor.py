@@ -408,7 +408,16 @@ def check_box_scroll_keeps_the_page(browser, site):
         box(page).hover()
         page.mouse.wheel(0, wheel)
         page.wait_for_timeout(600)
-        assert page.evaluate("scrollY") == before, (end, before, page.evaluate("scrollY"))
+        after = page.evaluate("scrollY")
+        if after != before:
+            # Say what the browser reports about its pointer and where the box was, to tell a missing rule from a
+            # box that could not scroll.
+            state = box(page).evaluate("""node => ({
+                fine: matchMedia("(hover: hover) and (pointer: fine)").matches,
+                overscroll: getComputedStyle(node).overscrollBehaviorY,
+                overflow: getComputedStyle(node).overflowY,
+                top: node.scrollTop, height: node.scrollHeight, shown: node.clientHeight})""")
+            raise AssertionError((end, before, after, state))
     assert not problems, problems
     page.close()
 
