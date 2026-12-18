@@ -10,6 +10,7 @@ import { inspectTarget, openSearch } from "../components/search.tsx";
 import { label } from "../content/catalog.ts";
 import { ACTIONS } from "../content/meanings.ts";
 import { COVERAGE, EXAMPLES, INSTALL, MATCHED, PAIRS, STATUS, type Side } from "../home/home.server.ts";
+import { Barcode, seedOf } from "../inspect/barcode.tsx";
 import { pageMeta, to } from "../site.ts";
 import "../styles/home.css";
 import type { Route } from "./+types/home";
@@ -135,7 +136,7 @@ export default function Home({ loaderData: { examples, pairs, matched, install, 
         <Inspector
           examples={examples}
           link={link}
-          decorated
+          decorated={(view) => <Barcode seed={seedOf(view)} />}
           level={2}
           target
           onSearch={(query, from) => openSearch({ query, picks: [] }, from)}
@@ -172,9 +173,11 @@ export default function Home({ loaderData: { examples, pairs, matched, install, 
 
         <section id="install" aria-labelledby="install-heading">
           <h2 id="install-heading">Install</h2>
+          {/* Each run of text is one string, so the page holds no markers between its parts. */}
           <p className="status">
-            Catalog <code>{status.version}</code> · {status.codes.toLocaleString("en-US")} codes · {status.providers} processors and
-            standards · <a href={to("reference/")}>API reference</a>
+            Catalog <code>{status.version}</code>
+            {` · ${status.codes.toLocaleString("en-US")} codes · ${status.providers} processors and standards · `}
+            <a href={to("reference/")}>API reference</a>
           </p>
           <LanguageTabs
             name="client"
@@ -197,8 +200,10 @@ export default function Home({ loaderData: { examples, pairs, matched, install, 
             }))}
           />
           <p className="registries">
-            Published packages · <ExternalLink href="https://www.npmjs.com/package/@pwngh/decline">npm</ExternalLink> ·{" "}
-            <ExternalLink href="https://pypi.org/project/decline/">PyPI</ExternalLink> ·{" "}
+            Published packages · <ExternalLink href="https://www.npmjs.com/package/@pwngh/decline">npm</ExternalLink>
+            {" · "}
+            <ExternalLink href="https://pypi.org/project/decline/">PyPI</ExternalLink>
+            {" · "}
             <ExternalLink href="https://packagist.org/packages/pwngh/decline">Packagist</ExternalLink>
           </p>
           <h3>{`${providers.length} processors and standards`}</h3>

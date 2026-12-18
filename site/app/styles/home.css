@@ -49,7 +49,7 @@
 .home .inspector { width: min(100%, 44.6rem); margin: auto; }
 
 /*
- * The receipt's torn bottom edge and the barcode on its ticket line. The paper and its shadow are drawn
+ * The receipt's torn bottom edge. The paper and its shadow are drawn
  * behind the receipt, because a filter on the receipt itself would hold its copy notices inside it.
  */
 .receipt.decorated {
@@ -70,16 +70,8 @@
     conic-gradient(from 315deg at 50% 100%, white 90deg, transparent 0) 0 100% / 16px 8px repeat-x;
   filter: drop-shadow(0 1px 1px #1a2a2212) drop-shadow(0 7px 14px #312e1d10);
 }
-.receipt.decorated .ticket::after {
-  content: "";
-  flex: 0 1 5.9rem;
-  min-width: 1.25rem;
-  height: 1.4rem;
-  margin-left: auto;
-  background: repeating-linear-gradient(90deg, #243430 0 2px, transparent 2px 3px,
-    #243430 3px 4px, transparent 4px 7px, #243430 7px 11px, transparent 11px 13px,
-    #243430 13px 14px, transparent 14px 16px, #243430 16px 18px, transparent 18px 22px);
-}
+/* The barcode drawn by inspect/barcode.tsx: one dashed line, whose dashes are the bars. It shrinks on a narrow line. */
+.barcode { min-width: 1.25rem; height: 1.4rem; margin-left: auto; stroke: #243430; stroke-width: 24; }
 
 .home section { scroll-margin-top: 1.5rem; }
 .home main h2 {
@@ -140,6 +132,7 @@
   .radio-tabs > label { border-bottom-color: Canvas; }
   .radio-tabs > input:checked + label { border-bottom-color: Highlight; }
   #compare label.matches-receipt::after { background: CanvasText; forced-color-adjust: none; }
+  .barcode { stroke: CanvasText; }
 }
 .radio-tabs > input:not(:checked) + label + .radio-panel { display: none; }
 .radio-panel { order: 1; flex-basis: 100%; min-width: 0; }
@@ -260,5 +253,4 @@
   .mast .wrap { gap: 0 .5rem; }
   .mast .brand .wordmark { width: 5.25rem; }
   .hero p { font-size: .8125rem; text-wrap: balance; }
-  .ticket::after { flex-basis: 2.6rem; }
 }
