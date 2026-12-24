@@ -32,6 +32,9 @@ export interface Kept {
   keep: boolean;
 }
 
+/** A run of numbers with spaces between them, as a card or a phone number is written, or a word. */
+const WORD = /(?<!\S)[+(]?\d[\d().-]*(?:\s[\d().-]+)+(?![A-Za-z0-9])|\S+/gu;
+
 /**
  * The words a detector trips outside every key and value, such as an email in a comment or before the JSON, or a
  * token in a curl command's header. A value that a later same key replaced is masked whole, whatever it holds.
@@ -42,7 +45,7 @@ function around(read: Read, text: string, leaves: Leaf[]): Span[] {
   const out: Span[] = [];
   let from = 0;
   const words = (to: number) => {
-    for (const { 0: word, index } of text.slice(from, to).matchAll(/\S+/gu)) {
+    for (const { 0: word, index } of text.slice(from, to).matchAll(WORD)) {
       if (detected(word)) out.push({ start: from + index, end: from + index + word.length, line: 0, column: 0 });
     }
   };

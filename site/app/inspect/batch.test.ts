@@ -112,6 +112,12 @@ describe("the descent", () => {
   });
 });
 
+test("an emoji on one line does not move the places on the next", () => {
+  const text = '{"a":"\u{1f4b3}"}\n{"email":"ada@example.com"}';
+  const second = lines(text)!.reads[1]!.spans.get("$.email")!.value;
+  assert.equal(text.slice(second.start, second.end), '"ada@example.com"');
+});
+
 describe("nested reads", () => {
   test("the webhook's transaction is read at once, and says where from", () => {
     const view = viewOf(inspect(WEBHOOK), "decision");

@@ -31,9 +31,9 @@ const DETECTORS = [
 /** 12 or more letters and digits in a row, mixing both. */
 const mixed = (text: string) => [...text.matchAll(/[A-Za-z0-9]{12,}/gu)].some(([run]) => /\d/u.test(run) && /[A-Za-z]/u.test(run));
 
-/** Whether a value has the shape of personal data or an identifier. */
+/** Whether a value has the shape of personal data or an identifier. One too long to be a word or a code counts as one. */
 export function detected(text: string) {
-  return mixed(text) || DETECTORS.some((detector) => detector.test(text));
+  return text.length > 256 || mixed(text) || DETECTORS.some((detector) => detector.test(text));
 }
 
 const looksLikeCode = (value: unknown) =>

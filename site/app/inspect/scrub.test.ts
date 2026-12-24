@@ -38,6 +38,14 @@ test("what a detector trips outside every key and value is masked too", () => {
   assert.equal(shown(`curl https://x.test/v1 -H 'Authorization: Bearer sk_test_12' -d '{"a":true}'`), `curl https://x.test/v1 -H 'Authorization: Bearer • -d '{"a":true}'`);
 });
 
+test("a number written with spaces is one word, and a long word is masked without a search", () => {
+  assert.equal(shown('card 4111 1111 1111 1111: {"a":true}'), 'card •: {"a":true}');
+  assert.equal(shown('call +1 (555) 010-9999 {"a":true} // took 12 ms'), 'call • {"a":true} // took 12 ms');
+  const start = performance.now();
+  assert.equal(shown(`{"a":true} // ${"x".repeat(32_000)}`), '{"a":true} // •');
+  assert.ok(performance.now() - start < 200);
+});
+
 test("a value read as a catalog code is kept, even one a detector trips", () => {
   // 23 letters in a row trip the detector for tokens.
   assert.deepEqual(masked({ code: "authentication_required" }, { "$.code": true }).values, []);
