@@ -255,7 +255,8 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
     }
     case "pick": {
       const list = state.view?.kind === "matches" ? state.view : state.list?.view;
-      if (!list) return unchanged;
+      // A list from text or an operation since changed is out of date, and must not drop the read of the new one.
+      if (!list || state.read?.text !== state.text || state.read.operation !== ui.operation) return unchanged;
       return submit({ ...state, list: { view: list, picked: event.id } }, "pick", { text: "", operation: "", pick: event.id });
     }
     case "part":
@@ -307,8 +308,8 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
         };
       }
       // A link to several rows lists them with the first picked, and empties the box, as an old link does.
-      if (phase.cause === "link" && view.kind === "matches") {
-        const listed = { ...state, view, text: "", ui: { operation: "", chosen: false }, read: null };
+      if (phase.cause === "link" && view.kind === "matches" && !view.unresolved) {
+        const listed = { ...state, view, text: "", ui: { operation: "", chosen: false }, read: { text: "", operation: "" } };
         return reduce(listed, { type: "pick", id: view.matches[0]!.id });
       }
       const owed = state.commit?.ticket === event.ticket ? state.commit.cause : undefined;
@@ -329,7 +330,8 @@ export function reduce(state: State, event: Event): { state: State; effects: Eff
       }
       // A loaded row or a link puts the text it was read from in the box, without reading it again.
       const loaded = view.kind === "decision" ? view.loaded : undefined;
-      const next = loaded ? { ...state, text: loaded.text, ui: { operation: loaded.operation, chosen: false } } : state;
+      let next = loaded ? { ...state, text: loaded.text, ui: { operation: loaded.operation, chosen: false } } : state;
+      if (phase.cause === "link" && view.kind === "matches") next = { ...state, text: "", ui: { operation: "", chosen: false } };
       return {
         state: {
           ...next,

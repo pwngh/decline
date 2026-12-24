@@ -9,6 +9,8 @@ import { bindings, catalogFields } from "./vocabulary.ts";
 
 /** A link holds at most this many fields. */
 const ITEMS = 32;
+/** The last item of an array a link names. */
+const LAST = 999;
 
 const INVALID: MessageView = {
   kind: "message",
@@ -23,6 +25,7 @@ const TABS: Partial<Record<string, Tab>> = { summary: "Summary", json: "JSON", c
  * rest. A link names the operation when deciding those codes alone gives the receipt's result, else it lists
  * them as catalog rows of the API. A field decision is one row. A decision with no catalog code has no link.
  * `rows` keeps a link to rows: a response that needed an operation's literal to decide, or one not read as JSON.
+ * Rows of a response with no primary say its outcome was unresolved, as a row alone would give its own meaning.
  */
 export function shareSpec(engine: Engine, view: DecisionView, rows = false): ShareSpec | undefined {
   const { call, result } = view;
@@ -43,11 +46,12 @@ export function shareSpec(engine: Engine, view: DecisionView, rows = false): Sha
   if (!items.length) return;
   const response = {};
   for (const { field, index, code } of items) put(response, field, index, code);
-  if (!rows && items.length === signals.length && items.length <= ITEMS && same(engine.decide({ ...call, response }), result)) {
+  const near = items.every(({ index = 0 }) => index <= LAST);
+  if (!rows && near && items.length === signals.length && items.length <= ITEMS && same(engine.decide({ ...call, response }), result)) {
     return { mode: "response", processor: call.processor, operation: call.operation!, items, omitted: 0, version };
   }
-  const kept = items.slice(0, ITEMS);
-  return { mode: "rows", processor, api, items: kept, omitted: signals.length - kept.length, version };
+  const kept = items.slice(0, ITEMS).map(({ index, ...item }) => (index !== undefined && index <= LAST ? { ...item, index } : item));
+  return { mode: "rows", processor, api, items: kept, omitted: signals.length - kept.length, ...(!primary && { unresolved: true }), version };
 }
 
 const decode = (text: string) => {
@@ -82,7 +86,16 @@ export function readLink(engine: Engine, fragment: string): { share: ShareSpec; 
   if (!TABS[tab] || !/^[A-Za-z0-9.-]{1,16}$/u.test(version)) return INVALID;
   const binding = rows ? undefined : Object.entries(engine.bindings).find(([name, found]) => found.processor === processor && name.endsWith(`.${operation}`))?.[1];
   const fields = rows ? catalogFields(engine.scopes, processor, api!) : binding ? bindings(processor, operation!) : [];
-  const share: ShareSpec = { mode: rows ? "rows" : "response", processor, ...(rows ? { api } : { operation }), items: [], omitted: 0, version };
+  const unresolved = rows && all("u").includes("1");
+  const share: ShareSpec = {
+    mode: rows ? "rows" : "response",
+    processor,
+    ...(rows ? { api } : { operation }),
+    items: [],
+    omitted: 0,
+    ...(unresolved && { unresolved }),
+    version,
+  };
   for (const item of items) {
     const [rawField = "", rawCode = "", index, ...rest] = item.split(":");
     const field = decode(rawField);

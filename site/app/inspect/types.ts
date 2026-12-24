@@ -82,6 +82,8 @@ export interface ShareSpec {
   items: { field: string; code: string; index?: number }[];
   /** The fields read that the link leaves out: values without a catalog code, and any past 32. */
   omitted: number;
+  /** The response's outcome was unresolved, so none of its rows is offered as the outcome. */
+  unresolved?: boolean;
   /** The catalog version that decided the view. */
   version: string;
 }
@@ -271,13 +273,19 @@ export interface MatchesView {
   parts?: Part[];
   /** True when the input was a bare code rather than a field and value. */
   bare: boolean;
-  /** True for the rows an old `#inspect=` link names. */
+  /** True for the rows a link names. */
   shared?: boolean;
+  /** What the list says above its rows, where that is not one of the usual lines. */
+  intro?: string;
+  /** True for a link to a response whose outcome was unresolved: no row is picked for the person. */
+  unresolved?: boolean;
   /**
    * For a response the library did not recognize, how many of its values have rows. Above one, the
    * rows are fields the response carries together, not candidates for one value.
    */
   values?: number;
+  /** True when a key matched under parents its field does not have, as in a logged request. */
+  elsewhere?: boolean;
   matches: Match[];
   /** For a response read as JSON, what the box shows once focus leaves it, with the codes matched kept. */
   settle?: Settle;

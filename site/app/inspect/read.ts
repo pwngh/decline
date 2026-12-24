@@ -205,6 +205,11 @@ function parse(text: string, start: number, end: number, wrapped: boolean, start
       if (text[pos] !== ":" || pos >= end) throw new Failure(pos >= end ? end : pos, "a colon");
       pos++;
       const child = path + step(name);
+      // The last of two same keys wins, so what the first one held is gone, and its places with it.
+      const held = Object.hasOwn(out, name) ? out[name] : undefined;
+      if (held && typeof held === "object") {
+        for (const old of spans.keys()) if (old.startsWith(`${child}.`) || old.startsWith(`${child}[`)) spans.delete(old);
+      }
       Object.defineProperty(out, name, { value: value(child), enumerable: true, writable: true, configurable: true });
       spans.set(child, { key: span(from, to), value: spans.get(child)!.value });
       skip();

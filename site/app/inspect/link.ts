@@ -4,13 +4,13 @@
 import { plural } from "./outcome.ts";
 import type { ShareSpec } from "./types.ts";
 
-export function formatLink({ mode, processor, operation, api, items, version }: ShareSpec, { tab, base }: { tab: string; base: string }, origin: string) {
+export function formatLink({ mode, processor, operation, api, items, unresolved, version }: ShareSpec, { tab, base }: { tab: string; base: string }, origin: string) {
   const rows = mode === "rows";
   const scope = rows ? `a=${encodeURIComponent(api!)}` : `o=${operation}`;
   const fields = items.map(
     ({ field, code, index }) => `&${rows ? "r" : "f"}=${encodeURIComponent(field)}:${encodeURIComponent(code)}${index === undefined ? "" : `:${index}`}`,
   );
-  return `${origin}${base}#receipt=1&p=${encodeURIComponent(processor)}&${scope}${fields.join("")}&t=${tab.toLowerCase()}&c=${version}`;
+  return `${origin}${base}#receipt=1&p=${encodeURIComponent(processor)}&${scope}${fields.join("")}${unresolved ? "&u=1" : ""}&t=${tab.toLowerCase()}&c=${version}`;
 }
 
 /** What Copy link says it copied, and how many fields the link leaves out. */

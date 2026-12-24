@@ -214,6 +214,15 @@ describe("errors", () => {
   });
 });
 
+test("the last of two same keys wins, and the places of what the first one held go", () => {
+  for (const [last, places] of [["null", []], ["2", []], ['{"b":3}', ["$.m.b"]]] as const) {
+    const { value, spans } = read(`{"m":{"a":[1]},"mm":{"a":1},"m":${last}}`);
+    assert.deepEqual(value, { m: JSON.parse(last), mm: { a: 1 } });
+    assert.deepEqual([...spans.keys()].filter((path) => /^\$\.m[.[]/u.test(path)), places);
+    assert.ok(spans.has("$.mm.a"));
+  }
+});
+
 // The reader's time budget at the length limit. On CI runners this test measured several times slower than on a
 // laptop, so CI gets four times as long.
 const BUDGET = process.env.CI ? 60 : 15;

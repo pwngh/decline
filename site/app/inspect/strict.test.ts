@@ -43,6 +43,7 @@ test("only values shaped like codes pass", () => {
   for (const value of ["192.168.0.1", "2001:db8::1", "123e4567-e89b-12d3-a456-426614174000", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9", "ab12cd34ef56"]) {
     assert.equal(strictCode(value), false, value);
   }
+  for (const value of ["customer_1735", "order-20931", "user4411"]) assert.equal(strictCode(value), false, value);
   for (const value of ["", " 2001", "a".repeat(25), true, null, {}]) assert.equal(strictCode(value), false, String(value));
   for (const value of ["2001", "R10", "do_not_honor", 21, "05"]) assert.equal(strictCode(value), true, String(value));
 });

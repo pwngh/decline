@@ -85,6 +85,37 @@ def check_examples_drop_pending_reads(browser, site):
     page.close()
 
 
+def check_late_file_never_replaces(browser, site):
+    """A file that is slow to read is dropped once something newer is in the box, and the last file opened wins."""
+    page = browser.new_page()
+    page.goto(site)
+    started(page)
+    page.evaluate("""() => {
+        const text = Blob.prototype.text;
+        Blob.prototype.text = async function () {
+            await new Promise((done) => setTimeout(done, this.size > 60 ? 600 : 0));
+            return text.call(this);
+        };
+    }""")
+    box = page.get_by_role("textbox", name=BOX)
+    lost = json.dumps({"error": {"decline_code": "lost_card"}})
+    slow = {"name": "slow.json", "mimeType": "application/json", "buffer": STRIPE.encode()}
+    fast = {"name": "fast.json", "mimeType": "application/json", "buffer": lost.encode()}
+    assert len(STRIPE) > 60 >= len(lost)
+    picker = page.locator(".inspector input[type=file]")
+    for newer in (lambda: box.fill(lost), lambda: picker.set_input_files(fast)):
+        picker.set_input_files(slow)
+        newer()
+        expect(page.locator(".receipt .outcome")).to_contain_text("Lost or stolen")
+        page.wait_for_timeout(800)
+        expect(box).to_have_value(lost)
+        page.get_by_role("button", name="Clear").click()
+    # On its own, the slow file is read.
+    picker.set_input_files(slow)
+    expect(box).to_have_value(STRIPE)
+    page.close()
+
+
 def check_copy_notice_in_view(browser, site):
     """The receipt's copy notice shows in the window, not at the bottom of the receipt."""
     context = browser.new_context(viewport={"width": 1280, "height": 900}, **CLIPBOARD)
@@ -139,7 +170,7 @@ def main():
         with sync_playwright() as driver:
             browser = launch(driver)
             for check in (check_offline_after_warm_up, check_early_input, check_examples_drop_pending_reads,
-                          check_copy_notice_in_view, check_long_scope_fits, check_old_homepage_addresses):
+                          check_late_file_never_replaces, check_copy_notice_in_view, check_long_scope_fits, check_old_homepage_addresses):
                 try:
                     check(browser, site)
                     print(check.__name__.replace("_", " "), "passed")
