@@ -223,16 +223,17 @@ test("the last of two same keys wins, and the places of what the first one held 
   }
 });
 
+// The reader's time budget at the length limit. On CI runners this test measured several times slower than on a
+// laptop, so CI gets four times as long.
+const BUDGET = process.env.CI ? 60 : 15;
+
 test("a text of same keys reads in one pass", () => {
   const text = `{${Array.from({ length: 2_000 }, (_, i) => `"k${i}":1`).join(",")},${Array(1_900).fill('"a":{"b":1}').join(",")}}`;
   const start = performance.now();
   assert.equal(read(text).replaced.length, 1_899);
-  assert.ok(performance.now() - start < 150);
+  // Searching every place for each key took 30 times as long.
+  assert.ok(performance.now() - start < BUDGET * 10);
 });
-
-// The reader's time budget at the length limit. On CI runners this test measured several times slower than on a
-// laptop, so CI gets four times as long.
-const BUDGET = process.env.CI ? 60 : 15;
 
 test(`reads 32,768 characters within ${BUDGET} ms`, () => {
   const items = Array.from({ length: 400 }, (_, i) => ({
