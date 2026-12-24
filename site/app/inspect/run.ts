@@ -254,7 +254,7 @@ const stops = (match: Match) => STOPS.has(match.action);
  * together, so any stop comes first. A key under parents its field does not have, as in a logged request,
  * may say nothing about the outcome, so its row is only offered.
  */
-function fieldMatches(engine: Engine, json: object): Omit<MatchesView, "kind" | "bare"> {
+function fieldMatches(engine: Engine, json: object, fits: (scope: { processor: string; api: string; field: string }) => boolean = () => true): Omit<MatchesView, "kind" | "bare"> {
   const found: Match[] = [];
   let values = 0;
   let elsewhere = false;
@@ -263,7 +263,7 @@ function fieldMatches(engine: Engine, json: object): Omit<MatchesView, "kind" | 
     const before = found.length;
     for (const scope of engine.scopes) {
       const [processor = "", api = "", field = ""] = scope.split("|");
-      if (lastName(field) !== name) continue;
+      if (lastName(field) !== name || !fits({ processor, api, field })) continue;
       const result = engine.lookup({ processor, api, field, code: String(value) });
       // A key where the field sits is read with the whole response, so the rules on other keys apply.
       // Elsewhere, as in `"error.decline_code": "lost_card"`, it goes under its last name beside its keys.
@@ -521,7 +521,7 @@ function joined(reads: Read[]): Read {
   reads.forEach((line, i) => {
     for (const [path, span] of line.spans) spans.set(`$[${i}]${path.slice(1)}`, span);
   });
-  return { ...reads[0]!, value: reads.map(({ value }) => value), spans };
+  return { ...reads[0]!, value: reads.map(({ value }) => value), spans, replaced: reads.flatMap(({ replaced }) => replaced) };
 }
 
 const withShare = (view: DecisionView, share: DecisionView["share"]): DecisionView => (share ? { ...view, share } : view);
@@ -703,12 +703,9 @@ function inspectValue(engine: Engine, text: string, trimmed: string, operation: 
     // Part of a response, like `decline_code: "do_not_honor"`, names a field of the chosen provider
     // without its parents. Its key names find the field, as they do with no operation chosen.
     if (structured && view.kind === "decision" && "report" in view.result && !view.result.report.signals.length) {
-      const { matches, values, elsewhere } = fieldMatches(engine, json);
       const fields = ownFields(binding[1]);
-      const own = matches.filter(
-        (match) => match.processor === binding[1].processor && match.api === binding[1].api && fields.has(match.field),
-      );
-      return fromMatches(engine, { bare: false, matches: own, ...(values !== undefined && { values }), ...(elsewhere && { elsewhere }) }) ?? view;
+      const own = fieldMatches(engine, json, ({ processor, api, field }) => processor === binding[1].processor && api === binding[1].api && fields.has(field));
+      return fromMatches(engine, { bare: false, ...own }) ?? view;
     }
     return view;
   }

@@ -188,7 +188,7 @@ export function Marks({ box, frame, text, traced, settled }: MarksProps) {
   const cover = useMemo(() => {
     if (!settle) return;
     const { read, leaves, kept, operation } = settle.cover();
-    return { outline: outline(read, text, kept), ...masksOf(read, leaves, kept, operation) };
+    return { outline: outline(read, text, kept), ...masksOf(read, text, leaves, kept, operation) };
   }, [text, settle]);
   const parts = useMemo(
     () => (cover ? maskedLines(text, scrub ? [...cover.masks, ...cover.keyMasks].sort((a, b) => a.start - b.start) : []) : []),

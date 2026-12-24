@@ -190,6 +190,9 @@ test("a code under parents its field does not have is offered, never read as the
     const view = inspectText(engine, { text, operation }) as MatchesView;
     assert.deepEqual([view.kind, view.elsewhere, view.matches.length], ["matches", true, 1], text);
   }
+  // Another provider's field of that name is no reason to doubt the chosen one's.
+  const chosen = inspectText(engine, { text: '{"additionalData":{"merchantAdviceCode":"21"}}', operation: "jpmorgan payment" });
+  assert.equal(chosen.kind, "decision");
   // Part of a response, without its parents, and a key written with them are where the provider sends them.
   for (const text of ['{"decline_code":"do_not_honor"}', '{"error.decline_code":"lost_card"}']) {
     assert.notEqual((inspectText(engine, { text, operation: "" }) as MatchesView).elsewhere, true, text);

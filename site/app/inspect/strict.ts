@@ -22,8 +22,8 @@ const DETECTORS = [
   /[A-Za-z0-9+/=_-]{20}/u,
   // UUIDs
   /[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/u,
-  // a word with a number after it, as identifiers are often made: customer_1735, order-20931
-  /[A-Za-z]{3,}[_.-]?\d{3,}/u,
+  // a lowercase word with a number after it, as identifiers are often made: customer_1735, not PMT-1004
+  /[a-z]{3,}[_.-]?\d{3,}/u,
   // a known identifier prefix
   /(?:^|[^A-Za-z0-9])(?:tok|pm|pi|ch|cus|src|card|ba|acct|seti|in|sub|evt|txn|sk|pk|rk|whsec)_/u,
 ];
