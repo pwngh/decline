@@ -1,4 +1,3 @@
-import { loadEngine } from "../browser/engine.ts";
 import type { Answer, InspectorView } from "../inspect/types.ts";
 import type { Route } from "./+types/inspect";
 
@@ -25,7 +24,8 @@ export async function clientAction({ request }: Route.ClientActionArgs): Promise
   };
   const ticket = Number(field("ticket"));
   try {
-    const [{ inspectText, nearby }, engine] = await Promise.all([import("../inspect/run.ts"), loadEngine()]);
+    const [{ inspectText, nearby }, { loadEngine }] = await Promise.all([import("../inspect/run.ts"), import("../browser/engine.ts")]);
+    const engine = await loadEngine();
     const read = inspectText(engine, {
       text: field("text"),
       operation: field("operation"),

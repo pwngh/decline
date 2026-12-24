@@ -25,28 +25,38 @@ interface RouteFiles {
 
 let warming: Promise<unknown> | undefined;
 
-/**
- * Loads what reading a response needs: the library, the catalog, the reading code and the code of the
- * /inspect route, and the receipt's JSON and Code tabs, so a read's tabs show at once. React Router fetches
- * a route's code at its first submission and reloads the page if that fails, which would lose what was
- * pasted. Loaded here first, a failure leaves a message and a retry instead. A failed load is forgotten, so
- * the next try asks again. The box's line numbers load with it. So do a batch's events and the offers for
- * what a response holds, so reading waits for them, though not for a failure to load them.
- */
 /** Scrub PII on, and the settled view showing the lines a read used: as the box starts, and after Clear. */
 const LOOK: Look = { scrub: true, fold: "matched" };
 
+/**
+ * Loads what reading a response needs: the library, the catalog, the reading code and the code of the
+ * /inspect route. React Router fetches a route's code at its first submission and reloads the page if that
+ * fails, which would lose what was pasted. Loaded here first, a failure leaves a message and a retry instead.
+ * A failed load is forgotten, so the next try asks again.
+ *
+ * The box's line numbers load with it, with a batch's events and the offers for what a response holds, and so
+ * do the receipt's JSON and Code tabs, so all of them show with the read. Reading waits for them, though not
+ * for a failure to load them.
+ *
+ * WebKit, Safari's engine, does not load a file again once one that it imports has failed, until the page is
+ * reloaded. So a file that another one imports is loaded first, and the other only after it. test/pages.py lists
+ * these pairs and fails on a new one.
+ */
 function warmUp() {
-  const marks = loadMarks().catch(() => {});
   const { __reactRouterManifest: manifest } = window as { __reactRouterManifest?: { routes: Record<string, RouteFiles | undefined> } };
   const route = manifest?.routes["routes/inspect"];
-  const files = route ? [route.module, route.clientActionModule].filter((file) => file !== undefined) : [];
+  const load = async (file?: string) => file && import(/* @vite-ignore */ file);
+  const optional = () => {};
+  const run = import("../inspect/run.ts");
   warming ??= Promise.all([
-    marks,
-    import("../browser/engine.ts").then(({ loadEngine }) => loadEngine()),
-    import("../inspect/run.ts"),
-    loadPanels(),
-    ...files.map((file) => import(/* @vite-ignore */ file)),
+    run,
+    run.then(loadMarks).catch(optional),
+    import("../browser/catalog.ts").then(async ({ loadCatalog }) => {
+      const [{ loadEngine }] = await Promise.all([import("../browser/engine.ts"), loadCatalog()]);
+      return loadEngine();
+    }),
+    load(route?.clientActionModule).then(() => load(route?.module)),
+    loadPanels().catch(optional),
   ]).catch((error: unknown) => {
     warming = undefined;
     throw error;

@@ -1406,6 +1406,26 @@ class BuiltPages(unittest.TestCase):
                     self.assertNotIn(file, preloaded)
                     self.assertLessEqual(size(file), LATER[chunk(file)])
 
+    def test_a_file_loaded_later_can_fail_and_load_again(self):
+        """Each file the inspector loads later imports only what the homepage has loaded, or a file loaded before it."""
+        def imports(file):
+            return {BUILD / "assets" / name for name in re.findall(r'(?:from|import)\s*"\./([\w.-]+\.js)"', file.read_text("utf-8"))}
+
+        def chunk(file):
+            return re.sub(r"-[\w-]{8}\.js$", "", file.name)
+
+        links = re.findall(r'<link rel="modulepreload"[^>]* href="/decline/([^"#]+)"', (BUILD / "index.html").read_text("utf-8"))
+        loaded, new = set(), {BUILD / link for link in links}
+        while new:
+            loaded |= new
+            new = set().union(*map(imports, new)) - loaded
+        later = ("catalog", "engine", "inspect-client-action", "inspect-main", "marks", "nearest", "panels", "run", "tree")
+        found = {chunk(file): sorted(map(chunk, imports(file) - loaded))
+                 for file in (BUILD / "assets").glob("*.js") if file not in loaded and chunk(file) in later}
+        # Each pair here is loaded in order: by warmUp in inspector.tsx, or by the second file itself, as nearest and tree.
+        self.assertEqual(found, {**{name: [] for name in later}, "engine": ["catalog"], "inspect-main": ["inspect-client-action"],
+                                 "marks": ["run"], "nearest": ["run"], "tree": ["panels"]})
+
     def test_search_finds_every_row_on_its_page(self):
         index = json.loads((BUILD / "search-index.json").read_text(encoding="utf-8"))
         catalog = json.loads((BUILD / "catalog.json").read_text(encoding="utf-8"))
