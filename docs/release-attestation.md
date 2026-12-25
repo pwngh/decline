@@ -24,7 +24,7 @@ To check a download, extract the ZIP into a new directory. Run the verifier
 from a trusted checkout with the two independently pinned public keys.
 
 ```sh
-unzip decline-0.73.0-verification.zip -d download
+unzip decline-0.74.0-verification.zip -d download
 python3 scripts/verify_attestation.py download --slh-key TRUSTED_SLH.pem --ml-key TRUSTED_ML.pem
 ```
 

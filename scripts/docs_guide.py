@@ -95,7 +95,7 @@ def overview(readme, catalog, paths, actions):
     intro, sample, interpretation = re.split(r"^```(?:js)?\n?", parts["Inspect a gateway response"], flags=re.MULTILINE)
     offline = parts["Install from a local checkout"]
     service = parts["Local HTTP API"]
-    setup, request = fences(service)
+    setup, request, _ = fences(service)
     offline_commands, = fences(offline)
     return "\n".join([
         f"""<div class="hero">
@@ -131,10 +131,6 @@ def overview(readme, catalog, paths, actions):
 <details id="codebox" hidden>
 <summary>Integration code</summary>
 <div id="lang" role="group" aria-label="Integration language"></div>
-<div id="cli-start" hidden>
-<p>This field needs the 0.74.0 checkout. New to the project? Run this once in a fresh folder.</p>
-{code_example(CLONE + " && cd decline", "shell", "Get the source")}
-</div>
 <div id="server-start" hidden>
 <p>This page inspects in your browser. The curl command needs a server on your computer.</p>
 {server_start()}
@@ -383,7 +379,7 @@ if (isset($detected['error'])) {
 def usage(readme, schema, decision_schema, catalog, responses):
     parts = readme_sections(readme)
     service = parts["Local HTTP API"]
-    _, command = fences(service)
+    _, command, _ = fences(service)
     entry = example_result(command, catalog)
     root = Path(__file__).resolve().parents[1]
     examples = root / "docs/examples"
@@ -610,8 +606,8 @@ python3 scripts/http_pins.py compose "$pin_dir/pins" "$image_id" > "$pin_dir/com
         '<p>Expect insufficient funds and advice to contact the customer. The second answer must also say to '
         '<strong>stop the affected recurring payment</strong>. Check <code>dataVersion</code> against your pin.</p>',
         '<h3>Read all the signals</h3>',
-        '<p>Check the server’s catalog version. The published 0.73.0 pin does not include '
-        '<code>decide</code> or the 0.74.0 advice fields.</p>',
+        '<p>Check the server’s catalog version. Servers before 0.74.0 have no <code>decide</code> tool '
+        'and cannot read the 0.74.0 advice fields.</p>',
         '<p><code>lookup</code> takes an exact field and string code. <code>decide</code> and '
         '<code>inspect</code> take a processor, its response, and an operation when required. '
         '<code>decide</code> returns the suggested next step and every stop ahead of the inspection. '

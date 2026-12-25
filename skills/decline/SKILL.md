@@ -45,7 +45,7 @@ Report the `reason` and `action` from `primaryDecision`, or the `reason` and `ba
 
 Servers before `0.74.0` have no `decide`. Call `inspect` with the same input and read every `signals[].result.baseAction`, even when `primary` is null.
 
-Check the installed catalog before diagnosing advice. From `0.74.0`, include Stripe’s `error.advice_code` with the card error, and keep Checkout.com’s `approved` and `status` with both `processing` advice fields. The published `0.73.0` server cannot interpret these fields. Review missing advice against the provider’s guidance before acting.
+Check the installed catalog before diagnosing advice. From `0.74.0`, include Stripe’s `error.advice_code` with the card error, and keep Checkout.com’s `approved` and `status` with both `processing` advice fields. Servers before `0.74.0` cannot interpret these fields. Review missing advice against the provider’s guidance before acting.
 
 ## Identify an unknown operation
 

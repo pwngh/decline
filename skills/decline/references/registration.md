@@ -9,14 +9,14 @@ With Node 22.12 or later, use the command for the requested client. Check the cu
 ### Codex
 
 ```sh
-codex mcp add decline -- npx -y @pwngh/decline@0.73.0 --mcp
+codex mcp add decline -- npx -y @pwngh/decline@0.74.0 --mcp
 codex mcp get decline
 ```
 
 ### Claude Code
 
 ```sh
-claude mcp add --transport stdio --scope user decline -- npx -y @pwngh/decline@0.73.0 --mcp
+claude mcp add --transport stdio --scope user decline -- npx -y @pwngh/decline@0.74.0 --mcp
 claude mcp get decline
 ```
 
@@ -29,7 +29,7 @@ In Cursor’s MCP settings or Claude Desktop’s advanced configuration, merge t
   "mcpServers": {
     "decline": {
       "command": "npx",
-      "args": ["-y", "@pwngh/decline@0.73.0", "--mcp"]
+      "args": ["-y", "@pwngh/decline@0.74.0", "--mcp"]
     }
   }
 }
