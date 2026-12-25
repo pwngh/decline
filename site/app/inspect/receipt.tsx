@@ -190,9 +190,13 @@ export function Receipt({ view, scope, decorated, level = 3, trace, onCopy, head
   // A Why panel can go without a toggle, with its tab or its result, so the open ones are reported after each render.
   useLayoutEffect(trace.onWhy);
   const Panels = useSyncExternalStore(subscribe, () => panels, () => undefined);
+  // Whether the JSON and Code tabs could not be loaded, and how often one was pressed: each press tries again.
+  const [failed, setFailed] = useState(false);
+  const [presses, setPresses] = useState(0);
   useEffect(() => {
-    if (tab !== "Summary") void loadPanels().catch(() => {});
-  }, [tab]);
+    if (tab === "Summary") return;
+    loadPanels().then(() => setFailed(false), () => setFailed(true));
+  }, [tab, presses]);
 
   /** The receipt's link, on the tab open now. */
   const link = () => view.share && formatLink(view.share, { tab, base: to("") }, location.origin);
@@ -250,7 +254,10 @@ export function Receipt({ view, scope, decorated, level = 3, trace, onCopy, head
               aria-controls={`${id}-panel`}
               aria-selected={tab === name}
               tabIndex={tab === name ? 0 : -1}
-              onClick={() => setTab(name)}
+              onClick={() => {
+                setTab(name);
+                setPresses(presses + 1);
+              }}
             >
               {name}
             </button>
@@ -277,6 +284,7 @@ export function Receipt({ view, scope, decorated, level = 3, trace, onCopy, head
       </div>
       <div className="receipt-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`}>
         {tab === "Summary" && <Summary view={view} trace={trace} />}
+        {!Panels && failed && tab !== "Summary" && <p role="status">This tab could not be loaded. Check your connection, then press it again.</p>}
         {Panels && tab === "JSON" && <Panels.Json view={view} trace={trace} />}
         {Panels && tab === "Code" && (
           <Panels.CallCode view={view} language={language} waiting={install === "CLI" || install === "MCP"} onLanguage={chooseLanguage} />

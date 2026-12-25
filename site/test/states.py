@@ -353,6 +353,69 @@ def check_offline_retries_on_reconnect(browser, site):
     context.close()
 
 
+def check_each_reading_file_can_fail_once(browser, site):
+    """Whichever file the box loads fails once, Try again reads what was pasted once the file can load. WebKit keeps
+    a module failed until the page reloads when a file it imports fails, so each file has to load before its importers."""
+    def opened():
+        page = browser.new_page()
+        # No idle warm-up: the files load only for the box.
+        page.add_init_script("window.requestIdleCallback = () => 0;")
+        page.goto(site)
+        started(page)
+        return page
+
+    page, files = opened(), []
+    page.on("request", lambda request: files.append(request.url))
+    real_paste(page, json.dumps(STOLEN))
+    outcome = ".receipt .outcome :is(h2, h3)"
+    expect(page.locator(outcome)).to_have_text("Lost or stolen")
+    page.wait_for_load_state("networkidle")
+    page.close()
+    files = sorted({url for url in files if "/assets/" in url and url.endswith(".js")})
+    assert any("/engine-" in url for url in files) and len(files) > 5, files
+
+    stuck = []
+    for url in files:
+        page = opened()
+        page.route(url, lambda route: route.abort())
+        with page.expect_event("requestfailed", lambda request, url=url: request.url == url):
+            real_paste(page, json.dumps(STOLEN))
+        again = page.get_by_role("button", name="Try again")
+        # A file reading can do without, such as the JSON tab's tree, leaves nothing to try again.
+        expect(again.or_(page.locator(outcome).filter(has_text="Lost or stolen")).first).to_be_visible()
+        page.unroute(url)
+        if again.is_visible():
+            again.click()
+        try:
+            expect(page.locator(outcome)).to_have_text("Lost or stolen", timeout=3000)
+            expect(box(page)).to_have_value(json.dumps(STOLEN))
+        except AssertionError:
+            stuck.append(url.rsplit("/", 1)[-1])
+        page.close()
+    assert not stuck, f"Still not read after Try again, once these could load: {', '.join(stuck)}"
+
+
+def check_tabs_can_fail_to_load(browser, site):
+    """The JSON and Code tabs' file failing to load leaves the receipt as it is. The tab says so, and a press on it once
+    the file loads again shows it."""
+    page = browser.new_page()
+    page.route("**/assets/panels-*.js", lambda route: route.abort())
+    page.goto(site)
+    started(page)
+    box(page).fill(json.dumps(STOLEN))
+    outcome = page.locator(".receipt .outcome").filter(has_text="Lost or stolen")
+    expect(outcome).to_be_visible()
+    code = page.get_by_role("tab", name="Code")
+    panel = page.locator(".receipt-panel")
+    code.click()
+    expect(panel).to_have_text("This tab could not be loaded. Check your connection, then press it again.")
+    expect(outcome).to_be_visible()
+    page.unroute("**/assets/panels-*.js")
+    code.click()
+    expect(panel.locator("pre")).to_contain_text("stolen_card")
+    page.close()
+
+
 def check_first_load_stays_light(browser, site):
     """The homepage loads the catalog and the reading code only when idle, or when the box is used."""
     page = browser.new_page()
@@ -691,7 +754,7 @@ def main():
             for check in (check_result_comes_into_view, check_status_not_red, check_examples_announce_their_outcome,
                           check_reveal_only_when_out_of_view, check_paste_reveals_on_phones, check_typing_never_scrolls,
                           check_operation_change_while_reading, check_offline_retries_on_reconnect,
-                          check_first_load_stays_light, check_empty_inspect_says_what_to_do,
+                          check_tabs_can_fail_to_load, check_each_reading_file_can_fail_once, check_first_load_stays_light, check_empty_inspect_says_what_to_do,
                           check_try_again_resends_what_failed, check_first_stop_in_view, check_verdict_and_stop_in_view,
                           check_advice_names_its_version, check_box_fits_short_pastes, check_stop_band_on_every_tab,
                           check_band_more, check_band_unclamped_without_scripts, check_selected_example_contrast,

@@ -1,7 +1,6 @@
 // Reads what someone pasted or typed and asks the library for a decision. Runs only in the browser,
 // inside routes/inspect.ts, so a pasted response never leaves the tab.
 import type { Decision, LookupInput, LookupResult, ResponseDecision } from "@pwngh/decline";
-import { storedEntries } from "../../../clients/javascript/catalog-format.mjs";
 import { rowId } from "../content/catalog.ts";
 import { canonical, EVENTS, hits, isEvents, lines, valueAt, within, wrapper, type Hit, type Step } from "./batch.ts";
 import { pairOf } from "./bridge.ts";
@@ -58,7 +57,7 @@ export interface Signal {
   result: { sources?: unknown; code?: string; error?: string };
 }
 
-interface StoredRow {
+export interface StoredRow {
   processor: string;
   api: string;
   field: string;
@@ -76,6 +75,8 @@ export interface Engine {
   };
   /** Every `processor|api|field` the catalog has codes for. */
   scopes: string[];
+  /** The catalog's stored rows, in order. */
+  rows: () => StoredRow[];
   lookup: (input: LookupInput) => LookupResult;
   decide: (input: object) => ResponseDecision | Decision | { error: string };
   inspect: (input: object) => { signals?: Signal[]; error?: string };
@@ -367,7 +368,7 @@ function sharedView(engine: Engine, hash: string): InspectorView {
   }
   const items: unknown = payload[2];
   if (!Array.isArray(items) || !items.length || items.length > 64) return INVALID_LINK;
-  const rows = [...(storedEntries(engine.catalog) as Iterable<StoredRow>)];
+  const rows = engine.rows();
   const matches: Match[] = [];
   for (const item of items) {
     if (!Array.isArray(item) || item.length !== 3) return INVALID_LINK;
