@@ -177,12 +177,18 @@ describe("R6 to R8: choices during a read", () => {
     assert.ok(has(effects, "reveal"));
   });
 
-  test("R7: a pick replaces the read", () => {
+  test("R7: a pick replaces a read of the same text, and never one of newer text", () => {
     const listed = settledOn("2001");
-    const typed = after(listed, { type: "input", text: STRIPE, cause: "paste" }).state;
-    assert.equal(typed.view?.kind, "matches");
-    const { effects } = after(typed, { type: "pick", id: "row" });
-    assert.deepEqual(submits(effects)[0]?.fields, { text: "", operation: "", pick: "row", ticket: String(typed.ticket + 1) });
+    const again = after(listed, { type: "inspect", key: true }).state;
+    const { effects } = after(again, { type: "pick", id: "row" });
+    assert.deepEqual(submits(effects)[0]?.fields, { text: "", operation: "", pick: "row", ticket: String(again.ticket + 1) });
+    for (const event of [{ type: "input", text: STRIPE, cause: "paste" }, { type: "operation", value: "stripe error" }] as const) {
+      const newer = after(listed, event).state;
+      assert.equal(newer.view?.kind, "matches");
+      const late = after(newer, { type: "pick", id: "row" });
+      assert.equal(late.state, newer);
+      assert.deepEqual(late.effects, []);
+    }
   });
 
   test("R8: Inspect sends the current text again", () => {
@@ -345,6 +351,19 @@ describe("R15: a receipt's link", () => {
     const settled = after(state, answer(state, inspectText(engine, { text: "", operation: "", pick: first }))).state;
     assert.equal(settled.view?.kind, "decision");
     assert.equal(settled.list?.picked, first);
+  });
+
+  test("to a response with no resolved outcome lists its rows, and picks none", () => {
+    const link = "receipt=1&p=fiserv&a=ipg-rest-v2&r=transactionState:CAPTURED&u=1";
+    const reading = after(initial(EXAMPLES), { type: "link", link }).state;
+    const list = inspectText(engine, { text: "", operation: "", link });
+    const { state, effects } = after(reading, answer(reading, list));
+    assert.deepEqual(state.phase, { name: "settled", cause: "link" });
+    assert.equal(state.view, list);
+    assert.deepEqual([state.text, state.status.text], ["", "1 matching field. Choose one."]);
+    assert.equal(submits(effects).length, 0);
+    const id = list.kind === "matches" ? list.matches[0]!.id : "";
+    assert.equal(submits(after(state, { type: "pick", id }).effects)[0]?.fields.pick, id);
   });
 
   test("that cannot be read leaves the box as it was", () => {

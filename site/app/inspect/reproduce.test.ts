@@ -67,6 +67,12 @@ test("a value that is not a code leaves the person's own body", () => {
   }
 });
 
+test("an identifier where a code belongs is written nowhere", () => {
+  const found = view({ error: { decline_code: "lost_card", code: "customer_1735" } }, "stripe error");
+  assert.equal(found.reproduction, undefined);
+  assert.equal(found.echoes?.length, 1);
+});
+
 test("a literal the operation reads a field beside is kept", () => {
   // Checkout.com reads its advice codes only beside `approved: false`, which is no signal.
   const found = view(

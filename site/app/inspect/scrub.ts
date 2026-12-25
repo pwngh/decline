@@ -32,12 +32,45 @@ export interface Kept {
   keep: boolean;
 }
 
+/** A word, and numbers with spaces between them, as a card or a phone number is written. */
+const WORDS_OR_NUMBERS = [/\S+/gu, /(?<!\S)[+(]?\d[\d().-]*(?:\s{1,4}[\d().-]+)+/gu];
+
+/**
+ * The words a detector trips outside every key and value, such as an email in a comment or before the JSON, or a
+ * token in a curl command's header. A value that a later same key replaced is masked whole, whatever it holds.
+ */
+function around(read: Read, text: string, leaves: Leaf[]): Span[] {
+  const held = [...leaves.map(({ span }) => span), ...[...read.spans.values()].flatMap(({ key }) => key ?? [])];
+  const ranges = [...held.map((span) => ({ span, mask: false })), ...read.replaced.map((span) => ({ span, mask: true }))];
+  const out: Span[] = [];
+  let from = 0;
+  const words = (to: number) => {
+    const gap = text.slice(from, to);
+    const found = WORDS_OR_NUMBERS.flatMap((shape) => [...gap.matchAll(shape)]).filter(([word]) => detected(word.replace(/\s+/gu, " ")));
+    let end = 0;
+    for (const { 0: word, index } of found.sort((a, b) => a.index - b.index)) {
+      const start = Math.max(index, end);
+      end = Math.max(end, index + word.length);
+      if (start < end) out.push({ start: from + start, end: from + end, line: 0, column: 0 });
+    }
+  };
+  // The outer of two ranges comes first, and what is inside it goes with it.
+  for (const { span, mask } of ranges.sort((a, b) => a.span.start - b.span.start || b.span.end - a.span.end)) {
+    if (span.start < from) continue;
+    words(span.start);
+    if (mask) out.push(span);
+    from = span.end;
+  }
+  words(text.length);
+  return out;
+}
+
 /**
  * The values and keys Scrub PII masks: `leaves` are the text's values that are no object or array, and `kept` the
  * values signals were read from. `operation`, `processor operation` as the menu has it, keeps the fields it reads
  * from counting as personal.
  */
-export function scrub(read: Read, leaves: Leaf[], kept: Kept[], operation?: string): { masks: Span[]; keyMasks: Span[] } {
+export function scrub(read: Read, text: string, leaves: Leaf[], kept: Kept[], operation?: string): { masks: Span[]; keyMasks: Span[] } {
   const keyMasks: Span[] = [];
   for (const [path, { key }] of read.spans) {
     const name = stepsOf(path).at(-1);
@@ -53,5 +86,6 @@ export function scrub(read: Read, leaves: Leaf[], kept: Kept[], operation?: stri
       return typeof value === "number";
     })
     .map(({ span }) => span);
+  masks.push(...around(read, text, leaves));
   return { masks, keyMasks: keyMasks.sort((a, b) => a.start - b.start) };
 }

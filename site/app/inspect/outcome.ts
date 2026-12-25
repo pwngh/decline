@@ -195,7 +195,7 @@ export function repairNotes(repairs: Repair[] = []) {
 export function statusFor(view: InspectorView, example = false): { text: string; quiet: boolean } {
   if (view.kind === "decision") return { text: `${example ? "Example: " : ((view.loaded ?? view.via)?.status ?? "")}${outcomeLine(view)}`, quiet: true };
   if (view.kind === "batch") return { text: view.status, quiet: true };
-  if (view.kind === "matches") return { text: `${view.matches.length} matching fields. Choose one.`, quiet: true };
+  if (view.kind === "matches") return { text: `${plural(view.matches.length, "matching field", "matching fields")}. Choose one.`, quiet: true };
   if (view.kind === "choose") return { text: "This response fits more than one operation.", quiet: false };
   if (view.kind === "invalid") return { text: parseMessage(view.error), quiet: false };
   return { text: view.text, quiet: false };

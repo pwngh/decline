@@ -209,7 +209,7 @@ def check_code_tab_names_the_release(browser, site):
 # each field with a catalog code, then the tab and the catalog's version. encodeURIComponent leaves letters, digits and
 # -_.!~*'() as they are.
 ITEM = r"[\w.!~*'()%-]+:[\w.!~*'()%-]+(?::\d{1,3})?"
-LINK = re.compile(rf"#receipt=1&p=[\w.%-]+&(?:o=\w+(?:&f={ITEM})+|a=[\w.%-]+(?:&r={ITEM})+)&t=(?:summary|json|code)"
+LINK = re.compile(rf"#receipt=1&p=[\w.%-]+&(?:o=\w+(?:&f={ITEM})+|a=[\w.%-]+(?:&r={ITEM})+(?:&u=1)?)&t=(?:summary|json|code)"
                   r"&c=[A-Za-z0-9.-]{1,16}")
 COPIED = "Link copied. It holds field names and catalog codes only."
 NO_LINK = "Nothing in this receipt has a catalog code to link to."
@@ -575,6 +575,7 @@ def check_shown_holds_no_secrets(browser, site):
     pressed, and again on the page its link opens: no detail in the output, any status, any link's address or the
     title. A phone's width cuts bands short, so their "more" shows."""
     context, page, problems = homepage(browser, site, viewport={"width": 390, "height": 844}, **CLIPBOARD)
+    unresolved = []
     for what, response in RESPONSES.items():
         detect(page)
         real_paste(page, json.dumps(response, indent=2))
@@ -587,13 +588,21 @@ def check_shown_holds_no_secrets(browser, site):
         seen = watch(opened, site)
         opened.goto(copy_link(page))
         started(opened)
-        # The link's receipt, or the first of its rows, takes the example's place.
-        expect(receipt(opened).locator(".ticket span")).to_have_text(re.compile(r"^(Shared link|.+ / .+)$"))
+        # The link's receipt, or the first of its rows, takes the example's place. A response with no resolved outcome
+        # opens as its rows, with none picked.
+        if "&u=1&" in opened.url:
+            expect(opened.locator(".matches > p")).to_have_text(re.compile("^The shared response had no resolved outcome"))
+            expect(receipt(opened)).to_have_count(0)
+            expect(opened.locator(".matches [aria-pressed=true]")).to_have_count(0)
+            unresolved.append(what)
+        else:
+            expect(receipt(opened).locator(".ticket span")).to_have_text(re.compile(r"^(Shared link|.+ / .+)$"))
         settled(opened)
         found = shown_leaks(opened)
         assert not found, (what, "opened from its link", found)
         assert not seen, seen
         opened.close()
+    assert unresolved, "no response here was unresolved"
     assert not problems, problems
     context.close()
 

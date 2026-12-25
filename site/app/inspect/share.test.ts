@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { rowId } from "../content/catalog.ts";
 import { createEngine } from "./engine.ts";
 import { formatLink, linkNotice } from "./link.ts";
+import { headline } from "./outcome.ts";
 import { same } from "./reproduce.ts";
 import { inspectText } from "./run.ts";
 import { readLink } from "./share.ts";
@@ -164,6 +165,40 @@ test("a link to one row gives its decision, and one to several rows a list", () 
   );
 });
 
+test("a link to a response with no resolved outcome never opens as one", () => {
+  const view = decision(inspectText(engine, { text: '{"transactionResult":"UNKNOWN","transactionState":"CAPTURED"}', operation: "" }));
+  assert.equal(headline(view), "Outcome unresolved");
+  const href = link(view.share);
+  assert.equal(href, `${ORIGIN}${BASE}#receipt=1&p=fiserv&a=ipg-rest-v2&r=transactionState:CAPTURED&u=1&t=summary&c=${VERSION}`);
+  const opened = open(href) as MatchesView;
+  assert.deepEqual([opened.kind, opened.unresolved, opened.matches.length], ["matches", true, 1]);
+});
+
+test("a field past a link's last item links to its row", () => {
+  const errors = (count: number) => ({ errors: [...Array.from({ length: count }, () => ({})), { code: "CARD_DECLINED" }] });
+  assert.equal(read(errors(999), "square error").share?.mode, "response");
+  const view = read(errors(1000), "square error");
+  assert.deepEqual(view.share?.items, [{ field: "errors[].code", code: "CARD_DECLINED" }]);
+  assert.equal(headline(decision(open(link(view.share)))), headline(view));
+});
+
+test("a code under parents its field does not have is offered, never read as the outcome", () => {
+  for (const [text, operation] of [
+    ['ERROR capture failed: {"request":{"transactionState":"CAPTURED"}}', ""],
+    ['{"request":{"transactionState":"CAPTURED"}}', "fiserv payment"],
+  ] as const) {
+    const view = inspectText(engine, { text, operation }) as MatchesView;
+    assert.deepEqual([view.kind, view.elsewhere, view.matches.length], ["matches", true, 1], text);
+  }
+  // Another provider's field of that name is no reason to doubt the chosen one's.
+  const chosen = inspectText(engine, { text: '{"additionalData":{"merchantAdviceCode":"21"}}', operation: "jpmorgan payment" });
+  assert.equal(chosen.kind, "decision");
+  // Part of a response, without its parents, and a key written with them are where the provider sends them.
+  for (const text of ['{"decline_code":"do_not_honor"}', '{"error.decline_code":"lost_card"}']) {
+    assert.notEqual((inspectText(engine, { text, operation: "" }) as MatchesView).elsewhere, true, text);
+  }
+});
+
 test("a link outside the grammar is not read, and says why", () => {
   const f = "f=processorResponseCode:2001";
   for (const bad of [
@@ -223,7 +258,7 @@ test("the corpus links round trip", () => {
       decided++;
     }
   }
-  assert.ok(links >= 95, `${links} links`);
+  assert.ok(links >= 94, `${links} links`);
   assert.ok(decided >= 66, `${decided} name their operation`);
 });
 

@@ -44,7 +44,8 @@ export function within(reading: Read, steps: Step[]): Read {
  */
 export function lines(text: string): { reads: Read[]; total: number } | undefined {
   const reads: Read[] = [];
-  const blank = (part: string) => part.replace(/[^\n]/gu, " ");
+  // Without the u flag, so an emoji's two units become two spaces and the places after it stay right.
+  const blank = (part: string) => part.replace(/[^\n]/g, " ");
   let total = 0;
   for (let start = 0; start < text.length; ) {
     const next = text.indexOf("\n", start);

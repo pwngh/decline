@@ -76,10 +76,12 @@ ADDED_LINKS = {"reference/": [f"{BASE}reference/#{anchor}-returns" for anchor in
 # Gzipped size limits, in bytes, for the homepage's first load and for what it loads later, by chunk name. The
 # preloaded sum was 154,000 until the docs pages' language choice and styles, which every page loads, added about
 # 3,300 bytes to it. The inspector chunk was 15,000 until the receipt's field chips and the card's file drops,
-# which work from the first paint, took it to 15,235.
-FIRST_LOAD = {"index.html": 16_000, "preloaded": 157_500, "inspector.js": 16_000, "inspector.css": 3_500,
+# which work from the first paint, took it to 15,235. The preloaded sum was 157,500, the inspector
+# chunk 16,000 and the run chunk 14,000 until late files and picks from an old list were dropped, and codes and
+# links that do not say an outcome were offered as a choice.
+FIRST_LOAD = {"index.html": 16_000, "preloaded": 158_000, "inspector.js": 16_500, "inspector.css": 3_500,
               "operations.js": 3_000, "home.js": 3_000, "home.css": 2_600}
-LATER = {"run.js": 14_000, "marks.js": 6_000, "tree.js": 3_000, "panels.js": 3_000, "search-dialog.js": 6_000}
+LATER = {"run.js": 14_500, "marks.js": 6_000, "tree.js": 3_000, "panels.js": 3_000, "search-dialog.js": 6_000}
 # Links the menu changes on a page, as (old, new).
 NAV_CHANGED_LINKS = {"docs/": [(BASE + "docs/#http-decide", BASE + "docs/#decide")]}
 # Text the menu changes on a page, as (old, new, count). The language is JavaScript, never Node.

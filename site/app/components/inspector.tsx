@@ -81,7 +81,8 @@ function Matches({ view, picked, onPick }: { view: MatchesView; picked?: string;
   const [first] = view.matches;
   const sameCode = view.matches.every(({ code }) => code === first!.code);
   let intro = `${view.matches.length} fields could hold this value. Choose the one your response used.`;
-  if (view.shared) intro = "Partial shared example. Catalog references only. Choose a field to see its decision.";
+  if (view.intro) intro = view.intro;
+  else if (view.shared) intro = "Partial shared example. Catalog references only. Choose a field to see its decision.";
   else if (view.bare && sameCode) intro = `${first!.code} is a code in ${view.matches.length} fields. Choose the field your response used.`;
   else if (view.values !== undefined && view.values > 1) {
     // The response carries all of these fields, so choosing one is not choosing what it said.
@@ -124,6 +125,9 @@ function scrollBox(node: HTMLTextAreaElement, line: number) {
 
 /** Keys that scroll the page when focus is not in a field. */
 const SCROLL_KEYS = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "]);
+
+/** The events that put other text in the box, or are about to. */
+const REPLACES = new Set<InspectorEvent["type"]>(["input", "clear", "example", "load", "link", "shared", "pagehide"]);
 
 /** Whether a drag carries files, as dragging one from the desktop does, rather than text. */
 const carriesFiles = (data: DataTransfer | null) => !!data?.types.includes("Files");
@@ -213,6 +217,8 @@ export function Inspector({
   const [dropping, setDropping] = useState(false);
   const drags = useRef(0);
   const picker = useRef<HTMLInputElement>(null);
+  // Counts the files opened and the changes to what the box holds. A file is read into the box only if none came since.
+  const changes = useRef(0);
   // Format and Minify, which load with the line numbers, and whether the box's text is changing by them.
   const tools = useMarks();
   const formatting = useRef(false);
@@ -220,6 +226,7 @@ export function Inspector({
   const [fold, setFold] = useState(0);
 
   function dispatch(event: InspectorEvent) {
+    if (REPLACES.has(event.type)) changes.current++;
     const { state: next, effects } = reduce(current.current, event);
     current.current = next;
     setState(next);
@@ -403,10 +410,12 @@ export function Inspector({
    * size and its text are read: its name is never shown or kept.
    */
   async function openFile(file: File) {
+    const opened = ++changes.current;
     if (file.type && !/^text\/|json|xml/.test(file.type)) return setNotice("Use a JSON or text file.");
     // A character takes at most three bytes, after a byte order mark of three, so a larger file is too long.
     if (file.size > MAX_INPUT * 3 + 3) return setNotice(TOO_LONG);
     const read = await file.text().catch(() => undefined);
+    if (changes.current !== opened) return;
     if (read === undefined) return setNotice("This file could not be read.");
     // The box keeps each line break as one character, so text with others would never match it.
     const text = read.replace(/\r\n?/g, "\n");

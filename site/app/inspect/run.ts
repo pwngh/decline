@@ -251,17 +251,19 @@ const stops = (match: Match) => STOPS.has(match.action);
 /**
  * Catalog rows whose field has the same name as a key in the snippet and whose code is its value,
  * unless the library refuses that reading. Values from several keys are fields the response carries
- * together, so any stop comes first.
+ * together, so any stop comes first. A key under parents its field does not have, as in a logged request,
+ * may say nothing about the outcome, so its row is only offered.
  */
-function fieldMatches(engine: Engine, json: object): Omit<MatchesView, "kind" | "bare"> {
+function fieldMatches(engine: Engine, json: object, fits: (scope: { processor: string; api: string; field: string }) => boolean = () => true): Omit<MatchesView, "kind" | "bare"> {
   const found: Match[] = [];
   let values = 0;
+  let elsewhere = false;
   for (const { path, value, holder } of leaves(json)) {
     const name = lastName(path);
     const before = found.length;
     for (const scope of engine.scopes) {
       const [processor = "", api = "", field = ""] = scope.split("|");
-      if (lastName(field) !== name) continue;
+      if (lastName(field) !== name || !fits({ processor, api, field })) continue;
       const result = engine.lookup({ processor, api, field, code: String(value) });
       // A key where the field sits is read with the whole response, so the rules on other keys apply.
       // Elsewhere, as in `"error.decline_code": "lost_card"`, it goes under its last name beside its keys.
@@ -269,11 +271,12 @@ function fieldMatches(engine: Engine, json: object): Omit<MatchesView, "kind" | 
       if (!("sources" in result) || refused(engine, processor, api, field, response)) continue;
       for (const match of asMatch(processor, api, field, result)) {
         if (!found.some(({ id }) => id === match.id)) found.push(match);
+        if (path !== field && !field.endsWith(`.${path}`)) elsewhere = true;
       }
     }
     if (found.length > before) values++;
   }
-  return { matches: [...found.filter(stops), ...found.filter((match) => !stops(match))], values };
+  return { matches: [...found.filter(stops), ...found.filter((match) => !stops(match))], values, ...(elsewhere && { elsewhere }) };
 }
 
 function codeMatches(engine: Engine, code: string) {
@@ -283,9 +286,14 @@ function codeMatches(engine: Engine, code: string) {
   });
 }
 
+const ELSEWHERE = "One field has a catalog code, but not where the provider sends it, so it may not be the outcome. Choose it to see its decision.";
+const UNRESOLVED =
+  "The shared response had no resolved outcome. These are catalog references for its fields. Choose one to see what it means on its own.";
+
 function fromMatches(engine: Engine, view: Omit<MatchesView, "kind">): InspectorView | undefined {
   if (view.matches.length > 1) return { kind: "matches", ...view };
   const [only] = view.matches;
+  if (only && view.elsewhere) return { kind: "matches", ...view, intro: ELSEWHERE };
   if (only) return decision(engine, { processor: only.processor, api: only.api, field: only.field, code: only.code }, undefined, "code");
 }
 
@@ -403,6 +411,8 @@ function linked(engine: Engine, fragment: string): InspectorView {
     const matches = items
       .flatMap(({ field, code }) => asMatch(processor, api, field, engine.lookup({ processor, api, field, code })))
       .filter((match, i, all) => all.findIndex(({ id }) => id === match.id) === i);
+    // A row alone gives its own meaning, never the outcome of a response that had none.
+    if (share.unresolved) return { kind: "matches", bare: false, shared: true, unresolved: true, intro: UNRESOLVED, matches };
     if (matches.length > 1) return { kind: "matches", bare: false, shared: true, matches };
     const [{ field, code }] = matches as [Match];
     const view = decision(engine, { processor, api, field, code }, undefined, "link");
@@ -511,7 +521,7 @@ function joined(reads: Read[]): Read {
   reads.forEach((line, i) => {
     for (const [path, span] of line.spans) spans.set(`$[${i}]${path.slice(1)}`, span);
   });
-  return { ...reads[0]!, value: reads.map(({ value }) => value), spans };
+  return { ...reads[0]!, value: reads.map(({ value }) => value), spans, replaced: reads.flatMap(({ replaced }) => replaced) };
 }
 
 const withShare = (view: DecisionView, share: DecisionView["share"]): DecisionView => (share ? { ...view, share } : view);
@@ -693,12 +703,9 @@ function inspectValue(engine: Engine, text: string, trimmed: string, operation: 
     // Part of a response, like `decline_code: "do_not_honor"`, names a field of the chosen provider
     // without its parents. Its key names find the field, as they do with no operation chosen.
     if (structured && view.kind === "decision" && "report" in view.result && !view.result.report.signals.length) {
-      const { matches, values } = fieldMatches(engine, json);
       const fields = ownFields(binding[1]);
-      const own = matches.filter(
-        (match) => match.processor === binding[1].processor && match.api === binding[1].api && fields.has(match.field),
-      );
-      return fromMatches(engine, { bare: false, matches: own, ...(values !== undefined && { values }) }) ?? view;
+      const own = fieldMatches(engine, json, ({ processor, api, field }) => processor === binding[1].processor && api === binding[1].api && fields.has(field));
+      return fromMatches(engine, { bare: false, ...own }) ?? view;
     }
     return view;
   }

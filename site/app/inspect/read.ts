@@ -11,6 +11,8 @@ export interface Read {
   body: { start: number; end: number };
   /** Canonical JSONPath (`$.a.b[0].c`) to where each key and value sits in the text. */
   spans: Map<string, { key?: Span; value: Span }>;
+  /** The keys and values that a later same key replaced: still in the text, and nowhere in the value. */
+  replaced: Span[];
   repairs: Repair[];
   error?: ParseError;
   /** The text read in place of a cut-off one: its brackets closed, when that leaves a field to read. */
@@ -82,6 +84,7 @@ type Notes = Map<RepairKind, { count: number; lines: Set<number> }>;
  */
 function parse(text: string, start: number, end: number, wrapped: boolean, starts: number[]) {
   const spans: Read["spans"] = new Map();
+  const replaced: Span[] = [];
   const notes: Notes = new Map();
   let pos = start;
   let depth = 0;
@@ -187,6 +190,15 @@ function parse(text: string, start: number, end: number, wrapped: boolean, start
     return { name, from };
   }
 
+  function forget(path: string, held: unknown) {
+    if (!held || typeof held !== "object") return;
+    for (const [name, inner] of Object.entries(held)) {
+      const child = path + (Array.isArray(held) ? `[${name}]` : step(name));
+      spans.delete(child);
+      forget(child, inner);
+    }
+  }
+
   function object(path: string, bare = false) {
     // Built as JSON.parse builds it: every key an own property, even `__proto__`.
     const out: Record<string, unknown> = {};
@@ -205,6 +217,12 @@ function parse(text: string, start: number, end: number, wrapped: boolean, start
       if (text[pos] !== ":" || pos >= end) throw new Failure(pos >= end ? end : pos, "a colon");
       pos++;
       const child = path + step(name);
+      // The last of two same keys wins, so what the first one held is gone from the value, and its places with it.
+      if (Object.hasOwn(out, name)) {
+        const old = spans.get(child)!;
+        replaced.push({ ...old.key!, end: old.value.end });
+        forget(child, out[name]);
+      }
       Object.defineProperty(out, name, { value: value(child), enumerable: true, writable: true, configurable: true });
       spans.set(child, { key: span(from, to), value: spans.get(child)!.value });
       skip();
@@ -265,7 +283,7 @@ function parse(text: string, start: number, end: number, wrapped: boolean, start
   skip();
   if (pos < end) throw new Failure(pos, "the end of the text");
   if (wrapped) spans.set("$", { value: span(start, end) });
-  return { value: root, spans, notes };
+  return { value: root, spans, replaced, notes };
 }
 
 /**
@@ -369,7 +387,7 @@ export function read(text: string, options: { close?: boolean } = {}): Read {
   const { start: outer, end, kinds } = envelope(text);
   const lead = text.slice(outer, end).search(/\S/u);
   const start = lead === -1 ? end : outer + lead;
-  const base = { body: { start, end }, spans: new Map(), repairs: [] as Repair[] };
+  const base = { body: { start, end }, spans: new Map(), replaced: [] as Span[], repairs: [] as Repair[] };
   if (start >= end) return { format: "text", ...base };
 
   function repairs(notes: Notes, extra: { kind: RepairKind; at: number }[]) {
@@ -384,8 +402,8 @@ export function read(text: string, options: { close?: boolean } = {}): Read {
 
   function attempt(from: number, wrapped: boolean, extra: { kind: RepairKind; at: number }[]): Read {
     try {
-      const { value, spans, notes } = parse(text, from, end, wrapped, starts);
-      return { format: "json", value, body: { start: from, end }, spans, repairs: repairs(notes, extra) };
+      const { value, spans, replaced, notes } = parse(text, from, end, wrapped, starts);
+      return { format: "json", value, body: { start: from, end }, spans, replaced, repairs: repairs(notes, extra) };
     } catch (error) {
       if (!(error instanceof Failure)) throw error;
       const { closers } = scan(text, from, end);
@@ -405,9 +423,9 @@ export function read(text: string, options: { close?: boolean } = {}): Read {
         }
       }
       if (closed && options.close) {
-        const { value, spans, notes } = closed.parsed;
+        const { value, spans, replaced, notes } = closed.parsed;
         const fixed = [...repairs(notes, extra), { kind: "closed-brackets" as const, count: closers.length, lines: [] }];
-        return { format: "json", value, body: { start: from, end }, spans, repairs: fixed, closed: closed.text };
+        return { format: "json", value, body: { start: from, end }, spans, replaced, repairs: fixed, closed: closed.text };
       }
       const at = Math.min(error.at, end);
       const parseError: ParseError = {
@@ -418,7 +436,7 @@ export function read(text: string, options: { close?: boolean } = {}): Read {
         open: closers.length,
         closable: closed !== undefined,
       };
-      return { format: "json", body: { start: from, end }, spans: new Map(), repairs: repairs(new Map(), extra), error: parseError };
+      return { format: "json", body: { start: from, end }, spans: new Map(), replaced: [], repairs: repairs(new Map(), extra), error: parseError };
     }
   }
 

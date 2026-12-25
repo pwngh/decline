@@ -22,6 +22,8 @@ const DETECTORS = [
   /[A-Za-z0-9+/=_-]{20}/u,
   // UUIDs
   /[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/u,
+  // a lowercase word with a number after it, as identifiers are often made: customer_1735, not PMT-1004
+  /[a-z]{3,}[_.-]?\d{3,}/u,
   // a known identifier prefix
   /(?:^|[^A-Za-z0-9])(?:tok|pm|pi|ch|cus|src|card|ba|acct|seti|in|sub|evt|txn|sk|pk|rk|whsec)_/u,
 ];
@@ -29,9 +31,9 @@ const DETECTORS = [
 /** 12 or more letters and digits in a row, mixing both. */
 const mixed = (text: string) => [...text.matchAll(/[A-Za-z0-9]{12,}/gu)].some(([run]) => /\d/u.test(run) && /[A-Za-z]/u.test(run));
 
-/** Whether a value has the shape of personal data or an identifier. */
+/** Whether a value has the shape of personal data or an identifier. One too long to be a word or a code counts as one. */
 export function detected(text: string) {
-  return mixed(text) || DETECTORS.some((detector) => detector.test(text));
+  return text.length > 256 || mixed(text) || DETECTORS.some((detector) => detector.test(text));
 }
 
 const looksLikeCode = (value: unknown) =>

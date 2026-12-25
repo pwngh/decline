@@ -13,10 +13,41 @@ function masked(response: unknown, keep: Record<string, boolean> = {}, operation
   const reading = read(text);
   const leaves = leavesOf(reading);
   const kept: Kept[] = leaves.filter(({ path }) => path in keep).map((leaf) => ({ leaf, keep: keep[leaf.path]! }));
-  const { masks, keyMasks } = scrub(reading, leaves, kept, operation);
+  const { masks, keyMasks } = scrub(reading, text, leaves, kept, operation);
   const written = ({ start, end }: { start: number; end: number }) => text.slice(start, end);
   return { values: masks.map(written), keys: keyMasks.map(written) };
 }
+
+/** Text as the box shows it with what Scrub PII masks. */
+function shown(text: string) {
+  const reading = read(text);
+  const { masks, keyMasks } = scrub(reading, text, leavesOf(reading), []);
+  const spans = [...masks, ...keyMasks].sort((a, b) => b.start - a.start);
+  return spans.reduce((out, { start, end }) => `${out.slice(0, start)}•${out.slice(end)}`, text);
+}
+
+test("a value that a later same key replaced is masked whole, with its key", () => {
+  assert.equal(shown('{"email":"ada@example.com","email":null}'), '{•,"email":null}');
+  assert.equal(shown('{"a":{"ada@example.com":"no","b":1,"b":true},"a":{"b":true}}'), '{•,"a":{"b":true}}');
+  assert.equal(shown('{"ada@example.com":1,"ada@example.com":true}'), "{•,•:true}");
+});
+
+test("what a detector trips outside every key and value is masked too", () => {
+  assert.equal(shown('ERROR for ada@example.com: {"a":true} // or ada@example.com'), 'ERROR for • {"a":true} // or •');
+  assert.equal(shown('{"a":true, // ada@example.com\n"b":false}'), '{"a":true, // •\n"b":false}');
+  assert.equal(shown(`curl https://x.test/v1 -H 'Authorization: Bearer sk_test_12' -d '{"a":true}'`), `curl https://x.test/v1 -H 'Authorization: Bearer • -d '{"a":true}'`);
+});
+
+test("a number written with spaces is one word, and a long word is masked without a search", () => {
+  assert.equal(shown('card 4111 1111 1111 1111: {"a":true}'), 'card •: {"a":true}');
+  assert.equal(shown('call +1 (555) 010-9999 {"a":true} // took 12 ms'), 'call • {"a":true} // took 12 ms');
+  assert.equal(shown('card 4111  1111\u00a01111\t1111 {"a":true}'), 'card • {"a":true}');
+  assert.equal(shown('for 123 456@example.test {"a":true}'), 'for 123 • {"a":true}');
+  assert.equal(shown('at 4111 1111 1111 1111@example.test {"a":true}'), 'at •• {"a":true}');
+  const start = performance.now();
+  assert.equal(shown(`{"a":true} // ${"x".repeat(32_000)}`), '{"a":true} // •');
+  assert.ok(performance.now() - start < 500);
+});
 
 test("a value read as a catalog code is kept, even one a detector trips", () => {
   // 23 letters in a row trip the detector for tokens.
